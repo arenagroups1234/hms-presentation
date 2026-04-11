@@ -1,0 +1,328 @@
+import { PageHeader } from '@/components/common/PageHeader';
+import { StatCard } from '@/components/common/StatCard';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  BarChart3,
+  TrendingUp,
+  IndianRupee,
+  Users,
+  Download,
+  Calendar,
+  BedDouble,
+} from 'lucide-react';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
+import { revenueChartData, occupancyChartData, roomTypeDistribution } from '@/data/mockData';
+
+const monthlyData = [
+  { month: 'Jan', revenue: 125000, bookings: 450, guests: 680 },
+  { month: 'Feb', revenue: 142000, bookings: 520, guests: 780 },
+  { month: 'Mar', revenue: 138000, bookings: 495, guests: 720 },
+  { month: 'Apr', revenue: 165000, bookings: 580, guests: 890 },
+  { month: 'May', revenue: 178000, bookings: 620, guests: 950 },
+  { month: 'Jun', revenue: 195000, bookings: 680, guests: 1020 },
+];
+
+const sourceData = [
+  { name: 'Direct', value: 45, fill: 'hsl(var(--chart-1))' },
+  { name: 'OTA', value: 30, fill: 'hsl(var(--chart-2))' },
+  { name: 'Corporate', value: 15, fill: 'hsl(var(--chart-3))' },
+  { name: 'Walk-in', value: 10, fill: 'hsl(var(--chart-4))' },
+];
+
+export default function Reports() {
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Reports"
+        description="Analytics and performance insights"
+      >
+        <Select defaultValue="this-month">
+          <SelectTrigger className="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="today">Today</SelectItem>
+            <SelectItem value="this-week">This Week</SelectItem>
+            <SelectItem value="this-month">This Month</SelectItem>
+            <SelectItem value="this-year">This Year</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button variant="outline" className="gap-2">
+          <Download className="h-4 w-4" />
+          Export
+        </Button>
+      </PageHeader>
+
+      {/* KPI Cards */}
+      <div className="grid gap-4 md:grid-cols-4">
+        <StatCard
+          title="Total Revenue"
+          value="₹9,43,000"
+          icon={<IndianRupee className="h-5 w-5 text-primary" />}
+          trend={{ value: 12.5, isPositive: true }}
+          variant="primary"
+        />
+        <StatCard
+          title="Total Bookings"
+          value="3,345"
+          icon={<Calendar className="h-5 w-5 text-success" />}
+          trend={{ value: 8.2, isPositive: true }}
+        />
+        <StatCard
+          title="Avg. Occupancy"
+          value="82.4%"
+          icon={<BedDouble className="h-5 w-5 text-info" />}
+          trend={{ value: 5.1, isPositive: true }}
+        />
+        <StatCard
+          title="Total Guests"
+          value="5,040"
+          icon={<Users className="h-5 w-5 text-warning" />}
+          trend={{ value: 15.3, isPositive: true }}
+        />
+      </div>
+
+      <Tabs defaultValue="revenue" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="revenue">Revenue</TabsTrigger>
+          <TabsTrigger value="bookings">Bookings</TabsTrigger>
+          <TabsTrigger value="occupancy">Occupancy</TabsTrigger>
+          <TabsTrigger value="sources">Booking Sources</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="revenue">
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Card className="lg:col-span-2 shadow-card">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-primary" />
+                  Monthly Revenue
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[350px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={monthlyData}>
+                      <defs>
+                        <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'hsl(var(--card))',
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px',
+                        }}
+                        formatter={(value: number) => [`₹${value.toLocaleString()}`, 'Revenue']}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="revenue"
+                        stroke="hsl(var(--primary))"
+                        strokeWidth={2}
+                        fillOpacity={1}
+                        fill="url(#colorRev)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle>Revenue Breakdown</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                    <span>Room Revenue</span>
+                    <span className="font-semibold">₹7,25,000</span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                    <span>F&B Revenue</span>
+                    <span className="font-semibold">₹1,56,000</span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                    <span>Other Services</span>
+                    <span className="font-semibold">₹62,000</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="bookings">
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5 text-primary" />
+                Booking Trends
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[350px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                      }}
+                    />
+                    <Bar dataKey="bookings" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="occupancy">
+          <Card className="shadow-card">
+            <CardHeader>
+              <CardTitle>Weekly Occupancy Rate</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[350px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={occupancyChartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                      }}
+                      formatter={(value: number) => [`${value}%`, 'Occupancy']}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="occupancy"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={3}
+                      dot={{ fill: 'hsl(var(--primary))', strokeWidth: 2 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="sources">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle>Booking Sources</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[300px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={sourceData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={100}
+                        paddingAngle={2}
+                        dataKey="value"
+                      >
+                        {sourceData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.fill} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'hsl(var(--card))',
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px',
+                        }}
+                        formatter={(value: number) => [`${value}%`, 'Share']}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="flex flex-wrap justify-center gap-4 mt-4">
+                  {sourceData.map((item) => (
+                    <div key={item.name} className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: item.fill }}
+                      />
+                      <span className="text-sm">{item.name} ({item.value}%)</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle>Room Type Performance</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {roomTypeDistribution.map((type) => (
+                    <div key={type.name} className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>{type.name}</span>
+                        <span className="font-medium">{type.value}%</span>
+                      </div>
+                      <div className="h-2 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${type.value}%`,
+                            backgroundColor: type.fill,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
