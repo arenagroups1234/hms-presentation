@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback,useEffect } from 'react';
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
@@ -10,6 +10,26 @@ import {
 } from 'lucide-react';
 import PlanManagement, { Plan } from '@/components/plans/PlanManagement';
 import HotelReviewModal from '@/components/hotels/HotelReviewModal';
+import { getSuperAdminDashboard } from '../services/dashboardService';
+
+
+
+
+
+interface DashboardData {
+  total_organizations: number;
+  total_hotels: number;
+  total_restaurants: number;
+  total_owners: number;
+  total_hotel_admins: number;
+  total_restaurant_admins: number;
+  total_subscription_plans: number;
+  total_revenue: string;
+  org_growth_rate: number;
+  hotel_growth_rate: number;
+  restaurant_growth_rate: number;
+  revenue_growth_rate: number;
+}
 
 // --- Types ---
 interface Hotel {
@@ -148,22 +168,45 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardP
   </Card>
 );
 
+
+
+
 // --- Main Dashboard ---
 export default function SuperAdminDashboard() {
   const [dateRange, setDateRange] = useState('last30days');
   const [refreshing, setRefreshing] = useState(false);
   const [plans, setPlans] = useState<Plan[]>(INITIAL_PLANS);
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
+  const [data, setData] = useState<DashboardData | null>(null); // 🔥 NEW
+  const [loading, setLoading] = useState(true); // 🔥 NEW
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+  // 🔥 API CALL
+  const fetchDashboard = async () => {
+    try {
+      const res = await getSuperAdminDashboard();
+      setData(res);
+    } catch (err) {
+      console.error('Dashboard Error:', err);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  useEffect(() => {
+    fetchDashboard();
+  }, []);
 
   const handlePlanSave = useCallback((newPlans: Plan[]) => {
     setPlans(newPlans);
     console.log('Plans updated:', newPlans);
   }, []);
+
+  if (loading) return <div className="p-6">Loading...</div>;
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 1000);
+  };
 
   const handleHotelApprove = (hotelId: string, planId: string, notes: string) => {
     console.log('Approved:', { hotelId, planId, notes });
@@ -206,14 +249,14 @@ export default function SuperAdminDashboard() {
 
       {/* Primary Stats - Navigation Based */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <StatCard title="Organizations" value={STATS.totalOrganizations} sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} trend="+2 this month" trendUp={true} />
-        <StatCard title="Org Owners" value={STATS.totalOrgOwners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} trend="+3 this month" trendUp={true} />
-        <StatCard title="Hotels" value={STATS.totalHotels} sub={`${STATS.activeHotels} Active · ${STATS.inactiveHotels} Inactive`} icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} trend="+12 this month" trendUp={true} />
-        <StatCard title="Hotel Admins" value={STATS.totalHotelAdmins} sub="System managers" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} trend="+15 this month" trendUp={true} />
-        <StatCard title="Restaurants" value={STATS.totalRestaurants} sub="Dining outlets" icon={<Utensils className="w-5 h-5" strokeWidth={1.5} />} trend="+5 this month" trendUp={true} />
-        <StatCard title="Restaurant Admins" value={STATS.totalRestaurantAdmins} sub="Staff managers" icon={<UserCheck className="w-5 h-5" strokeWidth={1.5} />} trend="+8 this month" trendUp={true} />
-        <StatCard title="Subscription Plans" value={STATS.totalPlans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
-        <StatCard title="Total Revenue" value={formatCurrency(STATS.revenueMTD)} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} trend="+8.4% MTD" trendUp={true} accent={true} />
+        <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} trend="+2 this month" trendUp={true} />
+        <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} trend="+3 this month" trendUp={true} />
+        <StatCard title="Hotels" value={data?.total_hotels} sub={`${STATS.activeHotels} Active · ${STATS.inactiveHotels} Inactive`} icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} trend="+12 this month" trendUp={true} />
+        <StatCard title="Hotel Admins" value={data?.total_hotel_admins} sub="System managers" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} trend="+15 this month" trendUp={true} />
+        <StatCard title="Restaurants" value={data?.total_restaurants} sub="Dining outlets" icon={<Utensils className="w-5 h-5" strokeWidth={1.5} />} trend="+5 this month" trendUp={true} />
+        <StatCard title="Restaurant Admins" value={data?.total_restaurant_admins} sub="Staff managers" icon={<UserCheck className="w-5 h-5" strokeWidth={1.5} />} trend="+8 this month" trendUp={true} />
+        <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
+        <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} trend="+8.4% MTD" trendUp={true} accent={true} />
       </div>
 
       {/* Charts */}
