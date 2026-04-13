@@ -7,11 +7,14 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
-  logout: () => void;
+  logout: () => Promise<void>;
   setUser: (user: User) => void;
   switchRole: (role: UserRole) => void; // For demo purposes
   resetLoading: () => void;
 }
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const AUTH_TOKEN_KEY = 'token';
 
 // Demo users for different roles
 const demoUsers: Record<UserRole, User> = {
@@ -82,8 +85,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true });
         console.log(`Attempting login for ${email}...`);
 
-        try { 
-          const API_BASE_URL = import.meta.env.VITE_API_BASE_URL; 
+        try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 5000);
 
@@ -110,8 +112,7 @@ export const useAuthStore = create<AuthState>()(
           }
 
           if (data.token) {
-            localStorage.setItem('auth-token', data.token);
-            localStorage.setItem('token', data.token);
+            localStorage.setItem(AUTH_TOKEN_KEY, data.token);
           }
 
           // Role normalization
@@ -159,7 +160,22 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => {
+      logout: async () => {
+        const token = localStorage.getItem(AUTH_TOKEN_KEY);
+        if (token) {
+          try {
+            await fetch(`${API_BASE_URL}/api/accounts/logout/`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `token ${token}`,
+              },
+            });
+          } catch (logoutError) {
+            console.warn('Logout API failed:', logoutError);
+          }
+        }
+        localStorage.removeItem(AUTH_TOKEN_KEY);
         set({ user: null, isAuthenticated: false });
       },
 
