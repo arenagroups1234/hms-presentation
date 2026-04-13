@@ -83,7 +83,7 @@ export const useAuthStore = create<AuthState>()(
         console.log(`Attempting login for ${email}...`);
 
         try { 
-          const API_BASE_URL = 'http://10.61.172.112:8080';
+          const API_BASE_URL = import.meta.env.VITE_API_BASE_URL; 
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 5000);
 
