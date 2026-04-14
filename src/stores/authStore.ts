@@ -14,7 +14,7 @@ interface AuthState {
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-const AUTH_TOKEN_KEY = 'token';
+const AUTH_TOKEN_KEY = 'auth-token';
 
 // Demo users for different roles
 const demoUsers: Record<UserRole, User> = {
@@ -168,7 +168,7 @@ export const useAuthStore = create<AuthState>()(
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                Authorization: `token ${token}`,
+                Authorization: `Token ${token}`,
               },
             });
           } catch (logoutError) {

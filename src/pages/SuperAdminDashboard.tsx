@@ -29,6 +29,9 @@ interface DashboardData {
   hotel_growth_rate: number;
   restaurant_growth_rate: number;
   revenue_growth_rate: number;
+  hotel_admin_growth_rate: number;
+  restaurant_admin_growth_rate: number;
+  total_owners_growth_rate: number;
 }
 
 // --- Types ---
@@ -145,6 +148,7 @@ interface StatCardProps {
   trend?: string;
   trendUp?: boolean;
   accent?: boolean;
+  growth?: number;
 }
 
 const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardProps) => (
@@ -249,14 +253,14 @@ export default function SuperAdminDashboard() {
 
       {/* Primary Stats - Navigation Based */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} trend="+2 this month" trendUp={true} />
-        <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} trend="+3 this month" trendUp={true} />
-        <StatCard title="Hotels" value={data?.total_hotels} sub={`${STATS.activeHotels} Active · ${STATS.inactiveHotels} Inactive`} icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} trend="+12 this month" trendUp={true} />
-        <StatCard title="Hotel Admins" value={data?.total_hotel_admins} sub="System managers" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} trend="+15 this month" trendUp={true} />
-        <StatCard title="Restaurants" value={data?.total_restaurants} sub="Dining outlets" icon={<Utensils className="w-5 h-5" strokeWidth={1.5} />} trend="+5 this month" trendUp={true} />
-        <StatCard title="Restaurant Admins" value={data?.total_restaurant_admins} sub="Staff managers" icon={<UserCheck className="w-5 h-5" strokeWidth={1.5} />} trend="+8 this month" trendUp={true} />
+        <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />}  growth={data?.org_growth_rate || 0} />
+        <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.total_owners_growth_rate || 0} />
+        <StatCard title="Hotels" value={data?.total_hotels} sub={`${STATS.activeHotels} Active · ${STATS.inactiveHotels} Inactive`} icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_growth_rate || 0}/>
+        <StatCard title="Hotel Admins" value={data?.total_hotel_admins} sub="System managers" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_admin_growth_rate || 0} />
+        <StatCard title="Restaurants" value={data?.total_restaurants} sub="Dining outlets" icon={<Utensils className="w-5 h-5" strokeWidth={1.5} />} growth={data?.restaurant_growth_rate || 0} />
+        <StatCard title="Restaurant Admins" value={data?.total_restaurant_admins} sub="Staff managers" icon={<UserCheck className="w-5 h-5" strokeWidth={1.5} />} growth={data?.restaurant_admin_growth_rate || 0} />
         <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
-        <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} trend="+8.4% MTD" trendUp={true} accent={true} />
+        <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} growth={data?.revenue_growth_rate || 0}/>
       </div>
 
       {/* Charts */}
