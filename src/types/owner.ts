@@ -39,4 +39,5 @@ export interface CreateOwnerDTO {
 export interface UpdateOwnerDTO extends Partial<CreateOwnerDTO> {
   id: string;
   status?: 'active' | 'inactive' | 'suspended';
+  organizationId?: string;
 }
