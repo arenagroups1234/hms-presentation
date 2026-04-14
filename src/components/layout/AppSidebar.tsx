@@ -86,9 +86,9 @@ export function AppSidebar() {
         {/* Navigation */}
         <ScrollArea className="flex-1 px-3 py-4">
           <nav className="space-y-6">
-            {navigation.map((group) => (
-              <div key={group.title}>
-                {(!sidebarCollapsed || isMobile) && (
+            {navigation.map((group, index) => (
+              <div key={`${group.title}-${index}`}>
+                {(!sidebarCollapsed || isMobile) && group.title.trim() !== '' && (
                   <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-muted">
                     {group.title}
                   </p>

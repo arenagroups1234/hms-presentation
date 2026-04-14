@@ -13,7 +13,7 @@ export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
     });
 
@@ -35,7 +35,7 @@ export const getOwnerById = async (id: string): Promise<Owner> => {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
     });
 
@@ -57,7 +57,7 @@ export const createOwner = async (data: CreateOwnerDTO): Promise<Owner> => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
       body: JSON.stringify(data),
     });
@@ -81,7 +81,7 @@ export const updateOwner = async (data: UpdateOwnerDTO): Promise<Owner> => {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
       body: JSON.stringify(updateData),
     });
@@ -104,7 +104,7 @@ export const deleteOwner = async (id: string): Promise<void> => {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
     });
 

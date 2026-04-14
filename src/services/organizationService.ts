@@ -9,7 +9,7 @@ export const getOrganizations = async (): Promise<Organization[]> => {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
     });
 
@@ -31,7 +31,7 @@ export const getOrganizationById = async (id: string): Promise<Organization> => 
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
     });
 
@@ -55,7 +55,7 @@ export const createOrganization = async (
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
       body: JSON.stringify(data),
     });
@@ -81,7 +81,7 @@ export const updateOrganization = async (
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
       body: JSON.stringify(updateData),
     });
@@ -104,7 +104,7 @@ export const deleteOrganization = async (id: string): Promise<void> => {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
+        Authorization: `Token ${localStorage.getItem('auth-token')}`,
       },
     });
 

@@ -1,11 +1,17 @@
+import { useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Check, Zap, Shield, Crown } from 'lucide-react';
+import { Check, Zap, Shield, Crown, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import { ModalForm } from '@/components/common/ModalForm';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
-const plans = [
+const INITIAL_PLANS = [
   {
     name: 'Starter',
     price: '2,999',
@@ -54,11 +60,34 @@ const plans = [
 ];
 
 export default function Subscriptions() {
+  const [plans, setPlans] = useState(INITIAL_PLANS);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [newPlan, setNewPlan] = useState({ name: '', price: '', description: '', features: '' });
+  const { toast } = useToast();
+
+  const handleAddPlan = () => {
+    setNewPlan({ name: '', price: '', description: '', features: '' });
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = () => {
+    const plan = {
+      ...newPlan,
+      features: newPlan.features.split(',').map(f => f.trim()).filter(f => f),
+      icon: Zap,
+      color: 'orange'
+    };
+    setPlans([...plans, plan]);
+    toast({ title: "Subscription plan added successfully" });
+    setIsModalOpen(false);
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Subscription Plans"
         description="Choose the right plan to scale your hotel business"
+        action={{ label: 'Add New Plan', onClick: handleAddPlan, icon: <Plus className="h-4 w-4" /> }}
       />
 
       <div className="grid gap-6 md:grid-cols-3">
@@ -138,6 +167,34 @@ export default function Subscriptions() {
           </div>
         </CardContent>
       </Card>
+
+      <ModalForm
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        title="Add New Plan"
+        description="Create a new subscription tier for hotels"
+        onSubmit={handleSubmit}
+        submitLabel="Add Plan"
+      >
+        <div className="grid gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="name">Plan Name</Label>
+            <Input id="name" value={newPlan.name} onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })} placeholder="e.g., Growth" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="price">Monthly Price (₹)</Label>
+            <Input id="price" value={newPlan.price} onChange={(e) => setNewPlan({ ...newPlan, price: e.target.value })} placeholder="e.g., 4,999" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea id="description" value={newPlan.description} onChange={(e) => setNewPlan({ ...newPlan, description: e.target.value })} placeholder="What's included in this plan?" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="features">Features (comma-separated)</Label>
+            <Textarea id="features" value={newPlan.features} onChange={(e) => setNewPlan({ ...newPlan, features: e.target.value })} placeholder="Feature 1, Feature 2, Feature 3..." />
+          </div>
+        </div>
+      </ModalForm>
     </div>
   );
 }
