@@ -1,0 +1,195 @@
+[1mdiff --git a/src/pages/Login.tsx b/src/pages/Login.tsx[m
+[1mindex fc09201..24f58a0 100644[m
+[1m--- a/src/pages/Login.tsx[m
+[1m+++ b/src/pages/Login.tsx[m
+[36m@@ -7,15 +7,8 @@[m [mimport { Label } from '@/components/ui/label';[m
+ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';[m
+ import { Building2, Loader2, Eye, EyeOff } from 'lucide-react';[m
+ import { useToast } from '@/hooks/use-toast';[m
+[31m-import {[m
+[31m-  Select,[m
+[31m-  SelectContent,[m
+[31m-  SelectItem,[m
+[31m-  SelectTrigger,[m
+[31m-  SelectValue,[m
+[31m-} from '@/components/ui/select';[m
+ import { UserRole } from '@/types';[m
+[31m-import { getRoleLabel } from '@/config/navigation';[m
+[32m+[m[41m [m
+ [m
+ const demoCredentials: Record<UserRole, { email: string; password: string }> = {[m
+   super_admin: { email: 'superadmin@hotel.com', password: 'demo123' },[m
+[36m@@ -31,7 +24,6 @@[m [mexport default function Login() {[m
+   const [email, setEmail] = useState('admin@grandhotel.com');[m
+   const [password, setPassword] = useState('demo123');[m
+   const [showPassword, setShowPassword] = useState(false);[m
+[31m-  const [selectedRole, setSelectedRole] = useState<UserRole>('hotel_admin');[m
+   const { login, isLoading, user } = useAuthStore();[m
+   const navigate = useNavigate();[m
+   const { toast } = useToast();[m
+[36m@@ -68,11 +60,7 @@[m [mexport default function Login() {[m
+     }[m
+   };[m
+ [m
+[31m-  const handleRoleSelect = (role: UserRole) => {[m
+[31m-    setSelectedRole(role);[m
+[31m-    setEmail(demoCredentials[role].email);[m
+[31m-    setPassword(demoCredentials[role].password);[m
+[31m-  };[m
+[32m+[m[41m  [m
+ [m
+   return ([m
+     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted p-4">[m
+[1mdiff --git a/src/pages/organization-owner/AddOwner.tsx b/src/pages/organization-owner/AddOwner.tsx[m
+[1mindex 8f8b297..3db39f7 100644[m
+[1m--- a/src/pages/organization-owner/AddOwner.tsx[m
+[1m+++ b/src/pages/organization-owner/AddOwner.tsx[m
+[36m@@ -1,4 +1,4 @@[m
+[31m-import { useState } from 'react';[m
+[32m+[m[32m import { useState } from 'react';[m
+ import { useNavigate } from 'react-router-dom';[m
+ import { Button } from '@/components/ui/button';[m
+ import { Input } from '@/components/ui/input';[m
+[36m@@ -6,7 +6,6 @@[m [mimport { Label } from '@/components/ui/label';[m
+ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';[m
+ import { useToast } from '@/hooks/use-toast';[m
+ import { Loader2, ArrowLeft, Users, Eye, EyeOff } from 'lucide-react';[m
+[31m-import { CreateOwnerDTO } from '@/types/owner';[m
+ import { createOwner } from '@/services/ownerService';[m
+ import {[m
+   Select,[m
+[36m@@ -16,25 +15,18 @@[m [mimport {[m
+   SelectValue,[m
+ } from '@/components/ui/select';[m
+ [m
+[31m-const OWNER_ROLES = [[m
+[31m-  { value: 'super_admin', label: 'Super Admin' },[m
+[31m-  { value: 'admin', label: 'Admin' },[m
+[31m-  { value: 'manager', label: 'Manager' },[m
+[31m-  { value: 'staff', label: 'Staff' },[m
+[31m-  { value: 'user', label: 'User' },[m
+[31m-];[m
+[31m-[m
+ export default function AddOwner() {[m
+   const navigate = useNavigate();[m
+   const { toast } = useToast();[m
+[32m+[m
+   const [isLoading, setIsLoading] = useState(false);[m
+   const [showPassword, setShowPassword] = useState(false);[m
+[31m-  const [formData, setFormData] = useState<CreateOwnerDTO>({[m
+[32m+[m
+[32m+[m[32m  const [formData, setFormData] = useState({[m
+     name: '',[m
+     email: '',[m
+     phone: '',[m
+     password: '',[m
+[31m-    role: '',[m
+   });[m
+ [m
+   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {[m
+[36m@@ -45,29 +37,41 @@[m [mexport default function AddOwner() {[m
+     }));[m
+   };[m
+ [m
+[31m-  const handleSelectChange = (name: string, value: string) => {[m
+[31m-    setFormData((prev) => ({[m
+[31m-      ...prev,[m
+[31m-      [name]: value,[m
+[31m-    }));[m
+[31m-  };[m
+[31m-[m
+   const handleSubmit = async (e: React.FormEvent) => {[m
+     e.preventDefault();[m
+[32m+[m
+     try {[m
+       setIsLoading(true);[m
+[31m-      await createOwner(formData);[m
+[32m+[m
+[32m+[m[32m      const payload = {[m
+[32m+[m[32m        email: formData.email,[m
+[32m+[m[32m        name: formData.name,[m
+[32m+[m[32m        password: formData.password,[m
+[32m+[m[32m        mobile: formData.phone,[m
+[32m+[m[32m        role: 'org_owner',[m
+[32m+[m[32m        is_active: true,[m
+[32m+[m[32m      };[m
+[32m+[m
+[32m+[m[32m      console.log("🚀 FINAL PAYLOAD:", payload);[m
+[32m+[m
+[32m+[m[32m      await createOwner(payload);[m
+[32m+[m
+       toast({[m
+         title: 'Success',[m
+         description: 'Owner created successfully',[m
+       });[m
+[32m+[m
+       navigate('/organization-owners');[m
+[31m-    } catch (error) {[m
+[32m+[m
+[32m+[m[32m    } catch (error: any) {[m
+[32m+[m[32m      console.error("❌ CREATE OWNER ERROR:", error);[m
+[32m+[m
+       toast({[m
+         title: 'Error',[m
+[31m-        description: 'Failed to create owner',[m
+[32m+[m[32m        description: error?.message || 'Failed to create owner',[m
+         variant: 'destructive',[m
+       });[m
+[32m+[m
+     } finally {[m
+       setIsLoading(false);[m
+     }[m
+[36m@@ -86,7 +90,9 @@[m [mexport default function AddOwner() {[m
+ [m
+       <div>[m
+         <h1 className="text-3xl font-bold tracking-tight">Add New Owner</h1>[m
+[31m-        <p className="text-muted-foreground mt-2">Create a new organization owner profile</p>[m
+[32m+[m[32m        <p className="text-muted-foreground mt-2">[m
+[32m+[m[32m          Create a new organization owner profile[m
+[32m+[m[32m        </p>[m
+       </div>[m
+ [m
+       <Card className="border">[m
+[36m@@ -97,141 +103,120 @@[m [mexport default function AddOwner() {[m
+             </div>[m
+             <div>[m
+               <CardTitle>Owner Details</CardTitle>[m
+[31m-              <CardDescription>Provide information about the organization owner</CardDescription>[m
+[32m+[m[32m              <CardDescription>[m
+[32m+[m[32m                Provide information about the organization owner[m
+[32m+[m[32m              </CardDescription>[m
+             </div>[m
+           </div>[m
+         </CardHeader>[m
+[32m+[m
+         <CardContent className="pt-6">[m
+           <form onSubmit={handleSubmit} className="space-y-6">[m
+[31m-            {/* Section 1: Personal Information */}[m
+[32m+[m
+[32m+[m[32m            {/* Section 1 */}[m
+             <div className="space-y-4">[m
+               <h3 className="font-semibold text-sm flex items-center gap-2">[m
+[31m-                <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-purple-100 text-purple-600 text-xs font-bold">1</span>[m
+[32m+[m[32m                <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-purple-100 text-purple-600 text-xs font-bold">[m
+[32m+[m[32m                  1[m
+[32m+[m[32m                </span>[m
+                 Personal Information[m
+               </h3>[m
+[32m+[m
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-8">[m
+                 <div className="space-y-2">[m
+[31m-                  <Label htmlFor="name">Full Name *</Label>[m
+[31m-                  <Input[m
+[31m-                    id="name"[m
+[31m-                    name="name"[m
+[31m-                    placeholder="e.g., John Doe"[m
+[31m-                    value={formData.name}[m
+[31m-                    onChange={handleChange}[m
+[31m-                    required[m
+[31m-                    className="focus-visible:ring-purple-500"[m
+[31m-                  />[m
+[32m+[m[32m                  <Label>Full Name *</Label>[m
+[32m+[m[32m                  <Input name="name" value={formData.name} onChange={handleChange} required />[m
+                 </div>[m
+[32m+[m
+                 <div cl
