@@ -263,7 +263,7 @@ export default function Subscriptions() {
                   <span className="text-sm font-bold text-slate-500">₹</span>
                   <span className="text-5xl font-black tracking-tighter">{plan.price}</span>
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mt-1">Per Month</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mt-1">Year</span>
               </div>
               
               <div className="space-y-4">
