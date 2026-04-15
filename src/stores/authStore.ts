@@ -134,7 +134,7 @@ export const useAuthStore = create<AuthState>()(
           else if (role === 'receptionist') role = 'receptionist';
           else if (role === 'vendor') role = 'vendor';
           else if (role === 'org_owner' || role === 'organizationadmin' || role === 'organization_admin')
-          role = 'organization_admin';     
+          role = 'org_owner';     
           else role = 'hotel_admin'; // Default fallback
 
           // Prioritize data from API if available
