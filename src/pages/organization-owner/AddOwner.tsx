@@ -29,12 +29,15 @@ export default function AddOwner() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState<CreateOwnerDTO>({
+  const [formData, setFormData] = useState<any>({
     name: '',
     email: '',
-    phone: '',
+    mobile: '',
     password: '',
-    role: '',
+    role: 'Org_owner',
+    is_active: true,
+    is_staff: true,
+    is_superuser: true
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,7 +51,7 @@ export default function AddOwner() {
   const handleSelectChange = (name: string, value: string) => {
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: value === 'true' ? true : value === 'false' ? false : value,
     }));
   };
 
@@ -146,12 +149,12 @@ export default function AddOwner() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-8">
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number *</Label>
+                  <Label htmlFor="mobile">Mobile Number *</Label>
                   <Input
-                    id="phone"
-                    name="phone"
+                    id="mobile"
+                    name="mobile"
                     placeholder="+1 (555) 123-4567"
-                    value={formData.phone}
+                    value={formData.mobile}
                     onChange={handleChange}
                     required
                     className="focus-visible:ring-purple-500"
@@ -194,17 +197,37 @@ export default function AddOwner() {
               </h3>
               <div className="ml-8">
                 <div className="space-y-2">
-                  <Label htmlFor="role">Select Role *</Label>
-                  <Select value={formData.role} onValueChange={(value) => handleSelectChange('role', value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose a role" />
+                  <Label htmlFor="role">Role</Label>
+                  <Input
+                    id="role"
+                    name="role"
+                    value="Organization Owner"
+                    disabled
+                    className="bg-muted focus-visible:ring-0"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: Status */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-sm flex items-center gap-2">
+                <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-purple-100 text-purple-600 text-xs font-bold">4</span>
+                Account Status
+              </h3>
+              <div className="ml-8">
+                <div className="space-y-2">
+                  <Label htmlFor="is_active">Status *</Label>
+                  <Select 
+                    value={formData.is_active.toString()} 
+                    onValueChange={(value) => handleSelectChange('is_active', value)}
+                  >
+                    <SelectTrigger className="focus:ring-purple-500">
+                      <SelectValue placeholder="Select status" />
                     </SelectTrigger>
                     <SelectContent>
-                      {OWNER_ROLES.map((role) => (
-                        <SelectItem key={role.value} value={role.value}>
-                          {role.label}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="true">Active</SelectItem>
+                      <SelectItem value="false">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

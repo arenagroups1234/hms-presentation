@@ -258,7 +258,9 @@ export default function Organizations() {
                         </TableCell>
                         <TableCell>
                           <Badge className={getStatusBadge(org.status)}>
-                            {org.status.charAt(0).toUpperCase() + org.status.slice(1)}
+                            {org.status
+  ? org.status.charAt(0).toUpperCase() + org.status.slice(1)
+  : 'N/A'}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">

@@ -127,19 +127,23 @@ export default function OrganizationOwners() {
     return organizations.find((org) => org.id === orgId)?.name || '-';
   };
 
-  // Filter owners based on search term and organization
+  // Filter owners based on search term
   const filteredOwners = useMemo(() => {
-    return owners.filter((owner) => {
-      const matchesSearch =
-        owner.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        owner.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        owner.phone.includes(searchTerm);
+    return owners.filter((owner: any) => {
+      const name = (owner.name || '').toLowerCase();
+      const email = (owner.email || '').toLowerCase();
+      const mobile = (owner.mobile || '');
+      const role = (owner.role_name || owner.role || '').toLowerCase();
+      const search = searchTerm.toLowerCase();
 
-      const matchesOrg = selectedOrgFilter === 'all' || owner.organizationId === selectedOrgFilter;
-
-      return matchesSearch && matchesOrg;
+      return (
+        name.includes(search) ||
+        email.includes(search) ||
+        mobile.includes(search) ||
+        role.includes(search)
+      );
     });
-  }, [owners, searchTerm, selectedOrgFilter]);
+  }, [owners, searchTerm]);
 
   // Pagination
   const totalPages = Math.ceil(filteredOwners.length / ITEMS_PER_PAGE);
@@ -173,13 +177,10 @@ export default function OrganizationOwners() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    const variants: any = {
-      active: 'bg-green-100 text-green-800 hover:bg-green-100',
-      inactive: 'bg-gray-100 text-gray-800 hover:bg-gray-100',
-      suspended: 'bg-red-100 text-red-800 hover:bg-red-100',
-    };
-    return variants[status] || variants.inactive;
+  const getStatusBadge = (isActive: any) => {
+    return isActive === true || isActive === 'true'
+      ? 'bg-green-100 text-green-800 hover:bg-green-100'
+      : 'bg-red-100 text-red-800 hover:bg-red-100';
   };
 
   return (
@@ -252,8 +253,7 @@ export default function OrganizationOwners() {
                   <TableRow>
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Organization</TableHead>
+                    <TableHead>Mobile</TableHead>
                     <TableHead>Role</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Created</TableHead>
@@ -275,8 +275,7 @@ export default function OrganizationOwners() {
                     <TableRow className="bg-muted/50">
                       <TableHead className="font-semibold">Name</TableHead>
                       <TableHead className="font-semibold">Email</TableHead>
-                      <TableHead className="font-semibold">Phone</TableHead>
-                      <TableHead className="font-semibold">Organization</TableHead>
+                      <TableHead className="font-semibold">Mobile</TableHead>
                       <TableHead className="font-semibold">Role</TableHead>
                       <TableHead className="font-semibold">Status</TableHead>
                       <TableHead className="font-semibold">Created</TableHead>
@@ -284,34 +283,29 @@ export default function OrganizationOwners() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paginatedOwners.map((owner) => (
+                    {paginatedOwners.map((owner: any) => (
                       <TableRow key={owner.id} className="hover:bg-muted/50 transition-colors">
                         <TableCell className="font-medium">
-                          {owner.name}
+                          {owner.name || '-'}
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{owner.email}</TableCell>
-                        <TableCell className="text-sm">{owner.phone}</TableCell>
-                        <TableCell className="text-sm">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                            {getOrgName(owner.organizationId)}
-                          </span>
-                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{owner.email || '-'}</TableCell>
+                        <TableCell className="text-sm">{owner.mobile || '-'}</TableCell>
                         <TableCell className="text-sm">
                           <Badge variant="outline" className="capitalize">
-                            {owner.role || 'N/A'}
+                            {owner.role_name || owner.role || 'N/A'}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge className={getStatusBadge(owner.status)}>
-                            {owner.status.charAt(0).toUpperCase() + owner.status.slice(1)}
+                          <Badge className={getStatusBadge(owner.is_active)}>
+                            {owner.is_active ? 'Active' : 'Inactive'}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
-                          {new Date(owner.createdAt).toLocaleDateString('en-US', {
+                          {owner.created_at ? new Date(owner.created_at).toLocaleDateString('en-US', {
                             year: 'numeric',
                             month: 'short',
                             day: 'numeric',
-                          })}
+                          }) : '-'}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex gap-2 justify-end">

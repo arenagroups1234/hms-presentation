@@ -72,6 +72,13 @@ const demoUsers: Record<UserRole, User> = {
     hotelId: 'hotel-1',
     createdAt: '2024-04-01',
   },
+  org_owner: {
+  id: '8',
+  email: 'orgadmin@company.com',
+  name: 'Organization Admin',
+  role: 'org_owner',
+  createdAt: '2024-04-10',
+},
 };
 
 export const useAuthStore = create<AuthState>()(
@@ -126,6 +133,8 @@ export const useAuthStore = create<AuthState>()(
           else if (role === 'manager') role = 'manager';
           else if (role === 'receptionist') role = 'receptionist';
           else if (role === 'vendor') role = 'vendor';
+          else if (role === 'org_owner' || role === 'organizationadmin' || role === 'organization_admin')
+          role = 'organization_admin';     
           else role = 'hotel_admin'; // Default fallback
 
           // Prioritize data from API if available

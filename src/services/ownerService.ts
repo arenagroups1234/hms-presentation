@@ -1,15 +1,11 @@
 import { Owner, CreateOwnerDTO, UpdateOwnerDTO } from '@/types/owner';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||  "http://172.16.107.164:8000";
 
 // Get all owners
 export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
   try {
-    const url = organizationId
-      ? `${API_BASE_URL}/api/owners?organizationId=${organizationId}`
-      : `${API_BASE_URL}/api/owners`;
-
-    const response = await fetch(url, {
+    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -21,7 +17,9 @@ export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
       throw new Error('Failed to fetch owners');
     }
 
-    return await response.json();
+    const data = await response.json();
+    // Some APIs return the list directly, others wrap it in a 'results' or similar key
+    return Array.isArray(data) ? data : (data.results || []);
   } catch (error) {
     console.error('Error fetching owners:', error);
     throw error;
@@ -31,7 +29,7 @@ export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
 // Get owner by ID
 export const getOwnerById = async (id: string): Promise<Owner> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/owners/${id}`, {
+    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/${id}/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -53,7 +51,7 @@ export const getOwnerById = async (id: string): Promise<Owner> => {
 // Create owner
 export const createOwner = async (data: CreateOwnerDTO): Promise<Owner> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/owners`, {
+    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -77,7 +75,7 @@ export const createOwner = async (data: CreateOwnerDTO): Promise<Owner> => {
 export const updateOwner = async (data: UpdateOwnerDTO): Promise<Owner> => {
   try {
     const { id, ...updateData } = data;
-    const response = await fetch(`${API_BASE_URL}/api/owners/${id}`, {
+    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/${id}/`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -100,7 +98,7 @@ export const updateOwner = async (data: UpdateOwnerDTO): Promise<Owner> => {
 // Delete owner
 export const deleteOwner = async (id: string): Promise<void> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/owners/${id}`, {
+    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/${id}/`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
