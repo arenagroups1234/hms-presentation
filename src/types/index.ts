@@ -1,5 +1,5 @@
 // User & Auth Types
-export type UserRole = 'super_admin' | 'hotel_admin' | 'manager' | 'receptionist' | 'staff' | 'vendor' | 'restaurant_admin';
+export type UserRole = 'super_admin' | 'hotel_admin' | 'manager' | 'receptionist' | 'staff' | 'vendor' | 'restaurant_admin' |'org_owner';
 
 export interface User {
   id: string;

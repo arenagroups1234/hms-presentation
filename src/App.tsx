@@ -46,6 +46,7 @@ import AttendancePage from "./pages/Attendance";
 import MonthlyReports from "./pages/MonthlyReports";
 import Profile from "./pages/Profile";
 import Organizations from "./pages/organization/Organizations";
+import OrganizationDashboard from "./pages/organization/Dashboard";
 import AddOrganization from "./pages/organization/AddOrganization";
 import EditOrganization from "./pages/organization/EditOrganization";
 import OrganizationOwners from "./pages/organization-owner/OrganizationOwners";
@@ -69,6 +70,7 @@ const App = () => (
           <Route path="/superadmin" element={<DashboardLayout><SuperAdminDashboard /></DashboardLayout>} />
           
           {/* Organization Routes */}
+          <Route path="/organization/dashboard" element={<DashboardLayout><OrganizationDashboard /></DashboardLayout>} />
           <Route path="/organizations" element={<DashboardLayout><Organizations /></DashboardLayout>} />
           <Route path="/organizations/add" element={<DashboardLayout><AddOrganization /></DashboardLayout>} />
           <Route path="/organizations/edit/:id" element={<DashboardLayout><EditOrganization /></DashboardLayout>} />

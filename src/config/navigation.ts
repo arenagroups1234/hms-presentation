@@ -1,4 +1,4 @@
-import {
+ import {
   LayoutDashboard,
   Building2,
   Users,
@@ -47,8 +47,9 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-// Navigation config for each role
+// ✅ UPDATED ROLES NAVIGATION
 export const navigationConfig: Record<UserRole, NavGroup[]> = {
+  
   super_admin: [
     {
       title: ' ',
@@ -56,7 +57,6 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
         { title: 'Dashboard', href: '/superadmin', icon: LayoutDashboard },
       ],
     },
-    
     {
       title: ' ',
       items: [
@@ -67,18 +67,45 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
         { title: 'Restaurants', href: '/restaurants', icon: Utensils },
         { title: 'Restaurant Admins', href: '/restaurant-admins', icon: UserCheck },
         { title: 'Subscription Plans', href: '/subscriptions', icon: CreditCard },
-        
       ],
     },
     {
       title: ' ',
       items: [
         { title: 'Global Reports', href: '/reports', icon: BarChart3 },
-        { title: 'Role Management', href: '/role-management', icon: BarChart3 },         
+        { title: 'Role Management', href: '/role-management', icon: BarChart3 },
         { title: 'System Settings', href: '/settings', icon: Settings },
       ],
     },
   ],
+
+  // ✅ NEW ROLE ADDED 🔥
+  org_owner: [
+    {
+      title: ' ',
+      items: [
+        { title: 'Dashboard', href: '/organization/dashboard', icon: LayoutDashboard },
+      ],
+    },
+    {
+      title: ' ',
+      items: [
+        { title: 'Hotels', href: '/hotels', icon: Building2 },
+        { title: 'Hotel Admins', href: '/hotel-admins', icon: UserCog },
+        { title: 'Restaurants', href: '/restaurants', icon: Utensils },
+        { title: 'Restaurant Admins', href: '/restaurant-admins', icon: UserCheck },
+      ],
+    },
+    {
+      title: ' ',
+      items: [
+        { title: 'Reports', href: '/reports', icon: BarChart3 },
+        { title: 'Role Management', href: '/role-management', icon: BarChart3 },
+        { title: 'Settings', href: '/settings', icon: Settings },
+      ],
+    },
+  ],
+
   hotel_admin: [
     {
       title: ' ',
@@ -92,7 +119,6 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
         { title: 'Rooms', href: '/rooms', icon: BedDouble },
         { title: 'Bookings', href: '/bookings', icon: Calendar },
         { title: 'Guests', href: '/guests', icon: UserCheck },
-        // { title: 'Restaurant / POS', href: '/restaurant', icon: UtensilsCrossed },
       ],
     },
     {
@@ -121,6 +147,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
   ],
+
   manager: [
     {
       title: ' ',
@@ -146,7 +173,6 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Customer Management',
       items: [
         { title: 'Customer List', href: '/guests', icon: UserCheck },
-        // { title: 'Customer History', href: '/guests', icon: Clock },
       ],
     },
     {
@@ -168,7 +194,6 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       items: [
         { title: 'Daily Report', href: '/reports', icon: BarChart3 },
         { title: 'Monthly Report', href: '/monthlyreports', icon: BarChart3 },
-        // { title: 'Revenue Report', href: '/reports', icon: IndianRupee },
       ],
     },
     {
@@ -179,6 +204,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
   ],
+
   receptionist: [
     {
       title: ' ',
@@ -213,6 +239,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
   ],
+
   staff: [
     {
       title: ' ',
@@ -223,6 +250,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
   ],
+
   vendor: [
     {
       title: ' ',
@@ -246,6 +274,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
   ],
+
   restaurant_admin: [
     {
       title: ' ',
@@ -287,9 +316,11 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
   ],
 };
 
+// ✅ ROLE LABEL UPDATE
 export const getRoleLabel = (role: UserRole): string => {
   const labels: Record<UserRole, string> = {
     super_admin: 'Super Admin',
+    org_owner: 'Organization Admin', // ✅ added
     hotel_admin: 'Hotel Admin',
     restaurant_admin: 'Restaurant Admin',
     manager: 'Manager',

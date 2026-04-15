@@ -19,6 +19,7 @@ import { getRoleLabel } from '@/config/navigation';
 
 const demoCredentials: Record<UserRole, { email: string; password: string }> = {
   super_admin: { email: 'superadmin@hotel.com', password: 'demo123' },
+  org_owner: { email: 'admin@organization.com', password: 'demo123' },
   hotel_admin: { email: 'admin@grandhotel.com', password: 'demo123' },
   restaurant_admin: { email: 'restaurant@hotel.com', password: 'demo123' },
   manager: { email: 'manager@grandhotel.com', password: 'demo123' },
@@ -50,6 +51,9 @@ export default function Login() {
       switch (loggedInUser?.role) {
         case 'super_admin':
           navigate('/superadmin');
+          break;
+        case 'org_owner':
+          navigate('/organization/dashboard');
           break;
         case 'restaurant_admin':
           navigate('/restaurant/dashboard');

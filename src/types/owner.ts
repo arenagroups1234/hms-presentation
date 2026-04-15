@@ -23,7 +23,7 @@ export interface Owner {
 export interface CreateOwnerDTO {
   name: string;
   email: string;
-  phone: string;
+  mobile: string;
   password: string;
   role: string;
   address?: string;

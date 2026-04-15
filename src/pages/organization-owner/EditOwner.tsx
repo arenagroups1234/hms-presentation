@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Users, Eye, EyeOff } from 'lucide-react';
-import { Owner, UpdateOwnerDTO } from '@/types/owner';
+import { Owner } from '@/types/owner';
 import { getOwnerById, updateOwner } from '@/services/ownerService';
 import {
   Select,
@@ -16,14 +16,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-const OWNER_ROLES = [
-  { value: 'super_admin', label: 'Super Admin' },
-  { value: 'admin', label: 'Admin' },
-  { value: 'manager', label: 'Manager' },
-  { value: 'staff', label: 'Staff' },
-  { value: 'user', label: 'User' },
-];
-
 export default function EditOwner() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -31,16 +23,16 @@ export default function EditOwner() {
   const [isLoading, setIsLoading] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [originalData, setOriginalData] = useState<Owner | null>(null);
-  const [formData, setFormData] = useState<UpdateOwnerDTO>({
+  const [formData, setFormData] = useState<any>({
     id: '',
     name: '',
     email: '',
-    phone: '',
+    mobile: '',
     password: '',
-    role: '',
-    organizationId: '',
-    status: 'active',
+    role: 'Org_owner',
+    is_active: true,
+    is_staff: true,
+    is_superuser: true
   });
 
   useEffect(() => {
@@ -51,17 +43,17 @@ export default function EditOwner() {
 
   const fetchOwner = async (ownerId: string) => {
     try {
-      const data = await getOwnerById(ownerId);
-      setOriginalData(data);
+      const data: any = await getOwnerById(ownerId);
       setFormData({
         id: data.id,
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        password: data.password,
-        role: data.role,
-        organizationId: data.organizationId,
-        status: data.status,
+        name: data.name || '',
+        email: data.email || '',
+        mobile: data.mobile || '',
+        password: '', // Clear password for security
+        role: 'Org_owner', 
+        is_active: data.is_active ?? true,
+        is_staff: data.is_staff ?? true,
+        is_superuser: data.is_superuser ?? true
       });
       setIsLoaded(true);
     } catch (error) {
@@ -76,14 +68,14 @@ export default function EditOwner() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
+    setFormData((prev: any) => ({
       ...prev,
       [name]: value,
     }));
   };
 
-  const handleSelectChange = (name: string, value: string) => {
-    setFormData((prev) => ({
+  const handleSelectChange = (name: string, value: any) => {
+    setFormData((prev: any) => ({
       ...prev,
       [name]: value,
     }));
@@ -93,7 +85,21 @@ export default function EditOwner() {
     e.preventDefault();
     try {
       setIsLoading(true);
-      await updateOwner(formData);
+      const payload: any = {
+        name: formData.name,
+        email: formData.email,
+        mobile: formData.mobile,
+        role: 'Org_owner',
+        is_active: formData.is_active,
+        is_staff: formData.is_staff,
+        is_superuser: formData.is_superuser
+      };
+
+      if (formData.password) {
+        payload.password = formData.password;
+      }
+
+      await updateOwner({ id: formData.id, ...payload });
       toast({
         title: 'Success',
         description: 'Owner updated successfully',
@@ -191,19 +197,19 @@ export default function EditOwner() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-8">
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number *</Label>
+                  <Label htmlFor="mobile">Mobile Number *</Label>
                   <Input
-                    id="phone"
-                    name="phone"
+                    id="mobile"
+                    name="mobile"
                     placeholder="+1 (555) 123-4567"
-                    value={formData.phone}
+                    value={formData.mobile}
                     onChange={handleChange}
                     required
                     className="focus-visible:ring-purple-500"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password *</Label>
+                  <Label htmlFor="password">Password</Label>
                   <div className="relative">
                     <Input
                       id="password"
@@ -238,17 +244,37 @@ export default function EditOwner() {
               </h3>
               <div className="ml-8">
                 <div className="space-y-2">
-                  <Label htmlFor="role">Select Role *</Label>
-                  <Select value={formData.role} onValueChange={(value) => handleSelectChange('role', value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose a role" />
+                  <Label htmlFor="role">Role</Label>
+                  <Input
+                    id="role"
+                    name="role"
+                    value="Organization Owner"
+                    disabled
+                    className="bg-muted focus-visible:ring-0"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: Status */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-sm flex items-center gap-2">
+                <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-purple-100 text-purple-600 text-xs font-bold">4</span>
+                Account Status
+              </h3>
+              <div className="ml-8">
+                <div className="space-y-2">
+                  <Label htmlFor="is_active">Status *</Label>
+                  <Select 
+                    value={formData.is_active.toString()} 
+                    onValueChange={(value) => handleSelectChange('is_active', value === 'true')}
+                  >
+                    <SelectTrigger className="focus:ring-purple-500">
+                      <SelectValue placeholder="Select status" />
                     </SelectTrigger>
                     <SelectContent>
-                      {OWNER_ROLES.map((role) => (
-                        <SelectItem key={role.value} value={role.value}>
-                          {role.label}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="true">Active</SelectItem>
+                      <SelectItem value="false">Inactive</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
