@@ -70,6 +70,9 @@ function TableSkeleton() {
             <div className="h-4 bg-muted rounded w-20" />
           </TableCell>
           <TableCell>
+            <div className="h-4 bg-muted rounded w-20" />
+          </TableCell>
+          <TableCell>
             <div className="flex gap-2">
               <div className="h-8 bg-muted rounded w-8" />
               <div className="h-8 bg-muted rounded w-8" />
@@ -128,7 +131,8 @@ export default function OrganizationOwners() {
   };
 
   // Get organization name by ID
-  const getOrgName = (orgId: string) => {
+  const getOrgName = (orgId: string | undefined) => {
+    if (!orgId) return '-';
     return organizations.find((org) => org.id === orgId)?.name || '-';
   };
 
@@ -140,15 +144,17 @@ export default function OrganizationOwners() {
       const mobile = (owner.mobile || '');
       const role = formatRole(owner).toLowerCase();
       const search = searchTerm.toLowerCase();
+      const orgMatch = selectedOrgFilter === 'all' || owner.organization_id === selectedOrgFilter;
 
       return (
-        name.includes(search) ||
+        orgMatch &&
+        (name.includes(search) ||
         email.includes(search) ||
         mobile.includes(search) ||
-        role.includes(search)
+        role.includes(search))
       );
     });
-  }, [owners, searchTerm]);
+  }, [owners, searchTerm, selectedOrgFilter]);
 
   // Pagination
   const totalPages = Math.ceil(filteredOwners.length / ITEMS_PER_PAGE);
@@ -167,7 +173,6 @@ export default function OrganizationOwners() {
         description: 'Owner deleted successfully',
       });
       setDeleteId(null);
-      // Reset to first page if current page is now empty
       if (paginatedOwners.length <= 1 && currentPage > 1) {
         setCurrentPage(currentPage - 1);
       }
@@ -259,6 +264,7 @@ export default function OrganizationOwners() {
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Mobile</TableHead>
+                    <TableHead>Organization</TableHead>
                     <TableHead>Role</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Created</TableHead>
@@ -281,6 +287,7 @@ export default function OrganizationOwners() {
                       <TableHead className="font-semibold">Name</TableHead>
                       <TableHead className="font-semibold">Email</TableHead>
                       <TableHead className="font-semibold">Mobile</TableHead>
+                      <TableHead className="font-semibold">Organization</TableHead>
                       <TableHead className="font-semibold">Role</TableHead>
                       <TableHead className="font-semibold">Status</TableHead>
                       <TableHead className="font-semibold">Created</TableHead>
@@ -295,6 +302,9 @@ export default function OrganizationOwners() {
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">{owner.email || '-'}</TableCell>
                         <TableCell className="text-sm">{owner.mobile || '-'}</TableCell>
+                        <TableCell className="text-sm font-medium text-blue-600">
+                          {getOrgName(owner.organization_id)}
+                        </TableCell>
                         <TableCell className="text-sm">
                           <Badge variant="outline" className="capitalize">
                             {formatRole(owner)}
