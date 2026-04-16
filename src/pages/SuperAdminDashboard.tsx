@@ -255,10 +255,6 @@ export default function SuperAdminDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />}  growth={data?.org_growth_rate || 0} />
         <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.total_owners_growth_rate || 0} />
-        <StatCard title="Hotels" value={data?.total_hotels} sub={`${STATS.activeHotels} Active · ${STATS.inactiveHotels} Inactive`} icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_growth_rate || 0}/>
-        <StatCard title="Hotel Admins" value={data?.total_hotel_admins} sub="System managers" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_admin_growth_rate || 0} />
-        <StatCard title="Restaurants" value={data?.total_restaurants} sub="Dining outlets" icon={<Utensils className="w-5 h-5" strokeWidth={1.5} />} growth={data?.restaurant_growth_rate || 0} />
-        <StatCard title="Restaurant Admins" value={data?.total_restaurant_admins} sub="Staff managers" icon={<UserCheck className="w-5 h-5" strokeWidth={1.5} />} growth={data?.restaurant_admin_growth_rate || 0} />
         <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
         <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} growth={data?.revenue_growth_rate || 0}/>
       </div>
@@ -353,83 +349,6 @@ export default function SuperAdminDashboard() {
 
         {/* Plan Management Component */}
         <PlanManagement plans={plans} onSave={handlePlanSave} />
-      </div>
-
-      {/* Tables */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Top Hotels */}
-        <Card className="overflow-hidden">
-          <div className="p-6 border-b border-gray-200 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Star className="w-5 h-5 text-yellow-500" />
-              <h3 className="text-lg font-semibold text-gray-900">Top Performing Hotels</h3>
-            </div>
-            <button className="text-sm text-orange-600 hover:text-orange-700 font-medium underline">View All</button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hotel</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Revenue</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Plan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {TOP_HOTELS.map((h) => (
-                  <tr key={h.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4">
-                      <p className="text-sm font-medium text-gray-900">{h.name}</p>
-                      <p className="text-sm text-gray-500">{h.location}</p>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{formatCurrency(h.revenue)}</td>
-                    <td className="px-6 py-4"><Badge type="success" text={h.plan || 'Starter'} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-
-        {/* New Hotels */}
-        <Card className="overflow-hidden">
-          <div className="p-6 border-b border-gray-200 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Plus className="w-5 h-5 text-emerald-500" />
-              <h3 className="text-lg font-semibold text-gray-900">New Hotels Added</h3>
-            </div>
-            <button className="text-sm text-orange-600 hover:text-orange-700 font-medium underline">View All</button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hotel</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {NEW_HOTELS.map((h) => (
-                  <tr key={h.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4">
-                      <p className="text-sm font-medium text-gray-900">{h.name}</p>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{h.location}</td>
-                    <td className="px-6 py-4">
-                      <button 
-                        onClick={() => setSelectedHotel(h)}
-                        className="text-sm text-orange-600 hover:text-orange-700 font-medium underline"
-                      >
-                        Review
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
       </div>
 
       {/* Footer */}
