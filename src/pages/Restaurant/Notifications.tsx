@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { 
@@ -15,59 +15,211 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 const mockNotifications = [
-  {
-    id: 1,
-    title: 'New Online Order',
-    description: 'Order #ORD-1254 received from Zomato.',
-    time: '2 minutes ago',
-    type: 'order',
-    priority: 'high',
-    read: false
-  },
-  {
-    id: 2,
-    title: 'Low Stock Alert',
-    description: 'Chicken Breast is below minimum stock level (5kg remaining).',
-    time: '15 minutes ago',
-    type: 'inventory',
-    priority: 'urgent',
-    read: false
-  },
-  {
-    id: 3,
-    title: 'Table Reservation',
-    description: 'Table T6 reserved for Alice Johnson at 7:00 PM.',
-    time: '1 hour ago',
-    type: 'reservation',
-    priority: 'medium',
-    read: true
-  },
-  {
-    id: 4,
-    title: 'Staff Shift Started',
-    description: 'Chef Diana Rose checked in for the morning shift.',
-    time: '2 hours ago',
-    type: 'staff',
-    priority: 'low',
-    read: true
-  },
-  {
-    id: 5,
-    title: 'Payment Successful',
-    description: 'Payment of ₹1,250 received for Bill #INV-882.',
-    time: '3 hours ago',
-    type: 'billing',
-    priority: 'medium',
-    read: true
-  }
+  // {
+  //   id: 1,
+  //   title: 'New Online Order',
+  //   description: 'Order #ORD-1254 received from Zomato.',
+  //   time: '2 minutes ago',
+  //   type: 'order',
+  //   priority: 'high',
+  //   read: false
+  // },
+  // {
+  //   id: 2,
+  //   title: 'Low Stock Alert',
+  //   description: 'Chicken Breast is below minimum stock level (5kg remaining).',
+  //   time: '15 minutes ago',
+  //   type: 'inventory',
+  //   priority: 'urgent',
+  //   read: false
+  // },
+  // {
+  //   id: 3,
+  //   title: 'Table Reservation',
+  //   description: 'Table T6 reserved for Alice Johnson at 7:00 PM.',
+  //   time: '1 hour ago',
+  //   type: 'reservation',
+  //   priority: 'medium',
+  //   read: true
+  // },
+  // {
+  //   id: 4,
+  //   title: 'Staff Shift Started',
+  //   description: 'Chef Diana Rose checked in for the morning shift.',
+  //   time: '2 hours ago',
+  //   type: 'staff',
+  //   priority: 'low',
+  //   read: true
+  // },
+  // {
+  //   id: 5,
+  //   title: 'Payment Successful',
+  //   description: 'Payment of ₹1,250 received for Bill #INV-882.',
+  //   time: '3 hours ago',
+  //   type: 'billing',
+  //   priority: 'medium',
+  //   read: true
+  // }
 ];
 
+
+
 export default function RestaurantNotifications() {
-  const [notifications, setNotifications] = useState(mockNotifications);
+  // const [notifications, setNotifications] = useState(mockNotifications);
+
+
+const [notifications, setNotifications] = useState<any[]>([]);
+
+const BASE_URL = import.meta.env.VITE_API_BASE_URL; // from .env
+const token = localStorage.getItem("auth-token");
+console.log('token: ',token)
+const headers = {
+  "Content-Type": "application/json",
+  "Authorization": `Token ${token}`, // ✅ FIXED
+};
+console.log("HEADERS 👉", headers);
+
+// const fetchNotifications = async () => {
+//   try {
+//     const res = await fetch(`${BASE_URL}/api/notifications/`, {
+//       method: "GET",
+//       headers: {
+//           "Content-Type": "application/json",
+//           Authorization: `Bearer ${token}`
+//         },
+//     });
+//     const data = await res.json();
+//     setNotifications(data?.data || data);
+//   } catch (err) {
+//     console.error("Error fetching notifications", err);
+//   }
+// };
+
+// const createNotification = async (payload: any) => {
+//   try {
+//     const res = await fetch(`${BASE_URL}/api/notifications/`, {
+//       method: "POST",
+//       headers,
+//       body: JSON.stringify(payload),
+//     });
+//     const data = await res.json();
+//     fetchNotifications();
+//   } catch (err) {
+//     console.error(err);
+//   }
+// };
+
+// const getNotificationById = async (id: number) => {
+//   try {
+//     const res = await fetch(`${BASE_URL}/api/notifications/${id}/`, {
+//       headers,
+//     });
+//     return await res.json();
+//   } catch (err) {
+//     console.error(err);
+//   }
+// };
+
+// const updateNotification = async (id: number, payload: any) => {
+//   try {
+//     await fetch(`${BASE_URL}/api/notifications/${id}/`, {
+//       method: "PUT",
+//       headers,
+//       body: JSON.stringify(payload),
+//     });
+//     fetchNotifications();
+//   } catch (err) {
+//     console.error(err);
+//   }
+// };
+
+// const patchNotification = async (id: number, payload: any) => {
+//   try {
+//     await fetch(`${BASE_URL}/api/notifications/${id}/`, {
+//       method: "PATCH",
+//       headers,
+//       body: JSON.stringify(payload),
+//     });
+//     fetchNotifications();
+//   } catch (err) {
+//     console.error(err);
+//   }
+// };
+
+// const deleteNotificationAPI = async (id: number) => {
+//   try {
+//     await fetch(`${BASE_URL}/api/notifications/${id}/`, {
+//       method: "DELETE",
+//       headers,
+//     });
+//     fetchNotifications();
+//   } catch (err) {
+//     console.error(err);
+//   }
+// };
+
+
+// const markAsRead = async (id: number) => {
+//   try {
+//     await fetch(`${BASE_URL}/api/notifications/${id}/mark_as_read/`, {
+//       method: "POST",
+//       headers,
+//     });
+//     fetchNotifications();
+//   } catch (err) {
+//     console.error(err);
+//   }
+// };
+
+// const markAllRead = async () => {
+//   try {
+//     await fetch(`${BASE_URL}/api/notifications/mark_all_as_read/`, {
+//       method: "POST",
+//       headers,
+//     });
+//     fetchNotifications();
+//   } catch (err) {
+//     console.error(err);
+//   }
+// };
+
+
+const fetchNotifications = async () => {
+  try {
+    const res = await fetch(`https://hms-bac.npdigitalsolution.com/api/notifications/`, {
+      method: "GET",
+      headers,
+    });
+
+    const data = await res.json();
+
+    console.log("API RESPONSE 👉", data); // DEBUG
+
+    if (Array.isArray(data)) {
+      setNotifications(data);
+    } else if (Array.isArray(data?.data)) {
+      setNotifications(data.data);
+    } else {
+      setNotifications([]); // fallback
+    }
+
+  } catch (err) {
+    console.error("Error fetching notifications", err);
+    setNotifications([]); // fallback
+  }
+};
+useEffect(() => {
+  fetchNotifications();
+}, []);
+
 
   const markAllRead = () => setNotifications(notifications.map(n => ({ ...n, read: true })));
   const clearAll = () => setNotifications([]);
   const deleteNotification = (id: number) => setNotifications(notifications.filter(n => n.id !== id));
+
+// const deleteNotification = (id: number) => {
+//   deleteNotificationAPI(id);
+// };
 
   const getIcon = (type: string) => {
     switch (type) {
