@@ -19,7 +19,7 @@ import { getRoleLabel } from '@/config/navigation';
 
 const demoCredentials: Record<UserRole, { email: string; password: string }> = {
   super_admin: { email: 'superadmin@hotel.com', password: 'demo123' },
-  org_owner: { email: 'admin@organization.com', password: 'demo123' },
+  org_owner: { email: 'orgadmin@company.com', password: 'demo123' },
   hotel_admin: { email: 'admin@grandhotel.com', password: 'demo123' },
   restaurant_admin: { email: 'restaurant@hotel.com', password: 'demo123' },
   manager: { email: 'manager@grandhotel.com', password: 'demo123' },
