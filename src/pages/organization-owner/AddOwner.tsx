@@ -37,7 +37,7 @@ export default function AddOwner() {
     role: 'Org_owner',
     is_active: true,
     is_staff: true,
-    is_superuser: true
+    is_superuser: false
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -201,7 +201,7 @@ export default function AddOwner() {
                   <Input
                     id="role"
                     name="role"
-                    value="Organization Owner"
+                    value="org_owner"
                     disabled
                     className="bg-muted focus-visible:ring-0"
                   />

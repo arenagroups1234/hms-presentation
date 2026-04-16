@@ -23,6 +23,7 @@ import {
   AlertDialogDescription,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 
@@ -253,7 +254,7 @@ export default function Organizations() {
                         <TableCell className="text-sm">{org.city}</TableCell>
                         <TableCell className="text-sm">
                           <Badge variant="outline" className="capitalize">
-                            {org.businessType || 'N/A'}
+                            {org.business_type || 'N/A'}
                           </Badge>
                         </TableCell>
                         <TableCell>

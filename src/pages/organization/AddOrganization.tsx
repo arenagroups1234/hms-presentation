@@ -19,15 +19,9 @@ import {
 } from '@/components/ui/select';
 
 const BUSINESS_TYPES = [
-  { value: 'retail', label: 'Retail' },
-  { value: 'manufacturing', label: 'Manufacturing' },
-  { value: 'hospitality', label: 'Hospitality' },
-  { value: 'healthcare', label: 'Healthcare' },
-  { value: 'technology', label: 'Technology' },
-  { value: 'finance', label: 'Finance' },
-  { value: 'education', label: 'Education' },
-  { value: 'logistics', label: 'Logistics' },
-  { value: 'other', label: 'Other' },
+  { value: 'HOTEL', label: 'Hotel' },
+  { value: 'RESTAURANT', label: 'Restaurant' },
+  { value: 'BOTH', label: 'Both' },
 ];
 
 export default function AddOrganization() {
@@ -44,11 +38,11 @@ export default function AddOrganization() {
     city: '',
     state: '',
     country: '',
-    postalCode: '',
-    registrationNumber: '',
-    taxId: '',
-    businessType: '',
-    ownerId: '',
+    postal_code: '',
+    registration_number: '',
+    tax_id: '',
+    business_type: '',
+    owner_id: '',
   });
 
   useEffect(() => {
@@ -85,7 +79,14 @@ export default function AddOrganization() {
     e.preventDefault();
     try {
       setIsLoading(true);
-      await createOrganization(formData);
+      
+      // Clean up the data before sending
+      const submissionData = { ...formData };
+      if (!submissionData.owner_id) {
+        delete submissionData.owner_id;
+      }
+      
+      await createOrganization(submissionData);
       toast({
         title: 'Success',
         description: 'Organization created successfully',
@@ -187,8 +188,8 @@ export default function AddOrganization() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-8">
                 <div className="space-y-2">
-                  <Label htmlFor="businessType">Business Type *</Label>
-                  <Select value={formData.businessType} onValueChange={(value) => handleSelectChange('businessType', value)}>
+                  <Label htmlFor="business_type">Business Type *</Label>
+                  <Select value={formData.business_type} onValueChange={(value) => handleSelectChange('business_type', value)}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select business type" />
                     </SelectTrigger>
@@ -202,13 +203,13 @@ export default function AddOrganization() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ownerId">Select Owner</Label>
+                  <Label htmlFor="owner_id">Select Owner</Label>
                   {ownersLoading ? (
                     <div className="flex items-center justify-center p-3 bg-muted rounded">
                       <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                     </div>
                   ) : (
-                    <Select value={formData.ownerId || ''} onValueChange={(value) => handleSelectChange('ownerId', value)}>
+                    <Select value={formData.owner_id || ''} onValueChange={(value) => handleSelectChange('owner_id', value)}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select an owner (optional)" />
                       </SelectTrigger>
@@ -233,24 +234,24 @@ export default function AddOrganization() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-8">
                 <div className="space-y-2">
-                  <Label htmlFor="registrationNumber">Registration Number *</Label>
+                  <Label htmlFor="registration_number">Registration Number *</Label>
                   <Input
-                    id="registrationNumber"
-                    name="registrationNumber"
+                    id="registration_number"
+                    name="registration_number"
                     placeholder="e.g., REG-2024-001"
-                    value={formData.registrationNumber}
+                    value={formData.registration_number}
                     onChange={handleChange}
                     required
                     className="focus-visible:ring-blue-500"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="taxId">Tax ID *</Label>
+                  <Label htmlFor="tax_id">Tax ID *</Label>
                   <Input
-                    id="taxId"
-                    name="taxId"
+                    id="tax_id"
+                    name="tax_id"
                     placeholder="e.g., 12-3456789"
-                    value={formData.taxId}
+                    value={formData.tax_id}
                     onChange={handleChange}
                     required
                     className="focus-visible:ring-blue-500"
@@ -316,12 +317,12 @@ export default function AddOrganization() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="postalCode">Postal Code *</Label>
+                    <Label htmlFor="postal_code">Postal Code *</Label>
                     <Input
-                      id="postalCode"
-                      name="postalCode"
+                      id="postal_code"
+                      name="postal_code"
                       placeholder="e.g., 10001"
-                      value={formData.postalCode}
+                      value={formData.postal_code}
                       onChange={handleChange}
                       required
                       className="focus-visible:ring-blue-500"

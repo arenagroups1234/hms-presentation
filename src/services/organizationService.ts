@@ -5,7 +5,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080
 // Get all organizations
 export const getOrganizations = async (): Promise<Organization[]> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/organizations`, {
+    const response = await fetch(`${API_BASE_URL}/api/organizations/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -27,7 +27,7 @@ export const getOrganizations = async (): Promise<Organization[]> => {
 // Get organization by ID
 export const getOrganizationById = async (id: string): Promise<Organization> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/organizations/${id}`, {
+    const response = await fetch(`${API_BASE_URL}/api/organizations/${id}/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -51,7 +51,7 @@ export const createOrganization = async (
   data: CreateOrganizationDTO
 ): Promise<Organization> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/organizations`, {
+    const response = await fetch(`${API_BASE_URL}/api/organizations/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -61,7 +61,9 @@ export const createOrganization = async (
     });
 
     if (!response.ok) {
-      throw new Error('Failed to create organization');
+      const errorData = await response.json().catch(() => ({}));
+      console.error('Organization creation failed:', errorData);
+      throw new Error(JSON.stringify(errorData) || 'Failed to create organization');
     }
 
     return await response.json();
@@ -77,7 +79,7 @@ export const updateOrganization = async (
 ): Promise<Organization> => {
   try {
     const { id, ...updateData } = data;
-    const response = await fetch(`${API_BASE_URL}/api/organizations/${id}`, {
+    const response = await fetch(`${API_BASE_URL}/api/organizations/${id}/`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -100,7 +102,7 @@ export const updateOrganization = async (
 // Delete organization
 export const deleteOrganization = async (id: string): Promise<void> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/organizations/${id}`, {
+    const response = await fetch(`${API_BASE_URL}/api/organizations/${id}/`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',

@@ -36,6 +36,11 @@ import {
 import { Badge } from '@/components/ui/badge';
 
 const ITEMS_PER_PAGE = 10;
+const formatRole = (owner: any) => {
+  if (owner.role_name) return owner.role_name;
+  if (owner.role) return owner.role.replace('_', ' ');
+  return 'Organization Owner';
+};
 
 // Loading Skeleton Component
 function TableSkeleton() {
@@ -133,7 +138,7 @@ export default function OrganizationOwners() {
       const name = (owner.name || '').toLowerCase();
       const email = (owner.email || '').toLowerCase();
       const mobile = (owner.mobile || '');
-      const role = (owner.role_name || owner.role || '').toLowerCase();
+      const role = formatRole(owner).toLowerCase();
       const search = searchTerm.toLowerCase();
 
       return (
@@ -292,7 +297,7 @@ export default function OrganizationOwners() {
                         <TableCell className="text-sm">{owner.mobile || '-'}</TableCell>
                         <TableCell className="text-sm">
                           <Badge variant="outline" className="capitalize">
-                            {owner.role_name || owner.role || 'N/A'}
+                            {formatRole(owner)}
                           </Badge>
                         </TableCell>
                         <TableCell>
