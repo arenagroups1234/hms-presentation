@@ -14,11 +14,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useNavigate } from 'react-router-dom';
 
 export function TopNav() {
   const { user } = useAuthStore();
   const { sidebarCollapsed, toggleSidebar } = useUIStore();
   const isMobile = useIsMobile();
+  const navigate = useNavigate()
 
   return (
     <header
@@ -86,7 +88,7 @@ export function TopNav() {
                 <p className="text-xs text-muted-foreground">1 hour ago</p>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-center text-primary justify-center">
+              <DropdownMenuItem className="text-center text-primary justify-center" onClick={()=>navigate('/restaurant/notifications')}>
                 View all notifications
               </DropdownMenuItem>
             </DropdownMenuContent>
