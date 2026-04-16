@@ -16,6 +16,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+const BUSINESS_TYPES = [
+  { value: 'HOTEL', label: 'Hotel' },
+  { value: 'RESTAURANT', label: 'Restaurant' },
+  { value: 'BOTH', label: 'Both' },
+];
+
 export default function EditOrganization() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -59,6 +65,15 @@ export default function EditOrganization() {
     }
   };
 
+  const handleSelectChange = (name: string, value: string) => {
+    if (formData) {
+      setFormData((prev) => ({
+        ...prev!,
+        [name]: value,
+      }));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData || !id) return;
@@ -70,6 +85,10 @@ export default function EditOrganization() {
         ...formData,
         status,
       };
+      
+      // Filter out fields that shouldn't be sent in update or are empty
+      if (!updateData.owner_id) delete updateData.owner_id;
+      
       await updateOrganization(updateData);
       toast({
         title: 'Success',
@@ -153,23 +172,38 @@ export default function EditOrganization() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="registrationNumber">Registration Number *</Label>
+                <Label htmlFor="business_type">Business Type *</Label>
+                <Select value={formData.business_type} onValueChange={(value) => handleSelectChange('business_type', value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select business type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BUSINESS_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="registration_number">Registration Number *</Label>
                 <Input
-                  id="registrationNumber"
-                  name="registrationNumber"
+                  id="registration_number"
+                  name="registration_number"
                   placeholder="Enter registration number"
-                  value={formData.registrationNumber}
+                  value={formData.registration_number}
                   onChange={handleChange}
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="taxId">Tax ID *</Label>
+                <Label htmlFor="tax_id">Tax ID *</Label>
                 <Input
-                  id="taxId"
-                  name="taxId"
+                  id="tax_id"
+                  name="tax_id"
                   placeholder="Enter tax ID"
-                  value={formData.taxId}
+                  value={formData.tax_id}
                   onChange={handleChange}
                   required
                 />
@@ -219,12 +253,12 @@ export default function EditOrganization() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="postalCode">Postal Code *</Label>
+                <Label htmlFor="postal_code">Postal Code *</Label>
                 <Input
-                  id="postalCode"
-                  name="postalCode"
+                  id="postal_code"
+                  name="postal_code"
                   placeholder="Enter postal code"
-                  value={formData.postalCode}
+                  value={formData.postal_code}
                   onChange={handleChange}
                   required
                 />
