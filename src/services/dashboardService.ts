@@ -1,25 +1,12 @@
-// 🔥 NEW FILE
-
-import axios from 'axios';
-
-// 🔥 USE ENV
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
-});
-
-// 🔥 ADD TOKEN FROM LOCALSTORAGE
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('auth-token');
-
-  if (token) {
-    config.headers.Authorization = `Token ${token}`;
-  }
-
-  return config;
-});
+import apiClient from '@/api/client';
 
 // 🔥 API CALL
 export const getSuperAdminDashboard = async () => {
-  const response = await api.get('/api/superadmin/dashboard/');
-  return response.data;
+  try {
+    const response = await apiClient.get('/superadmin/dashboard/');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching dashboard data:', error);
+    throw error;
+  }
 };

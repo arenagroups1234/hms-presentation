@@ -17,9 +17,9 @@ import {
 } from '@/components/ui/select';
 
 const BUSINESS_TYPES = [
-  { value: 'HOTEL', label: 'Hotel' },
-  { value: 'RESTAURANT', label: 'Restaurant' },
-  { value: 'BOTH', label: 'Both' },
+  { value: 'hotel', label: 'Hotel' },
+  { value: 'restaurant', label: 'Restaurant' },
+  { value: 'both', label: 'Both' },
 ];
 
 export default function EditOrganization() {
@@ -29,7 +29,6 @@ export default function EditOrganization() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<Organization | null>(null);
-  const [status, setStatus] = useState<'active' | 'inactive' | 'suspended'>('active');
 
   useEffect(() => {
     if (id) {
@@ -42,7 +41,6 @@ export default function EditOrganization() {
       setIsLoading(true);
       const data = await getOrganizationById(id!);
       setFormData(data);
-      setStatus(data.status);
     } catch (error) {
       toast({
         title: 'Error',
@@ -60,7 +58,7 @@ export default function EditOrganization() {
     if (formData) {
       setFormData((prev) => ({
         ...prev!,
-        [name]: value,
+        [name]: name === 'payroll_payment_day' ? parseInt(value) || 0 : value,
       }));
     }
   };
@@ -69,7 +67,7 @@ export default function EditOrganization() {
     if (formData) {
       setFormData((prev) => ({
         ...prev!,
-        [name]: value,
+        [name]: name === 'is_active' ? value === 'true' : value,
       }));
     }
   };
@@ -81,13 +79,9 @@ export default function EditOrganization() {
     try {
       setIsSaving(true);
       const updateData: UpdateOrganizationDTO = {
-        id,
         ...formData,
-        status,
+        id,
       };
-      
-      // Filter out fields that shouldn't be sent in update or are empty
-      if (!updateData.owner_id) delete updateData.owner_id;
       
       await updateOrganization(updateData);
       toast({
@@ -139,10 +133,10 @@ export default function EditOrganization() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Organization Name *</Label>
-                <Input
+                <input
                   id="name"
                   name="name"
-                  placeholder="Enter organization name"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   value={formData.name}
                   onChange={handleChange}
                   required
@@ -150,23 +144,23 @@ export default function EditOrganization() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email *</Label>
-                <Input
+                <input
                   id="email"
                   name="email"
                   type="email"
-                  placeholder="organization@example.com"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   value={formData.email}
                   onChange={handleChange}
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone *</Label>
-                <Input
-                  id="phone"
-                  name="phone"
-                  placeholder="+1 (555) 000-0000"
-                  value={formData.phone}
+                <Label htmlFor="phone_number">Phone Number *</Label>
+                <input
+                  id="phone_number"
+                  name="phone_number"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.phone_number}
                   onChange={handleChange}
                   required
                 />
@@ -188,10 +182,10 @@ export default function EditOrganization() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="registration_number">Registration Number *</Label>
-                <Input
+                <input
                   id="registration_number"
                   name="registration_number"
-                  placeholder="Enter registration number"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   value={formData.registration_number}
                   onChange={handleChange}
                   required
@@ -199,32 +193,32 @@ export default function EditOrganization() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="tax_id">Tax ID *</Label>
-                <Input
+                <input
                   id="tax_id"
                   name="tax_id"
-                  placeholder="Enter tax ID"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   value={formData.tax_id}
                   onChange={handleChange}
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="address">Address *</Label>
-                <Input
-                  id="address"
-                  name="address"
-                  placeholder="Enter address"
-                  value={formData.address}
+                <Label htmlFor="street_address">Street Address *</Label>
+                <input
+                  id="street_address"
+                  name="street_address"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.street_address}
                   onChange={handleChange}
                   required
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="city">City *</Label>
-                <Input
+                <input
                   id="city"
                   name="city"
-                  placeholder="Enter city"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   value={formData.city}
                   onChange={handleChange}
                   required
@@ -232,10 +226,10 @@ export default function EditOrganization() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="state">State *</Label>
-                <Input
+                <input
                   id="state"
                   name="state"
-                  placeholder="Enter state"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   value={formData.state}
                   onChange={handleChange}
                   required
@@ -243,10 +237,10 @@ export default function EditOrganization() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="country">Country *</Label>
-                <Input
+                <input
                   id="country"
                   name="country"
-                  placeholder="Enter country"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   value={formData.country}
                   onChange={handleChange}
                   required
@@ -254,27 +248,39 @@ export default function EditOrganization() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="postal_code">Postal Code *</Label>
-                <Input
+                <input
                   id="postal_code"
                   name="postal_code"
-                  placeholder="Enter postal code"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   value={formData.postal_code}
                   onChange={handleChange}
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label>Status</Label>
-                <Select value={status} onValueChange={(value) => setStatus(value as any)}>
+                <Label htmlFor="is_active">Status</Label>
+                <Select value={formData.is_active.toString()} onValueChange={(value) => handleSelectChange('is_active', value)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                    <SelectItem value="suspended">Suspended</SelectItem>
+                    <SelectItem value="true">Active</SelectItem>
+                    <SelectItem value="false">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="payroll_payment_day">Payroll Payment Day</Label>
+                <input
+                  id="payroll_payment_day"
+                  name="payroll_payment_day"
+                  type="number"
+                  min="1"
+                  max="31"
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.payroll_payment_day}
+                  onChange={handleChange}
+                />
               </div>
             </div>
 

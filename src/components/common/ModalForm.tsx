@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ModalFormProps {
   open: boolean;
@@ -42,22 +43,31 @@ export function ModalForm({
 }: ModalFormProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={sizeClasses[size]}>
-        <DialogHeader>
+      <DialogContent className={cn(sizeClasses[size], "max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden")}>
+        <DialogHeader className="p-6 pb-4 border-b">
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <div className="py-4">{children}</div>
-        <DialogFooter>
+        
+        <div className="flex-1 overflow-y-auto p-6">
+          {children}
+        </div>
+
+        <DialogFooter className="p-6 pt-4 border-t bg-slate-50/50">
           <Button
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={isLoading}
+            className="rounded-xl"
           >
             Cancel
           </Button>
-          <Button onClick={onSubmit} disabled={isLoading}>
+          <Button 
+            onClick={onSubmit} 
+            disabled={isLoading}
+            className="rounded-xl px-8"
+          >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {submitLabel}
           </Button>

@@ -29,14 +29,14 @@ export default function AddOwner() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState<any>({
+  const [formData, setFormData] = useState<CreateOwnerDTO>({
     name: '',
     email: '',
     mobile: '',
     password: '',
-    role: 'Org_owner',
+    role: 'org_owner',
     is_active: true,
-    is_staff: true,
+    is_staff: false,
     is_superuser: false
   });
 
