@@ -1,11 +1,43 @@
 import { LucideIcon } from 'lucide-react';
-
 export interface PermissionOption {
   id: string;
   label: string;
+  code?: string;
+}
+
+export interface AppModel {
+  id: string;
+  model_name: string;
+}
+
+export interface PermissionType {
+  id: string;
+  code: string;
+  label?: string;
+}
+
+export interface ModelPermission {
+  app_model: string;
+  permissions: string[]; // array of permission type IDs
+}
+
+export interface BulkAssignPayload {
+  role: string; // role ID
+  model_permissions: ModelPermission[];
+}
+
+export interface DelegatedModule {
+  app_model: string;
+  can_manage_roles: boolean;
+}
+
+export interface BulkDelegatePayload {
+  organization: string;
+  delegated_modules: DelegatedModule[];
 }
 
 export interface PermissionCategory {
+...
   id: string;
   name: string;
   icon: LucideIcon;
@@ -19,6 +51,7 @@ export interface RoleDefinition {
   createdAt: string;
   active: boolean;
   system: boolean;
+  scope: 'global' | 'organization' | 'property';
 }
 
 export interface RolePermissionMap {

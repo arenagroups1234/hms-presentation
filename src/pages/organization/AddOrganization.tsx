@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Building2 } from 'lucide-react';
 import { CreateOrganizationDTO } from '@/types/organization';
 import { createOrganization } from '@/services/organizationService';
-import { getOwners } from '@/services/ownerService';
+import { getAvailableOwners } from '@/services/ownerService';
 import { Owner } from '@/types/owner';
 import {
   Select,
@@ -19,9 +19,14 @@ import {
 } from '@/components/ui/select';
 
 const BUSINESS_TYPES = [
-  { value: 'HOTEL', label: 'Hotel' },
-  { value: 'RESTAURANT', label: 'Restaurant' },
-  { value: 'BOTH', label: 'Both' },
+  { value: 'hotel', label: 'Hotel' },
+  { value: 'restaurant', label: 'Restaurant' },
+  { value: 'both', label: 'Both' },
+];
+
+const STATUS_OPTIONS = [
+  { value: 'true', label: 'Active' },
+  { value: 'false', label: 'Inactive' },
 ];
 
 export default function AddOrganization() {
@@ -33,8 +38,8 @@ export default function AddOrganization() {
   const [formData, setFormData] = useState<CreateOrganizationDTO>({
     name: '',
     email: '',
-    phone: '',
-    address: '',
+    phone_number: '',
+    street_address: '',
     city: '',
     state: '',
     country: '',
@@ -43,6 +48,8 @@ export default function AddOrganization() {
     tax_id: '',
     business_type: '',
     owner_id: '',
+    is_active: true,
+    payroll_payment_day: 1,
   });
 
   useEffect(() => {
@@ -51,7 +58,7 @@ export default function AddOrganization() {
 
   const fetchOwners = async () => {
     try {
-      const data = await getOwners();
+      const data = await getAvailableOwners();
       setOwners(data);
     } catch (error) {
       console.error('Failed to load owners:', error);
@@ -64,14 +71,14 @@ export default function AddOrganization() {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: name === 'payroll_payment_day' ? parseInt(value) || 0 : value,
     }));
   };
 
   const handleSelectChange = (name: string, value: string) => {
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: name === 'is_active' ? value === 'true' : value,
     }));
   };
 
@@ -80,13 +87,17 @@ export default function AddOrganization() {
     try {
       setIsLoading(true);
       
-      // Clean up the data before sending
-      const submissionData = { ...formData };
-      if (!submissionData.owner_id) {
-        delete submissionData.owner_id;
+      if (!formData.owner_id) {
+        toast({
+          title: 'Error',
+          description: 'Please select an owner for the organization',
+          variant: 'destructive',
+        });
+        setIsLoading(false);
+        return;
       }
-      
-      await createOrganization(submissionData);
+
+      await createOrganization(formData);
       toast({
         title: 'Success',
         description: 'Organization created successfully',
@@ -95,7 +106,7 @@ export default function AddOrganization() {
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'Failed to create organization',
+        description: 'Failed to create organization. Please check the details.',
         variant: 'destructive',
       });
     } finally {
@@ -166,12 +177,12 @@ export default function AddOrganization() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number *</Label>
+                  <Label htmlFor="phone_number">Phone Number *</Label>
                   <Input
-                    id="phone"
-                    name="phone"
-                    placeholder="+1 (555) 123-4567"
-                    value={formData.phone}
+                    id="phone_number"
+                    name="phone_number"
+                    placeholder="e.g., +1234567890"
+                    value={formData.phone_number}
                     onChange={handleChange}
                     required
                     className="focus-visible:ring-blue-500"
@@ -203,7 +214,7 @@ export default function AddOrganization() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="owner_id">Select Owner</Label>
+                  <Label htmlFor="owner_id">Select Owner *</Label>
                   {ownersLoading ? (
                     <div className="flex items-center justify-center p-3 bg-muted rounded">
                       <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -211,7 +222,7 @@ export default function AddOrganization() {
                   ) : (
                     <Select value={formData.owner_id || ''} onValueChange={(value) => handleSelectChange('owner_id', value)}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select an owner (optional)" />
+                        <SelectValue placeholder="Select an owner" />
                       </SelectTrigger>
                       <SelectContent>
                         {owners.map((owner) => (
@@ -222,6 +233,34 @@ export default function AddOrganization() {
                       </SelectContent>
                     </Select>
                   )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="is_active">Status *</Label>
+                  <Select value={formData.is_active.toString()} onValueChange={(value) => handleSelectChange('is_active', value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="payroll_payment_day">Payroll Payment Day</Label>
+                  <Input
+                    id="payroll_payment_day"
+                    name="payroll_payment_day"
+                    type="number"
+                    min="1"
+                    max="31"
+                    value={formData.payroll_payment_day}
+                    onChange={handleChange}
+                    className="focus-visible:ring-blue-500"
+                  />
                 </div>
               </div>
             </div>
@@ -268,12 +307,12 @@ export default function AddOrganization() {
               </h3>
               <div className="grid grid-cols-1 gap-4 ml-8">
                 <div className="space-y-2">
-                  <Label htmlFor="address">Street Address *</Label>
+                  <Label htmlFor="street_address">Street Address *</Label>
                   <Input
-                    id="address"
-                    name="address"
+                    id="street_address"
+                    name="street_address"
                     placeholder="e.g., 123 Main Street"
-                    value={formData.address}
+                    value={formData.street_address}
                     onChange={handleChange}
                     required
                     className="focus-visible:ring-blue-500"

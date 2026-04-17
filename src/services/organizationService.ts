@@ -1,23 +1,13 @@
+import apiClient from '@/api/client';
 import { Organization, CreateOrganizationDTO, UpdateOrganizationDTO } from '@/types/organization';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
 // Get all organizations
 export const getOrganizations = async (): Promise<Organization[]> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/organizations/`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch organizations');
-    }
-
-    return await response.json();
+    const response = await apiClient.get('/organizations/');
+    const data = response.data;
+    // Handle both direct array and paginated results
+    return Array.isArray(data) ? data : (data.results || []);
   } catch (error) {
     console.error('Error fetching organizations:', error);
     throw error;
@@ -27,19 +17,8 @@ export const getOrganizations = async (): Promise<Organization[]> => {
 // Get organization by ID
 export const getOrganizationById = async (id: string): Promise<Organization> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/organizations/${id}/`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch organization');
-    }
-
-    return await response.json();
+    const response = await apiClient.get(`/organizations/${id}/`);
+    return response.data;
   } catch (error) {
     console.error('Error fetching organization:', error);
     throw error;
@@ -51,23 +30,13 @@ export const createOrganization = async (
   data: CreateOrganizationDTO
 ): Promise<Organization> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/organizations/`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.error('Organization creation failed:', errorData);
-      throw new Error(JSON.stringify(errorData) || 'Failed to create organization');
+    const response = await apiClient.post('/organizations/', data);
+    return response.data;
+  } catch (error: any) {
+    if (error.response) {
+      console.error('Organization creation failed:', error.response.data);
+      throw new Error(JSON.stringify(error.response.data) || 'Failed to create organization');
     }
-
-    return await response.json();
-  } catch (error) {
     console.error('Error creating organization:', error);
     throw error;
   }
@@ -79,20 +48,8 @@ export const updateOrganization = async (
 ): Promise<Organization> => {
   try {
     const { id, ...updateData } = data;
-    const response = await fetch(`${API_BASE_URL}/api/organizations/${id}/`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-      body: JSON.stringify(updateData),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to update organization');
-    }
-
-    return await response.json();
+    const response = await apiClient.put(`/organizations/${id}/`, updateData);
+    return response.data;
   } catch (error) {
     console.error('Error updating organization:', error);
     throw error;
@@ -102,17 +59,7 @@ export const updateOrganization = async (
 // Delete organization
 export const deleteOrganization = async (id: string): Promise<void> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/organizations/${id}/`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to delete organization');
-    }
+    await apiClient.delete(`/organizations/${id}/`);
   } catch (error) {
     console.error('Error deleting organization:', error);
     throw error;
