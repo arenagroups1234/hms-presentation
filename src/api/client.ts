@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Central Axios instance - replace baseURL with real API later
 export const apiClient = axios.create({
-  baseURL: (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '') + '/api', 
+  baseURL: (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '') + '/api/', 
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
