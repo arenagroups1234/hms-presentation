@@ -90,7 +90,7 @@ const App = () => (
           <Route path="/menu-management" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin']}><DashboardLayout><GlobalMenuManagement /></DashboardLayout></ProtectedRoute>} />    
           <Route path="/table-reservations" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin']}><DashboardLayout><TableReservations /></DashboardLayout></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin']}><DashboardLayout><UsersManagement /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/role-management" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin']}><DashboardLayout><Roles /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/role-management" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin','org_owner']}><DashboardLayout><Roles /></DashboardLayout></ProtectedRoute>} />
           <Route path="/rooms" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin']}><DashboardLayout><Rooms /></DashboardLayout></ProtectedRoute>} />
           <Route path="/bookings" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/bookings/new" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
@@ -118,9 +118,9 @@ const App = () => (
           <Route path="/restaurant/settings" element={<ProtectedRoute allowedRoles={['restaurant_admin','super_admin']}><DashboardLayout><RestaurantSettings /></DashboardLayout> </ProtectedRoute>} />
           <Route path="/restaurant/notifications" element={<DashboardLayout><RestaurantNotifications /></DashboardLayout> } />
 
-          <Route path="/reports" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Reports /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/reports" element={<ProtectedRoute allowedRoles={['super_admin','org_owner']}><DashboardLayout><Reports /></DashboardLayout></ProtectedRoute>} />
           <Route path="/subscriptions" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Subscriptions /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/settings" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Settings /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute allowedRoles={['super_admin','org_owner']}><DashboardLayout><Settings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/purchase-orders" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
           <Route path="/check-in" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/check-out" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
