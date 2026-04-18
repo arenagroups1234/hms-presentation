@@ -23,7 +23,6 @@ import {
   AlertDialogDescription,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 
@@ -99,6 +98,7 @@ export default function Organizations() {
     try {
       setIsLoading(true);
       const data = await getOrganizations();
+      console.log('API RAW DATA (Organizations):', data); // 🔥 LOG DATA
       setOrganizations(data);
     } catch (error) {
       toast({
@@ -115,9 +115,9 @@ export default function Organizations() {
   const filteredOrganizations = useMemo(() => {
     return organizations.filter(
       (org) =>
-        org.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        org.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        org.city.toLowerCase().includes(searchTerm.toLowerCase())
+        (org.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (org.email || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (org.city || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [organizations, searchTerm]);
 
@@ -138,7 +138,6 @@ export default function Organizations() {
         description: 'Organization deleted successfully',
       });
       setDeleteId(null);
-      // Reset to first page if current page is now empty
       if (paginatedOrganizations.length <= 1 && currentPage > 1) {
         setCurrentPage(currentPage - 1);
       }
@@ -153,13 +152,16 @@ export default function Organizations() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    const variants: any = {
-      active: 'bg-green-100 text-green-800 hover:bg-green-100',
-      inactive: 'bg-gray-100 text-gray-800 hover:bg-gray-100',
-      suspended: 'bg-red-100 text-red-800 hover:bg-red-100',
-    };
-    return variants[status] || variants.inactive;
+  // Resilient status check
+  const getIsActive = (org: any) => {
+    if (org.is_active === true || org.is_active === 'true') return true;
+    if (org.status === 'active') return true;
+    return false;
+  };
+
+  // Resilient phone check
+  const getPhoneNumber = (org: any) => {
+    return org.phone_number || org.phone || org.mobile || '-';
   };
 
   return (
@@ -246,11 +248,11 @@ export default function Organizations() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paginatedOrganizations.map((org) => (
+                    {paginatedOrganizations.map((org: any) => (
                       <TableRow key={org.id} className="hover:bg-muted/50 transition-colors">
                         <TableCell className="font-medium">{org.name}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{org.email}</TableCell>
-                        <TableCell className="text-sm">{org.phone}</TableCell>
+                        <TableCell className="text-sm">{getPhoneNumber(org)}</TableCell>
                         <TableCell className="text-sm">{org.city}</TableCell>
                         <TableCell className="text-sm">
                           <Badge variant="outline" className="capitalize">
@@ -258,18 +260,16 @@ export default function Organizations() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge className={getStatusBadge(org.status)}>
-                            {org.status
-  ? org.status.charAt(0).toUpperCase() + org.status.slice(1)
-  : 'N/A'}
+                          <Badge className={getIsActive(org) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
+                            {getIsActive(org) ? 'Active' : 'Inactive'}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
-                          {new Date(org.createdAt).toLocaleDateString('en-US', {
+                          {org.created_at ? new Date(org.created_at).toLocaleDateString('en-US', {
                             year: 'numeric',
                             month: 'short',
                             day: 'numeric',
-                          })}
+                          }) : '-'}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex gap-2 justify-end">

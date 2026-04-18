@@ -50,10 +50,10 @@ export default function EditOwner() {
         email: data.email || '',
         mobile: data.mobile || '',
         password: '', // Clear password for security
-        role: 'Org_owner', 
+        role: 'org_owner', 
         is_active: data.is_active ?? true,
-        is_staff: data.is_staff ?? true,
-        is_superuser: data.is_superuser ?? true
+        is_staff: data.is_staff ?? false,
+        is_superuser: data.is_superuser ?? false
       });
       setIsLoaded(true);
     } catch (error) {
@@ -89,7 +89,7 @@ export default function EditOwner() {
         name: formData.name,
         email: formData.email,
         mobile: formData.mobile,
-        role: 'Org_owner',
+        role: 'org_owner',
         is_active: formData.is_active,
         is_staff: formData.is_staff,
         is_superuser: formData.is_superuser
@@ -248,7 +248,7 @@ export default function EditOwner() {
                   <Input
                     id="role"
                     name="role"
-                    value="Organization Owner"
+                    value="org_owner"
                     disabled
                     className="bg-muted focus-visible:ring-0"
                   />

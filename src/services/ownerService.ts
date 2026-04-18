@@ -1,3 +1,4 @@
+import apiClient from '@/api/client';
 import { Owner, CreateOwnerDTO, UpdateOwnerDTO } from '@/types/owner';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||  "http://172.16.107.164:8000";
@@ -5,19 +6,8 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||  "http://172.16.107.16
 // Get all owners
 export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch owners');
-    }
-
-    const data = await response.json();
+    const response = await apiClient.get('/superadmin/users/');
+    const data = response.data;
     // Some APIs return the list directly, others wrap it in a 'results' or similar key
     return Array.isArray(data) ? data : (data.results || []);
   } catch (error) {
@@ -26,22 +16,23 @@ export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
   }
 };
 
+// Get available owners (those without an organization)
+export const getAvailableOwners = async (): Promise<Owner[]> => {
+  try {
+    const response = await apiClient.get('/superadmin/users/?available=true');
+    const data = response.data;
+    return Array.isArray(data) ? data : (data.results || []);
+  } catch (error) {
+    console.error('Error fetching available owners:', error);
+    throw error;
+  }
+};
+
 // Get owner by ID
 export const getOwnerById = async (id: string): Promise<Owner> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/${id}/`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch owner');
-    }
-
-    return await response.json();
+    const response = await apiClient.get(`/superadmin/users/${id}/`);
+    return response.data;
   } catch (error) {
     console.error('Error fetching owner:', error);
     throw error;
@@ -51,20 +42,8 @@ export const getOwnerById = async (id: string): Promise<Owner> => {
 // Create owner
 export const createOwner = async (data: CreateOwnerDTO): Promise<Owner> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-      body: JSON.stringify(data),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to create owner');
-    }
-
-    return await response.json();
+    const response = await apiClient.post('/superadmin/users/', data);
+    return response.data;
   } catch (error) {
     console.error('Error creating owner:', error);
     throw error;
@@ -75,20 +54,8 @@ export const createOwner = async (data: CreateOwnerDTO): Promise<Owner> => {
 export const updateOwner = async (data: UpdateOwnerDTO): Promise<Owner> => {
   try {
     const { id, ...updateData } = data;
-    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/${id}/`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-      body: JSON.stringify(updateData),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to update owner');
-    }
-
-    return await response.json();
+    const response = await apiClient.put(`/superadmin/users/${id}/`, updateData);
+    return response.data;
   } catch (error) {
     console.error('Error updating owner:', error);
     throw error;
@@ -98,17 +65,7 @@ export const updateOwner = async (data: UpdateOwnerDTO): Promise<Owner> => {
 // Delete owner
 export const deleteOwner = async (id: string): Promise<void> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/superadmin/users/${id}/`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Token ${localStorage.getItem('auth-token')}`,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to delete owner');
-    }
+    await apiClient.delete(`/superadmin/users/${id}/`);
   } catch (error) {
     console.error('Error deleting owner:', error);
     throw error;

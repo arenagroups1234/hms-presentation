@@ -79,7 +79,7 @@ export default function Subscriptions() {
   const fetchPlans = async () => {
     try {
       const res = await axios.get(
-        `${BASE_URL}/api/subscriptions/subscription-plans/`,
+        `${BASE_URL}api/subscriptions/subscription-plans/`,
         getHeaders()
       );
 
@@ -151,10 +151,10 @@ export default function Subscriptions() {
       };
 
       if (editingPlan) {
-        await axios.patch(`${BASE_URL}/api/subscriptions/subscription-plans/${editingPlan.id}/`, payload, getHeaders());
+        await axios.patch(`${BASE_URL}api/subscriptions/subscription-plans/${editingPlan.id}/`, payload, getHeaders());
         toast({ title: "Subscription plan updated successfully" });
       } else {
-        await axios.post(`${BASE_URL}/api/subscriptions/subscription-plans/`, payload, getHeaders());
+        await axios.post(`${BASE_URL}api/subscriptions/subscription-plans/`, payload, getHeaders());
         toast({ title: "Subscription plan added successfully" });
       }
 
@@ -175,7 +175,7 @@ export default function Subscriptions() {
   const handleDeletePlan = async (id: string, name: string) => {
     if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
       try {
-        await axios.delete(`${BASE_URL}/api/subscriptions/subscription-plans/${id}/`, getHeaders());
+        await axios.delete(`${BASE_URL}api/subscriptions/subscription-plans/${id}/`, getHeaders());
         toast({ title: "Plan deleted successfully" });
         fetchPlans();
       } catch (error) {

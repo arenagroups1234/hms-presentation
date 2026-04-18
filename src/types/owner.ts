@@ -2,22 +2,19 @@ export interface Owner {
   id: string;
   name: string;
   email: string;
-  phone: string;
-  password: string;
+  mobile: string;
   role: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  country?: string;
-  postalCode?: string;
-  organizationId: string;
-  dateOfBirth?: string;
-  idNumber?: string;
-  idType?: 'passport' | 'driving_license' | 'national_id' | 'other';
-  status: 'active' | 'inactive' | 'suspended';
-  profileImage?: string;
-  createdAt: string;
-  updatedAt: string;
+  role_name?: string;
+  is_active: boolean;
+  is_staff: boolean;
+  is_superuser: boolean;
+  created_at: string;
+  organization_id?: string;
+  // Legacy fields (if needed for compatibility)
+  phone?: string;
+  status?: 'active' | 'inactive' | 'suspended';
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CreateOwnerDTO {
@@ -26,18 +23,11 @@ export interface CreateOwnerDTO {
   mobile: string;
   password: string;
   role: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  country?: string;
-  postalCode?: string;
-  dateOfBirth?: string;
-  idNumber?: string;
-  idType?: 'passport' | 'driving_license' | 'national_id' | 'other';
+  is_active: boolean;
+  is_staff: boolean;
+  is_superuser: boolean;
 }
 
 export interface UpdateOwnerDTO extends Partial<CreateOwnerDTO> {
   id: string;
-  status?: 'active' | 'inactive' | 'suspended';
-  organizationId?: string;
 }
