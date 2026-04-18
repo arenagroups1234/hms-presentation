@@ -129,7 +129,7 @@ export default function Roles() {
         }));
 
       // NOTE: Using bulk_assign without trailing slash to see if it fixes 405
-      await apiClient.post('permissions/role-permissions/bulk_assign', { 
+      await apiClient.post('permissions/role-permissions/bulk_assign/', { 
         role: roleId, 
         model_permissions: modelPermissions 
       });

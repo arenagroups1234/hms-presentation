@@ -37,7 +37,6 @@ export interface BulkDelegatePayload {
 }
 
 export interface PermissionCategory {
-...
   id: string;
   name: string;
   icon: LucideIcon;
@@ -68,3 +67,29 @@ export interface RoleUser {
   email: string;
   position: string;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
