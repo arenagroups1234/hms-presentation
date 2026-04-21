@@ -162,6 +162,10 @@ export default function RestaurantNotifications() {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [allOrg, setAllOrg] = useState<any[]>([]);
+  const [allUsers, setAllUsers] = useState<any[]>([]);
+  const [isNotifyAll, setIsNotifyAll] = useState(false);
+  const filteredUsers = "";
 
   // Get user data from local storage
   const authData = localStorage.getItem("hotel-auth-storage");
@@ -176,13 +180,14 @@ export default function RestaurantNotifications() {
   }
   const role = user?.role;
   const isSuperAdmin = role === "super_admin";
-  console.log("USER ID 👉", user?.id);
-  console.log("USER ROLE 👉", user?.role);
+  // console.log("USER ID 👉", user?.id);
+  // console.log("USER ROLE 👉", user?.role);
 
   // token from local storage
   const token = localStorage.getItem("auth-token");
 
   const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
   // role based URl
   const apiUrl =
     user?.role === "super_admin"
@@ -251,11 +256,70 @@ export default function RestaurantNotifications() {
     }
   };
 
+  const fetchOrganizations = async () => {
+    if (!isSuperAdmin) return;
+    try {
+      const res = await fetch(`${BASE_URL}/api/superadmin/organizations/`, {
+        method: "GET",
+        headers,
+      });
+
+      const data = await res.json();
+
+      const usersData = Array.isArray(data) ? data : data?.results || [];
+      setAllUsers(usersData);
+      console.log("FETCHED Organizations 👉", usersData);
+    } catch (err) {
+      console.error("Error fetching organizations for superadmin:", err);
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const res = await fetch(`${BASE_URL}/api/accounts/users/`, {
+        method: "GET",
+        headers,
+      });
+
+      const data = await res.json();
+      // API usually returns results in 'results' or as a direct array
+      const usersData = Array.isArray(data) ? data : data?.results || [];
+      setAllUsers(usersData);
+      console.log("FETCHED Users 👉", usersData);
+    } catch (err) {
+      console.error("Error fetching users for organizations:", err);
+    }
+  };
+
   const createNotification = async (payload: any) => {
     try {
-      if (!isSuperAdmin) return;
+      // const url = isSuperAdmin ? `${apiUrl}notify_all_owners/` : `${apiUrl}`;
+      console.log("hitting ", apiUrl, " to create notification");
 
-      const res = await fetch(`${apiUrl}`, {
+      const res = await fetch(apiUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        console.error("API Error: ", data);
+        return;
+      }
+      console.log("POST API RESPONSE 👉", data); // DEBUG
+      fetchNotifications();
+    } catch (err) {
+      console.error("FETCH ERROR 👉", err);
+    }
+  };
+  
+  const createNotificationForAll = async (payload: any) => {
+    try {
+      // const url = isSuperAdmin ?  : `${apiUrl}`;
+      // console.log("hitting ", apiUrl, " to create notification");
+
+      const res = await fetch(`${apiUrl}notify_all_owners/`, {
         method: "POST",
         headers,
         body: JSON.stringify(payload),
@@ -273,6 +337,7 @@ export default function RestaurantNotifications() {
     }
   };
 
+
   const handleSubmit = async (e: any) => {
     e.preventDefault();
 
@@ -288,7 +353,11 @@ export default function RestaurantNotifications() {
       user: formData.user || user?.id,
     };
 
-    await createNotification(payload);
+    if (isNotifyAll) {
+      await createNotificationForAll(payload);
+    } else {
+      await createNotification(payload);
+    }
     console.log("FINAL PAYLOAD 👉", payload);
 
     setOpenModal(false); // close popup
@@ -332,9 +401,31 @@ export default function RestaurantNotifications() {
     }
   };
 
+  const markAsRead = async (id: string) => {
+    try {
+      const url = isSuperAdmin 
+        ? `${BASE_URL}/api/superadmin/notifications/${id}/mark_as_read/`
+        : `${BASE_URL}/api/notifications/${id}/mark_as_read/`;
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers,
+      });
+      if (res.ok) {
+        fetchNotifications();
+      }
+    } catch (err) {
+      console.error("Error marking notification as read:", err);
+    }
+  };
+
   const handleCardClick = (notification: any) => {
     setSelectedNotification(notification);
     setViewModal(true);
+
+    if (!notification.is_read) {
+      markAsRead(notification.id);
+    }
   };
 
   const handleEdit = () => {
@@ -346,17 +437,58 @@ export default function RestaurantNotifications() {
       user: selectedNotification.user || user?.id,
     });
     setIsEditing(true);
+    setIsNotifyAll(false);
     setViewModal(false);
     setOpenModal(true);
   };
 
   useEffect(() => {
     fetchNotifications();
+    if (isSuperAdmin) {
+      fetchOrganizations();
+    } else {
+      fetchUsers();
+    }
   }, []);
 
-  const markAllRead = () =>
-    setNotifications(notifications.map((n) => ({ ...n, is_read: true })));
-  const clearAll = () => setNotifications([]);
+  const markAllRead = async () => {
+    try {
+      const res = await fetch(`${apiUrl}mark_all_as_read/`, {
+        method: "POST",
+        headers,
+      });
+
+      if (res.ok) {
+        fetchNotifications();
+      }
+    } catch (err) {
+      console.error("Error marking all notifications as read:", err);
+    }
+  };
+
+  const clearAll = async () => {
+    if (notifications.length === 0) return;
+
+    setLoading(true);
+
+    console.log("Calling :", apiUrl, " to clear all notifications");
+    try {
+      // Execute all delete requests concurrently since there is no bulk delete endpoint
+      await Promise.all(
+        notifications.map((n) =>
+          fetch(`${apiUrl}${n.id}/`, {
+            method: "DELETE",
+            headers,
+          }),
+        ),
+      );
+      fetchNotifications();
+    } catch (err) {
+      console.error("Error clearing notifications:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Delete Notification API call
   const deleteNotificationAPI = async (id: number) => {
@@ -404,13 +536,33 @@ export default function RestaurantNotifications() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <PageHeader
           title="Notifications"
-          description="Stay updated with real-time restaurant activities"
+          description="Stay updated with real-time activities"
         />
         <div className="flex gap-2">
-          {!isSuperAdmin && (
+          {!isSuperAdmin ? (
             <Button variant="outline" size="sm" onClick={markAllRead}>
               Mark all as read
             </Button>
+          ):(
+            <Button
+            variant="outline"
+            size="sm"
+            className="text-primary hover:bg-primary/10"
+            onClick={() => {
+              setIsEditing(false);
+              setIsNotifyAll(true);
+              setFormData({
+                title: "",
+                message: "",
+                level: "info",
+                link: "",
+                user: user?.id || "",
+              });
+              setOpenModal(true);
+            }}
+          >
+            Notify All Users
+          </Button>
           )}
           <Button
             variant="outline"
@@ -418,6 +570,7 @@ export default function RestaurantNotifications() {
             className="text-primary hover:bg-primary/10"
             onClick={() => {
               setIsEditing(false);
+              setIsNotifyAll(false);
               setFormData({
                 title: "",
                 message: "",
@@ -442,6 +595,12 @@ export default function RestaurantNotifications() {
           </Button>
         </div>
       </div>
+
+      {notifications.length === 0 && !loading ? (
+        <div className="text-center py-10 text-gray-500">
+          No notifications to display.
+        </div>
+      ) : null}
 
       {loading ? (
         <div className="text-center py-10 text-gray-500">
@@ -492,7 +651,10 @@ export default function RestaurantNotifications() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-red-500 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                      onClick={() => deleteNotificationAPI(notification.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteNotificationAPI(notification.id);
+                      }}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -577,7 +739,30 @@ export default function RestaurantNotifications() {
                 className="w-full border p-2 rounded"
                 required
               />
+              {!isNotifyAll && (
+                <select
+                  name="user"
+                  value={formData.user}
+                  onChange={handleChange}
+                  className="w-full border p-2 rounded"
+                >
+                  <option value="">Select User</option>
 
+                  {isSuperAdmin
+                    ? allUsers.map((org) => (
+                        <option key={org.id} value={org.owner}>
+                          {org.name}
+                        </option>
+                      ))
+                    : allUsers
+                        .filter((user) => user.role !== "superadmin") // ✅ remove superadmin
+                        .map((user) => (
+                          <option key={user.id} value={user.id}>
+                            {user.name}
+                          </option>
+                        ))}
+                </select>
+              )}
               <textarea
                 name="message"
                 placeholder="Message"
