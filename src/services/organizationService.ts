@@ -4,7 +4,7 @@ import { Organization, CreateOrganizationDTO, UpdateOrganizationDTO } from '@/ty
 // Get all organizations
 export const getOrganizations = async (): Promise<Organization[]> => {
   try {
-    const response = await apiClient.get('/organizations/');
+    const response = await apiClient.get('/superadmin/organizations/');
     const data = response.data;
     // Handle both direct array and paginated results
     return Array.isArray(data) ? data : (data.results || []);
@@ -30,7 +30,7 @@ export const createOrganization = async (
   data: CreateOrganizationDTO
 ): Promise<Organization> => {
   try {
-    const response = await apiClient.post('/organizations/', data);
+    const response = await apiClient.post('/superadmin/organizations/', data);
     return response.data;
   } catch (error: any) {
     if (error.response) {
