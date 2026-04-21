@@ -32,6 +32,8 @@ interface DashboardData {
   hotel_admin_growth_rate: number;
   restaurant_admin_growth_rate: number;
   total_owners_growth_rate: number;
+  owner_growth_rate: number;
+  plan_growth_rate: number;
 }
 
 // --- Types ---
