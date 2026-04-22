@@ -17,7 +17,7 @@ export const getOrganizations = async (): Promise<Organization[]> => {
 // Get organization by ID
 export const getOrganizationById = async (id: string): Promise<Organization> => {
   try {
-    const response = await apiClient.get(`/organizations/${id}/`);
+    const response = await apiClient.get(`/superadmin/organizations/${id}/`);
     return response.data;
   } catch (error) {
     console.error('Error fetching organization:', error);
@@ -48,7 +48,7 @@ export const updateOrganization = async (
 ): Promise<Organization> => {
   try {
     const { id, ...updateData } = data;
-    const response = await apiClient.put(`/organizations/${id}/`, updateData);
+    const response = await apiClient.put(`/superadmin/organizations/${id}/`, updateData);
     return response.data;
   } catch (error) {
     console.error('Error updating organization:', error);
