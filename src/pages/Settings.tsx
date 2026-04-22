@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUIStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useLocation } from "react-router-dom";
+import apiClient from "@/api/client";
 import {
   Building2,
   Bell,
@@ -43,6 +44,7 @@ export default function Settings() {
   const [isVisible, setisVisible] = useState(false);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState("");
+  const [orgData, setOrgData] = useState<any>(null);
   const isSuperAdmin = user?.role === "super_admin";
 
   const [formData, setFormData] = useState<any>({
@@ -57,13 +59,11 @@ export default function Settings() {
   });
 
   const defaultTab = location.pathname === "/profile" ? "general" : "profile";
-  const base_url = import.meta.env.VITE_API_BASE_URL;
-  const apiUrl = `${base_url}/api/accounts/me/`;
-  const token = localStorage.getItem("auth-token");
-  const headers = {
+  const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+  const getHeaders = () => ({
     "Content-Type": "application/json",
-    Authorization: `Token ${token}`, // ✅ FIXED
-  };
+    Authorization: `Token ${localStorage.getItem("auth-token")}`,
+  });
 
   const handleSave = () => {
     toast({ title: "Settings saved successfully" });
@@ -72,9 +72,9 @@ export default function Settings() {
   const getProfileData = async () => {
     try {
       setLoading(true);
-      const response = await fetch(apiUrl, {
+      const response = await fetch(`${BASE_URL}/api/accounts/me/`, {
         method: "GET",
-        headers,
+        headers: getHeaders(),
       });
       if (!response.ok) {
         throw new Error("Failed to fetch profile data");
@@ -97,9 +97,9 @@ export default function Settings() {
   const handleProfileUpdate = async (updatedData: any) => {
     try {
       setLoading(true);
-      const response = await fetch(apiUrl, {
+      const response = await fetch(`${BASE_URL}/api/accounts/me/`, {
         method: "PATCH",
-        headers,
+        headers: getHeaders(),
         body: JSON.stringify(updatedData),
       });
       if (!response.ok) {
@@ -135,10 +135,10 @@ export default function Settings() {
     try {
       setLoading(true);
       const response = await fetch(
-        `${base_url}/api/accounts/change-password/`,
+        `${BASE_URL}/api/accounts/change-password/`,
         {
           method: "POST",
-          headers,
+          headers: getHeaders(),
           body: JSON.stringify(passData),
         },
       );
@@ -163,6 +163,7 @@ export default function Settings() {
       });
     } finally {
       setLoading(false);
+      setisVisible(false);
     }
   };
 
@@ -188,10 +189,10 @@ export default function Settings() {
     try {
       setLoading(true);
       const response = await fetch(
-        `${base_url}/api/accounts/users/${selectedUserId}/reset_password/`,
+        `${BASE_URL}/api/accounts/users/${selectedUserId}/reset_password/`,
         {
           method: "POST",
-          headers,
+          headers: getHeaders(),
           body: JSON.stringify({
             new_password: passData.new_password,
             confirm_password: passData.confirm_password,
@@ -220,14 +221,15 @@ export default function Settings() {
       });
     } finally {
       setLoading(false);
+      setisVisible(false);
     }
   };
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch(`${base_url}/api/accounts/users/`, {
+      const res = await fetch(`${BASE_URL}/api/accounts/users/`, {
         method: "GET",
-        headers,
+        headers: getHeaders(),
       });
 
       const data = await res.json();
@@ -240,10 +242,68 @@ export default function Settings() {
     }
   };
 
+  // const getmyOrganization = async () => {
+  //   try {
+  //     const response = await fetch(`${BASE_URL}/api/organizations/my/`,{
+  //       method: "GET",
+  //       headers: getHeaders(),
+  //     });
+  //     const data = await response.json();
+  //     if(!response.ok){
+  //       console.error('Failed to fetch organization data:', data);
+  //     }
+  //     setOrgData(data);
+  //     console.log("Your Organization Data 👉 ", data);
+  //   } catch (error: any) {
+  //     console.error(
+  //       "Error in fetching Your Organization Data 👉 ",
+  //       error.response?.data || error.message,
+  //     );
+  //   }
+  // };
+
+  const getmyOrganization = async () => {
+  try {
+    setLoading(true);
+
+    const response = await fetch(`${BASE_URL}/api/organizations/my/`, {
+      method: "GET",
+      headers: getHeaders(),
+      credentials: "include",
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data?.error || "No organization found.");
+    }
+
+    setOrgData(data);
+    console.log("Your Organization Data 👉 ", data);
+
+  } catch (error: any) {
+    console.error("Error fetching organization:", error.message);
+
+    toast({
+      title: "Error",
+      description: error.message,
+      variant: "destructive",
+    });
+
+    setOrgData(null); // important
+  } finally {
+    setLoading(false);
+  }
+};
   useEffect(() => {
     getProfileData();
-    fetchUsers()
-  }, []);
+    if (isSuperAdmin) {
+      fetchUsers();
+    }
+    // if (user?.role === "org_owner") {
+    //   getmyOrganization();
+    // }
+  }, [isSuperAdmin, user?.role]);
 
   return (
     <div className="space-y-6">
@@ -259,8 +319,8 @@ export default function Settings() {
       <Tabs defaultValue={defaultTab} className="space-y-6">
         <TabsList className="bg-muted w-full sm:w-max justify-start gap-1 p-1 overflow-x-auto flex-nowrap scrollbar-hide">
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          {!isSuperAdmin && (
-            <TabsTrigger value="general">Hotel Info</TabsTrigger>
+          {user.role === "org_owner" && (
+            <TabsTrigger value="org_info">Organization Info</TabsTrigger>
           )}
 
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
@@ -270,7 +330,10 @@ export default function Settings() {
             <TabsTrigger value="resetPass">Reset User Password</TabsTrigger>
           )}
           {user?.role === "hotel_admin" && (
-            <TabsTrigger value="billing">Billing</TabsTrigger>
+            <>
+              <TabsTrigger value="general">Hotel Info</TabsTrigger>
+              <TabsTrigger value="billing">Billing</TabsTrigger>
+            </>
           )}
         </TabsList>
 
@@ -408,6 +471,74 @@ export default function Settings() {
                   </div>
                 </div>
                 <Button onClick={handleSave}>Save Changes</Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+
+        {user.role === "org_owner" && (
+          <TabsContent value="org_info">
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5" />
+                  Organization Information
+                </CardTitle>
+                <CardDescription>
+                  View and manage your organization details
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Organization Name</Label>
+                    <Input value={orgData?.name || ""} readOnly />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Email</Label>
+                    <Input type="email" value={orgData?.email || ""} readOnly />
+                  </div>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Phone</Label>
+                    <Input value={orgData?.phone_number || ""} readOnly />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Business Type</Label>
+                    <Input value={orgData?.business_type || ""} readOnly className="capitalize" />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Registration Number</Label>
+                    <Input value={orgData?.registration_number || ""} readOnly />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Tax ID</Label>
+                    <Input value={orgData?.tax_id || ""} readOnly />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Address</Label>
+                  <Input 
+                    value={`${orgData?.street_address || ""}, ${orgData?.city || ""}, ${orgData?.state || ""}, ${orgData?.country || ""} - ${orgData?.postal_code || ""}`} 
+                    readOnly 
+                  />
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">Payroll Payment Day</p>
+                    <p className="text-sm text-muted-foreground">
+                      Day of the month for payroll
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-lg">{orgData?.payroll_payment_day || "-"}</span>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -604,7 +735,7 @@ export default function Settings() {
             </div>
             <CardContent className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
+                <div className="space-y-2">
                   <select
                     name="user"
                     value={selectedUserId}
@@ -615,7 +746,7 @@ export default function Settings() {
                     {allUsers
                       ?.filter(
                         (u) =>
-                          u.role !== "super_admin" && u.role !== "superadmin"
+                          u.role !== "super_admin" && u.role !== "superadmin",
                       )
                       .map((u) => (
                         <option key={u.id} value={u.id}>
@@ -652,7 +783,6 @@ export default function Settings() {
                     }
                   />
                 </div>
-              
               </div>
               <Button
                 onClick={() => handlePasswordReset(passwordData)}
