@@ -76,85 +76,6 @@ const mockNotifications = [
   },
 ];
 
-// const fetchNotifications = async () => {
-//   try {
-//     const res = await fetch(`${BASE_URL}/api/notifications/`, {
-//       method: "GET",
-//       headers: {
-//           "Content-Type": "application/json",
-//           Authorization: `Bearer ${token}`
-//         },
-//     });
-//     const data = await res.json();
-//     setNotifications(data?.data || data);
-//   } catch (err) {
-//     console.error("Error fetching notifications", err);
-//   }
-// };
-
-// const getNotificationById = async (id: number) => {
-//   try {
-//     const res = await fetch(`${BASE_URL}/api/notifications/${id}/`, {
-//       headers,
-//     });
-//     return await res.json();
-//   } catch (err) {
-//     console.error(err);
-//   }
-// };
-
-// const updateNotification = async (id: number, payload: any) => {
-//   try {
-//     await fetch(`${BASE_URL}/api/notifications/${id}/`, {
-//       method: "PUT",
-//       headers,
-//       body: JSON.stringify(payload),
-//     });
-//     fetchNotifications();
-//   } catch (err) {
-//     console.error(err);
-//   }
-// };
-
-// const patchNotification = async (id: number, payload: any) => {
-//   try {
-//     await fetch(`${BASE_URL}/api/notifications/${id}/`, {
-//       method: "PATCH",
-//       headers,
-//       body: JSON.stringify(payload),
-//     });
-//     fetchNotifications();
-//   } catch (err) {
-//     console.error(err);
-//   }
-// };
-
-// const markAsRead = async (id: number) => {
-//   try {
-//     await fetch(`${BASE_URL}/api/notifications/${id}/mark_as_read/`, {
-//       method: "POST",
-//       headers,
-//     });
-//     fetchNotifications();
-//   } catch (err) {
-//     console.error(err);
-//   }
-// };
-
-// const markAllRead = async () => {
-//   try {
-//     await fetch(`${BASE_URL}/api/notifications/mark_all_as_read/`, {
-//       method: "POST",
-//       headers,
-//     });
-//     fetchNotifications();
-//   } catch (err) {
-//     console.error(err);
-//   }
-// };
-
-// const [notifications, setNotifications] = useState(mockNotifications);
-
 export default function RestaurantNotifications() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [openModal, setOpenModal] = useState(false);
@@ -162,11 +83,8 @@ export default function RestaurantNotifications() {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  const [allOrg, setAllOrg] = useState<any[]>([]);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [isNotifyAll, setIsNotifyAll] = useState(false);
-  const filteredUsers = "";
-
   // Get user data from local storage
   const authData = localStorage.getItem("hotel-auth-storage");
   let user = null;
