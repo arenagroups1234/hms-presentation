@@ -129,12 +129,12 @@ const App = () => (
           <Route path="/room-status" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><RoomStatus /></DashboardLayout></ProtectedRoute>} />
           <Route path="/attendance" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><AttendancePage /></DashboardLayout></ProtectedRoute>} />
           <Route path="/monthlyreports" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><MonthlyReports /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/profile" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Profile /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute allowedRoles={['super_admin', 'org_owner']}><DashboardLayout><Profile /></DashboardLayout></ProtectedRoute>} />
           <Route path="/my-orders" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
           <Route path="/order-history" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
           <Route path="/upload-invoice" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Settings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/payment-status" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Reports /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/profile" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Profile /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute allowedRoles={['super_admin', 'org_owner']}><DashboardLayout><Profile /></DashboardLayout></ProtectedRoute>} />
           <Route path="/ManagerDashboard" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><ManagerDashboard /></DashboardLayout></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
