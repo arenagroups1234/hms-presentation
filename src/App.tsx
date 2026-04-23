@@ -29,6 +29,8 @@ import RestaurantNotifications from "./pages/Restaurant/Notifications";
 import Hotels from "./pages/Hotels";
 import HotelAdmins from "./pages/HotelAdmins";
 import Subscriptions from "./pages/Subscriptions";
+import PlanFeatures from "./pages/PlanFeatures";
+import PlanLimits from "./pages/PlanLimits";
 import Settings from "./pages/Settings";
 import Reports from "./pages/Reports";
 import NotFound from "./pages/NotFound";
@@ -81,6 +83,10 @@ const App = () => (
           <Route path="/organization-owners" element={<ProtectedRoute allowedRoles={['org_owner','super_admin']}><DashboardLayout><OrganizationOwners /></DashboardLayout></ProtectedRoute>} />
           <Route path="/organization-owners/add" element={<ProtectedRoute allowedRoles={['org_owner','super_admin']}><DashboardLayout><AddOwner /></DashboardLayout></ProtectedRoute>} />
           <Route path="/organization-owners/edit/:id" element={<ProtectedRoute allowedRoles={['org_owner','super_admin']}><DashboardLayout><EditOwner /></DashboardLayout></ProtectedRoute>} />
+          
+          {/* SuperAdmin Specific Routes */}
+          <Route path="/plan-features" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><PlanFeatures /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/plan-limits" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><PlanLimits /></DashboardLayout></ProtectedRoute>} />
           
           <Route path="/hotels" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Hotels /></DashboardLayout></ProtectedRoute>} />
           <Route path="/hotel-admins" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><HotelAdmins /></DashboardLayout></ProtectedRoute>} />
