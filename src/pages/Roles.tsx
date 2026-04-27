@@ -306,7 +306,17 @@ export default function Roles() {
                         <Shield className="h-6 w-6" />
                       </div>
                       <div className="flex gap-1">
-                        <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-400" onClick={() => { setEditingRole(role); setRoleForm({...role}); setIsRoleModalOpen(true); }}>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-400" onClick={() => { 
+                          setEditingRole(role); 
+                          setRoleForm({
+                            name: role.name,
+                            code: role.code,
+                            description: role.description,
+                            active: role.active,
+                            organization: role.organization || null
+                          }); 
+                          setIsRoleModalOpen(true); 
+                        }}>
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-400 hover:text-red-500">

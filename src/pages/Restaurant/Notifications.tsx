@@ -119,7 +119,7 @@ export default function RestaurantNotifications() {
   // console.log("HEADERS 👉", headers);
 
   // Formate date function
-  const formatDate = (isoString) => {
+  const formatDate = (isoString: string) => {
     const date = new Date(isoString);
 
     const hours = String(date.getHours()).padStart(2, "0");

@@ -12,6 +12,10 @@ export interface User {
   features?: string[];
   limits?: Record<string, number>;
   createdAt: string;
+  mobile?: string | null;
+  organizations?: any;
+  organizationId?: string | null;
+  bussinessType?: string | null;
 }
 
 // Hotel Types
