@@ -90,7 +90,7 @@ export default function Subscriptions() {
           name: plan.name,
           price: new Intl.NumberFormat('en-IN').format(Math.abs(Number(plan.price))),
           description: plan.description,
-          features: plan.features || [],
+          features: (plan.features || []).map((f: any) => typeof f === 'object' ? f.feature_name : f),
           icon: plan.name.toLowerCase().includes('enterprise') ? Crown : plan.name.toLowerCase().includes('pro') ? Shield : Zap,
           popular: plan.name.toLowerCase().includes('professional') || plan.name.toLowerCase().includes('growth'),
           color: plan.name.toLowerCase().includes('enterprise') ? 'text-purple-500' : plan.name.toLowerCase().includes('pro') ? 'text-blue-500' : 'text-orange-500',

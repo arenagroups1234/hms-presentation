@@ -9,14 +9,15 @@ interface AuthState {
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   setUser: (user: User) => void;
-  switchRole: (role: UserRole) => void; // For demo purposes
+  switchRole: (role: UserRole) => void;
   resetLoading: () => void;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 const AUTH_TOKEN_KEY = 'auth-token';
+const ACTIVE_ORG_KEY = 'organization_id';
 
-// Demo users for different roles
+// Demo users
 const demoUsers: Record<UserRole, User> = {
   super_admin: {
     id: '1',
@@ -73,12 +74,12 @@ const demoUsers: Record<UserRole, User> = {
     createdAt: '2024-04-01',
   },
   org_owner: {
-  id: '8',
-  email: 'orgadmin@company.com',
-  name: 'Organization Admin',
-  role: 'org_owner',
-  createdAt: '2024-04-10',
-},
+    id: '8',
+    email: 'orgadmin@company.com',
+    name: 'Organization Admin',
+    role: 'org_owner',
+    createdAt: '2024-04-10',
+  },
 };
 
 export const useAuthStore = create<AuthState>()(
@@ -88,89 +89,93 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       isLoading: false,
 
+      // 🔥 LOGIN FUNCTION
       login: async (email: string, password: string) => {
         set({ isLoading: true });
-        console.log(`Attempting login for ${email}...`);
 
         try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-          console.log(`Calling API: ${API_BASE_URL}/api/accounts/login/`);
           const response = await fetch(`${API_BASE_URL}/api/accounts/login/`, {
             method: 'POST',
             headers: {
-                  "Content-Type": "application/json",
+              'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-              email: email,
-              password: password,
-            }),
-            signal: controller.signal,
+            body: JSON.stringify({ email, password }),
           });
 
-          clearTimeout(timeoutId);
           const data = await response.json();
-          console.log('API Response received:', data);
+          console.log('✅ LOGIN RESPONSE:', data);
 
           if (!response.ok) {
-            console.error('API Error Response:', data);
             throw new Error(data.message || 'Login failed');
           }
 
+          // 1️⃣ Save Token
           if (data.token) {
             localStorage.setItem(AUTH_TOKEN_KEY, data.token);
           }
 
-          // Role normalization
-          let role = (data.user?.role || data.role || 'hotel_admin').toLowerCase();
-          
-          // Map potential variations from API to UserRole type
-          if (role === 'superadmin' || role === 'super_admin') role = 'super_admin';
-          else if (role === 'hoteladmin' || role === 'hotel_admin') role = 'hotel_admin';
-          else if (role === 'restaurantadmin' || role === 'restaurant_admin') role = 'restaurant_admin';
-          else if (role === 'staff' || role === 'employee') role = 'staff';
-          else if (role === 'manager') role = 'manager';
-          else if (role === 'receptionist') role = 'receptionist';
-          else if (role === 'vendor') role = 'vendor';
-          else if (role === 'org_owner' || role === 'organizationadmin' || role === 'organization_admin')
-          role = 'org_owner';     
-          else role = 'hotel_admin'; // Default fallback
+          // 2️⃣ Robust Org ID Extraction (Fix for 403)
+          const orgId =
+            data.organization?.id ||   
+            data.organization_id ||
+            data.org_id ||
+            data.user?.organization_id ||
+            data.user?.organization?.id;
 
-          // Prioritize data from API if available
-          const user = {
+          if (orgId) {
+            console.log('🏢 Saving Organization ID:', orgId);
+            localStorage.setItem(ACTIVE_ORG_KEY, orgId);
+            // Backup for components using other keys
+            localStorage.setItem('active-org-id', orgId);
+            localStorage.setItem('orgId', orgId);
+          } else {
+            console.warn('⚠️ No Organization ID found in login response');
+          }
+
+          // 3️⃣ Normalize Role
+          let role = (data.user?.role || data.role || 'hotel_admin').toLowerCase();
+          if (role.includes('super')) role = 'super_admin';
+          else if (role.includes('hotel')) role = 'hotel_admin';
+          else if (role.includes('restaurant')) role = 'restaurant_admin';
+          else if (role.includes('org')) role = 'org_owner';
+          else if (role.includes('staff')) role = 'staff';
+
+          const user: User = {
             id: data.user?.id || data.id || email,
             email: data.user?.email || data.email || email,
             name: data.user?.name || data.name || email,
             role: role as UserRole,
             hotelId: data.user?.hotelId || data.hotelId || data.hotel_id,
+            organization_id: orgId,
             createdAt: data.user?.createdAt || data.createdAt || new Date().toISOString(),
           };
 
-          console.log('User logged in successfully via API:', user);
-          set({ user, isAuthenticated: true, isLoading: false });
+          set({
+            user,
+            isAuthenticated: true,
+            isLoading: false,
+          });
+
           return true;
         } catch (error) {
-          console.warn('API connection failed or returned error. Checking demo mode:', error instanceof Error ? error.message : error);
+          console.warn('⚠️ API login failed, check server connection', error);
           
-          // Fallback to demo users ONLY if it's a network error or if the user exists in demo data
+          // Fallback to demo users for UI testing
           const matchedUser = Object.values(demoUsers).find((u) => u.email === email);
-          
           if (matchedUser) {
-            console.log('Matched demo user found, logging in via demo mode:', matchedUser);
-            await new Promise((resolve) => setTimeout(resolve, 500));
             set({ user: matchedUser, isAuthenticated: true, isLoading: false });
             return true;
           }
-          
-          console.error('Login failed: No API response and no matching demo user.');
+
           set({ isLoading: false });
           return false;
         }
       },
 
+      // 🔥 LOGOUT FUNCTION
       logout: async () => {
         const token = localStorage.getItem(AUTH_TOKEN_KEY);
+
         if (token) {
           try {
             await fetch(`${API_BASE_URL}/api/accounts/logout/`, {
@@ -180,20 +185,36 @@ export const useAuthStore = create<AuthState>()(
                 Authorization: `Token ${token}`,
               },
             });
-          } catch (logoutError) {
-            console.warn('Logout API failed:', logoutError);
+          } catch (e) {
+            console.warn('Logout API failed');
           }
         }
+
+        // 🧹 Clean up ALL keys
         localStorage.removeItem(AUTH_TOKEN_KEY);
-        set({ user: null, isAuthenticated: false });
+        localStorage.removeItem('token');
+        localStorage.removeItem(ACTIVE_ORG_KEY);
+        localStorage.removeItem('active-org-id');
+        localStorage.removeItem('orgId');
+
+        set({
+          user: null,
+          isAuthenticated: false,
+        });
+        
+        window.location.href = '/login';
       },
 
       setUser: (user: User) => {
         set({ user, isAuthenticated: true });
+        if (user.organization_id) {
+          localStorage.setItem(ACTIVE_ORG_KEY, user.organization_id);
+        }
       },
 
       switchRole: (role: UserRole) => {
-        set({ user: demoUsers[role] });
+        const user = demoUsers[role];
+        set({ user });
       },
 
       resetLoading: () => {

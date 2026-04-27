@@ -8,6 +8,9 @@ export interface User {
   role: UserRole;
   avatar?: string;
   hotelId?: string;
+  organization_id?: string;
+  features?: string[];
+  limits?: Record<string, number>;
   createdAt: string;
 }
 
