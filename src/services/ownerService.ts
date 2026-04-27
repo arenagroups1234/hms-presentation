@@ -19,7 +19,7 @@ export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
 // Get available owners (those without an organization)
 export const getAvailableOwners = async (): Promise<Owner[]> => {
   try {
-    const response = await apiClient.get('/superadmin/users/?available=true');
+    const response = await apiClient.get('/superadmin/users/available_owners/');
     const data = response.data;
     return Array.isArray(data) ? data : (data.results || []);
   } catch (error) {

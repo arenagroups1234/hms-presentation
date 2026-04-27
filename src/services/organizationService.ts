@@ -4,7 +4,7 @@ import { Organization, CreateOrganizationDTO, UpdateOrganizationDTO } from '@/ty
 // Get all organizations
 export const getOrganizations = async (): Promise<Organization[]> => {
   try {
-    const response = await apiClient.get('/organizations/');
+    const response = await apiClient.get('/superadmin/organizations/');
     const data = response.data;
     // Handle both direct array and paginated results
     return Array.isArray(data) ? data : (data.results || []);
@@ -17,7 +17,7 @@ export const getOrganizations = async (): Promise<Organization[]> => {
 // Get organization by ID
 export const getOrganizationById = async (id: string): Promise<Organization> => {
   try {
-    const response = await apiClient.get(`/organizations/${id}/`);
+    const response = await apiClient.get(`/superadmin/organizations/${id}/`);
     return response.data;
   } catch (error) {
     console.error('Error fetching organization:', error);
@@ -30,7 +30,7 @@ export const createOrganization = async (
   data: CreateOrganizationDTO
 ): Promise<Organization> => {
   try {
-    const response = await apiClient.post('/organizations/', data);
+    const response = await apiClient.post('/superadmin/organizations/', data);
     return response.data;
   } catch (error: any) {
     if (error.response) {
@@ -48,7 +48,7 @@ export const updateOrganization = async (
 ): Promise<Organization> => {
   try {
     const { id, ...updateData } = data;
-    const response = await apiClient.put(`/organizations/${id}/`, updateData);
+    const response = await apiClient.put(`/superadmin/organizations/${id}/`, updateData);
     return response.data;
   } catch (error) {
     console.error('Error updating organization:', error);
@@ -59,7 +59,7 @@ export const updateOrganization = async (
 // Delete organization
 export const deleteOrganization = async (id: string): Promise<void> => {
   try {
-    await apiClient.delete(`/organizations/${id}/`);
+    await apiClient.delete(`/superadmin/organizations/${id}/`);
   } catch (error) {
     console.error('Error deleting organization:', error);
     throw error;
