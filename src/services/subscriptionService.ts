@@ -1,28 +1,31 @@
 import apiClient from '@/api/client';
 
 export interface PlanFeature {
-  id: string;
+  id?: string;
   feature_name: string;
   feature_code: string;
   is_enabled: boolean;
 }
 
 export interface PlanLimit {
-  id: string;
+  id?: string;
   limit_name: string;
   limit_code: string;
-  value: number;
+  limit_value: number;
+  value?: number; // Keep for backward compatibility if needed
 }
 
 export interface MembershipPlan {
-  id: string;
+  id?: string;
   name: string;
   code: string;
-  price: number;
+  plan_type: 'hotel' | 'restaurant';
+  price: string | number;
+  duration_days: number;
   description: string;
+  is_active: boolean;
   features: PlanFeature[];
   limits: PlanLimit[];
-  is_active: boolean;
 }
 
 // Plan Features
@@ -67,22 +70,22 @@ export const deletePlanLimit = async (id: string): Promise<void> => {
 
 // Membership Plans (SuperAdmin)
 export const getMembershipPlans = async (): Promise<MembershipPlan[]> => {
-  const response = await apiClient.get('/superadmin/memberships/');
+  const response = await apiClient.get('/superadmin/subscription-plans/');
   return response.data;
 };
 
-export const createMembershipPlan = async (data: any): Promise<MembershipPlan> => {
-  const response = await apiClient.post('/superadmin/memberships/', data);
+export const createMembershipPlan = async (data: MembershipPlan): Promise<MembershipPlan> => {
+  const response = await apiClient.post('/superadmin/subscription-plans/', data);
   return response.data;
 };
 
-export const updateMembershipPlan = async (id: string, data: any): Promise<MembershipPlan> => {
-  const response = await apiClient.put(`/superadmin/memberships/${id}/`, data);
+export const updateMembershipPlan = async (id: string, data: Partial<MembershipPlan>): Promise<MembershipPlan> => {
+  const response = await apiClient.patch(`/superadmin/subscription-plans/${id}/`, data);
   return response.data;
 };
 
 export const deleteMembershipPlan = async (id: string): Promise<void> => {
-  await apiClient.delete(`/superadmin/memberships/${id}/`);
+  await apiClient.delete(`/superadmin/subscription-plans/${id}/`);
 };
 
 // Organization Subscriptions (Step 3)
