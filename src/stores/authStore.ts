@@ -148,6 +148,10 @@ export const useAuthStore = create<AuthState>()(
             hotelId: data.user?.hotelId || data.hotelId || data.hotel_id,
             organization_id: orgId,
             createdAt: data.user?.createdAt || data.createdAt || new Date().toISOString(),
+            mobile:data.user?.mobile || data.mobile || data.phone || null,
+            organizations:data.organization?.name || data.organization || [],
+            organizationId:data.organization?.id || data.organizationId || data.organization_id || null,
+            bussinessType:data.organization?.business_type || data.bussiness_type || null,
           };
 
           set({
