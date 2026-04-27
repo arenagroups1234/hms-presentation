@@ -8,9 +8,10 @@ interface AuthState {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
-  setUser: (user: User) => void;
+  setUser: (user: User) => void;  
   switchRole: (role: UserRole) => void; // For demo purposes
   resetLoading: () => void;
+  
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;

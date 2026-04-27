@@ -186,7 +186,7 @@ console.log("HEADERS 👉", headers);
 
 const fetchNotifications = async () => {
   try {
-    const res = await fetch(`https://hms-bac.npdigitalsolution.com/api/notifications/`, {
+    const res = await fetch(`${BASE_URL}/api/notifications/`, {
       method: "GET",
       headers,
     });
