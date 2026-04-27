@@ -4,20 +4,21 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Pencil, Trash2, Gauge, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Gauge, Loader2, Building2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ModalForm } from '@/components/common/ModalForm';
 import { 
-  getPlanLimits, 
-  createPlanLimit, 
-  updatePlanLimit, 
-  deletePlanLimit,
+  getMembershipPlans, 
+  updateMembershipPlan,
+  MembershipPlan,
   PlanLimit 
 } from '@/services/subscriptionService';
+import { cn } from '@/lib/utils';
 
 export default function PlanLimits() {
   const { toast } = useToast();
-  const [limits, setLimits] = useState<PlanLimit[]>([]);
+  const [plans, setPlans] = useState<MembershipPlan[]>([]);
+  const [selectedPlan, setSelectedPlan] = useState<MembershipPlan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -26,70 +27,92 @@ export default function PlanLimits() {
   const [formData, setFormData] = useState({
     limit_name: '',
     limit_code: '',
-    value: 0
+    limit_value: 0
   });
 
-  const fetchLimits = async () => {
+  const fetchPlans = async () => {
     try {
       setIsLoading(true);
-      const data = await getPlanLimits();
-      setLimits(Array.isArray(data) ? data : []);
-    } catch (error) {
-      toast({ title: 'Error', description: 'Failed to fetch limits', variant: 'destructive' });
+      const data = await getMembershipPlans();
+      setPlans(data);
+      if (selectedPlan) {
+        const updated = data.find(p => p.id === selectedPlan.id);
+        if (updated) setSelectedPlan(updated);
+      }
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'Failed to fetch plans', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchLimits();
+    fetchPlans();
   }, []);
 
   const handleOpenModal = (limit?: PlanLimit) => {
+    if (!selectedPlan) {
+      toast({ title: "No Plan Selected", description: "Please select a plan first.", variant: "destructive" });
+      return;
+    }
     if (limit) {
       setEditingLimit(limit);
       setFormData({
-        limit_name: limit.limit_name,
+        limit_name: limit.limit_name || '',
         limit_code: limit.limit_code,
-        value: limit.value
+        limit_value: limit.limit_value
       });
     } else {
       setEditingLimit(null);
-      setFormData({ limit_name: '', limit_code: '', value: 0 });
+      setFormData({ limit_name: '', limit_code: '', limit_value: 0 });
     }
     setIsModalOpen(true);
   };
 
   const handleSubmit = async () => {
-    if (!formData.limit_name || !formData.limit_code) {
-      toast({ title: 'Validation Error', description: 'Name and Code are required', variant: 'destructive' });
+    if (!selectedPlan || !selectedPlan.id) return;
+    if (!formData.limit_code) {
+      toast({ title: 'Validation Error', description: 'Code is required', variant: 'destructive' });
       return;
     }
 
     try {
       setIsSubmitting(true);
+      
+      let updatedLimits: PlanLimit[] = [];
       if (editingLimit) {
-        await updatePlanLimit(editingLimit.id, formData);
-        toast({ title: 'Success', description: 'Limit updated successfully' });
+        // Update existing limit in the list
+        updatedLimits = (selectedPlan.limits || []).map(l => 
+          l.limit_code === editingLimit.limit_code ? { ...formData } : l
+        );
       } else {
-        await createPlanLimit(formData);
-        toast({ title: 'Success', description: 'Limit created successfully' });
+        // Add new limit to the list
+        updatedLimits = [...(selectedPlan.limits || []), { ...formData }];
       }
+
+      // Use the Membership Plan PATCH API to update limits
+      await updateMembershipPlan(selectedPlan.id, { limits: updatedLimits });
+      
+      toast({ title: 'Success', description: 'Plan limits updated successfully' });
       setIsModalOpen(false);
-      fetchLimits();
-    } catch (error) {
-      toast({ title: 'Error', description: 'Operation failed', variant: 'destructive' });
+      fetchPlans();
+    } catch (error: any) {
+      console.error("Update Limits Error:", error.response?.data || error.message);
+      toast({ title: 'Error', description: 'Failed to update plan limits', variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this limit template?')) return;
+  const handleDelete = async (limitCode: string) => {
+    if (!selectedPlan || !selectedPlan.id) return;
+    if (!confirm('Are you sure you want to remove this limit from the plan?')) return;
+    
     try {
-      await deletePlanLimit(id);
-      toast({ title: 'Success', description: 'Limit deleted' });
-      fetchLimits();
+      const updatedLimits = (selectedPlan.limits || []).filter(l => l.limit_code !== limitCode);
+      await updateMembershipPlan(selectedPlan.id, { limits: updatedLimits });
+      toast({ title: 'Success', description: 'Limit removed' });
+      fetchPlans();
     } catch (error) {
       toast({ title: 'Error', description: 'Delete failed', variant: 'destructive' });
     }
@@ -99,64 +122,115 @@ export default function PlanLimits() {
     <div className="space-y-6">
       <PageHeader
         title="Plan Limits"
-        description="Define resource thresholds (e.g., Max Rooms, Max Users) for membership plans."
-        action={{ label: 'Add Limit', onClick: () => handleOpenModal(), icon: <Plus className="h-4 w-4" /> }}
+        description="Manage resource thresholds (e.g., Max Rooms) for each subscription plan."
+        action={selectedPlan ? { 
+          label: 'Add Limit', 
+          onClick: () => handleOpenModal(), 
+          icon: <Plus className="h-4 w-4" /> 
+        } : undefined}
       />
 
-      {isLoading ? (
-        <div className="flex justify-center p-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {limits.map((limit) => (
-            <Card key={limit.id} className="rounded-3xl border-slate-200 overflow-hidden group hover:shadow-lg transition-all">
-              <CardHeader className="bg-slate-50/50 border-b pb-4">
-                <div className="flex justify-between items-start">
-                  <div className="p-2 rounded-xl bg-white border shadow-sm">
-                    <Gauge className="h-5 w-5 text-purple-500" />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg" onClick={() => handleOpenModal(limit)}>
-                      <Pencil className="h-4 w-4 text-slate-400" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg hover:text-red-500" onClick={() => handleDelete(limit.id)}>
-                      <Trash2 className="h-4 w-4 text-slate-400" />
-                    </Button>
-                  </div>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Plan Selection Sidebar */}
+        <div className="lg:col-span-1 space-y-4">
+          <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest px-2">Select Plan</h3>
+          <div className="space-y-2">
+            {plans.map((plan) => (
+              <div
+                key={plan.id}
+                onClick={() => setSelectedPlan(plan)}
+                className={cn(
+                  "p-4 rounded-2xl cursor-pointer transition-all border flex items-center gap-3",
+                  selectedPlan?.id === plan.id 
+                    ? "bg-primary border-primary text-white shadow-lg shadow-primary/20" 
+                    : "bg-white border-slate-100 hover:border-primary/50 hover:bg-primary/5"
+                )}
+              >
+                <div className={cn(
+                  "p-2 rounded-xl",
+                  selectedPlan?.id === plan.id ? "bg-white/20" : "bg-slate-100"
+                )}>
+                  <Building2 className="h-4 w-4" />
                 </div>
-                <CardTitle className="mt-4 text-xl font-bold">{limit.limit_name}</CardTitle>
-                <CardDescription>
-                  <code className="text-xs font-mono bg-slate-100 px-2 py-0.5 rounded uppercase">{limit.limit_code}</code>
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-4 flex justify-between items-center">
-                <span className="text-sm font-medium text-slate-500">Default Value</span>
-                <span className="text-lg font-black text-slate-900">{limit.value === -1 ? 'Unlimited' : limit.value}</span>
-              </CardContent>
-            </Card>
-          ))}
-          
-          {limits.length === 0 && (
-            <div className="col-span-full py-12 text-center bg-slate-50 rounded-3xl border-2 border-dashed">
-              <p className="text-slate-500">No limits defined yet.</p>
-              <Button variant="link" onClick={() => handleOpenModal()}>Create your first limit</Button>
+                <div>
+                  <p className="font-bold text-sm leading-tight">{plan.name}</p>
+                  <p className={cn(
+                    "text-[10px] font-medium uppercase",
+                    selectedPlan?.id === plan.id ? "text-white/70" : "text-slate-400"
+                  )}>{plan.plan_type}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Limits Display Area */}
+        <div className="lg:col-span-3">
+          {isLoading ? (
+            <div className="flex justify-center p-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : selectedPlan ? (
+            <div className="grid gap-6 md:grid-cols-2">
+              {(selectedPlan.limits || []).map((limit) => (
+                <Card key={limit.limit_code} className="rounded-3xl border-slate-200 overflow-hidden group hover:shadow-lg transition-all">
+                  <CardHeader className="bg-slate-50/50 border-b pb-4">
+                    <div className="flex justify-between items-start">
+                      <div className="p-2 rounded-xl bg-white border shadow-sm">
+                        <Gauge className="h-5 w-5 text-purple-500" />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg" onClick={() => handleOpenModal(limit)}>
+                          <Pencil className="h-4 w-4 text-slate-400" />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg hover:text-red-500" onClick={() => handleDelete(limit.limit_code)}>
+                          <Trash2 className="h-4 w-4 text-slate-400" />
+                        </Button>
+                      </div>
+                    </div>
+                    <CardTitle className="mt-4 text-xl font-bold">{limit.limit_name}</CardTitle>
+                    <CardDescription>
+                      <code className="text-xs font-mono bg-slate-100 px-2 py-0.5 rounded uppercase">{limit.limit_code}</code>
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-4 flex justify-between items-center">
+                    <span className="text-sm font-medium text-slate-500">Threshold</span>
+                    <span className="text-lg font-black text-slate-900">{limit.limit_value === -1 ? 'Unlimited' : limit.limit_value}</span>
+                  </CardContent>
+                </Card>
+              ))}
+              
+              {(!selectedPlan.limits || selectedPlan.limits.length === 0) && (
+                <div className="col-span-full py-20 text-center bg-slate-50 rounded-[3rem] border-2 border-dashed">
+                  <Gauge className="h-12 w-12 text-slate-300 mx-auto mb-4" />
+                  <p className="text-slate-500 font-medium">No limits configured for {selectedPlan.name}.</p>
+                  <Button variant="link" onClick={() => handleOpenModal()} className="mt-2 font-bold text-primary">Add the first limit</Button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="h-full min-h-[400px] flex flex-col items-center justify-center text-center bg-slate-50/50 rounded-[3rem] border-2 border-dashed border-slate-200">
+              <div className="p-6 bg-white rounded-full shadow-sm mb-4">
+                <Building2 className="h-10 w-10 text-slate-300" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 mb-2">Select a Plan</h3>
+              <p className="text-slate-500 max-w-xs">Select a subscription plan from the sidebar to manage its resource limits.</p>
             </div>
           )}
         </div>
-      )}
+      </div>
 
       <ModalForm
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
-        title={editingLimit ? "Edit Limit" : "Create New Limit"}
-        description="Global threshold template for membership plans."
+        title={editingLimit ? "Edit Limit" : "Add Limit"}
+        description={`Configure resource threshold for ${selectedPlan?.name}`}
         onSubmit={handleSubmit}
         isLoading={isSubmitting}
       >
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="limit_name">Limit Name *</Label>
+            <Label htmlFor="limit_name">Limit Name</Label>
             <Input 
               id="limit_name" 
               value={formData.limit_name} 
@@ -175,12 +249,12 @@ export default function PlanLimits() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="value">Default Value (-1 for Unlimited)</Label>
+            <Label htmlFor="limit_value">Value (-1 for Unlimited)</Label>
             <Input 
-              id="value" 
+              id="limit_value" 
               type="number"
-              value={formData.value} 
-              onChange={e => setFormData({...formData, value: parseInt(e.target.value) || 0})} 
+              value={formData.limit_value} 
+              onChange={e => setFormData({...formData, limit_value: parseInt(e.target.value) || 0})} 
             />
           </div>
         </div>

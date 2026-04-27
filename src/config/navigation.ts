@@ -66,12 +66,14 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       items: [
         { title: 'Organizations', href: '/organizations', icon: Building2 },
         { title: 'Organization Owners', href: '/organization-owners', icon: UserCog },
+        { title: 'Organization Memberships', href: '/organization-memberships', icon: ClipboardList },
       ],
     },
     {
       title: 'Plans & Subscriptions',
       items: [
         { title: 'Subscription Plans', href: '/subscriptions', icon: CreditCard },
+        { title: 'Membership Management', href: '/memberships', icon: UserCheck },
         { title: 'Plan Features', href: '/plan-features', icon: LayoutGrid },
         { title: 'Plan Limits', href: '/plan-limits', icon: Gauge },
       ],
