@@ -84,3 +84,9 @@ export const updateMembershipPlan = async (id: string, data: any): Promise<Membe
 export const deleteMembershipPlan = async (id: string): Promise<void> => {
   await apiClient.delete(`/superadmin/memberships/${id}/`);
 };
+
+// Organization Subscriptions (Step 3)
+export const assignSubscriptionToOrganization = async (data: { organization: string; plan: string }) => {
+  const response = await apiClient.post('/superadmin/organization-subscriptions/', data);
+  return response.data;
+};
