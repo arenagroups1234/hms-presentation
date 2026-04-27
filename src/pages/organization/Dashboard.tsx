@@ -78,9 +78,19 @@ export default function OrganizationDashboard() {
       setRefreshing(true);
       const response = await apiClient.get('/reports/dashboard/owner/');
       setData(response.data);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching dashboard data:', error);
-      toast({ title: 'Error', description: 'Failed to load dashboard data', variant: 'destructive' });
+      const detail = error.response?.data?.detail || '';
+      
+      if (detail.includes('Plan Access Denied')) {
+        toast({ 
+          title: 'Reports Locked', 
+          description: 'Your current plan does not include the reports service. Please upgrade to view analytics.', 
+          variant: 'default' 
+        });
+      } else {
+        toast({ title: 'Error', description: 'Failed to load dashboard data', variant: 'destructive' });
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StatCard } from '@/components/common/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +20,7 @@ import {
   Calendar,
   BedDouble,
 } from 'lucide-react';
+import { useAuthStore } from '@/stores/authStore';
 import {
   AreaChart,
   Area,
@@ -53,7 +55,48 @@ const sourceData = [
   { name: 'Walk-in', value: 10, fill: 'hsl(var(--chart-4))' },
 ];
 
+const baseUrl = import.meta.env.VITE_API_BASE_URL;
+
 export default function Reports() {
+  const { user } = useAuthStore();
+  const isSuperAdmin = user?.role === "super_admin";
+  const [reportData, setReportData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchReportsData = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("auth-token");
+      const url = isSuperAdmin 
+        ? `${baseUrl}/api/superadmin/reports/` 
+        : `${baseUrl}/api/reports/`;
+
+      const res = await fetch(url, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${token}`,
+        },
+      });
+      const data = await res.json();
+      setReportData(data);
+    } catch (error) {
+      console.log("Error fetching Reports", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReportsData();
+  }, [isSuperAdmin]);
+
+  const formatCurrency = (val: any) => 
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(Number(val) || 0);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -80,27 +123,27 @@ export default function Reports() {
       {/* KPI Cards */}
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard
-          title="Total Revenue"
-          value="₹9,43,000"
+          title={isSuperAdmin ? "Total Subscription Rev." : "Total Revenue"}
+          value={isSuperAdmin ? formatCurrency(reportData?.revenue?.all_time_subscription) : "₹9,43,000"}
           icon={<IndianRupee className="h-5 w-5 text-primary" />}
           trend={{ value: 12.5, isPositive: true }}
           variant="primary"
         />
         <StatCard
-          title="Total Bookings"
-          value="3,345"
+          title={isSuperAdmin ? "Current Month Rev." : "Total Bookings"}
+          value={isSuperAdmin ? formatCurrency(reportData?.revenue?.current_month_subscription) : "3,345"}
           icon={<Calendar className="h-5 w-5 text-success" />}
           trend={{ value: 8.2, isPositive: true }}
         />
         <StatCard
-          title="Avg. Occupancy"
-          value="82.4%"
+          title={isSuperAdmin ? "Total Organizations" : "Avg. Occupancy"}
+          value={isSuperAdmin ? (reportData?.growth?.total_organizations || 0) : "82.4%"}
           icon={<BedDouble className="h-5 w-5 text-info" />}
           trend={{ value: 5.1, isPositive: true }}
         />
         <StatCard
-          title="Total Guests"
-          value="5,040"
+          title={isSuperAdmin ? "Total Platform Users" : "Total Guests"}
+          value={isSuperAdmin ? (reportData?.growth?.total_users || 0) : "5,040"}
           icon={<Users className="h-5 w-5 text-warning" />}
           trend={{ value: 15.3, isPositive: true }}
         />
@@ -165,16 +208,16 @@ export default function Reports() {
               <CardContent>
                 <div className="space-y-4">
                   <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span>Room Revenue</span>
-                    <span className="font-semibold">₹7,25,000</span>
+                    <span>{isSuperAdmin ? "Total Hotels" : "Room Revenue"}</span>
+                    <span className="font-semibold">{isSuperAdmin ? (reportData?.infrastructure?.total_hotels || 0) : "₹7,25,000"}</span>
                   </div>
                   <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span>F&B Revenue</span>
-                    <span className="font-semibold">₹1,56,000</span>
+                    <span>{isSuperAdmin ? "Total Restaurants" : "F&B Revenue"}</span>
+                    <span className="font-semibold">{isSuperAdmin ? (reportData?.infrastructure?.total_restaurants || 0) : "₹1,56,000"}</span>
                   </div>
                   <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span>Other Services</span>
-                    <span className="font-semibold">₹62,000</span>
+                    <span>{isSuperAdmin ? "New Orgs (This Month)" : "Other Services"}</span>
+                    <span className="font-semibold">{isSuperAdmin ? (reportData?.growth?.new_organizations_this_month || 0) : "₹62,000"}</span>
                   </div>
                 </div>
               </CardContent>
