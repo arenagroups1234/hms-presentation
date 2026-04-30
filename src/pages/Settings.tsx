@@ -242,59 +242,39 @@ export default function Settings() {
     }
   };
 
-  // const getmyOrganization = async () => {
-  //   try {
-  //     const response = await fetch(`${BASE_URL}/api/organizations/my/`,{
-  //       method: "GET",
-  //       headers: getHeaders(),
-  //     });
-  //     const data = await response.json();
-  //     if(!response.ok){
-  //       console.error('Failed to fetch organization data:', data);
-  //     }
-  //     setOrgData(data);
-  //     console.log("Your Organization Data 👉 ", data);
-  //   } catch (error: any) {
-  //     console.error(
-  //       "Error in fetching Your Organization Data 👉 ",
-  //       error.response?.data || error.message,
-  //     );
-  //   }
-  // };
-
   const getmyOrganization = async () => {
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
+      const response = await fetch(`${BASE_URL}/api/organizations/my`, {
+        method: "GET",
+        headers: getHeaders(),
+      });
 
-    const response = await fetch(`${BASE_URL}/api/organizations/my/`, {
-      method: "GET",
-      headers: getHeaders(),
-      credentials: "include",
-    });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || errorData.error || "Failed to fetch organization data");
+      }
 
-    const data = await response.json();
+      const data = await response.json();
+      setOrgData(data);
+      console.log("Your Organization Data 👉 ", data);
+    } catch (error: any) {
+      console.error("Error fetching organization:", error);
+      
+      // Use error.message which will contain the detail from the thrown error above
+      // or fall back to the default message.
+      const errorMessage = error.message || "No organization found.";
 
-    if (!response.ok) {
-      throw new Error(data?.error || "No organization found.");
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      setOrgData(null);
+    } finally {
+      setLoading(false);
     }
-
-    setOrgData(data);
-    console.log("Your Organization Data 👉 ", data);
-
-  } catch (error: any) {
-    console.error("Error fetching organization:", error.message);
-
-    toast({
-      title: "Error",
-      description: error.message,
-      variant: "destructive",
-    });
-
-    setOrgData(null); // important
-  } finally {
-    setLoading(false);
-  }
-};
+  };
   useEffect(() => {
     getProfileData();
     if (isSuperAdmin) {
@@ -736,6 +716,7 @@ export default function Settings() {
             <CardContent className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
+                  <Label>Select a User</Label>
                   <select
                     name="user"
                     value={selectedUserId}
