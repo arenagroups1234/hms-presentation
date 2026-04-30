@@ -88,7 +88,43 @@ export const deleteMembershipPlan = async (id: string): Promise<void> => {
   await apiClient.delete(`/superadmin/subscription-plans/${id}/`);
 };
 
-// Organization Subscriptions (Step 3)
+// Organization Subscriptions (CRUD)
+export interface OrganizationSubscription {
+  id?: string;
+  organization: string;
+  organization_name?: string;
+  plan: string;
+  plan_name?: string;
+  start_date?: string;
+  end_date?: string;
+  is_active?: boolean;
+  status?: string;
+}
+
+export const getOrganizationSubscriptions = async (): Promise<OrganizationSubscription[]> => {
+  const response = await apiClient.get('/superadmin/organization-subscriptions/');
+  return response.data;
+};
+
+export const createOrganizationSubscription = async (data: Partial<OrganizationSubscription>): Promise<OrganizationSubscription> => {
+  const response = await apiClient.post('/superadmin/organization-subscriptions/', data);
+  return response.data;
+};
+
+export const updateOrganizationSubscription = async (id: string, data: Partial<OrganizationSubscription>): Promise<OrganizationSubscription> => {
+  const response = await apiClient.put(`/superadmin/organization-subscriptions/${id}/`, data);
+  return response.data;
+};
+
+export const partialUpdateOrganizationSubscription = async (id: string, data: Partial<OrganizationSubscription>): Promise<OrganizationSubscription> => {
+  const response = await apiClient.patch(`/superadmin/organization-subscriptions/${id}/`, data);
+  return response.data;
+};
+
+export const deleteOrganizationSubscription = async (id: string): Promise<void> => {
+  await apiClient.delete(`/superadmin/organization-subscriptions/${id}/`);
+};
+
 export const assignSubscriptionToOrganization = async (data: { organization: string; plan: string }) => {
   const response = await apiClient.post('/superadmin/organization-subscriptions/', data);
   return response.data;

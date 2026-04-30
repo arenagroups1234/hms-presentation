@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,11 @@ import {
   Loader2, 
   Filter,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Plus,
+  Pencil,
+  Trash2,
+  Clock
 } from 'lucide-react';
 import { 
   Table, 
@@ -25,32 +29,63 @@ import {
   TableRow 
 } from '@/components/ui/table';
 import { getOrganizations } from '@/services/organizationService';
+import { 
+  getMembershipPlans, 
+  getOrganizationSubscriptions,
+  createOrganizationSubscription,
+  updateOrganizationSubscription,
+  deleteOrganizationSubscription,
+  MembershipPlan,
+  OrganizationSubscription
+} from '@/services/subscriptionService';
 import { Organization } from '@/types/organization';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ModalForm } from '@/components/common/ModalForm';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const ITEMS_PER_PAGE = 10;
 
 export default function OrganizationMemberships() {
   const { toast } = useToast();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [plans, setPlans] = useState<MembershipPlan[]>([]);
+  const [subscriptions, setSubscriptions] = useState<OrganizationSubscription[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [filterPlan, setFilterPlan] = useState<string>('all');
 
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
+  const [editingSubscription, setEditingSubscription] = useState<OrganizationSubscription | null>(null);
+  const [formState, setFormState] = useState({
+    planId: '',
+    startDate: new Date().toISOString().split('T')[0],
+    endDate: ''
+  });
+
   useEffect(() => {
-    fetchOrganizations();
+    fetchData();
   }, []);
 
-  const fetchOrganizations = async () => {
+  const fetchData = async () => {
     try {
       setIsLoading(true);
-      const data = await getOrganizations();
-      setOrganizations(data);
+      const [orgsData, plansData, subsData] = await Promise.all([
+        getOrganizations(),
+        getMembershipPlans(),
+        getOrganizationSubscriptions()
+      ]);
+      setOrganizations(orgsData);
+      setPlans(plansData);
+      setSubscriptions(subsData);
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'Failed to load organization memberships',
+        description: 'Failed to load data',
         variant: 'destructive',
       });
     } finally {
@@ -58,29 +93,112 @@ export default function OrganizationMemberships() {
     }
   };
 
+  const handleOpenAssignModal = (org: Organization, sub?: OrganizationSubscription) => {
+    setSelectedOrg(org);
+    if (sub) {
+      setEditingSubscription(sub);
+      setFormState({
+        planId: typeof sub.plan === 'string' ? sub.plan : (sub.plan as any).id,
+        startDate: sub.start_date ? new Date(sub.start_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        endDate: sub.end_date ? new Date(sub.end_date).toISOString().split('T')[0] : ''
+      });
+    } else {
+      setEditingSubscription(null);
+      setFormState({
+        planId: '',
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: ''
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedOrg || !formState.planId) {
+      toast({ title: "Please select a plan", variant: "destructive" });
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const payload: Partial<OrganizationSubscription> = {
+        organization: selectedOrg.id,
+        plan: formState.planId,
+        start_date: formState.startDate,
+        end_date: formState.endDate || undefined
+      };
+
+      if (editingSubscription?.id) {
+        await updateOrganizationSubscription(editingSubscription.id, payload);
+        toast({ title: "Subscription updated successfully" });
+      } else {
+        await createOrganizationSubscription(payload);
+        toast({ title: "Subscription assigned successfully" });
+      }
+
+      setIsModalOpen(false);
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.response?.data?.detail || 'Failed to save subscription',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteSubscription = async (id: string) => {
+    if (!window.confirm('Are you sure you want to cancel this subscription?')) return;
+
+    try {
+      await deleteOrganizationSubscription(id);
+      toast({ title: "Subscription cancelled successfully" });
+      fetchData();
+    } catch (error) {
+      toast({ title: "Failed to delete", variant: "destructive" });
+    }
+  };
+
+  // Map subscriptions to organizations for easier access
+  const orgSubMap = useMemo(() => {
+    const map: Record<string, OrganizationSubscription> = {};
+    subscriptions.forEach(sub => {
+      if (typeof sub.organization === 'string') {
+        map[sub.organization] = sub;
+      } else if ((sub.organization as any).id) {
+        map[(sub.organization as any).id] = sub;
+      }
+    });
+    return map;
+  }, [subscriptions]);
+
   // Get unique plan names for filtering
   const availablePlans = useMemo(() => {
-    const plans = new Set<string>();
-    organizations.forEach((org: any) => {
-      const planName = org.subscription?.plan?.name || org.current_plan?.name;
-      if (planName) plans.add(planName);
+    const planNames = new Set<string>();
+    subscriptions.forEach((sub: any) => {
+      const name = sub.plan_name || (typeof sub.plan === 'object' ? sub.plan.name : '');
+      if (name) planNames.add(name);
     });
-    return Array.from(plans);
-  }, [organizations]);
+    return Array.from(planNames);
+  }, [subscriptions]);
 
   // Filter logic
   const filteredData = useMemo(() => {
-    return organizations.filter((org: any) => {
-      const planName = org.subscription?.plan?.name || org.current_plan?.name || 'No Plan';
+    return organizations.filter((org) => {
+      const sub = orgSubMap[org.id!];
+      const planName = sub?.plan_name || (typeof sub?.plan === 'object' ? (sub.plan as any).name : 'No Plan');
+      
       const matchesSearch = 
         org.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         org.email.toLowerCase().includes(searchTerm.toLowerCase());
       
-      const matchesFilter = filterPlan === 'all' || planName === filterPlan;
+      const matchesFilter = filterPlan === 'all' || planName === filterPlan || (filterPlan === 'No Plan' && !sub);
       
       return matchesSearch && matchesFilter;
     });
-  }, [organizations, searchTerm, filterPlan]);
+  }, [organizations, orgSubMap, searchTerm, filterPlan]);
 
   // Pagination
   const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
@@ -89,8 +207,10 @@ export default function OrganizationMemberships() {
     return filteredData.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredData, currentPage]);
 
-  const getPlanBadge = (org: any) => {
-    const planName = org.subscription?.plan?.name || org.current_plan?.name;
+  const getPlanBadge = (orgId: string) => {
+    const sub = orgSubMap[orgId];
+    const planName = sub?.plan_name || (typeof sub?.plan === 'object' ? (sub.plan as any).name : null);
+    
     if (!planName) return <Badge variant="outline" className="text-slate-400">No Plan</Badge>;
     
     return (
@@ -101,9 +221,11 @@ export default function OrganizationMemberships() {
     );
   };
 
-  const getStatusBadge = (org: any) => {
-    // Assuming backend provides subscription status
-    const status = org.subscription?.status || (org.is_active ? 'active' : 'inactive');
+  const getStatusBadge = (orgId: string) => {
+    const sub = orgSubMap[orgId];
+    if (!sub) return null;
+    
+    const status = sub.status || (sub.is_active ? 'active' : 'inactive');
     
     switch (status.toLowerCase()) {
       case 'active':
@@ -207,27 +329,61 @@ export default function OrganizationMemberships() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {paginatedData.map((org: any) => (
-                        <TableRow key={org.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
-                          <TableCell>
-                            <div className="flex flex-col">
-                              <span className="font-bold text-slate-900">{org.name}</span>
-                              <span className="text-xs text-slate-500">{org.email}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>{getPlanBadge(org)}</TableCell>
-                          <TableCell>{getStatusBadge(org)}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2 text-sm text-slate-600">
-                              <Calendar className="h-3 w-3" />
-                              {org.subscription?.expiry_date ? new Date(org.subscription.expiry_date).toLocaleDateString() : 'N/A'}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-sm text-slate-500">
-                            {org.created_at ? new Date(org.created_at).toLocaleDateString() : '-'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {paginatedData.map((org: Organization) => {
+                        const sub = orgSubMap[org.id!];
+                        return (
+                          <TableRow key={org.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                            <TableCell>
+                              <div className="flex flex-col">
+                                <span className="font-bold text-slate-900">{org.name}</span>
+                                <span className="text-xs text-slate-500">{org.email}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>{getPlanBadge(org.id!)}</TableCell>
+                            <TableCell>{getStatusBadge(org.id!)}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2 text-sm text-slate-600">
+                                <Calendar className="h-3 w-3" />
+                                {sub?.end_date ? new Date(sub.end_date).toLocaleDateString() : 'N/A'}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                {sub ? (
+                                  <>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                      onClick={() => handleOpenAssignModal(org, sub)}
+                                    >
+                                      <Pencil className="h-4 w-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                      onClick={() => handleDeleteSubscription(sub.id!)}
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 gap-1 text-[10px] font-bold uppercase tracking-wider"
+                                    onClick={() => handleOpenAssignModal(org)}
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                    Assign Plan
+                                  </Button>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
 
@@ -262,6 +418,69 @@ export default function OrganizationMemberships() {
           </Card>
         </div>
       </div>
+
+      <ModalForm
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        title={editingSubscription ? "Edit Subscription" : "Assign Subscription"}
+        description={selectedOrg ? `Manage subscription for ${selectedOrg.name}` : "Select a plan for this organization"}
+        onSubmit={handleSubmit}
+        submitLabel={editingSubscription ? "Update Subscription" : "Assign Plan"}
+        isLoading={isSubmitting}
+      >
+        <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <Label htmlFor="plan">Select Membership Plan</Label>
+            <Select 
+              value={formState.planId} 
+              onValueChange={(value) => setFormState({ ...formState, planId: value })}
+            >
+              <SelectTrigger id="plan" className="w-full">
+                <SelectValue placeholder="Choose a plan" />
+              </SelectTrigger>
+              <SelectContent>
+                {plans.map((plan) => (
+                  <SelectItem key={plan.id} value={plan.id!}>
+                    <div className="flex items-center justify-between w-full gap-4">
+                      <span className="font-medium">{plan.name}</span>
+                      <span className="text-slate-500 text-xs">₹{plan.price} / {plan.duration_days} days</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="startDate" className="flex items-center gap-2">
+                <Clock className="h-3 w-3" />
+                Start Date
+              </Label>
+              <Input 
+                id="startDate" 
+                type="date" 
+                value={formState.startDate} 
+                onChange={(e) => setFormState({ ...formState, startDate: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="endDate" className="flex items-center gap-2 text-slate-500">
+                <Calendar className="h-3 w-3" />
+                End Date (Optional)
+              </Label>
+              <Input 
+                id="endDate" 
+                type="date" 
+                value={formState.endDate} 
+                onChange={(e) => setFormState({ ...formState, endDate: e.target.value })}
+                placeholder="Leave empty for auto"
+              />
+              <p className="text-[10px] text-slate-400 italic">If left empty, will be calculated from plan duration</p>
+            </div>
+          </div>
+        </div>
+      </ModalForm>
     </div>
   );
 }

@@ -12,24 +12,25 @@ export const getPermissionTypes = async (): Promise<PermissionType[]> => {
   return response.data;
 };
 
-// Roles (SuperAdmin)
-export const getRoles = async (): Promise<RoleDefinition[]> => {
-  const response = await apiClient.get('/superadmin/roles/');
+// Roles
+export const getRoles = async (organizationId?: string): Promise<RoleDefinition[]> => {
+  const url = organizationId ? `/roles/?organization=${organizationId}` : '/roles/';
+  const response = await apiClient.get(url);
   return response.data;
 };
 
 export const createRole = async (data: any): Promise<RoleDefinition> => {
-  const response = await apiClient.post('/superadmin/roles/', data);
+  const response = await apiClient.post('/roles/', data);
   return response.data;
 };
 
 export const updateRole = async (id: string, data: any): Promise<RoleDefinition> => {
-  const response = await apiClient.put(`/superadmin/roles/${id}/`, data);
+  const response = await apiClient.put(`/roles/${id}/`, data);
   return response.data;
 };
 
 export const deleteRole = async (id: string): Promise<void> => {
-  await apiClient.delete(`/superadmin/roles/${id}/`);
+  await apiClient.delete(`/roles/${id}/`);
 };
 
 // Permissions
