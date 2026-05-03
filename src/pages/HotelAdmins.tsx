@@ -17,6 +17,7 @@ import { Mail, Phone, Building2, UserCog, Loader2, Trash2, Pencil } from 'lucide
 import { getStaff, deleteStaff, Staff, onboardAdmin, getStaffAssignments } from '@/services/staffService';
 import { updateUser } from '@/services/userService';
 import { getHotels, Hotel } from '@/services/hotelService';
+import { getOwners } from '@/services/ownerService';
 
 export default function HotelAdmins() {
   const [staff, setStaff] = useState<any[]>([]);
@@ -41,24 +42,58 @@ export default function HotelAdmins() {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const [staffData, hotelsData, assignmentData] = await Promise.all([
+      
+      // Get current user role from auth store or localStorage
+      const userStr = localStorage.getItem('auth-storage');
+      const userRole = userStr ? JSON.parse(userStr).state?.user?.role : null;
+      
+      const promises: Promise<any>[] = [
         getStaff(),
         getHotels(),
-        getStaffAssignments()
-      ]);
+        getStaffAssignments(),
+      ];
+
+      // Only add getOwners if the user is a super_admin
+      if (userRole === 'super_admin') {
+        promises.push(getOwners().catch(err => {
+            console.warn('Failed to fetch users from superadmin:', err);
+            return [];
+        }));
+      }
+
+      const [staffData, hotelsData, assignmentData, usersData = []] = await Promise.all(promises);
       
-      const hotelAdmins = staffData
+      // Map staff data
+      const hotelAdminsFromStaff = staffData
         .filter((s: any) => {
             const roleCode = s.role_code || (s.role && (s.role.code || s.role.name)) || '';
-            return roleCode.toUpperCase() === 'HOTEL_ADMIN';
+            return roleCode.toUpperCase() === 'hotel_admin';
         })
         .map((s: any) => ({
           ...s,
           name: s.user?.name || 'N/A', 
-          email: s.user?.email || 'N/A'
+          email: s.user?.email || 'N/A',
+          is_staff_entry: true
+        }));
+
+      // Map users data (who have hotel_admin role but might not be in staff table yet)
+      const hotelAdminsFromUsers = usersData
+        .filter((u: any) => {
+          const roleCode = u.role || '';
+          return roleCode.toUpperCase() === 'hotel_admin';
+        })
+        // Avoid duplicates if user is already in staff list
+        .filter((u: any) => !hotelAdminsFromStaff.some((s: any) => s.user?.id === u.id))
+        .map((u: any) => ({
+          id: u.id,
+          user: u,
+          name: u.name,
+          email: u.email,
+          role_code: u.role,
+          is_staff_entry: false
         }));
       
-      setStaff(hotelAdmins);
+      setStaff([...hotelAdminsFromStaff, ...hotelAdminsFromUsers]);
       setHotels(hotelsData);
       setAssignments(assignmentData);
     } catch (error) {
@@ -195,7 +230,7 @@ export default function HotelAdmins() {
           name: formState.name,
           mobile: formState.mobile,
           password: formState.password || 'Password@123',
-          role_code: 'HOTEL_ADMIN',
+          role_code: 'hotel_admin',
           branch_id: formState.hotelId,
           joining_date: formState.joiningDate,
           address: formState.address

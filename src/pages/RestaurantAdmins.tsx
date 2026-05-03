@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getStaff, deleteStaff, Staff, onboardAdmin, getStaffAssignments } from '@/services/staffService';
 import { updateUser } from '@/services/userService';
 import { getRestaurants, Restaurant } from '@/services/restaurantService';
+import { getOwners } from '@/services/ownerService';
 import { Badge } from '@/components/ui/badge';
 
 export default function RestaurantAdmins() {
@@ -43,13 +44,28 @@ export default function RestaurantAdmins() {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const [staffData, restaurantsData, assignmentData] = await Promise.all([
+      
+      // Get current user role
+      const userStr = localStorage.getItem('auth-storage');
+      const userRole = userStr ? JSON.parse(userStr).state?.user?.role : null;
+
+      const promises: Promise<any>[] = [
         getStaff(),
         getRestaurants(),
-        getStaffAssignments()
-      ]);
+        getStaffAssignments(),
+      ];
+
+      if (userRole === 'super_admin') {
+        promises.push(getOwners().catch(err => {
+            console.warn('Failed to fetch users from superadmin:', err);
+            return [];
+        }));
+      }
+
+      const [staffData, restaurantsData, assignmentData, usersData = []] = await Promise.all(promises);
       
-      const restAdmins = staffData
+      // Map staff data
+      const restAdminsFromStaff = staffData
         .filter((s: any) => {
             const roleCode = s.role_code || (s.role && (s.role.code || s.role.name)) || '';
             return roleCode.toUpperCase() === 'RESTAURANT_ADMIN';
@@ -57,10 +73,28 @@ export default function RestaurantAdmins() {
         .map((s: any) => ({
             ...s,
             name: s.user?.name || 'N/A', 
-            email: s.user?.email || 'N/A'
+            email: s.user?.email || 'N/A',
+            is_staff_entry: true
+        }));
+
+      // Map users data
+      const restAdminsFromUsers = usersData
+        .filter((u: any) => {
+          const roleCode = u.role || '';
+          return roleCode.toUpperCase() === 'RESTAURANT_ADMIN';
+        })
+        // Avoid duplicates
+        .filter((u: any) => !restAdminsFromStaff.some((s: any) => s.user?.id === u.id))
+        .map((u: any) => ({
+          id: u.id,
+          user: u,
+          name: u.name,
+          email: u.email,
+          role_code: u.role,
+          is_staff_entry: false
         }));
       
-      setStaff(restAdmins);
+      setStaff([...restAdminsFromStaff, ...restAdminsFromUsers]);
       setRestaurants(restaurantsData);
       setAssignments(assignmentData);
     } catch (error) {

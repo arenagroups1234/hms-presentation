@@ -60,10 +60,10 @@ export default function Settings() {
 
   const defaultTab = location.pathname === "/profile" ? "general" : "profile";
   const BASE_URL = import.meta.env.VITE_API_BASE_URL;
-  const getHeaders = () => ({
-    "Content-Type": "application/json",
-    Authorization: `Token ${localStorage.getItem("auth-token")}`,
-  });
+ const getHeaders = () => ({
+  "Content-Type": "application/json",
+  Authorization: `token ${localStorage.getItem("auth-token")}`, // ✅ FIXED
+});
 
   const handleSave = () => {
     toast({ title: "Settings saved successfully" });
@@ -244,7 +244,7 @@ export default function Settings() {
 
   // const getmyOrganization = async () => {
   //   try {
-  //     const response = await fetch(`${BASE_URL}/api/organizations/my/`,{
+  //     const response = await fetch(`${BASE_URL}/organizations/my/`,{
   //       method: "GET",
   //       headers: getHeaders(),
   //     });
@@ -263,46 +263,45 @@ export default function Settings() {
   // };
 
   const getmyOrganization = async () => {
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
+      const response = await fetch(`${BASE_URL}/api/organizations/my/`, {
+        method: "GET",
+        headers: getHeaders(),
+      });
 
-    const response = await fetch(`${BASE_URL}/api/organizations/my/`, {
-      method: "GET",
-      headers: getHeaders(),
-      credentials: "include",
-    });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(`Error Data 👉 ${JSON.stringify(errorData)}`);
+      }
 
-    const data = await response.json();
+      const data = await response.json();
+      setOrgData(data);
+      console.log("Your Organization Data 👉 ", data);
+    } catch (error: any) {
+      console.error("Error fetching organization ", error);
 
-    if (!response.ok) {
-      throw new Error(data?.error || "No organization found.");
+      const errorMessage = error.message || "No organization found.";
+
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+      setOrgData(null);
+    } finally {
+      setLoading(false);
     }
+  };
 
-    setOrgData(data);
-    console.log("Your Organization Data 👉 ", data);
-
-  } catch (error: any) {
-    console.error("Error fetching organization:", error.message);
-
-    toast({
-      title: "Error",
-      description: error.message,
-      variant: "destructive",
-    });
-
-    setOrgData(null); // important
-  } finally {
-    setLoading(false);
-  }
-};
   useEffect(() => {
     getProfileData();
     if (isSuperAdmin) {
       fetchUsers();
     }
-    // if (user?.role === "org_owner") {
-    //   getmyOrganization();
-    // }
+    if (user?.role === "org_owner") {
+      getmyOrganization();
+    }
   }, [isSuperAdmin, user?.role]);
 
   return (
