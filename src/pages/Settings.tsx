@@ -242,45 +242,27 @@ export default function Settings() {
     }
   };
 
-  // const getmyOrganization = async () => {
-  //   try {
-  //     const response = await fetch(`${BASE_URL}/organizations/my/`,{
-  //       method: "GET",
-  //       headers: getHeaders(),
-  //     });
-  //     const data = await response.json();
-  //     if(!response.ok){
-  //       console.error('Failed to fetch organization data:', data);
-  //     }
-  //     setOrgData(data);
-  //     console.log("Your Organization Data 👉 ", data);
-  //   } catch (error: any) {
-  //     console.error(
-  //       "Error in fetching Your Organization Data 👉 ",
-  //       error.response?.data || error.message,
-  //     );
-  //   }
-  // };
-
   const getmyOrganization = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${BASE_URL}/api/organizations/my/`, {
+      const response = await fetch(`${BASE_URL}/api/organizations/my`, {
         method: "GET",
         headers: getHeaders(),
       });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(`Error Data 👉 ${JSON.stringify(errorData)}`);
+        throw new Error(errorData.detail || errorData.error || "Failed to fetch organization data");
       }
 
       const data = await response.json();
       setOrgData(data);
       console.log("Your Organization Data 👉 ", data);
     } catch (error: any) {
-      console.error("Error fetching organization ", error);
-
+      console.error("Error fetching organization:", error);
+      
+      // Use error.message which will contain the detail from the thrown error above
+      // or fall back to the default message.
       const errorMessage = error.message || "No organization found.";
 
       toast({
@@ -293,7 +275,6 @@ export default function Settings() {
       setLoading(false);
     }
   };
-
   useEffect(() => {
     getProfileData();
     if (isSuperAdmin) {
@@ -735,6 +716,7 @@ export default function Settings() {
             <CardContent className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
+                  <Label>Select a User</Label>
                   <select
                     name="user"
                     value={selectedUserId}
