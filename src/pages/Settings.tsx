@@ -59,7 +59,7 @@ export default function Settings() {
   });
 
   const defaultTab = location.pathname === "/profile" ? "general" : "profile";
-  const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+  const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
  const getHeaders = () => ({
   "Content-Type": "application/json",
   Authorization: `token ${localStorage.getItem("auth-token")}`, // ✅ FIXED

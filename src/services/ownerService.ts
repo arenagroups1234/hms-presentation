@@ -1,7 +1,7 @@
 import apiClient from '@/api/client';
 import { Owner, CreateOwnerDTO, UpdateOwnerDTO } from '@/types/owner';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
 // Get all owners
 export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
