@@ -5,10 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Building2 } from 'lucide-react';
+import { Loader2, ArrowLeft, Building2, CreditCard } from 'lucide-react';
 import { CreateOrganizationDTO } from '@/types/organization';
 import { createOrganization } from '@/services/organizationService';
 import { getAvailableOwners } from '@/services/ownerService';
+import { getMembershipPlans, assignSubscriptionToOrganization, MembershipPlan } from '@/services/subscriptionService';
 import { Owner } from '@/types/owner';
 import {
   Select,
@@ -34,7 +35,11 @@ export default function AddOrganization() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [ownersLoading, setOwnersLoading] = useState(true);
+  const [plansLoading, setPlansLoading] = useState(true);
   const [owners, setOwners] = useState<Owner[]>([]);
+  const [plans, setPlans] = useState<MembershipPlan[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('');
+
   const [formData, setFormData] = useState<CreateOrganizationDTO>({
     name: '',
     email: '',
@@ -53,17 +58,25 @@ export default function AddOrganization() {
   });
 
   useEffect(() => {
-    fetchOwners();
+    fetchInitialData();
   }, []);
 
-  const fetchOwners = async () => {
+  const fetchInitialData = async () => {
     try {
-      const data = await getAvailableOwners();
-      setOwners(data);
+      setOwnersLoading(true);
+      setPlansLoading(true);
+      const [ownersData, plansData] = await Promise.all([
+        getAvailableOwners(),
+        getMembershipPlans()
+      ]);
+      setOwners(ownersData);
+      setPlans(plansData);
     } catch (error) {
-      console.error('Failed to load owners:', error);
+      console.error('Failed to load initial data:', error);
+      toast({ title: "Error", description: "Failed to load owners or plans", variant: "destructive" });
     } finally {
       setOwnersLoading(false);
+      setPlansLoading(false);
     }
   };
 
@@ -88,27 +101,35 @@ export default function AddOrganization() {
       setIsLoading(true);
       
       if (!formData.owner_id) {
-        toast({
-          title: 'Error',
-          description: 'Please select an owner for the organization',
-          variant: 'destructive',
-        });
+        toast({ title: 'Error', description: 'Please select an owner', variant: 'destructive' });
         setIsLoading(false);
         return;
       }
 
-      await createOrganization(formData);
-      toast({
-        title: 'Success',
-        description: 'Organization created successfully',
-      });
+      // 1. Create the organization
+      const newOrg = await createOrganization(formData);
+      
+      // 2. Assign the plan if selected
+      if (selectedPlanId && newOrg.id) {
+        try {
+          await assignSubscriptionToOrganization({
+            organization: newOrg.id,
+            plan: selectedPlanId
+          });
+        } catch (planError) {
+          console.error('Plan assignment failed:', planError);
+          toast({ 
+            title: 'Partial Success', 
+            description: 'Organization created, but plan assignment failed.',
+            variant: 'destructive' 
+          });
+        }
+      }
+
+      toast({ title: 'Success', description: 'Organization created successfully' });
       navigate('/organizations');
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to create organization. Please check the details.',
-        variant: 'destructive',
-      });
+      toast({ title: 'Error', description: 'Failed to create organization', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -116,11 +137,7 @@ export default function AddOrganization() {
 
   return (
     <div className="space-y-6 p-6">
-      <Button
-        variant="ghost"
-        onClick={() => navigate('/organizations')}
-        className="mb-4"
-      >
+      <Button variant="ghost" onClick={() => navigate('/organizations')} className="mb-4">
         <ArrowLeft className="mr-2 h-4 w-4" />
         Back to Organizations
       </Button>
@@ -130,262 +147,125 @@ export default function AddOrganization() {
         <p className="text-muted-foreground mt-2">Fill in the details to create a new organization</p>
       </div>
 
-      <Card className="border">
-        <CardHeader className="bg-muted/50 border-b">
+      <Card className="border shadow-lg rounded-[2rem] overflow-hidden">
+        <CardHeader className="bg-slate-50/80 border-b pb-6">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-blue-100">
-              <Building2 className="h-5 w-5 text-blue-600" />
+            <div className="p-3 rounded-2xl bg-blue-500 shadow-lg shadow-blue-200">
+              <Building2 className="h-6 w-6 text-white" />
             </div>
             <div>
-              <CardTitle>Organization Details</CardTitle>
+              <CardTitle className="text-xl font-bold">Organization Details</CardTitle>
               <CardDescription>Provide basic information about the organization</CardDescription>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="pt-6">
-          <form onSubmit={handleSubmit} className="space-y-6">
+        <CardContent className="pt-8">
+          <form onSubmit={handleSubmit} className="space-y-10">
             {/* Section 1: Contact Information */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-sm flex items-center gap-2">
-                <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold">1</span>
+            <div className="space-y-6">
+              <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                <span className="inline-flex items-center justify-center h-8 w-8 rounded-xl bg-blue-100 text-blue-600 text-sm font-black">1</span>
                 Contact Information
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ml-10">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Organization Name *</Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    placeholder="e.g., Acme Corporation"
-                    value={formData.name}
-                    onChange={handleChange}
-                    required
-                    className="focus-visible:ring-blue-500"
-                  />
+                  <Label htmlFor="name" className="text-xs font-bold uppercase text-slate-400">Organization Name *</Label>
+                  <Input id="name" name="name" value={formData.name} onChange={handleChange} required className="rounded-xl border-slate-200" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address *</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder="contact@organization.com"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                    className="focus-visible:ring-blue-500"
-                  />
+                  <Label htmlFor="email" className="text-xs font-bold uppercase text-slate-400">Email Address *</Label>
+                  <Input id="email" name="email" type="email" value={formData.email} onChange={handleChange} required className="rounded-xl border-slate-200" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone_number">Phone Number *</Label>
-                  <Input
-                    id="phone_number"
-                    name="phone_number"
-                    placeholder="e.g., +1234567890"
-                    value={formData.phone_number}
-                    onChange={handleChange}
-                    required
-                    className="focus-visible:ring-blue-500"
-                  />
+                  <Label htmlFor="phone_number" className="text-xs font-bold uppercase text-slate-400">Phone Number *</Label>
+                  <Input id="phone_number" name="phone_number" value={formData.phone_number} onChange={handleChange} required className="rounded-xl border-slate-200" />
                 </div>
               </div>
             </div>
 
-            {/* Section 2: Business Information */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-sm flex items-center gap-2">
-                <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold">2</span>
-                Business Information
+            {/* Section 2: Subscription & Business */}
+            <div className="space-y-6">
+              <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                <span className="inline-flex items-center justify-center h-8 w-8 rounded-xl bg-purple-100 text-purple-600 text-sm font-black">2</span>
+                Subscription & Business
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 ml-10">
+                {/* <div className="space-y-2">
+                  <Label htmlFor="plan" className="text-xs font-bold uppercase text-slate-400">Subscription Plan</Label>
+                  {plansLoading ? (
+                    <div className="flex items-center justify-center p-2 bg-slate-50 rounded-xl"><Loader2 className="h-4 w-4 animate-spin" /></div>
+                  ) : (
+                    <Select value={selectedPlanId} onValueChange={setSelectedPlanId}>
+                      <SelectTrigger className="rounded-xl border-slate-200">
+                        <SelectValue placeholder="Assign a plan (Optional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {plans.map((plan) => (
+                          <SelectItem key={plan.id} value={plan.id!}>
+                            <div className="flex items-center gap-2">
+                              <CreditCard className="h-4 w-4 text-slate-400" />
+                              <span>{plan.name} (₹{plan.price})</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <p className="text-[10px] text-slate-400">You can also assign a plan later from the organizations list.</p>
+                </div> */}
                 <div className="space-y-2">
-                  <Label htmlFor="business_type">Business Type *</Label>
-                  <Select value={formData.business_type} onValueChange={(value) => handleSelectChange('business_type', value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select business type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {BUSINESS_TYPES.map((type) => (
-                        <SelectItem key={type.value} value={type.value}>
-                          {type.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="owner_id">Select Owner *</Label>
+                  <Label htmlFor="owner_id" className="text-xs font-bold uppercase text-slate-400">Assign Owner *</Label>
                   {ownersLoading ? (
-                    <div className="flex items-center justify-center p-3 bg-muted rounded">
-                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                    </div>
+                    <div className="flex items-center justify-center p-2 bg-slate-50 rounded-xl"><Loader2 className="h-4 w-4 animate-spin" /></div>
                   ) : (
                     <Select value={formData.owner_id || ''} onValueChange={(value) => handleSelectChange('owner_id', value)}>
-                      <SelectTrigger>
+                      <SelectTrigger className="rounded-xl border-slate-200">
                         <SelectValue placeholder="Select an owner" />
                       </SelectTrigger>
                       <SelectContent>
                         {owners.map((owner) => (
-                          <SelectItem key={owner.id} value={owner.id}>
-                            {owner.name}
-                          </SelectItem>
+                          <SelectItem key={owner.id} value={owner.id}>{owner.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="is_active">Status *</Label>
-                  <Select value={formData.is_active.toString()} onValueChange={(value) => handleSelectChange('is_active', value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select status" />
+                  <Label htmlFor="business_type" className="text-xs font-bold uppercase text-slate-400">Business Type *</Label>
+                  <Select value={formData.business_type} onValueChange={(value) => handleSelectChange('business_type', value)}>
+                    <SelectTrigger className="rounded-xl border-slate-200">
+                      <SelectValue placeholder="Select business type" />
                     </SelectTrigger>
                     <SelectContent>
-                      {STATUS_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
+                      {BUSINESS_TYPES.map((type) => (
+                        <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="payroll_payment_day">Payroll Payment Day</Label>
-                  <Input
-                    id="payroll_payment_day"
-                    name="payroll_payment_day"
-                    type="number"
-                    min="1"
-                    max="31"
-                    value={formData.payroll_payment_day}
-                    onChange={handleChange}
-                    className="focus-visible:ring-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 3: Legal Information */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-sm flex items-center gap-2">
-                <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold">3</span>
-                Legal Information
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-8">
-                <div className="space-y-2">
-                  <Label htmlFor="registration_number">Registration Number *</Label>
-                  <Input
-                    id="registration_number"
-                    name="registration_number"
-                    placeholder="e.g., REG-2024-001"
-                    value={formData.registration_number}
-                    onChange={handleChange}
-                    required
-                    className="focus-visible:ring-blue-500"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="tax_id">Tax ID *</Label>
-                  <Input
-                    id="tax_id"
-                    name="tax_id"
-                    placeholder="e.g., 12-3456789"
-                    value={formData.tax_id}
-                    onChange={handleChange}
-                    required
-                    className="focus-visible:ring-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 4: Address Information */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-sm flex items-center gap-2">
-                <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold">4</span>
-                Address Information
-              </h3>
-              <div className="grid grid-cols-1 gap-4 ml-8">
-                <div className="space-y-2">
-                  <Label htmlFor="street_address">Street Address *</Label>
-                  <Input
-                    id="street_address"
-                    name="street_address"
-                    placeholder="e.g., 123 Main Street"
-                    value={formData.street_address}
-                    onChange={handleChange}
-                    required
-                    className="focus-visible:ring-blue-500"
-                  />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="city">City *</Label>
-                    <Input
-                      id="city"
-                      name="city"
-                      placeholder="e.g., New York"
-                      value={formData.city}
-                      onChange={handleChange}
-                      required
-                      className="focus-visible:ring-blue-500"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="state">State *</Label>
-                    <Input
-                      id="state"
-                      name="state"
-                      placeholder="e.g., NY"
-                      value={formData.state}
-                      onChange={handleChange}
-                      required
-                      className="focus-visible:ring-blue-500"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="country">Country *</Label>
-                    <Input
-                      id="country"
-                      name="country"
-                      placeholder="e.g., USA"
-                      value={formData.country}
-                      onChange={handleChange}
-                      required
-                      className="focus-visible:ring-blue-500"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="postal_code">Postal Code *</Label>
-                    <Input
-                      id="postal_code"
-                      name="postal_code"
-                      placeholder="e.g., 10001"
-                      value={formData.postal_code}
-                      onChange={handleChange}
-                      required
-                      className="focus-visible:ring-blue-500"
-                    />
-                  </div>
+                  <Label htmlFor="is_active" className="text-xs font-bold uppercase text-slate-400">Initial Status *</Label>
+                  <Select value={formData.is_active.toString()} onValueChange={(value) => handleSelectChange('is_active', value)}>
+                    <SelectTrigger className="rounded-xl border-slate-200">
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </div>
 
             {/* Form Actions */}
-            <div className="flex gap-4 pt-6 border-t">
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
+            <div className="flex gap-4 pt-8 border-t ml-10">
+              <Button type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-8 font-bold">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Create Organization
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => navigate('/organizations')}
-              >
+              <Button type="button" variant="outline" onClick={() => navigate('/organizations')} className="rounded-xl px-8 font-bold">
                 Cancel
               </Button>
             </div>

@@ -1,4 +1,4 @@
- import {
+import {
   LayoutDashboard,
   Building2,
   Users,
@@ -26,6 +26,10 @@
   MenuSquare,
   CalendarCheck,
   Utensils,
+  Shield,
+  LayoutGrid,
+  Gauge,
+  Key
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { UserRole } from '../types';
@@ -58,18 +62,27 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
-      title: ' ',
+      title: 'Business Management',
       items: [
         { title: 'Organizations', href: '/organizations', icon: Building2 },
         { title: 'Organization Owners', href: '/organization-owners', icon: UserCog },
-        { title: 'Subscription Plans', href: '/subscriptions', icon: CreditCard },
+        { title: 'Organization Memberships', href: '/organization-memberships', icon: ClipboardList },
       ],
     },
     {
-      title: ' ',
+      title: 'Plans & Subscriptions',
       items: [
+        { title: 'Subscription Plans', href: '/subscriptions', icon: CreditCard },
+        { title: 'Membership Management', href: '/memberships', icon: UserCheck },
+        { title: 'Plan Features', href: '/plan-features', icon: LayoutGrid },
+        { title: 'Plan Limits', href: '/plan-limits', icon: Gauge },
+      ],
+    },
+    {
+      title: 'System Control',
+      items: [
+        { title: 'Role Management', href: '/role-management', icon: Shield },
         { title: 'Global Reports', href: '/reports', icon: BarChart3 },
-        { title: 'Role Management', href: '/role-management', icon: BarChart3 },
         { title: 'System Settings', href: '/settings', icon: Settings },
       ],
     },
@@ -84,7 +97,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
-      title: ' ',
+      title: 'Property Network',
       items: [
         { title: 'Hotels', href: '/hotels', icon: Building2 },
         { title: 'Hotel Admins', href: '/hotel-admins', icon: UserCog },
@@ -93,10 +106,10 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
-      title: ' ',
+      title: 'Organization Control',
       items: [
-        { title: 'Reports', href: '/reports', icon: BarChart3 },
-        { title: 'Role Management', href: '/role-management', icon: BarChart3 },
+        { title: 'Role Management', href: '/role-management', icon: Shield },
+        { title: 'Reports & Analytics', href: '/reports', icon: BarChart3 },
         { title: 'Settings', href: '/settings', icon: Settings },
       ],
     },
@@ -110,7 +123,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
-      title: ' ',
+      title: 'Property Management',
       items: [
         { title: 'Rooms', href: '/rooms', icon: BedDouble },
         { title: 'Bookings', href: '/bookings', icon: Calendar },
@@ -118,7 +131,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
-      title: ' ',
+      title: 'Inventory & Supply',
       items: [
         { title: 'Inventory', href: '/inventory', icon: Boxes },
         { title: 'Vendors', href: '/vendors', icon: Truck },
@@ -134,7 +147,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
-      title: ' ',
+      title: 'Operations',
       items: [
         { title: 'Staff / HRMS', href: '/staff', icon: Users },
         { title: 'Housekeeping', href: '/housekeeping', icon: Sparkles },
@@ -255,7 +268,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
-      title: ' ',
+      title: 'Order Control',
       items: [
         { title: 'My Orders', href: '/my-orders', icon: Package },
         { title: 'Order History', href: '/order-history', icon: FileText },
@@ -310,6 +323,29 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
   ],
+  hr: [
+    {
+      title: ' ',
+      items: [
+        { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+      ],
+    },
+    {
+      title: 'Human Resources',
+      items: [
+        { title: 'Staff List', href: '/staff', icon: Users },
+        { title: 'Attendance', href: '/attendance', icon: UserCheck },
+        { title: 'Reports', href: '/reports', icon: BarChart3 },
+      ],
+    },
+    {
+      title: 'Settings',
+      items: [
+        { title: 'Profile', href: '/profile', icon: User },
+        { title: 'Settings', href: '/settings', icon: Settings },
+      ],
+    },
+  ],
 };
 
 // ✅ ROLE LABEL UPDATE
@@ -323,6 +359,7 @@ export const getRoleLabel = (role: UserRole): string => {
     receptionist: 'Receptionist',
     staff: 'Staff',
     vendor: 'Vendor',
+    hr: 'HR Manager',
   };
   return labels[role];
 };

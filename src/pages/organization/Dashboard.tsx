@@ -2,59 +2,37 @@ import React, { useState, useEffect } from 'react';
 import {
   Building2, Users, Utensils, UserCog, TrendingUp, Download, RefreshCw, 
   Hotel, ArrowUpRight, ArrowDownRight, LayoutDashboard, BarChart3, Clock,
-  
+  LayoutGrid, Gauge, Plus, Loader2, IndianRupee, ShieldCheck
 } from 'lucide-react';
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie
 } from 'recharts';
 import { useNavigate } from 'react-router-dom';
-import Settings from '../Settings';
+import { useToast } from '@/hooks/use-toast';
+import apiClient from '@/api/client';
 
 // --- Types ---
-interface DashboardStats {
-  totalHotels: number;
-  totalRestaurants: number;
-  totalHotelAdmins: number;
-  totalRestaurantAdmins: number;
-  totalRevenue: number;
-  activeHotels: number;
-  activeRestaurants: number;
-  monthlyGrowth: number;
+interface DashboardData {
+  overview: {
+    total_hotels: number;
+    total_restaurants: number;
+    total_staff: number;
+    total_admins: number;
+  };
+  activities: {
+    active_bookings: number;
+    pending_restaurant_orders: number;
+  };
+  revenue: {
+    total_revenue: number;
+    pending_revenue: number;
+    issued_invoices_count: number;
+  };
+  approvals_needed: {
+    pending_leaves: number;
+    pending_tasks: number;
+  };
 }
-
-// --- Mock Data ---
-const MOCK_STATS: DashboardStats = {
-  totalHotels: 12,
-  totalRestaurants: 8,
-  totalHotelAdmins: 15,
-  totalRestaurantAdmins: 10,
-  totalRevenue: 4580000,
-  activeHotels: 10,
-  activeRestaurants: 7,
-  monthlyGrowth: 12.5
-};
-
-const REVENUE_DATA = [
-  { month: 'Jan', hotels: 400000, restaurants: 240000 },
-  { month: 'Feb', hotels: 300000, restaurants: 139800 },
-  { month: 'Mar', hotels: 200000, restaurants: 980000 },
-  { month: 'Apr', hotels: 278000, restaurants: 390800 },
-  { month: 'May', hotels: 189000, restaurants: 480000 },
-  { month: 'Jun', hotels: 239000, restaurants: 380000 },
-  { month: 'Jul', hotels: 349000, restaurants: 430000 },
-];
-
-const DISTRIBUTION_DATA = [
-  { name: 'Hotels', value: 12, color: '#8b5cf6' },
-  { name: 'Restaurants', value: 8, color: '#ec4899' },
-];
-
-const RECENT_ACTIVITIES = [
-  { id: 1, type: 'hotel', action: 'New hotel added', target: 'Grand Royal Hotel', time: '2 hours ago', status: 'success' },
-  { id: 2, type: 'admin', action: 'New admin assigned', target: 'John Doe (Seaside Resort)', time: '5 hours ago', status: 'neutral' },
-  { id: 3, type: 'restaurant', action: 'Restaurant updated', target: 'Ocean Grill', time: '1 day ago', status: 'success' },
-  { id: 4, type: 'alert', action: 'Subscription nearing expiry', target: 'Valley Inn', time: '2 days ago', status: 'warning' },
-];
 
 // --- Components ---
 const Card = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
@@ -90,19 +68,38 @@ const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', {
 
 export default function OrganizationDashboard() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [data, setData] = useState<DashboardData | null>(null);
+
+  const fetchDashboardData = async () => {
+    try {
+      setRefreshing(true);
+      const response = await apiClient.get('/reports/dashboard/owner/');
+      setData(response.data);
+    } catch (error: any) {
+      console.error('Error fetching dashboard data:', error);
+      const detail = error.response?.data?.detail || '';
+      
+      if (detail.includes('Plan Access Denied')) {
+        toast({ 
+          title: 'Reports Locked', 
+          description: 'Your current plan does not include the reports service. Please upgrade to view analytics.', 
+          variant: 'default' 
+        });
+      } else {
+        toast({ title: 'Error', description: 'Failed to load dashboard data', variant: 'destructive' });
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
-    // Simulate loading
-    const timer = setTimeout(() => setLoading(false), 800);
-    return () => clearTimeout(timer);
+    fetchDashboardData();
   }, []);
-
-  const handleRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
-  };
 
   if (loading) {
     return (
@@ -112,24 +109,34 @@ export default function OrganizationDashboard() {
     );
   }
 
+  const overview = data?.overview || { total_hotels: 0, total_restaurants: 0, total_staff: 0, total_admins: 0 };
+  const revenue = data?.revenue || { total_revenue: 0, pending_revenue: 0, issued_invoices_count: 0 };
+  const activities = data?.activities || { active_bookings: 0, pending_restaurant_orders: 0 };
+
+  const DISTRIBUTION_DATA = [
+    { name: 'Hotels', value: overview.total_hotels, color: '#8b5cf6' },
+    { name: 'Restaurants', value: overview.total_restaurants, color: '#ec4899' },
+  ];
+
   return (
     <div className="p-6 space-y-8 max-w-[1600px] mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Organization Dashboard</h1>
-          <p className="text-gray-500 mt-1">Overview of your business ecosystem</p>
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Organization Dashboard</h1>
+          <p className="text-gray-500 mt-1">Real-time overview of your multi-property business</p>
         </div>
         <div className="flex items-center gap-3">
           <button 
-            onClick={handleRefresh}
-            className={`p-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors ${refreshing ? 'animate-spin' : ''}`}
+            onClick={fetchDashboardData}
+            disabled={refreshing}
+            className={`p-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors ${refreshing ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
-            <RefreshCw className="w-5 h-5 text-gray-600" />
+            <RefreshCw className={`w-5 h-5 text-gray-600 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
           <button className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium">
             <Download className="w-4 h-4" />
-            Export Data
+            Export
           </button>
         </div>
       </div>
@@ -138,87 +145,75 @@ export default function OrganizationDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
           title="Total Hotels" 
-          value={MOCK_STATS.totalHotels} 
-          sub={`${MOCK_STATS.activeHotels} currently active`} 
+          value={overview.total_hotels} 
+          sub={`Managing ${overview.total_hotels} properties`} 
           icon={<Hotel className="w-6 h-6" />} 
-          trend="8% up" 
-          trendUp={true}
           colorClass="bg-blue-50 text-blue-600"
         />
         <StatCard 
           title="Total Restaurants" 
-          value={MOCK_STATS.totalRestaurants} 
-          sub={`${MOCK_STATS.activeRestaurants} currently active`} 
+          value={overview.total_restaurants} 
+          sub={`Active dining outlets`} 
           icon={<Utensils className="w-6 h-6" />} 
-          trend="5% up" 
-          trendUp={true}
           colorClass="bg-pink-50 text-pink-600"
         />
         <StatCard 
-          title="Eco Admins" 
-          value={MOCK_STATS.totalHotelAdmins + MOCK_STATS.totalRestaurantAdmins} 
-          sub="Managing your properties" 
+          title="Eco Staff" 
+          value={overview.total_staff} 
+          sub="Total ecosystem employees" 
           icon={<Users className="w-6 h-6" />} 
-          trend="2 new" 
-          trendUp={true}
           colorClass="bg-purple-50 text-purple-600"
         />
         <StatCard 
-          title="Total Ecosystem Revenue" 
-          value={formatCurrency(MOCK_STATS.totalRevenue)} 
-          sub="Combined revenue stream" 
+          title="Total Revenue" 
+          value={formatCurrency(revenue.total_revenue)} 
+          sub={`From ${revenue.issued_invoices_count} invoices`} 
           icon={<TrendingUp className="w-6 h-6" />} 
-          trend="12.5% up" 
-          trendUp={true}
           colorClass="bg-emerald-50 text-emerald-600"
         />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Chart */}
-        <Card className="lg:col-span-2 p-6">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h3 className="text-lg font-bold text-gray-900">Revenue Performance</h3>
-              <p className="text-sm text-gray-500">Comparison between Hotels and Restaurants</p>
-            </div>
-            <div className="flex gap-4">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-purple-500" />
-                <span className="text-xs font-medium text-gray-600">Hotels</span>
+        {/* Analytics Highlights */}
+        <Card className="lg:col-span-2 p-8">
+           <div className="flex justify-between items-center mb-8">
+              <h3 className="text-xl font-black text-slate-900 tracking-tight">Ecosystem Activity</h3>
+              <Badge variant="outline" className="rounded-full bg-slate-50 border-slate-200">Live Updates</Badge>
+           </div>
+           
+           <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+              <div className="p-6 rounded-3xl bg-blue-50 border border-blue-100 flex flex-col gap-4">
+                 <div className="p-3 bg-white rounded-2xl w-fit shadow-sm"><Calendar className="w-6 h-6 text-blue-600" /></div>
+                 <div>
+                    <p className="text-2xl font-black text-blue-900">{activities.active_bookings}</p>
+                    <p className="text-sm font-bold text-blue-700/70 uppercase tracking-wider">Active Bookings</p>
+                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-pink-500" />
-                <span className="text-xs font-medium text-gray-600">Restaurants</span>
+              
+              <div className="p-6 rounded-3xl bg-pink-50 border border-pink-100 flex flex-col gap-4">
+                 <div className="p-3 bg-white rounded-2xl w-fit shadow-sm"><UtensilsCrossed className="w-6 h-6 text-pink-600" /></div>
+                 <div>
+                    <p className="text-2xl font-black text-pink-900">{activities.pending_restaurant_orders}</p>
+                    <p className="text-sm font-bold text-pink-700/70 uppercase tracking-wider">Pending Orders</p>
+                 </div>
               </div>
-            </div>
-          </div>
-          <div className="h-[350px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={REVENUE_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis 
-                  dataKey="month" 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fill: '#64748b', fontSize: 12 }}
-                  dy={10}
-                />
-                <YAxis 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fill: '#64748b', fontSize: 12 }}
-                  tickFormatter={(value) => `₹${value/1000}k`}
-                />
-                <Tooltip 
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                />
-                <Bar dataKey="hotels" fill="#8b5cf6" radius={[4, 4, 0, 0]} barSize={30} />
-                <Bar dataKey="restaurants" fill="#ec4899" radius={[4, 4, 0, 0]} barSize={30} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+
+              <div className="p-6 rounded-3xl bg-emerald-50 border border-emerald-100 flex flex-col gap-4">
+                 <div className="p-3 bg-white rounded-2xl w-fit shadow-sm"><IndianRupee className="w-6 h-6 text-emerald-600" /></div>
+                 <div>
+                    <p className="text-2xl font-black text-emerald-900">{formatCurrency(revenue.pending_revenue)}</p>
+                    <p className="text-sm font-bold text-emerald-700/70 uppercase tracking-wider">Pending Dues</p>
+                 </div>
+              </div>
+
+              <div className="p-6 rounded-3xl bg-purple-50 border border-purple-100 flex flex-col gap-4">
+                 <div className="p-3 bg-white rounded-2xl w-fit shadow-sm"><Clock className="w-6 h-6 text-purple-600" /></div>
+                 <div>
+                    <p className="text-2xl font-black text-purple-900">{data?.approvals_needed?.pending_leaves || 0}</p>
+                    <p className="text-sm font-bold text-purple-700/70 uppercase tracking-wider">Pending Approvals</p>
+                 </div>
+              </div>
+           </div>
         </Card>
 
         {/* Distribution Chart */}
@@ -245,7 +240,7 @@ export default function OrganizationDashboard() {
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-bold text-gray-900">{MOCK_STATS.totalHotels + MOCK_STATS.totalRestaurants}</span>
+              <span className="text-2xl font-bold text-gray-900">{overview.total_hotels + overview.total_restaurants}</span>
               <span className="text-xs text-gray-500">Total Units</span>
             </div>
           </div>
@@ -263,72 +258,33 @@ export default function OrganizationDashboard() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Activity */}
-        <Card className="lg:col-span-1">
-          <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-            <h3 className="font-bold text-gray-900">Recent Activity</h3>
-            <button className="text-xs text-purple-600 font-bold hover:underline">View All</button>
-          </div>
-          <div className="p-4 space-y-4">
-            {RECENT_ACTIVITIES.map((activity) => (
-              <div key={activity.id} className="flex gap-4 items-start p-2 rounded-lg hover:bg-gray-50 transition-colors">
-                <div className={`p-2 rounded-lg mt-1 ${
-                  activity.type === 'hotel' ? 'bg-blue-100 text-blue-600' :
-                  activity.type === 'restaurant' ? 'bg-pink-100 text-pink-600' :
-                  activity.type === 'admin' ? 'bg-purple-100 text-purple-600' :
-                  'bg-orange-100 text-orange-600'
-                }`}>
-                  {activity.type === 'hotel' ? <Hotel className="w-4 h-4" /> :
-                   activity.type === 'restaurant' ? <Utensils className="w-4 h-4" /> :
-                   activity.type === 'admin' ? <UserCog className="w-4 h-4" /> :
-                   <Clock className="w-4 h-4" />}
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-gray-900">{activity.action}</p>
-                  <p className="text-xs text-gray-500">{activity.target}</p>
-                  <p className="text-[10px] text-gray-400 mt-1 uppercase font-semibold">{activity.time}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        {/* Quick Links / Actions */}
-        <Card className="lg:col-span-2 p-6">
-          <h3 className="text-lg font-bold text-gray-900 mb-6">Quick Actions</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <QuickActionCard 
-              title="Add New Hotel" 
-              desc="Expand your ecosystem with a new hotel property" 
-              icon={<Plus className="w-5 h-5" />} 
-              onClick={() => navigate('/hotels')}
-              colorClass="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-100"
-            />
-            <QuickActionCard 
-              title="New Restaurant" 
-              desc="Register a new dining outlet in your network" 
-              icon={<Plus className="w-5 h-5" />} 
-              onClick={() => navigate('/restaurants')}
-              colorClass="bg-pink-50 text-pink-700 hover:bg-pink-100 border-pink-100"
-            />
-            <QuickActionCard 
-              title="Manage Roles" 
-              desc="Define permissions for your ecosystem staff" 
-              icon={<UserCog className="w-5 h-5" />} 
-              onClick={() => navigate('/role-management')}
-              colorClass="bg-purple-50 text-purple-700 hover:bg-purple-100 border-purple-100"
-            />
-            <QuickActionCard 
-              title="System Settings" 
-              desc="Configure your organization's global parameters" 
-              // icon={<Settings className="w-5 h-5" />} 
-              onClick={() => navigate('/settings')}
-              colorClass="bg-gray-50 text-gray-700 hover:bg-gray-100 border-gray-100"
-            />
-          </div>
-        </Card>
-      </div>
+      {/* Quick Links / Actions */}
+      <Card className="p-8">
+        <h3 className="text-lg font-bold text-gray-900 mb-6">Quick Management</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <QuickActionCard 
+            title="Add New Hotel" 
+            desc="Expand your ecosystem with a new property" 
+            icon={<Plus className="w-5 h-5" />} 
+            onClick={() => navigate('/hotels')}
+            colorClass="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-100"
+          />
+          <QuickActionCard 
+            title="New Restaurant" 
+            desc="Register a new dining outlet in your network" 
+            icon={<Plus className="w-5 h-5" />} 
+            onClick={() => navigate('/restaurants')}
+            colorClass="bg-pink-50 text-pink-700 hover:bg-pink-100 border-pink-100"
+          />
+          <QuickActionCard 
+            title="Manage Roles" 
+            desc="Define permissions for your ecosystem staff" 
+            icon={<UserCog className="w-5 h-5" />} 
+            onClick={() => navigate('/role-management')}
+            colorClass="bg-purple-50 text-purple-700 hover:bg-purple-100 border-purple-100"
+          />
+        </div>
+      </Card>
     </div>
   );
 }
@@ -337,21 +293,29 @@ function QuickActionCard({ title, desc, icon, onClick, colorClass }: any) {
   return (
     <button 
       onClick={onClick}
-      className={`p-4 rounded-xl border text-left transition-all group ${colorClass}`}
+      className={`p-6 rounded-3xl border text-left transition-all group ${colorClass}`}
     >
-      <div className="flex items-center justify-between mb-2">
-        <div className="p-2 bg-white/50 rounded-lg group-hover:scale-110 transition-transform">
+      <div className="flex items-center justify-between mb-4">
+        <div className="p-3 bg-white/50 rounded-2xl group-hover:scale-110 transition-transform">
           {icon}
         </div>
-        <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+        <ArrowUpRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
       </div>
-      <p className="font-bold text-sm mb-1">{title}</p>
-      <p className="text-xs opacity-70 leading-relaxed">{desc}</p>
+      <p className="font-black text-base mb-1">{title}</p>
+      <p className="text-xs opacity-70 leading-relaxed font-medium">{desc}</p>
     </button>
   );
 }
 
-function Loader2(props: any) {
+function Badge({ children, variant, className }: any) {
+  return (
+    <span className={`px-2 py-1 text-[10px] font-bold uppercase rounded-md ${className}`}>
+      {children}
+    </span>
+  );
+}
+
+function Calendar(props: any) {
   return (
     <svg
       {...props}
@@ -365,12 +329,15 @@ function Loader2(props: any) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+      <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+      <line x1="16" x2="16" y1="2" y2="6" />
+      <line x1="8" x2="8" y1="2" y2="6" />
+      <line x1="3" x2="21" y1="10" y2="10" />
     </svg>
   );
 }
 
-function Plus(props: any) {
+function UtensilsCrossed(props: any) {
   return (
     <svg
       {...props}
@@ -384,8 +351,11 @@ function Plus(props: any) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M5 12h14" />
-      <path d="M12 5v14" />
+      <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8" />
+      <path d="M2 22 11 12" />
+      <path d="M15 15 2 22" />
+      <path d="M9 18H2v-3" />
+      <path d="M21 2v5h-7" />
     </svg>
   );
 }

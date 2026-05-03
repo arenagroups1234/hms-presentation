@@ -130,28 +130,35 @@ export default function OrganizationOwners() {
     }
   };
 
-  // Get organization name by ID
-  const getOrgName = (orgId: string | undefined) => {
-    if (!orgId) return '-';
-    return organizations.find((org) => org.id === orgId)?.name || '-';
+  // ✅ Get organization names from the array
+  const getOrgNames = (owner: any) => {
+    const ownedOrgs = owner.owned_organizations;
+    if (!ownedOrgs || !Array.isArray(ownedOrgs) || ownedOrgs.length === 0) {
+      return '-';
+    }
+    return ownedOrgs.map((org: any) => org.name || org.additionalProp1).join(', ');
   };
 
-  // Filter owners based on search term
+  // Filter owners based on search term and role
   const filteredOwners = useMemo(() => {
     return owners.filter((owner: any) => {
+      // Only show organization owners here
+      const role = (owner.role || '').toLowerCase();
+      if (role !== 'org_owner' && role !== 'organization_owner') return false;
+
       const name = (owner.name || '').toLowerCase();
       const email = (owner.email || '').toLowerCase();
       const mobile = (owner.mobile || '');
-      const role = formatRole(owner).toLowerCase();
       const search = searchTerm.toLowerCase();
-      const orgMatch = selectedOrgFilter === 'all' || owner.organization_id === selectedOrgFilter;
+      
+      const orgMatch = selectedOrgFilter === 'all' || 
+        (owner.owned_organizations && owner.owned_organizations.some((org: any) => String(org.id) === String(selectedOrgFilter)));
 
       return (
         orgMatch &&
         (name.includes(search) ||
         email.includes(search) ||
-        mobile.includes(search) ||
-        role.includes(search))
+        mobile.includes(search))
       );
     });
   }, [owners, searchTerm, selectedOrgFilter]);
@@ -303,7 +310,7 @@ export default function OrganizationOwners() {
                         <TableCell className="text-sm text-muted-foreground">{owner.email || '-'}</TableCell>
                         <TableCell className="text-sm">{owner.mobile || '-'}</TableCell>
                         <TableCell className="text-sm font-medium text-blue-600">
-                          {getOrgName(owner.organization_id)}
+                          {getOrgNames(owner)}
                         </TableCell>
                         <TableCell className="text-sm">
                           <Badge variant="outline" className="capitalize">

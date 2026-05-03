@@ -37,7 +37,6 @@ export interface BulkDelegatePayload {
 }
 
 export interface PermissionCategory {
-...
   id: string;
   name: string;
   icon: LucideIcon;
@@ -47,11 +46,13 @@ export interface PermissionCategory {
 export interface RoleDefinition {
   id: string;
   name: string;
+  code: string;
   description: string;
   createdAt: string;
   active: boolean;
   system: boolean;
   scope: 'global' | 'organization' | 'property';
+  organization?: string | null;
 }
 
 export interface RolePermissionMap {
@@ -68,3 +69,29 @@ export interface RoleUser {
   email: string;
   position: string;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

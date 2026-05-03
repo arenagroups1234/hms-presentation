@@ -1,7 +1,7 @@
 import apiClient from '@/api/client';
 import { Owner, CreateOwnerDTO, UpdateOwnerDTO } from '@/types/owner';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||  "http://172.16.107.164:8000";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 // Get all owners
 export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
@@ -19,7 +19,7 @@ export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
 // Get available owners (those without an organization)
 export const getAvailableOwners = async (): Promise<Owner[]> => {
   try {
-    const response = await apiClient.get('/superadmin/users/?available=true');
+    const response = await apiClient.get('/superadmin/users/available_owners/');
     const data = response.data;
     return Array.isArray(data) ? data : (data.results || []);
   } catch (error) {

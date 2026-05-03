@@ -26,6 +26,7 @@ const demoCredentials: Record<UserRole, { email: string; password: string }> = {
   receptionist: { email: 'reception@grandhotel.com', password: 'demo123' },
   staff: { email: 'staff@grandhotel.com', password: 'demo123' },
   vendor: { email: 'vendor@supplies.com', password: 'demo123' },
+  hr: { email: 'hr@company.com', password: 'demo123' },
  };
 
 export default function Login() {
