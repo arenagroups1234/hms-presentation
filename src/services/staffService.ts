@@ -54,7 +54,7 @@ export const onboardAdmin = async (data: {
   name: string;
   password?: string;
   mobile: string;
-  role_code: string;
+  code: string;
   branch_id: string;
   joining_date: string;
   address?: string;
