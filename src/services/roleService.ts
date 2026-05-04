@@ -16,7 +16,7 @@ export const getPermissionTypes = async (): Promise<PermissionType[]> => {
 export const getRoles = async (organizationId?: string): Promise<RoleDefinition[]> => {
   const url = organizationId ? `/roles/?organization=${organizationId}` : '/roles/';
   const response = await apiClient.get(url);
-  return response.data;
+  return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
 export const createRole = async (data: any): Promise<RoleDefinition> => {

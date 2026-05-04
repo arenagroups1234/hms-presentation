@@ -28,6 +28,7 @@ import { RoleDefinition, AppModel, PermissionType } from '@/types/role';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useToast } from '@/hooks/use-toast';
+import { useAuthStore } from '@/stores/authStore';
 import { 
   getAppModels, 
   getPermissionTypes, 
@@ -42,6 +43,7 @@ import {
 
 export default function Roles() {
   const { toast } = useToast();
+  const { user } = useAuthStore();
   const [activeTab, setActiveTab] = useState<'matrix' | 'roles' | 'delegation'>('matrix');
   
   // Data State
@@ -58,27 +60,35 @@ export default function Roles() {
   // Modal State for Roles
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<RoleDefinition | null>(null);
-  const [roleForm, setRoleForm] = useState({ name: '', code: '', description: '', active: true, organization: null as string | null });
+  const [roleForm, setRoleForm] = useState({ 
+    name: '', 
+    code: '', 
+    description: '', 
+    active: true, 
+    organization: user?.organizationId || user?.organization_id || null as string | null 
+  });
 
   // Organization ID for delegation
-  const [targetOrgId, setTargetOrgId] = useState('37857a1f-9924-4ecf-9f96-996490c648dd');
+  const [targetOrgId, setTargetOrgId] = useState('');
 
   const fetchData = async () => {
     try {
       setIsLoading(true);
+      const orgId = user?.organizationId || user?.organization_id;
       const [models, types, allRoles] = await Promise.all([
         getAppModels(),
         getPermissionTypes(),
-        getRoles()
+        getRoles(orgId || undefined)
       ]);
-      setAppModels(models);
-      setPermissionTypes(types);
-      setRoles(allRoles);
+      setAppModels(models || []);
+      setPermissionTypes(types || []);
+      setRoles(allRoles || []);
       
-      if (allRoles.length > 0 && !selectedRoleId) {
+      if (allRoles && allRoles.length > 0 && !selectedRoleId) {
         setSelectedRoleId(allRoles[0].id);
       }
     } catch (error) {
+      console.error('Fetch error:', error);
       toast({ title: 'Error', description: 'Failed to sync with permission server.', variant: 'destructive' });
     } finally {
       setIsLoading(false);
@@ -87,7 +97,7 @@ export default function Roles() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [user]);
 
   // Fetch permissions when selected role changes
   useEffect(() => {
@@ -102,9 +112,11 @@ export default function Roles() {
       const data = await getRolePermissions(roleId);
       // Data is usually an array of {app_model: id, permissions: [id, id]}
       const newState: Record<string, string[]> = {};
-      data.forEach((item: any) => {
-        newState[item.app_model] = item.permissions;
-      });
+      if (Array.isArray(data)) {
+        data.forEach((item: any) => {
+          newState[item.app_model] = item.permissions;
+        });
+      }
       setMatrixState(newState);
     } catch (error) {
       console.error('Failed to fetch role permissions');
@@ -150,17 +162,30 @@ export default function Roles() {
   const handleRoleSubmit = async () => {
     try {
       setIsSaving(true);
+      const orgId = user?.organizationId || user?.organization_id;
+      const currentUserId = user?.id;
+
+      const payload = {
+        ...roleForm,
+        code: roleForm.code || roleForm.name.toLowerCase().replace(/\s+/g, '_'),
+        organization: orgId,
+        created_by: currentUserId,
+        updated_by: currentUserId,
+        is_deleted: false
+      };
+
       if (editingRole) {
-        await updateRole(editingRole.id, roleForm);
+        await updateRole(editingRole.id, payload);
         toast({ title: 'Role Updated' });
       } else {
-        await createRole({ ...roleForm, code: roleForm.code || roleForm.name.toLowerCase().replace(/\s+/g, '_') });
+        await createRole(payload);
         toast({ title: 'Role Created' });
       }
       setIsRoleModalOpen(false);
       fetchData();
-    } catch (error) {
-      toast({ title: 'Error', variant: 'destructive' });
+    } catch (error: any) {
+      console.error('Role submit error:', error);
+      toast({ title: 'Error', description: error.message || 'Failed to save role', variant: 'destructive' });
     } finally {
       setIsSaving(false);
     }
