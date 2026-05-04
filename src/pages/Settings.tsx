@@ -246,7 +246,7 @@ export default function Settings() {
     // console.log(localStorage.getItem('auth-token'))
     try {
       setLoading(true);
-      const response = await fetch(`${BASE_URL}/api/organizations/my/`, {
+      const response = await fetch(`${BASE_URL}/api/owner/my-organization/`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -537,7 +537,7 @@ export default function Settings() {
         <TabsContent value="notifications">
           <Card className="shadow-card">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-2xl">
                 <Bell className="h-5 w-5" />
                 Notification Preferences
               </CardTitle>

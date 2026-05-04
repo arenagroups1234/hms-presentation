@@ -108,7 +108,7 @@ export default function RestaurantReports() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Avg Order Value"
           value="₹842.00"
@@ -146,7 +146,7 @@ export default function RestaurantReports() {
               Peak Hours Analysis
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className='pl-0 sm:pl-6 border'>
             <div className="h-[300px] mt-4">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={peakHoursData}>

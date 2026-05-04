@@ -90,15 +90,17 @@ export default function RestaurantSettings() {
             </CardHeader>
             <CardContent className="space-y-4">
               {['Monday - Friday', 'Saturday', 'Sunday'].map((day) => (
-                <div key={day} className="flex items-center justify-between p-3 rounded-lg border">
-                  <span className="text-sm font-medium">{day}</span>
-                  <div className="flex items-center gap-4">
+                <div key={day} className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg border ">
+                  <div className=" flex items-center justify-between ">
+                  <div className="text-sm font-medium">{day}</div>
+                  <Switch defaultChecked />
+                  </div>
+                  <div className="flex items-center gap-4 flex-wrap">
                     <div className="flex items-center gap-2">
                       <Input className="w-24 h-8 text-xs" defaultValue="10:00 AM" />
                       <span className="text-muted-foreground">-</span>
                       <Input className="w-24 h-8 text-xs" defaultValue="11:00 PM" />
                     </div>
-                    <Switch defaultChecked />
                   </div>
                 </div>
               ))}

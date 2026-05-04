@@ -121,7 +121,7 @@ export default function Reports() {
       </PageHeader>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title={isSuperAdmin ? "Total Subscription Rev." : "Total Revenue"}
           value={isSuperAdmin 
@@ -158,7 +158,7 @@ export default function Reports() {
       </div>
 
       <Tabs defaultValue="revenue" className="space-y-6">
-        <TabsList>
+        <TabsList className='bg-muted w-full sm:w-max justify-start gap-1 p-1 overflow-x-auto flex-nowrap scrollbar-hide'>
           <TabsTrigger value="revenue">Revenue</TabsTrigger>
           <TabsTrigger value="bookings">Bookings</TabsTrigger>
           <TabsTrigger value="occupancy">Occupancy</TabsTrigger>
