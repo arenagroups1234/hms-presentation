@@ -243,11 +243,15 @@ export default function Settings() {
   };
 
   const getmyOrganization = async () => {
+    // console.log(localStorage.getItem('auth-token'))
     try {
       setLoading(true);
-      const response = await fetch(`${BASE_URL}/api/organizations/my`, {
+      const response = await fetch(`${BASE_URL}/api/organizations/my/`, {
         method: "GET",
-        headers: getHeaders(),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Token ${localStorage.getItem("auth-token")}`,
+        },
       });
 
       if (!response.ok) {
@@ -260,9 +264,6 @@ export default function Settings() {
       console.log("Your Organization Data 👉 ", data);
     } catch (error: any) {
       console.error("Error fetching organization:", error);
-      
-      // Use error.message which will contain the detail from the thrown error above
-      // or fall back to the default message.
       const errorMessage = error.message || "No organization found.";
 
       toast({
@@ -280,9 +281,9 @@ export default function Settings() {
     if (isSuperAdmin) {
       fetchUsers();
     }
-    // if (user?.role === "org_owner") {
-    //   getmyOrganization();
-    // }
+    if (user?.role === "org_owner") {
+      getmyOrganization();
+    }
   }, [isSuperAdmin, user?.role]);
 
   return (
@@ -486,14 +487,21 @@ export default function Settings() {
                   </div>
                   <div className="space-y-2">
                     <Label>Business Type</Label>
-                    <Input value={orgData?.business_type || ""} readOnly className="capitalize" />
+                    <Input
+                      value={orgData?.business_type || ""}
+                      readOnly
+                      className="capitalize"
+                    />
                   </div>
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Registration Number</Label>
-                    <Input value={orgData?.registration_number || ""} readOnly />
+                    <Input
+                      value={orgData?.registration_number || ""}
+                      readOnly
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Tax ID</Label>
@@ -502,9 +510,9 @@ export default function Settings() {
                 </div>
                 <div className="space-y-2">
                   <Label>Address</Label>
-                  <Input 
-                    value={`${orgData?.street_address || ""}, ${orgData?.city || ""}, ${orgData?.state || ""}, ${orgData?.country || ""} - ${orgData?.postal_code || ""}`} 
-                    readOnly 
+                  <Input
+                    value={`${orgData?.street_address || ""}, ${orgData?.city || ""}, ${orgData?.state || ""}, ${orgData?.country || ""} - ${orgData?.postal_code || ""}`}
+                    readOnly
                   />
                 </div>
                 <Separator />
@@ -516,7 +524,9 @@ export default function Settings() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-lg">{orgData?.payroll_payment_day || "-"}</span>
+                    <span className="font-bold text-lg">
+                      {orgData?.payroll_payment_day || "-"}
+                    </span>
                   </div>
                 </div>
               </CardContent>
