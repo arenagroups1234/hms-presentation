@@ -135,6 +135,35 @@ export default function Roles() {
     });
   };
 
+  const toggleRowAll = (modelId: string) => {
+    setMatrixState(prev => {
+      const current = prev[modelId] || [];
+      const allTypeIds = permissionTypes.map(t => t.id);
+      const isAllSelected = allTypeIds.every(id => current.includes(id));
+      return { ...prev, [modelId]: isAllSelected ? [] : allTypeIds };
+    });
+  };
+
+  const toggleGlobalAll = () => {
+    const allTypeIds = permissionTypes.map(t => t.id);
+    const allModelIds = appModels.map(m => m.id);
+    
+    let everythingSelected = true;
+    for (const mid of allModelIds) {
+      const current = matrixState[mid] || [];
+      if (!allTypeIds.every(id => current.includes(id))) {
+        everythingSelected = false;
+        break;
+      }
+    }
+
+    const newState: Record<string, string[]> = {};
+    allModelIds.forEach(mid => {
+      newState[mid] = everythingSelected ? [] : [...allTypeIds];
+    });
+    setMatrixState(newState);
+  };
+
   const handleBulkSave = async () => {
     if (!selectedRoleId) return;
     try {
@@ -251,6 +280,16 @@ export default function Roles() {
                   <TableHeader>
                     <TableRow className="bg-slate-50 border-0">
                       <TableHead className="w-[300px] px-8 py-6 font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">App Modules</TableHead>
+                      <TableHead className="text-center font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={toggleGlobalAll}
+                          className="hover:bg-primary/10 hover:text-primary font-black text-[9px]"
+                        >
+                          SELECT ALL
+                        </Button>
+                      </TableHead>
                       {permissionTypes.map(t => (
                         <TableHead key={t.id} className="text-center font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">{t.label || t.code}</TableHead>
                       ))}
@@ -261,6 +300,7 @@ export default function Roles() {
                       [...Array(5)].map((_, i) => (
                         <TableRow key={i}>
                           <TableCell className="px-8"><div className="h-5 bg-slate-100 rounded-md animate-pulse w-48" /></TableCell>
+                          <TableCell><div className="h-8 w-8 bg-slate-50 rounded-lg animate-pulse mx-auto" /></TableCell>
                           {permissionTypes.map(t => (
                             <TableCell key={t.id}><div className="h-8 w-8 bg-slate-50 rounded-lg animate-pulse mx-auto" /></TableCell>
                           ))}
@@ -279,6 +319,21 @@ export default function Roles() {
                                 <span className="text-[10px] text-slate-400 font-mono uppercase">{m.id.substring(0, 8)}</span>
                               </div>
                             </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => toggleRowAll(m.id)}
+                              className={cn(
+                                "h-8 px-2 rounded-lg text-[9px] font-black transition-all",
+                                permissionTypes.every(t => (matrixState[m.id] || []).includes(t.id))
+                                  ? "bg-primary text-white border-primary shadow-sm"
+                                  : "text-slate-400 hover:text-primary hover:border-primary/40"
+                              )}
+                            >
+                              ALL
+                            </Button>
                           </TableCell>
                           {permissionTypes.map(t => (
                             <TableCell key={t.id} className="text-center">
