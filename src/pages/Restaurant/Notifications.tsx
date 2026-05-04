@@ -104,7 +104,7 @@ export default function RestaurantNotifications() {
   // token from local storage
   const token = localStorage.getItem("auth-token");
 
-  const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+  const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
   // role based URl
   const apiUrl =
@@ -119,7 +119,7 @@ export default function RestaurantNotifications() {
   // console.log("HEADERS 👉", headers);
 
   // Formate date function
-  const formatDate = (isoString) => {
+  const formatDate = (isoString: string) => {
     const date = new Date(isoString);
 
     const hours = String(date.getHours()).padStart(2, "0");

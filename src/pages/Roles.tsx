@@ -28,6 +28,7 @@ import { RoleDefinition, AppModel, PermissionType } from '@/types/role';
 import { cn } from '@/lib/utils';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useToast } from '@/hooks/use-toast';
+import { useAuthStore } from '@/stores/authStore';
 import { 
   getAppModels, 
   getPermissionTypes, 
@@ -42,6 +43,7 @@ import {
 
 export default function Roles() {
   const { toast } = useToast();
+  const { user } = useAuthStore();
   const [activeTab, setActiveTab] = useState<'matrix' | 'roles' | 'delegation'>('matrix');
   
   // Data State
@@ -58,27 +60,35 @@ export default function Roles() {
   // Modal State for Roles
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<RoleDefinition | null>(null);
-  const [roleForm, setRoleForm] = useState({ name: '', code: '', description: '', active: true, organization: null as string | null });
+  const [roleForm, setRoleForm] = useState({ 
+    name: '', 
+    code: '', 
+    description: '', 
+    active: true, 
+    organization: user?.organizationId || user?.organization_id || null as string | null 
+  });
 
   // Organization ID for delegation
-  const [targetOrgId, setTargetOrgId] = useState('37857a1f-9924-4ecf-9f96-996490c648dd');
+  const [targetOrgId, setTargetOrgId] = useState('');
 
   const fetchData = async () => {
     try {
       setIsLoading(true);
+      const orgId = user?.organizationId || user?.organization_id;
       const [models, types, allRoles] = await Promise.all([
         getAppModels(),
         getPermissionTypes(),
-        getRoles()
+        getRoles(orgId || undefined)
       ]);
-      setAppModels(models);
-      setPermissionTypes(types);
-      setRoles(allRoles);
+      setAppModels(models || []);
+      setPermissionTypes(types || []);
+      setRoles(allRoles || []);
       
-      if (allRoles.length > 0 && !selectedRoleId) {
+      if (allRoles && allRoles.length > 0 && !selectedRoleId) {
         setSelectedRoleId(allRoles[0].id);
       }
     } catch (error) {
+      console.error('Fetch error:', error);
       toast({ title: 'Error', description: 'Failed to sync with permission server.', variant: 'destructive' });
     } finally {
       setIsLoading(false);
@@ -87,7 +97,7 @@ export default function Roles() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [user]);
 
   // Fetch permissions when selected role changes
   useEffect(() => {
@@ -102,9 +112,11 @@ export default function Roles() {
       const data = await getRolePermissions(roleId);
       // Data is usually an array of {app_model: id, permissions: [id, id]}
       const newState: Record<string, string[]> = {};
-      data.forEach((item: any) => {
-        newState[item.app_model] = item.permissions;
-      });
+      if (Array.isArray(data)) {
+        data.forEach((item: any) => {
+          newState[item.app_model] = item.permissions;
+        });
+      }
       setMatrixState(newState);
     } catch (error) {
       console.error('Failed to fetch role permissions');
@@ -121,6 +133,35 @@ export default function Roles() {
         : [...current, typeId];
       return { ...prev, [modelId]: updated };
     });
+  };
+
+  const toggleRowAll = (modelId: string) => {
+    setMatrixState(prev => {
+      const current = prev[modelId] || [];
+      const allTypeIds = permissionTypes.map(t => t.id);
+      const isAllSelected = allTypeIds.every(id => current.includes(id));
+      return { ...prev, [modelId]: isAllSelected ? [] : allTypeIds };
+    });
+  };
+
+  const toggleGlobalAll = () => {
+    const allTypeIds = permissionTypes.map(t => t.id);
+    const allModelIds = appModels.map(m => m.id);
+    
+    let everythingSelected = true;
+    for (const mid of allModelIds) {
+      const current = matrixState[mid] || [];
+      if (!allTypeIds.every(id => current.includes(id))) {
+        everythingSelected = false;
+        break;
+      }
+    }
+
+    const newState: Record<string, string[]> = {};
+    allModelIds.forEach(mid => {
+      newState[mid] = everythingSelected ? [] : [...allTypeIds];
+    });
+    setMatrixState(newState);
   };
 
   const handleBulkSave = async () => {
@@ -150,17 +191,30 @@ export default function Roles() {
   const handleRoleSubmit = async () => {
     try {
       setIsSaving(true);
+      const orgId = user?.organizationId || user?.organization_id;
+      const currentUserId = user?.id;
+
+      const payload = {
+        ...roleForm,
+        code: roleForm.code || roleForm.name.toLowerCase().replace(/\s+/g, '_'),
+        organization: orgId,
+        created_by: currentUserId,
+        updated_by: currentUserId,
+        is_deleted: false
+      };
+
       if (editingRole) {
-        await updateRole(editingRole.id, roleForm);
+        await updateRole(editingRole.id, payload);
         toast({ title: 'Role Updated' });
       } else {
-        await createRole({ ...roleForm, code: roleForm.code || roleForm.name.toLowerCase().replace(/\s+/g, '_') });
+        await createRole(payload);
         toast({ title: 'Role Created' });
       }
       setIsRoleModalOpen(false);
       fetchData();
-    } catch (error) {
-      toast({ title: 'Error', variant: 'destructive' });
+    } catch (error: any) {
+      console.error('Role submit error:', error);
+      toast({ title: 'Error', description: error.message || 'Failed to save role', variant: 'destructive' });
     } finally {
       setIsSaving(false);
     }
@@ -226,6 +280,16 @@ export default function Roles() {
                   <TableHeader>
                     <TableRow className="bg-slate-50 border-0">
                       <TableHead className="w-[300px] px-8 py-6 font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">App Modules</TableHead>
+                      <TableHead className="text-center font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={toggleGlobalAll}
+                          className="hover:bg-primary/10 hover:text-primary font-black text-[9px]"
+                        >
+                          SELECT ALL
+                        </Button>
+                      </TableHead>
                       {permissionTypes.map(t => (
                         <TableHead key={t.id} className="text-center font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">{t.label || t.code}</TableHead>
                       ))}
@@ -236,6 +300,7 @@ export default function Roles() {
                       [...Array(5)].map((_, i) => (
                         <TableRow key={i}>
                           <TableCell className="px-8"><div className="h-5 bg-slate-100 rounded-md animate-pulse w-48" /></TableCell>
+                          <TableCell><div className="h-8 w-8 bg-slate-50 rounded-lg animate-pulse mx-auto" /></TableCell>
                           {permissionTypes.map(t => (
                             <TableCell key={t.id}><div className="h-8 w-8 bg-slate-50 rounded-lg animate-pulse mx-auto" /></TableCell>
                           ))}
@@ -254,6 +319,21 @@ export default function Roles() {
                                 <span className="text-[10px] text-slate-400 font-mono uppercase">{m.id.substring(0, 8)}</span>
                               </div>
                             </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => toggleRowAll(m.id)}
+                              className={cn(
+                                "h-8 px-2 rounded-lg text-[9px] font-black transition-all",
+                                permissionTypes.every(t => (matrixState[m.id] || []).includes(t.id))
+                                  ? "bg-primary text-white border-primary shadow-sm"
+                                  : "text-slate-400 hover:text-primary hover:border-primary/40"
+                              )}
+                            >
+                              ALL
+                            </Button>
                           </TableCell>
                           {permissionTypes.map(t => (
                             <TableCell key={t.id} className="text-center">
@@ -306,7 +386,17 @@ export default function Roles() {
                         <Shield className="h-6 w-6" />
                       </div>
                       <div className="flex gap-1">
-                        <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-400" onClick={() => { setEditingRole(role); setRoleForm({...role}); setIsRoleModalOpen(true); }}>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-400" onClick={() => { 
+                          setEditingRole(role); 
+                          setRoleForm({
+                            name: role.name,
+                            code: role.code,
+                            description: role.description,
+                            active: role.active,
+                            organization: role.organization || null
+                          }); 
+                          setIsRoleModalOpen(true); 
+                        }}>
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-400 hover:text-red-500">

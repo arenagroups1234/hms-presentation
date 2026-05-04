@@ -66,12 +66,14 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       items: [
         { title: 'Organizations', href: '/organizations', icon: Building2 },
         { title: 'Organization Owners', href: '/organization-owners', icon: UserCog },
+        { title: 'Organization Memberships', href: '/organization-memberships', icon: ClipboardList },
       ],
     },
     {
       title: 'Plans & Subscriptions',
       items: [
         { title: 'Subscription Plans', href: '/subscriptions', icon: CreditCard },
+        { title: 'Membership Management', href: '/memberships', icon: UserCheck },
         { title: 'Plan Features', href: '/plan-features', icon: LayoutGrid },
         { title: 'Plan Limits', href: '/plan-limits', icon: Gauge },
       ],
@@ -321,6 +323,29 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
   ],
+  hr: [
+    {
+      title: ' ',
+      items: [
+        { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+      ],
+    },
+    {
+      title: 'Human Resources',
+      items: [
+        { title: 'Staff List', href: '/staff', icon: Users },
+        { title: 'Attendance', href: '/attendance', icon: UserCheck },
+        { title: 'Reports', href: '/reports', icon: BarChart3 },
+      ],
+    },
+    {
+      title: 'Settings',
+      items: [
+        { title: 'Profile', href: '/profile', icon: User },
+        { title: 'Settings', href: '/settings', icon: Settings },
+      ],
+    },
+  ],
 };
 
 // ✅ ROLE LABEL UPDATE
@@ -334,6 +359,7 @@ export const getRoleLabel = (role: UserRole): string => {
     receptionist: 'Receptionist',
     staff: 'Staff',
     vendor: 'Vendor',
+    hr: 'HR Manager',
   };
   return labels[role];
 };

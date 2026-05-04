@@ -1,9 +1,8 @@
-import axios from 'axios';
+﻿import axios from 'axios';
 
 // ✅ Base URL (safe)
 const BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ||
-    'http://127.0.0.1:8000') + '/api/';
+  (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '') + '/api/';
 
 // ✅ Create instance
 export const apiClient = axios.create({
@@ -52,7 +51,7 @@ apiClient.interceptors.response.use(
       console.error('🔴 401 Unauthorized - Redirecting to login');
       localStorage.removeItem('auth-token');
       localStorage.removeItem('token');
-      localStorage.removeItem('organization_id');
+      localStorage.removeItem('organization_Id');
       window.location.href = '/login';
     }
 

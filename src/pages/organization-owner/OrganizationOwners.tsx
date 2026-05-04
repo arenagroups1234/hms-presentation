@@ -139,13 +139,16 @@ export default function OrganizationOwners() {
     return ownedOrgs.map((org: any) => org.name || org.additionalProp1).join(', ');
   };
 
-  // Filter owners based on search term
+  // Filter owners based on search term and role
   const filteredOwners = useMemo(() => {
     return owners.filter((owner: any) => {
+      // Only show organization owners here
+      const role = (owner.role || '').toLowerCase();
+      if (role !== 'org_owner' && role !== 'organization_owner') return false;
+
       const name = (owner.name || '').toLowerCase();
       const email = (owner.email || '').toLowerCase();
       const mobile = (owner.mobile || '');
-      const role = formatRole(owner).toLowerCase();
       const search = searchTerm.toLowerCase();
       
       const orgMatch = selectedOrgFilter === 'all' || 
@@ -155,8 +158,7 @@ export default function OrganizationOwners() {
         orgMatch &&
         (name.includes(search) ||
         email.includes(search) ||
-        mobile.includes(search) ||
-        role.includes(search))
+        mobile.includes(search))
       );
     });
   }, [owners, searchTerm, selectedOrgFilter]);

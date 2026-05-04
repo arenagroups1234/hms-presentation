@@ -34,7 +34,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   fetchNotifications: async () => {
     const authData = localStorage.getItem('hotel-auth-storage');
     const token = localStorage.getItem('auth-token');
-    const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+    const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
     if (!token || !authData) return;
 
