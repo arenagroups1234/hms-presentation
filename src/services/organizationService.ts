@@ -59,7 +59,7 @@ export const updateOrganization = async (
 // Delete organization
 export const deleteOrganization = async (id: string): Promise<void> => {
   try {
-    await apiClient.delete(`/organizations/${id}/`);
+    await apiClient.delete(`/superadmin/organizations/${id}/`);
   } catch (error) {
     console.error('Error deleting organization:', error);
     throw error;

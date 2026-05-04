@@ -16,6 +16,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+const OWNER_ROLES = [
+  { value: 'org_owner', label: 'Organization Owner' },
+  { value: 'hotel_admin', label: 'Hotel Admin' },
+  { value: 'restaurant_admin', label: 'Restaurant Admin' },
+];
+
 export default function EditOwner() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -29,10 +35,10 @@ export default function EditOwner() {
     email: '',
     mobile: '',
     password: '',
-    role: 'Org_owner',
+    role: 'org_owner',
     is_active: true,
-    is_staff: true,
-    is_superuser: true
+    is_staff: false,
+    is_superuser: false
   });
 
   useEffect(() => {
@@ -50,7 +56,7 @@ export default function EditOwner() {
         email: data.email || '',
         mobile: data.mobile || '',
         password: '', // Clear password for security
-        role: 'org_owner', 
+        role: data.role || 'org_owner', 
         is_active: data.is_active ?? true,
         is_staff: data.is_staff ?? false,
         is_superuser: data.is_superuser ?? false
@@ -59,7 +65,7 @@ export default function EditOwner() {
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'Failed to load owner details',
+        description: 'Failed to load user details',
         variant: 'destructive',
       });
       navigate('/organization-owners');
@@ -89,7 +95,7 @@ export default function EditOwner() {
         name: formData.name,
         email: formData.email,
         mobile: formData.mobile,
-        role: 'org_owner',
+        role: formData.role,
         is_active: formData.is_active,
         is_staff: formData.is_staff,
         is_superuser: formData.is_superuser
@@ -102,13 +108,13 @@ export default function EditOwner() {
       await updateOwner({ id: formData.id, ...payload });
       toast({
         title: 'Success',
-        description: 'Owner updated successfully',
+        description: 'Profile updated successfully',
       });
       navigate('/organization-owners');
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'Failed to update owner',
+        description: 'Failed to update profile',
         variant: 'destructive',
       });
     } finally {
@@ -132,12 +138,12 @@ export default function EditOwner() {
         className="mb-4"
       >
         <ArrowLeft className="mr-2 h-4 w-4" />
-        Back to Owners
+        Back to Users
       </Button>
 
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Edit Owner</h1>
-        <p className="text-muted-foreground mt-2">Update owner profile information</p>
+        <h1 className="text-3xl font-bold tracking-tight">Edit Profile</h1>
+        <p className="text-muted-foreground mt-2">Update administrative profile information</p>
       </div>
 
       <Card className="border">
@@ -147,8 +153,8 @@ export default function EditOwner() {
               <Users className="h-5 w-5 text-purple-600" />
             </div>
             <div>
-              <CardTitle>Owner Details</CardTitle>
-              <CardDescription>Update organization owner information</CardDescription>
+              <CardTitle>Profile Details</CardTitle>
+              <CardDescription>Update account information</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -245,13 +251,21 @@ export default function EditOwner() {
               <div className="ml-8">
                 <div className="space-y-2">
                   <Label htmlFor="role">Role</Label>
-                  <Input
-                    id="role"
-                    name="role"
-                    value="org_owner"
-                    disabled
-                    className="bg-muted focus-visible:ring-0"
-                  />
+                  <Select 
+                    value={formData.role} 
+                    onValueChange={(val) => handleSelectChange('role', val)}
+                  >
+                    <SelectTrigger className="focus:ring-purple-500">
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {OWNER_ROLES.map((role) => (
+                        <SelectItem key={role.value} value={role.value}>
+                          {role.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </div>
@@ -289,7 +303,7 @@ export default function EditOwner() {
                 className="bg-purple-600 hover:bg-purple-700 text-white"
               >
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Update Owner
+                Update Account
               </Button>
               <Button
                 type="button"

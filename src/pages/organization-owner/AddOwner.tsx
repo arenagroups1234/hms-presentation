@@ -17,11 +17,9 @@ import {
 } from '@/components/ui/select';
 
 const OWNER_ROLES = [
-  { value: 'super_admin', label: 'Super Admin' },
-  { value: 'admin', label: 'Admin' },
-  { value: 'manager', label: 'Manager' },
-  { value: 'staff', label: 'Staff' },
-  { value: 'user', label: 'User' },
+  { value: 'org_owner', label: 'Organization Owner' },
+  { value: 'hotel_admin', label: 'Hotel Admin' },
+  { value: 'restaurant_admin', label: 'Restaurant Admin' },
 ];
 
 export default function AddOwner() {
@@ -55,6 +53,13 @@ export default function AddOwner() {
     }));
   };
 
+  const handleRoleChange = (value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      role: value,
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -62,7 +67,7 @@ export default function AddOwner() {
       await createOwner(formData);
       toast({
         title: 'Success',
-        description: 'Owner created successfully',
+        description: `${formData.role === 'hotel_admin' ? 'Hotel Admin' : 'Owner'} created successfully`,
       });
       navigate('/organization-owners');
     } catch (error) {
@@ -88,8 +93,8 @@ export default function AddOwner() {
       </Button>
 
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Add New Owner</h1>
-        <p className="text-muted-foreground mt-2">Create a new organization owner profile</p>
+        <h1 className="text-3xl font-bold tracking-tight">Add New Admin/Owner</h1>
+        <p className="text-muted-foreground mt-2">Create a new administrative profile</p>
       </div>
 
       <Card className="border">
@@ -99,8 +104,8 @@ export default function AddOwner() {
               <Users className="h-5 w-5 text-purple-600" />
             </div>
             <div>
-              <CardTitle>Owner Details</CardTitle>
-              <CardDescription>Provide information about the organization owner</CardDescription>
+              <CardTitle>Profile Details</CardTitle>
+              <CardDescription>Provide information about the account</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -197,14 +202,22 @@ export default function AddOwner() {
               </h3>
               <div className="ml-8">
                 <div className="space-y-2">
-                  <Label htmlFor="role">Role</Label>
-                  <Input
-                    id="role"
-                    name="role"
-                    value="org_owner"
-                    disabled
-                    className="bg-muted focus-visible:ring-0"
-                  />
+                  <Label htmlFor="role">Account Role *</Label>
+                  <Select 
+                    value={formData.role} 
+                    onValueChange={handleRoleChange}
+                  >
+                    <SelectTrigger className="focus:ring-purple-500">
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {OWNER_ROLES.map((role) => (
+                        <SelectItem key={role.value} value={role.value}>
+                          {role.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
             </div>
@@ -242,7 +255,7 @@ export default function AddOwner() {
                 className="bg-purple-600 hover:bg-purple-700 text-white"
               >
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Create Owner
+                Create Account
               </Button>
               <Button
                 type="button"

@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Building2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Building2, CreditCard, Loader2 } from 'lucide-react';
 import { Organization } from '@/types/organization';
 import { getOrganizations, deleteOrganization } from '@/services/organizationService';
+import { getMembershipPlans, assignSubscriptionToOrganization, MembershipPlan } from '@/services/subscriptionService';
 import {
   Table,
   TableBody,
@@ -25,6 +26,15 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { ModalForm } from '@/components/common/ModalForm';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -84,26 +94,36 @@ export default function Organizations() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Plan Assignment State
+  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
+  const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('');
+  const [isAssigning, setIsAssigning] = useState(false);
+
   useEffect(() => {
-    fetchOrganizations();
+    fetchData();
   }, []);
 
-  const fetchOrganizations = async () => {
+  const fetchData = async () => {
     try {
       setIsLoading(true);
-      const data = await getOrganizations();
-      console.log('API RAW DATA (Organizations):', data); // 🔥 LOG DATA
-      setOrganizations(data);
+      const [orgsData, plansData] = await Promise.all([
+        getOrganizations(),
+        getMembershipPlans()
+      ]);
+      setOrganizations(orgsData);
+      setPlans(plansData);
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'Failed to load organizations',
+        description: 'Failed to load data',
         variant: 'destructive',
       });
     } finally {
@@ -152,6 +172,40 @@ export default function Organizations() {
     }
   };
 
+  const handleAssignPlan = async () => {
+    if (!selectedOrg || !selectedPlanId) return;
+
+    try {
+      setIsAssigning(true);
+      await assignSubscriptionToOrganization({
+        organization: selectedOrg.id,
+        plan: selectedPlanId
+      });
+      toast({
+        title: 'Success',
+        description: `Plan assigned to ${selectedOrg.name} successfully`,
+      });
+      setIsPlanModalOpen(false);
+      fetchData(); // Refresh to show updated plan if any
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to assign plan',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsAssigning(false);
+    }
+  };
+
+  const openPlanModal = (org: Organization) => {
+    setSelectedOrg(org);
+    // Find current plan if it exists in the org object (assuming it might be there)
+    const currentPlanId = (org as any).subscription?.plan?.id || '';
+    setSelectedPlanId(currentPlanId);
+    setIsPlanModalOpen(true);
+  };
+
   // Resilient status check
   const getIsActive = (org: any) => {
     if (org.is_active === true || org.is_active === 'true') return true;
@@ -162,6 +216,18 @@ export default function Organizations() {
   // Resilient phone check
   const getPhoneNumber = (org: any) => {
     return org.phone_number || org.phone || org.mobile || '-';
+  };
+
+  const getPlanBadge = (org: any) => {
+    const planName = org.subscription?.plan?.name || org.current_plan?.name;
+    if (!planName) return <Badge variant="outline" className="text-slate-400">No Plan</Badge>;
+    
+    return (
+      <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 flex items-center gap-1 w-fit">
+        <CreditCard className="h-3 w-3" />
+        {planName}
+      </Badge>
+    );
   };
 
   return (
@@ -215,12 +281,12 @@ export default function Organizations() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
+                    <TableHead>Plan</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Phone</TableHead>
                     <TableHead>City</TableHead>
                     <TableHead>Business Type</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Created</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -238,12 +304,12 @@ export default function Organizations() {
                   <TableHeader>
                     <TableRow className="bg-muted/50">
                       <TableHead className="font-semibold">Name</TableHead>
+                      <TableHead className="font-semibold">Plan</TableHead>
                       <TableHead className="font-semibold">Email</TableHead>
                       <TableHead className="font-semibold">Phone</TableHead>
                       <TableHead className="font-semibold">City</TableHead>
                       <TableHead className="font-semibold">Business Type</TableHead>
                       <TableHead className="font-semibold">Status</TableHead>
-                      <TableHead className="font-semibold">Created</TableHead>
                       <TableHead className="text-right font-semibold">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -251,6 +317,7 @@ export default function Organizations() {
                     {paginatedOrganizations.map((org: any) => (
                       <TableRow key={org.id} className="hover:bg-muted/50 transition-colors">
                         <TableCell className="font-medium">{org.name}</TableCell>
+                        <TableCell>{getPlanBadge(org)}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{org.email}</TableCell>
                         <TableCell className="text-sm">{getPhoneNumber(org)}</TableCell>
                         <TableCell className="text-sm">{org.city}</TableCell>
@@ -264,15 +331,17 @@ export default function Organizations() {
                             {getIsActive(org) ? 'Active' : 'Inactive'}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {org.created_at ? new Date(org.created_at).toLocaleDateString('en-US', {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric',
-                          }) : '-'}
-                        </TableCell>
                         <TableCell className="text-right">
                           <div className="flex gap-2 justify-end">
+                            {/* <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => openPlanModal(org)}
+                              className="hover:bg-blue-100 text-blue-600"
+                              title="Assign Plan"
+                            >
+                              <CreditCard className="h-4 w-4" />
+                            </Button> */}
                             <Button
                               variant="ghost"
                               size="sm"
@@ -329,6 +398,52 @@ export default function Organizations() {
           )}
         </CardContent>
       </Card>
+
+      {/* Plan Assignment Modal */}
+      <ModalForm
+        open={isPlanModalOpen}
+        onOpenChange={setIsPlanModalOpen}
+        title="Assign Subscription Plan"
+        description={`Choose a plan for ${selectedOrg?.name}`}
+        onSubmit={handleAssignPlan}
+        submitLabel="Assign Plan"
+        isLoading={isAssigning}
+      >
+        <div className="space-y-4 pt-4">
+          <div className="space-y-2">
+            <Label htmlFor="plan">Select Plan</Label>
+            <Select value={selectedPlanId} onValueChange={setSelectedPlanId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a membership plan" />
+              </SelectTrigger>
+              <SelectContent>
+                {plans.map((plan) => (
+                  <SelectItem key={plan.id} value={plan.id!}>
+                    <div className="flex flex-col">
+                      <span className="font-medium">{plan.name}</span>
+                      <span className="text-xs text-muted-foreground">₹{plan.price} / {plan.duration_days} days</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          {selectedPlanId && (
+            <div className="p-4 bg-blue-50 rounded-xl border border-blue-100">
+              <h4 className="text-sm font-bold text-blue-900 mb-1">Plan Summary</h4>
+              {plans.find(p => p.id === selectedPlanId)?.description && (
+                <p className="text-xs text-blue-700 mb-2">{plans.find(p => p.id === selectedPlanId)?.description}</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {plans.find(p => p.id === selectedPlanId)?.features?.slice(0, 3).map(f => (
+                  <Badge key={f.feature_code} variant="outline" className="bg-white/50 text-[10px]">{f.feature_name}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </ModalForm>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteId !== null} onOpenChange={() => setDeleteId(null)}>
