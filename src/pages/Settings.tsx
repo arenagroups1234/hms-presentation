@@ -245,17 +245,9 @@ export default function Settings() {
   const getmyOrganization = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${BASE_URL}/api/organizations/my`, {
-        method: "GET",
-        headers: getHeaders(),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || errorData.error || "Failed to fetch organization data");
-      }
-
-      const data = await response.json();
+      const response = await apiClient.get('/owner/my-organization/');
+      
+      const data = response.data;
       setOrgData(data);
       console.log("Your Organization Data 👉 ", data);
     } catch (error: any) {

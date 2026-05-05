@@ -23,15 +23,19 @@ import {
   MapPin,
   Calendar,
   Globe,
-  ShoppingBag
+  ShoppingBag,
+  UserCheck
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getRestaurants, updateRestaurant, deleteRestaurant, Restaurant, createRestaurant } from '@/services/restaurantService';
+import { getStaff, getStaffAssignments } from '@/services/staffService';
 
 export default function Restaurants() {
   const { toast } = useToast();
   
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [staff, setStaff] = useState<any[]>([]);
+  const [assignments, setAssignments] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -52,8 +56,14 @@ export default function Restaurants() {
   const fetchRestaurantsData = async () => {
     try {
       setIsLoading(true);
-      const data = await getRestaurants();
-      setRestaurants(data);
+      const [restaurantsData, staffData, assignmentData] = await Promise.all([
+        getRestaurants(),
+        getStaff(),
+        getStaffAssignments(),
+      ]);
+      setRestaurants(restaurantsData);
+      setStaff(staffData);
+      setAssignments(assignmentData);
     } catch (err: any) {
       console.error(err);
       toast({ title: "Failed to fetch restaurants", variant: "destructive" });
@@ -169,6 +179,26 @@ export default function Restaurants() {
           </div>
         </div>
       ),
+    },
+    {
+      header: 'Administrator',
+      key: 'admin',
+      cell: (row: Restaurant) => {
+        const assignment = assignments.find(a => (a.restaurant?.id || a.restaurant) === row.id);
+        const adminStaff = staff.find(s => s.id === (assignment?.staff?.id || assignment?.staff));
+        
+        return (
+          <div className="flex items-center gap-3">
+             <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center">
+                <UserCheck className="h-4 w-4 text-slate-400" />
+             </div>
+             <div className="flex flex-col">
+                <span className="text-sm font-bold text-slate-700">{adminStaff?.user?.name || 'Unassigned'}</span>
+                <span className="text-[10px] text-slate-400 font-medium">{adminStaff?.user?.email || 'N/A'}</span>
+             </div>
+          </div>
+        );
+      },
     },
     {
       header: 'Location',
