@@ -1,26 +1,43 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable, Column } from '@/components/common/DataTable';
 import { ModalForm } from '@/components/common/ModalForm';
 import { StatCard } from '@/components/common/StatCard';
-import { mockRestaurantInventory, mockVendors } from '@/data/mockData';
-import { RestaurantInventoryItem } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Boxes, Plus, Edit, Trash2, AlertTriangle, Truck, ShoppingCart } from 'lucide-react';
+import { Boxes, Plus, Edit, AlertTriangle, Truck, ShoppingCart, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { getInventory, type InventoryItem } from '@/services/restaurantAdminInventoryService';
 
 export default function InventoryManagement() {
-  const [inventory, setInventory] = useState<RestaurantInventoryItem[]>(mockRestaurantInventory);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<RestaurantInventoryItem | null>(null);
+  const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const inventoryColumns: Column<RestaurantInventoryItem>[] = [
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const data = await getInventory();
+      setInventory(data);
+    } catch (error) {
+      console.error('Error fetching inventory:', error);
+      toast({ title: 'Error', description: 'Failed to load inventory data', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const inventoryColumns: Column<InventoryItem>[] = [
     {
       key: 'name',
       header: 'Item',
@@ -37,36 +54,26 @@ export default function InventoryManagement() {
       cell: (item) => (
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <span className={`font-medium ${item.quantity <= item.minStock ? 'text-destructive' : 'text-success'}`}>
-              {item.quantity} {item.unit}
+            <span className={`font-medium ${item.current_stock_level <= item.min_stock_level ? 'text-destructive' : 'text-success'}`}>
+              {item.current_stock_level} {item.unit}
             </span>
-            {item.quantity <= item.minStock && (
+            {item.current_stock_level <= item.min_stock_level && (
               <AlertTriangle className="h-4 w-4 text-destructive" />
             )}
           </div>
           <div className="w-24 h-1.5 bg-muted rounded-full overflow-hidden">
             <div 
-              className={`h-full ${item.quantity <= item.minStock ? 'bg-destructive' : 'bg-success'}`}
-              style={{ width: `${Math.min((item.quantity / (item.minStock * 2)) * 100, 100)}%` }}
+              className={`h-full ${item.current_stock_level <= item.min_stock_level ? 'bg-destructive' : 'bg-success'}`}
+              style={{ width: `${Math.min((item.current_stock_level / (item.min_stock_level * 2 || 1)) * 100, 100)}%` }}
             />
           </div>
         </div>
       ),
     },
     {
-      key: 'minStock',
+      key: 'min_stock',
       header: 'Min Stock',
-      cell: (item) => <span>{item.minStock} {item.unit}</span>,
-    },
-    {
-      key: 'price',
-      header: 'Unit Price',
-      cell: (item) => <span className="font-medium">₹{item.price.toFixed(2)}</span>,
-    },
-    {
-      key: 'lastRestocked',
-      header: 'Last Restock',
-      cell: (item) => <span className="text-sm text-muted-foreground">{new Date(item.lastRestocked).toLocaleDateString()}</span>,
+      cell: (item) => <span>{item.min_stock_level} {item.unit}</span>,
     },
     {
       key: 'actions',
@@ -85,7 +92,7 @@ export default function InventoryManagement() {
     },
   ];
 
-  const lowStockItems = inventory.filter(i => i.quantity <= i.minStock).length;
+  const lowStockCount = inventory.filter(i => i.current_stock_level <= i.min_stock_level).length;
   const categories = useMemo(() => Array.from(new Set(inventory.map(i => i.category))), [inventory]);
 
   const handleAdd = () => {
@@ -93,7 +100,7 @@ export default function InventoryManagement() {
     setIsModalOpen(true);
   };
 
-  const handleEdit = (item: RestaurantInventoryItem) => {
+  const handleEdit = (item: InventoryItem) => {
     setSelectedItem(item);
     setIsModalOpen(true);
   };
@@ -101,7 +108,16 @@ export default function InventoryManagement() {
   const handleSubmit = () => {
     toast({ title: `Inventory item ${selectedItem ? 'updated' : 'added'} successfully` });
     setIsModalOpen(false);
+    fetchData();
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -124,39 +140,8 @@ export default function InventoryManagement() {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <StatCard title="Total Items" value={inventory.length} icon={<Boxes className="h-5 w-5 text-primary" />} />
-        {/* <StatCard title="Low Stock Alerts" value={lowStockItems} icon={<AlertTriangle className="h-5 w-5 text-destructive" />} variant="Destructive" /> */}
-        <StatCard title="Pending Orders" value={2} icon={<ShoppingCart className="h-5 w-5 text-warning" />} variant="warning" />
-        <StatCard title="Inventory Value" value="₹42,500" icon={<Boxes className="h-5 w-5 text-success" />} variant="success" />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="flex flex-col gap-2">
-          <Label className="text-xs font-semibold text-muted-foreground uppercase">Filter Category</Label>
-          <Select defaultValue="all">
-            <SelectTrigger>
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {categories.map(c => (
-                <SelectItem key={c} value={c}>{c}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label className="text-xs font-semibold text-muted-foreground uppercase">Stock Status</Label>
-          <Select defaultValue="all">
-            <SelectTrigger>
-              <SelectValue placeholder="All Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="low">Low Stock</SelectItem>
-              <SelectItem value="in-stock">In Stock</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <StatCard title="Low Stock Alerts" value={lowStockCount} icon={<AlertTriangle className="h-5 w-5 text-destructive" />} variant={lowStockCount > 0 ? 'destructive' : 'default'} />
+        <StatCard title="Categories" value={categories.length} icon={<Boxes className="h-5 w-5 text-info" />} variant="info" />
       </div>
 
       <DataTable 
@@ -182,47 +167,21 @@ export default function InventoryManagement() {
             </div>
             <div className="space-y-2">
               <Label>Category</Label>
-              <Select defaultValue={selectedItem?.category}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map(c => (
-                    <SelectItem key={c} value={c}>{c}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input defaultValue={selectedItem?.category} placeholder="e.g. Vegetables" />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>Quantity</Label>
-              <Input type="number" defaultValue={selectedItem?.quantity} />
+              <Input type="number" defaultValue={selectedItem?.current_stock_level} />
             </div>
             <div className="space-y-2">
               <Label>Min Stock</Label>
-              <Input type="number" defaultValue={selectedItem?.minStock} />
+              <Input type="number" defaultValue={selectedItem?.min_stock_level} />
             </div>
             <div className="space-y-2">
               <Label>Unit</Label>
               <Input defaultValue={selectedItem?.unit} placeholder="kg, L, etc." />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Unit Price (₹)</Label>
-              <Input type="number" step="0.01" defaultValue={selectedItem?.price} />
-            </div>
-            <div className="space-y-2">
-              <Label>Vendor</Label>
-              <Select defaultValue={selectedItem?.vendorId}>
-                <SelectTrigger><SelectValue placeholder="Select vendor" /></SelectTrigger>
-                <SelectContent>
-                  {mockVendors.map(v => (
-                    <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
           </div>
         </div>

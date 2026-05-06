@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/authStore';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StatCard } from '@/components/common/StatCard';
@@ -12,19 +13,10 @@ import {
   IndianRupee,
   Clock,
   TrendingUp,
-  Users,
-  AlertCircle,
-  Calendar,
   AlertTriangle,
   ArrowUpRight,
+  Loader2,
 } from 'lucide-react';
-import {
-  mockOrders,
-  mockTables,
-  mockReservations,
-  revenueChartData,
-  mockRestaurantInventory,
-} from '@/data/mockData';
 import {
   AreaChart,
   Area,
@@ -34,18 +26,58 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { getRestaurantAdminDashboard } from '@/services/dashboardService';
 
 export default function RestaurantDashboard() {
   const { user } = useAuthStore();
-  
-  const todayOrders = mockOrders.length;
-  const pendingOrders = mockOrders.filter(o => o.status === 'pending').length;
-  const todayRevenue = mockOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-  const activeTables = mockTables.filter(t => t.status === 'occupied').length;
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  const recentOrders = [...mockOrders].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
-  
-  const lowStockItems = mockRestaurantInventory.filter(item => item.quantity <= item.minStock);
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const dashboardData = await getRestaurantAdminDashboard();
+        setData(dashboardData);
+      } catch (error) {
+        console.error('Error loading restaurant dashboard data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="text-center py-12 text-muted-foreground">
+        Failed to load dashboard data.
+      </div>
+    );
+  }
+
+  const stats = data.stats || {
+    today_orders: 0,
+    today_revenue: 0,
+    active_tables: 0,
+    total_tables: 0,
+    pending_orders: 0,
+    available_tables: 0
+  };
+
+  const revenueData = data.revenue_overview || [];
+  const topItems = data.top_items || [];
+  const recentOrders = data.recent_orders || [];
+  const upcomingReservations = data.upcoming_reservations || [];
+  const lowStockItems = data.low_stock_items || [];
 
   return (
     <div className="space-y-6">
@@ -55,23 +87,23 @@ export default function RestaurantDashboard() {
       />
 
       {/* Alerts Section */}
-      {(lowStockItems.length > 0 || pendingOrders > 5) && (
+      {(lowStockItems.length > 0 || stats.pending_orders > 5) && (
         <div className="grid gap-4 md:grid-cols-2">
           {lowStockItems.length > 0 && (
             <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>Low Stock Alert</AlertTitle>
               <AlertDescription>
-                {lowStockItems.length} items are running low on stock: {lowStockItems.map(i => i.name).join(', ')}
+                {lowStockItems.length} items are running low on stock.
               </AlertDescription>
             </Alert>
           )}
-          {pendingOrders > 3 && (
+          {stats.pending_orders > 3 && (
             <Alert className="bg-warning/10 border-warning/20 text-warning-foreground">
               <Clock className="h-4 w-4" />
               <AlertTitle>High Order Volume</AlertTitle>
               <AlertDescription>
-                There are {pendingOrders} pending orders. Kitchen may need assistance.
+                There are {stats.pending_orders} pending orders. Kitchen may need assistance.
               </AlertDescription>
             </Alert>
           )}
@@ -82,27 +114,25 @@ export default function RestaurantDashboard() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Orders (Today)"
-          value={todayOrders}
+          value={stats.today_orders}
           icon={<ShoppingCart className="h-5 w-5 text-primary" />}
-          trend={{ value: 12.5, isPositive: true }}
         />
         <StatCard
           title="Today's Revenue"
-          value={`₹${todayRevenue.toLocaleString()}`}
+          value={`₹${stats.today_revenue?.toLocaleString()}`}
           icon={<IndianRupee className="h-5 w-5 text-success" />}
-          trend={{ value: 8.1, isPositive: true }}
           variant="success"
         />
         <StatCard
           title="Active Tables"
-          value={`${activeTables}/${mockTables.length}`}
+          value={`${stats.active_tables}/${stats.total_tables}`}
           icon={<UtensilsCrossed className="h-5 w-5 text-info" />}
-          description={`${mockTables.filter(t => t.status === 'available').length} tables available`}
+          description={`${stats.available_tables} tables available`}
           variant="info"
         />
         <StatCard
           title="Pending Orders"
-          value={pendingOrders}
+          value={stats.pending_orders}
           icon={<Clock className="h-5 w-5 text-warning" />}
           description="Awaiting preparation"
           variant="warning"
@@ -115,13 +145,13 @@ export default function RestaurantDashboard() {
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-primary" />
-              Revenue & Profit Analysis
+              Revenue Overview
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueChartData}>
+                <AreaChart data={revenueData}>
                   <defs>
                     <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
@@ -129,8 +159,8 @@ export default function RestaurantDashboard() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `₹${value/1000}k`} />
+                  <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: 'hsl(var(--card))',
@@ -159,29 +189,24 @@ export default function RestaurantDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {[
-                { name: 'Classic Burger', sales: 45, revenue: 854, trend: '+12%' },
-                { name: 'Grilled Salmon', sales: 32, revenue: 927, trend: '+5%' },
-                { name: 'Caesar Salad', sales: 28, revenue: 363, trend: '-2%' },
-                { name: 'Pasta Carbonara', sales: 25, revenue: 425, trend: '+8%' },
-                { name: 'Margherita Pizza', sales: 22, revenue: 308, trend: '+15%' },
-              ].map((item, index) => (
-                <div key={item.name} className="flex items-center justify-between group cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-bold text-muted-foreground w-4">{index + 1}</span>
-                    <div>
-                      <p className="font-medium text-sm">{item.name}</p>
-                      <p className="text-xs text-muted-foreground">{item.sales} orders</p>
+              {topItems.length === 0 ? (
+                 <div className="text-center py-8 text-muted-foreground">No data available</div>
+              ) : (
+                topItems.map((item: any, index: number) => (
+                  <div key={item.name} className="flex items-center justify-between group cursor-pointer hover:bg-muted/50 p-2 rounded-md transition-colors">
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-bold text-muted-foreground w-4">{index + 1}</span>
+                      <div>
+                        <p className="font-medium text-sm">{item.name}</p>
+                        <p className="text-xs text-muted-foreground">{item.sales} orders</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-semibold">₹{item.revenue}</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold">₹{item.revenue}</p>
-                    <p className={`text-[10px] font-medium ${item.trend.startsWith('+') ? 'text-success' : 'text-destructive'}`}>
-                      {item.trend}
-                    </p>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </CardContent>
         </Card>
@@ -191,46 +216,39 @@ export default function RestaurantDashboard() {
         {/* Live Order Feed */}
         <Card className="shadow-card">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base font-semibold">Live Order Feed</CardTitle>
+            <CardTitle className="text-base font-semibold">Recent Orders</CardTitle>
             <Badge variant="outline" className="animate-pulse bg-success/10 text-success border-success/20">
               Live
             </Badge>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {recentOrders.map((order) => (
-                <div
-                  key={order.id}
-                  className="flex items-center justify-between p-3 rounded-lg border bg-card hover:border-primary/50 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      order.source === 'zomato' ? 'bg-red-100 text-red-600' : 
-                      order.source === 'swiggy' ? 'bg-orange-100 text-orange-600' :
-                      'bg-primary/10 text-primary'
-                    }`}>
-                      <ShoppingCart className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-sm">Order #{order.id.split('-')[1]}</p>
-                        {order.source && (
-                          <Badge variant="secondary" className="text-[10px] h-4 px-1 capitalize">
-                            {order.source}
-                          </Badge>
-                        )}
+              {recentOrders.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">No recent orders</div>
+              ) : (
+                recentOrders.map((order: any) => (
+                  <div
+                    key={order.id}
+                    className="flex items-center justify-between p-3 rounded-lg border bg-card hover:border-primary/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center bg-primary/10 text-primary">
+                        <ShoppingCart className="h-5 w-5" />
                       </div>
-                      <p className="text-xs text-muted-foreground uppercase">
-                        {order.type.replace('_', ' ')} • {order.tableNumber || `Room ${order.roomNumber}` || order.customerName}
-                      </p>
+                      <div>
+                        <p className="font-medium text-sm">Order #{order.id?.substring(0, 8)}</p>
+                        <p className="text-xs text-muted-foreground uppercase">
+                          {order.type?.replace('_', ' ')} • {order.table_number || order.customer_name}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right flex flex-col items-end gap-1">
+                      <span className="font-bold text-sm">₹{order.total_amount}</span>
+                      <StatusBadge status={order.status?.toLowerCase()} />
                     </div>
                   </div>
-                  <div className="text-right flex flex-col items-end gap-1">
-                    <span className="font-bold text-sm">₹{order.totalAmount}</span>
-                    <StatusBadge status={order.status} />
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </CardContent>
         </Card>
@@ -244,13 +262,13 @@ export default function RestaurantDashboard() {
             </Button>
           </CardHeader>
           <CardContent>
-            {mockReservations.length === 0 ? (
+            {upcomingReservations.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 No upcoming reservations
               </div>
             ) : (
               <div className="space-y-4">
-                {mockReservations.map((res) => (
+                {upcomingReservations.map((res: any) => (
                   <div
                     key={res.id}
                     className="flex items-center justify-between p-3 rounded-lg bg-muted/30"
@@ -260,15 +278,15 @@ export default function RestaurantDashboard() {
                         <Calendar className="h-5 w-5" />
                       </div>
                       <div>
-                        <p className="font-medium text-sm">{res.customerName}</p>
+                        <p className="font-medium text-sm">{res.customer_name}</p>
                         <p className="text-xs text-muted-foreground">
-                          Table {res.tableNumber} • {new Date(res.dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          Table {res.table_number} • {res.reservation_time}
                         </p>
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <span className="text-xs font-medium">{res.numberOfGuests} Guests</span>
-                      <StatusBadge status={res.status} />
+                      <span className="text-xs font-medium">{res.number_of_guests} Guests</span>
+                      <StatusBadge status={res.status?.toLowerCase()} />
                     </div>
                   </div>
                 ))}
