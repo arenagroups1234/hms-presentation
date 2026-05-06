@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import { UserRole } from '@/types';
 import { getRoleLabel } from '@/config/navigation';
+import BgImage from '@/assets/loginBg.png'
 
 const demoCredentials: Record<UserRole, { email: string; password: string }> = {
   super_admin: { email: 'superadmin@hotel.com', password: 'demo123' },
@@ -80,7 +81,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted p-4">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url(${BgImage})` }}>
       <div className="w-full max-w-md space-y-8 animate-slide-up">
         {/* Logo */}
         <div className="text-center">
@@ -88,7 +89,7 @@ export default function Login() {
             <div className="p-3 rounded-xl gradient-primary shadow-lg">
               <Building2 className="h-8 w-8 text-primary-foreground" />
             </div>
-            <h1 className="text-3xl font-bold">HotelHub</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">HotelHub</h1>
           </div>
           <p className="text-muted-foreground">
             Hotel Management System
@@ -96,7 +97,7 @@ export default function Login() {
         </div>
 
         
-        <Card className="shadow-card">
+        <Card className="shadow-card backdrop-blur-md bg-white/30 border border-white/20">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl text-center">Sign in</CardTitle>
             <CardDescription className="text-center">

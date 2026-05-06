@@ -212,7 +212,7 @@ export default function Subscriptions() {
         action={{ label: 'Add New Plan', onClick: () => handleOpenModal(), icon: <Plus className="h-4 w-4" /> }}
       />
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {plans.map((plan) => {
           const Icon = getPlanIcon(plan.name);
           const colorClass = getPlanColor(plan.name);
@@ -222,13 +222,13 @@ export default function Subscriptions() {
             <Card
               key={plan.id || plan.name}
               className={cn(
-                "relative flex flex-col transition-all duration-500 group rounded-[2.5rem] border-0 shadow-lg hover:shadow-2xl hover:-translate-y-2 overflow-hidden bg-white dark:bg-slate-900",
+                "relative flex flex-col transition-all duration-500 group rounded-[2rem] border-0 shadow-lg hover:shadow-xl hover:-translate-y-2 overflow-hidden bg-white dark:bg-slate-900",
                 isPopular ? "ring-2 ring-primary scale-105 z-10 shadow-primary/20" : "border border-slate-100 dark:border-slate-800"
               )}
             >
               <div className={cn(
-                "absolute -top-24 -right-24 w-48 h-48 rounded-full blur-3xl opacity-0 group-hover:opacity-20 transition-opacity duration-700 pointer-events-none",
-                isPopular ? "bg-primary" : "bg-slate-400"
+                "absolute -top-8 -right-8 w-48 h-48 rounded-full blur-3xl opacity-0 group-hover:opacity-20 transition-opacity duration-700 pointer-events-none",
+                isPopular ? "bg-primary" : "bg-orange-400"
               )} />
 
               {isPopular && (
@@ -269,7 +269,7 @@ export default function Subscriptions() {
               
               <CardHeader className="pt-16 pb-8 text-center px-8">
                 <div className={cn(
-                  "w-20 h-20 rounded-[2rem] flex items-center justify-center mb-6 mx-auto transition-all duration-500 group-hover:rotate-6 group-hover:scale-110",
+                  "w-16 h-16 rounded-[1rem] flex items-center justify-center mb-2 mx-auto transition-all duration-500  group-hover:scale-110",
                   isPopular ? "bg-primary shadow-xl shadow-primary/30 text-white" : "bg-slate-50 dark:bg-slate-800 text-slate-400 shadow-inner"
                 )}>
                   <Icon className={cn(
@@ -277,17 +277,17 @@ export default function Subscriptions() {
                     isPopular ? "text-white" : colorClass
                   )} />
                 </div>
-                <CardTitle className="text-3xl font-black tracking-tight mb-2">{plan.name}</CardTitle>
+                <CardTitle className="text-2xl font-black tracking-tight mb-2 capitalize">{plan.name}</CardTitle>
                 <CardDescription className="line-clamp-2 text-slate-500 dark:text-slate-400 font-medium">
                   {plan.description}
                 </CardDescription>
               </CardHeader>
               
-              <CardContent className="flex-1 space-y-8 px-8">
-                <div className="flex flex-col items-center justify-center py-4 bg-slate-50/50 dark:bg-slate-800/30 rounded-[2rem]">
+              <CardContent className="flex-1 space-y-4 px-8">
+                <div className="flex flex-col items-center justify-center py-2 bg-slate-50/50 dark:bg-slate-800/30 rounded-[2rem]">
                   <div className="flex items-baseline gap-1">
                     <span className="text-sm font-bold text-slate-500">₹</span>
-                    <span className="text-5xl font-black tracking-tighter">
+                    <span className="text-4xl font-black tracking-tighter">
                       {new Intl.NumberFormat('en-IN').format(Math.abs(Number(plan.price || 0)))}
                     </span>
                   </div>
@@ -296,7 +296,7 @@ export default function Subscriptions() {
                   </span>
                 </div>
                 
-                <div className="space-y-4">
+                <div className=" space-y-2">
                   <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest text-center">Plan Highlights</p>
                   <ul className="space-y-3">
                   {plan.limits.slice(0, 3).map((limit) => (
@@ -308,7 +308,7 @@ export default function Subscriptions() {
                     </li>
                   ))}
                   {plan.features.slice(0, 3).map((feature) => (
-                    <li key={feature.feature_code} className="flex items-center gap-3 text-sm">
+                    <li key={feature.feature_code} className="flex items-center gap-3 text-sm ">
                       <div className="flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500/10 flex items-center justify-center">
                         <Check className="h-3 w-3 text-emerald-500 stroke-[3px]" />
                       </div>
@@ -319,11 +319,11 @@ export default function Subscriptions() {
                 </div>
               </CardContent>
               
-              <CardFooter className="p-8">
+              <CardFooter className="">
                 <Button 
                   className={cn(
-                    "w-full py-7 text-base font-black rounded-2xl transition-all duration-300 shadow-lg",
-                    isPopular ? "bg-primary text-white hover:shadow-primary/40 hover:scale-[1.02]" : "bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900"
+                    "w-full py-7 text-base font-black rounded-2xl transition-all duration-300 shadow-lg ",
+                    isPopular ? "bg-primary text-white hover:shadow-primary/40 hover:scale-[1.02]" : "bg-slate-900 text-white hover:bg-slate-800 hover:text-white dark:bg-white dark:text-slate-900"
                   )}
                   variant={isPopular ? "default" : "outline"}
                   onClick={() => handleChoosePlan(plan)}
