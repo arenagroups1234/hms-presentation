@@ -188,10 +188,10 @@ export default function PlanLimits() {
                 key={plan.id}
                 onClick={() => setSelectedPlan(plan)}
                 className={cn(
-                  "p-4 rounded-2xl cursor-pointer border flex items-center gap-3",
+                  "p-4 rounded-2xl cursor-pointer border flex items-center gap-3 group",
                   selectedPlan?.id === plan.id
                     ? "bg-primary border-primary text-white shadow-lg shadow-primary/20"
-                    : "bg-white border-slate-200   hover:border-primary/50 hover:bg-primary/5",
+                    : "border-slate-200   hover:border-primary/50 hover:bg-primary/10",
                 )}
               >
                 <div
@@ -211,7 +211,7 @@ export default function PlanLimits() {
                       "font-bold text-sm leading-tight ",
                       selectedPlan?.id === plan.id
                         ? "text-white"
-                        : "text-slate-600 ",
+                        : "text-slate-600 dark:group-hover:text-slate-300 ",
                     )}
                   >
                     {plan.name}
@@ -257,22 +257,22 @@ export default function PlanLimits() {
                         <div className="p-2 rounded-xl bg-white border shadow-sm">
                           <Gauge className="h-5 w-5 text-purple-500" />
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-1">
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-8 w-8 rounded-lg"
+                            className="h-8 w-8 rounded-lg hover:bg-amber-100/70  dark:hover:bg-amber-600/80"
                             onClick={() => handleOpenModal(limit)}
                           >
-                            <Pencil className="h-4 w-4 text-slate-400 dark:text-slate-200" />
+                            <Pencil className="h-4 w-4 text-slate-400   dark:text-amber-200 " />
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-8 w-8 rounded-lg hover:text-red-500"
+                            className="h-8 w-8 rounded-lg hover:bg-red-100/70  dark:hover:bg-red-600/80"
                             onClick={() => handleDelete(limit.limit_code)}
                           >
-                            <Trash2 className="h-4 w-4 text-slate-400 dark:text-slate-200" />
+                            <Trash2 className="h-4 w-4 text-red-400 hover:text-red-500  dark:text-slate-200" />
                           </Button>
                         </div>
                       </div>
@@ -300,9 +300,9 @@ export default function PlanLimits() {
               ))}
 
               {(!selectedPlan.limits || selectedPlan.limits.length === 0) && (
-                <div className="col-span-full py-20 text-center bg-slate-50 rounded-[3rem] border-2 border-dashed">
-                  <Gauge className="h-12 w-12 text-slate-300 mx-auto mb-4" />
-                  <p className="text-slate-500 font-medium">
+                <div className="col-span-full py-20 text-center bg-slate-50 dark:bg-slate-400 rounded-[3rem] border-2 border-dashed">
+                  <Gauge className="h-12 w-12 text-slate-300 dark:text-slate-600 mx-auto mb-4" />
+                  <p className="text-slate-500 dark:text-slate-700 font-medium">
                     No limits configured for {selectedPlan.name}.
                   </p>
                   <Button
