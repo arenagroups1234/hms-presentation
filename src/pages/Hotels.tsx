@@ -30,15 +30,19 @@ import {
   Phone,
   MapPin,
   Calendar,
-  Globe
+  Globe,
+  UserCog
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getHotels, createHotel, updateHotel, deleteHotel, Hotel } from '@/services/hotelService';
+import { getStaff, getStaffAssignments } from '@/services/staffService';
 
 export default function Hotels() {
   const { toast } = useToast();
   
   const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [staff, setStaff] = useState<any[]>([]);
+  const [assignments, setAssignments] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,8 +63,14 @@ export default function Hotels() {
   const fetchHotelsData = async () => {
     try {
       setIsLoading(true);
-      const data = await getHotels();
-      setHotels(data);
+      const [hotelsData, staffData, assignmentData] = await Promise.all([
+        getHotels(),
+        getStaff(),
+        getStaffAssignments(),
+      ]);
+      setHotels(hotelsData);
+      setStaff(staffData);
+      setAssignments(assignmentData);
     } catch (err: any) {
       console.error(err);
       toast({ title: "Failed to fetch hotels", variant: "destructive" });
@@ -178,6 +188,26 @@ export default function Hotels() {
           </div>
         </div>
       ),
+    },
+    {
+      header: 'Administrator',
+      key: 'admin',
+      cell: (row: any) => {
+        // Use the 'admins' array directly from the API response
+        const primaryAdmin = row.admins?.find((a: any) => a.is_primary) || row.admins?.[0];
+        
+        return (
+          <div className="flex items-center gap-3">
+             <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center">
+                <UserCog className="h-4 w-4 text-slate-400" />
+             </div>
+             <div className="flex flex-col">
+                <span className="text-sm font-bold text-slate-700">{primaryAdmin?.name || 'Unassigned'}</span>
+                <span className="text-[10px] text-slate-400 font-medium">{primaryAdmin?.email || 'N/A'}</span>
+             </div>
+          </div>
+        );
+      },
     },
     {
       header: 'Primary Location',

@@ -46,6 +46,8 @@ import UsersManagement from "./pages/UsersManagement";
 import Roles from "./pages/Roles";
 import RoomStatus from "./pages/RoomStatus";
 import AttendancePage from "./pages/Attendance";
+import Leaves from "./pages/Leaves";
+import Payroll from "./pages/Payroll";
 import MonthlyReports from "./pages/MonthlyReports";
 import Profile from "./pages/Profile";
 import Organizations from "./pages/organization/Organizations";
@@ -107,6 +109,8 @@ const App = () => (
           <Route path="/inventory" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
           <Route path="/vendors" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Vendors /></DashboardLayout></ProtectedRoute>} />
           <Route path="/staff" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><StaffPage /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/leaves" element={<ProtectedRoute allowedRoles={['hotel_admin']}><DashboardLayout><Leaves /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/payroll" element={<ProtectedRoute allowedRoles={['hotel_admin']}><DashboardLayout><Payroll /></DashboardLayout></ProtectedRoute>} />
           <Route path="/housekeeping" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Housekeeping /></DashboardLayout></ProtectedRoute>} />
           
           {/* Restaurant Routes (Specific Admin) */}

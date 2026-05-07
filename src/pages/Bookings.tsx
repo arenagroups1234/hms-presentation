@@ -1,11 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable, Column } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ModalForm } from '@/components/common/ModalForm';
-import { mockBookings, mockRooms, mockGuests } from '@/data/mockData';
-import { Booking } from '@/types';
+import { getBookings, type Booking as BookingType, bookingCheckIn, bookingCheckOut } from '@/services/bookingService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,28 +15,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Eye, Calendar, IndianRupee, Users } from 'lucide-react';
+import { Eye, Calendar, IndianRupee, Users, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatCard } from '@/components/common/StatCard';
 
 export default function Bookings() {
   const location = useLocation();
   const path = location.pathname;
-  const [bookings, setBookings] = useState<Booking[]>(mockBookings);
+  const [bookings, setBookings] = useState<BookingType[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<BookingType | null>(null);
   const { toast } = useToast();
+
+  const fetchBookings = async () => {
+    try {
+      setIsLoading(true);
+      const data = await getBookings();
+      setBookings(data);
+    } catch (error) {
+      console.error('Error fetching bookings:', error);
+      toast({ title: 'Error', description: 'Failed to load bookings', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBookings();
+  }, []);
 
   const filteredBookings = useMemo(() => {
     if (path === '/check-in') {
-      return bookings.filter(b => b.status === 'confirmed' || b.status === 'pending');
+      return bookings.filter(b => b.status === 'CONFIRMED' || b.status === 'PENDING');
     }
     if (path === '/check-out') {
-      return bookings.filter(b => b.status === 'checked_in');
+      return bookings.filter(b => b.status === 'CHECKED_IN');
     }
     if (path === '/payments') {
-      return bookings.filter(b => b.paymentStatus !== 'paid');
+      return bookings.filter(b => b.payment_status !== 'PAID');
     }
     return bookings;
   }, [bookings, path]);
@@ -50,27 +66,39 @@ export default function Bookings() {
     return 'Bookings';
   }, [path]);
 
-  const pageDescription = useMemo(() => {
-    if (path === '/check-in') return 'Process arriving guests and assign rooms';
-    if (path === '/check-out') return 'Handle guest departures and final billing';
-    if (path === '/payments') return 'Track pending payments and collect dues';
-    if (path === '/bookings/new') return 'Create and manage new guest reservations';
-    return 'Manage reservations and guest bookings';
-  }, [path]);
-
   const stats = {
     total: filteredBookings.length,
-    confirmed: filteredBookings.filter((b) => b.status === 'confirmed').length,
-    checkedIn: filteredBookings.filter((b) => b.status === 'checked_in').length,
-    pending: filteredBookings.filter((b) => b.status === 'pending').length,
+    confirmed: filteredBookings.filter((b) => b.status === 'CONFIRMED').length,
+    checkedIn: filteredBookings.filter((b) => b.status === 'CHECKED_IN').length,
+    pending: filteredBookings.filter((b) => b.status === 'PENDING').length,
   };
 
-  const columns: Column<Booking>[] = [
+  const handleCheckIn = async (id: string) => {
+    try {
+      await bookingCheckIn(id);
+      toast({ title: 'Success', description: 'Guest checked in successfully' });
+      fetchBookings();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to check in', variant: 'destructive' });
+    }
+  };
+
+  const handleCheckOut = async (id: string) => {
+    try {
+      await bookingCheckOut(id);
+      toast({ title: 'Success', description: 'Guest checked out successfully' });
+      fetchBookings();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to check out', variant: 'destructive' });
+    }
+  };
+
+  const columns: Column<BookingType>[] = [
     {
       key: 'id',
       header: 'Booking ID',
       cell: (booking) => (
-        <span className="font-mono text-sm">{booking.id.toUpperCase()}</span>
+        <span className="font-mono text-sm">{booking.id?.substring(0, 8).toUpperCase()}</span>
       ),
     },
     {
@@ -80,25 +108,25 @@ export default function Bookings() {
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
             <span className="text-xs font-medium text-primary">
-              {booking.guestName.split(' ').map((n) => n[0]).join('')}
+              {booking.guest?.substring(0, 2).toUpperCase() || 'G'}
             </span>
           </div>
-          <span className="font-medium">{booking.guestName}</span>
+          <span className="font-medium">{booking.guest || 'N/A'}</span>
         </div>
       ),
     },
     {
       key: 'room',
       header: 'Room',
-      cell: (booking) => <span>Room {booking.roomNumber}</span>,
+      cell: (booking) => <span>Room {booking.room || 'N/A'}</span>,
     },
     {
       key: 'dates',
       header: 'Check-in / Check-out',
       cell: (booking) => (
         <div className="text-sm">
-          <p>{booking.checkIn}</p>
-          <p className="text-muted-foreground">{booking.checkOut}</p>
+          <p>{booking.check_in_date}</p>
+          <p className="text-muted-foreground">{booking.check_out_date}</p>
         </div>
       ),
     },
@@ -107,9 +135,9 @@ export default function Bookings() {
       header: 'Amount',
       cell: (booking) => (
         <div>
-          <p className="font-medium">₹{booking.totalAmount}</p>
+          <p className="font-medium">₹{booking.total_amount}</p>
           <p className="text-xs text-muted-foreground">
-            Paid: ₹{booking.paidAmount}
+            Paid: ₹{booking.paid_amount}
           </p>
         </div>
       ),
@@ -119,8 +147,8 @@ export default function Bookings() {
       header: 'Status',
       cell: (booking) => (
         <div className="space-y-1">
-          <StatusBadge status={booking.status} />
-          <StatusBadge status={booking.paymentStatus} />
+          <StatusBadge status={booking.status?.toLowerCase()} />
+          <StatusBadge status={booking.payment_status?.toLowerCase()} />
         </div>
       ),
     },
@@ -129,11 +157,11 @@ export default function Bookings() {
       header: '',
       cell: (booking) => (
         <div className="flex gap-2">
-           {path === '/check-in' && booking.status !== 'checked_in' && (
-             <Button size="sm" onClick={() => toast({ title: 'Guest Checked In' })}>Check In</Button>
+           {path === '/check-in' && booking.status !== 'CHECKED_IN' && booking.id && (
+             <Button size="sm" onClick={() => handleCheckIn(booking.id!)}>Check In</Button>
            )}
-           {path === '/check-out' && booking.status === 'checked_in' && (
-             <Button size="sm" variant="outline" onClick={() => toast({ title: 'Guest Checked Out' })}>Check Out</Button>
+           {path === '/check-out' && booking.status === 'CHECKED_IN' && booking.id && (
+             <Button size="sm" variant="outline" onClick={() => handleCheckOut(booking.id!)}>Check Out</Button>
            )}
            {path === '/payments' && (
              <Button size="sm" variant="success" onClick={() => toast({ title: 'Payment Collected' })}>Collect</Button>
@@ -156,7 +184,7 @@ export default function Bookings() {
     setIsModalOpen(true);
   };
 
-  const handleView = (booking: Booking) => {
+  const handleView = (booking: BookingType) => {
     setSelectedBooking(booking);
     setIsModalOpen(true);
   };
@@ -164,13 +192,22 @@ export default function Bookings() {
   const handleSubmit = () => {
     toast({ title: 'Booking saved successfully' });
     setIsModalOpen(false);
+    fetchBookings();
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={pageTitle}
-        description={pageDescription}
+        description="Manage reservations and guest bookings"
         action={(path === '/bookings' || path === '/bookings/new') ? { label: 'New Booking', onClick: handleAdd } : undefined}
       />
 
@@ -201,8 +238,8 @@ export default function Bookings() {
       <DataTable
         data={filteredBookings}
         columns={columns}
-        searchPlaceholder="Search by guest name..."
-        searchKey="guestName"
+        searchPlaceholder="Search by guest..."
+        searchKey="guest"
       />
 
       <ModalForm
@@ -218,97 +255,44 @@ export default function Bookings() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Guest</Label>
-              <Select defaultValue={selectedBooking?.guestId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select guest" />
-                </SelectTrigger>
-                <SelectContent>
-                  {mockGuests.map((guest) => (
-                    <SelectItem key={guest.id} value={guest.id}>
-                      {guest.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input defaultValue={selectedBooking?.guest} readOnly={!!selectedBooking} />
             </div>
             <div className="space-y-2">
               <Label>Room</Label>
-              <Select defaultValue={selectedBooking?.roomId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select room" />
-                </SelectTrigger>
-                <SelectContent>
-                  {mockRooms
-                    .filter((r) => r.status === 'available' || r.id === selectedBooking?.roomId)
-                    .map((room) => (
-                      <SelectItem key={room.id} value={room.id}>
-                        Room {room.number} - {room.type} (₹{room.price}/night)
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+              <Input defaultValue={selectedBooking?.room} readOnly={!!selectedBooking} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Check-in Date</Label>
-              <Input type="date" defaultValue={selectedBooking?.checkIn} />
+              <Input type="date" defaultValue={selectedBooking?.check_in_date} />
             </div>
             <div className="space-y-2">
               <Label>Check-out Date</Label>
-              <Input type="date" defaultValue={selectedBooking?.checkOut} />
+              <Input type="date" defaultValue={selectedBooking?.check_out_date} />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Adults</Label>
-              <Input type="number" defaultValue={selectedBooking?.adults || 1} min={1} />
-            </div>
-            <div className="space-y-2">
-              <Label>Children</Label>
-              <Input type="number" defaultValue={selectedBooking?.children || 0} min={0} />
+              <Label>Total Amount</Label>
+              <Input type="number" defaultValue={selectedBooking?.total_amount} />
             </div>
             <div className="space-y-2">
               <Label>Status</Label>
-              <Select defaultValue={selectedBooking?.status || 'pending'}>
+              <Select defaultValue={selectedBooking?.status || 'PENDING'}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="confirmed">Confirmed</SelectItem>
-                  <SelectItem value="checked_in">Checked In</SelectItem>
-                  <SelectItem value="checked_out">Checked Out</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                  <SelectItem value="PENDING">Pending</SelectItem>
+                  <SelectItem value="CONFIRMED">Confirmed</SelectItem>
+                  <SelectItem value="CHECKED_IN">Checked In</SelectItem>
+                  <SelectItem value="CHECKED_OUT">Checked Out</SelectItem>
+                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
-          {selectedBooking && (
-            <Card className="mt-4">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Payment Summary</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span>Total Amount</span>
-                    <span className="font-medium">₹{selectedBooking.totalAmount}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Paid Amount</span>
-                    <span className="font-medium text-success">₹{selectedBooking.paidAmount}</span>
-                  </div>
-                  <div className="flex justify-between border-t pt-2">
-                    <span>Balance Due</span>
-                    <span className="font-medium text-warning">
-                      ₹{selectedBooking.totalAmount - selectedBooking.paidAmount}
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
         </div>
       </ModalForm>
     </div>

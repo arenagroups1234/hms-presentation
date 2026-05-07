@@ -1,16 +1,20 @@
 'use client';
 
-import React, { useState, useCallback,useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import {
   Building2, Users, IndianRupee, AlertCircle, Star, Plus, TrendingUp,
-  Filter, Download, RefreshCw, CreditCard, Settings, Clock, UserCog, Utensils, UserCheck
+  Filter, Download, RefreshCw, CreditCard, Settings, Clock, UserCog, Utensils, UserCheck,
+  Loader2
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import PlanManagement, { Plan } from '@/components/plans/PlanManagement';
 import HotelReviewModal from '@/components/hotels/HotelReviewModal';
 import { getSuperAdminDashboard } from '../services/dashboardService';
+import { getMembershipPlans, MembershipPlan } from '@/services/subscriptionService';
 
 import {
   Select,
@@ -154,13 +158,11 @@ const Badge = ({ type, text }: { type: 'success' | 'warning' | 'danger' | 'neutr
 
 interface StatCardProps {
   title: string;
-  value: string | number;
+  value: string | number | undefined;
   sub?: string;
   icon: React.ReactNode;
-  trend?: string;
-  trendUp?: boolean;
-  accent?: boolean;
   growth?: number;
+  accent?: boolean;
 }
 
 const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardProps) => (
@@ -180,9 +182,9 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardP
       <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 text-orange-600' : 'bg-orange-500/90 text-orange-50'}`}>
         {icon}
       </div>
-    </div>
-  </Card>
-);
+    </Card>
+  );
+};
 
 
 
@@ -191,13 +193,14 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardP
 export default function SuperAdminDashboard() {
   const [dateRange, setDateRange] = useState('last30days');
   const [refreshing, setRefreshing] = useState(false);
-  const [plans, setPlans] = useState<Plan[]>(INITIAL_PLANS);
+  const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
-  const [data, setData] = useState<DashboardData | null>(null); // 🔥 NEW
-  const [loading, setLoading] = useState(true); // 🔥 NEW
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   // 🔥 API CALL
-  const fetchDashboard = async () => {
+  const fetchData = async () => {
     try {
       const res = await getSuperAdminDashboard();
       setData(res);
@@ -210,19 +213,13 @@ export default function SuperAdminDashboard() {
   };
 
   useEffect(() => {
-    fetchDashboard();
+    fetchData();
   }, []);
 
-  const handlePlanSave = useCallback((newPlans: Plan[]) => {
-    setPlans(newPlans);
-    console.log('Plans updated:', newPlans);
-  }, []);
-
-  if (loading) return <div className="p-6">Loading...</div>;
-
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+    await fetchData();
+    setRefreshing(false);
   };
 
   const handleHotelApprove = (hotelId: string, planId: string, notes: string) => {

@@ -68,9 +68,15 @@ export default function RestaurantAdmins() {
       
       const restAdmins = staffData
         .filter((s: any) => {
-            const roleCode = s.code || (s.role && (s.role.code || s.role.name)) || '';
-            return roleCode.toUpperCase() === 'RESTAURANT_ADMIN';
-        });
+            const role = (s.permission_role || s.role_name || '').toString().toUpperCase();
+            return role.includes('RESTAURANT ADMIN') || role.includes('RESTAURANT_ADMIN');
+        })
+        .map((admin: any) => ({
+          ...admin,
+          name: admin.user_name || admin.user?.name || 'N/A',
+          email: admin.user_email || admin.user?.email || '',
+          mobile: admin.phone || admin.user?.mobile || '',
+        }));
       
       setStaff(restAdmins);
       setRestaurants(restaurantsData);
@@ -94,10 +100,10 @@ export default function RestaurantAdmins() {
       cell: (admin) => (
         <div className="flex items-center gap-4">
           <div className="h-12 w-12 rounded-2xl bg-pink-50 flex items-center justify-center font-black text-pink-600 text-lg">
-            {(admin.user?.name || 'U').charAt(0)}
+            {(admin.name || 'U').charAt(0)}
           </div>
           <div>
-            <p className="font-black text-slate-800 leading-none mb-1.5">{admin.user?.name}</p>
+            <p className="font-black text-slate-800 leading-none mb-1.5">{admin.name}</p>
             <Badge variant="outline" className="font-mono text-[10px] uppercase border-slate-200 text-slate-400">
               {admin.staff_code || 'PROVISIONAL'}
             </Badge>
@@ -111,10 +117,10 @@ export default function RestaurantAdmins() {
       cell: (admin) => (
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
-            <Mail className="h-3.5 w-3.5 text-slate-400" /> {admin.user?.email}
+            <Mail className="h-3.5 w-3.5 text-slate-400" /> {admin.email}
           </div>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-            <Phone className="h-3.5 w-3.5 text-slate-300" /> {admin.user?.mobile || 'N/A'}
+            <Phone className="h-3.5 w-3.5 text-slate-300" /> {admin.mobile || 'N/A'}
           </div>
         </div>
       ),
@@ -124,9 +130,12 @@ export default function RestaurantAdmins() {
       header: 'Assigned Outlet',
       cell: (admin) => {
         const assignment = assignments.find(a => a.staff === admin.id || (a.staff && a.staff.id === admin.id));
-        const restName = assignment?.restaurant_name || (assignment?.restaurant && (assignment.restaurant.name || assignment.restaurant)) || 'Unassigned';
+        const restId = assignment?.restaurant?.id || assignment?.restaurant;
+        const restaurant = restaurants.find(r => r.id === restId);
+        const restName = restaurant?.name || assignment?.restaurant_name || 'Unassigned';
+        
         return (
-          <div className="flex items-center gap-2 text-pink-600 font-bold bg-pink-50/50 w-fit px-3 py-1.5 rounded-xl border border-pink-100">
+          <div className="flex items-center gap-2 text-pink-600 font-bold bg-pink-50/50 px-3 py-1.5 rounded-xl border border-pink-100">
             <Utensils className="h-4 w-4" />
             <span className="text-sm">{restName}</span>
           </div>
@@ -220,7 +229,7 @@ export default function RestaurantAdmins() {
           name: formState.name,
           mobile: formState.mobile,
           password: formState.password || 'SecurePassword123',
-          code: 'restaurant_admin',
+          role_code: 'restaurant_admin',
           branch_id: formState.restaurantId,
           joining_date: formState.joiningDate,
           address: formState.address

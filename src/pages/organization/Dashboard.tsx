@@ -76,7 +76,7 @@ export default function OrganizationDashboard() {
   const fetchDashboardData = async () => {
     try {
       setRefreshing(true);
-      const response = await apiClient.get('/reports/dashboard/owner/');
+      const response = await apiClient.get('/owner/dashboard/');
       setData(response.data);
     } catch (error: any) {
       console.error('Error fetching dashboard data:', error);
