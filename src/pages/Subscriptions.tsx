@@ -43,14 +43,25 @@ export default function Subscriptions() {
     code: '',
     price: '', 
     description: '', 
-    duration_days: 30,
+    duration_days: 365,
     plan_type: 'hotel' as 'hotel' | 'restaurant' | 'both'
   });
+
+  const [featureSearch, setFeatureSearch] = useState('');
+  const [limitSearch, setLimitSearch] = useState('');
 
   const [selectedFeatures, setSelectedFeatures] = useState<{ feature_code: string; is_enabled: boolean }[]>([]);
   const [selectedLimits, setSelectedLimits] = useState<{ limit_code: string; limit_value: number }[]>([]);
 
   const { toast } = useToast();
+
+  // Auto-generate code from name
+  useEffect(() => {
+    if (!editingPlan && formState.name) {
+      const slug = formState.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_");
+      setFormState(prev => ({ ...prev, code: slug }));
+    }
+  }, [formState.name, editingPlan]);
 
   const fetchData = async () => {
     try {
@@ -103,6 +114,8 @@ export default function Subscriptions() {
       setSelectedFeatures([]);
       setSelectedLimits([]);
     }
+    setFeatureSearch('');
+    setLimitSearch('');
     setIsModalOpen(true);
   };
 
@@ -115,6 +128,14 @@ export default function Subscriptions() {
         return [...prev, { feature_code: featureCode, is_enabled: true }];
       }
     });
+  };
+
+  const selectAllFeatures = () => {
+    setSelectedFeatures(options.feature_codes.map(f => ({ feature_code: f.code, is_enabled: true })));
+  };
+
+  const clearAllFeatures = () => {
+    setSelectedFeatures([]);
   };
 
   const handleLimitChange = (limitCode: string, value: number) => {
@@ -132,6 +153,31 @@ export default function Subscriptions() {
     setSelectedLimits(prev => prev.filter(l => l.limit_code !== limitCode));
   };
 
+  const setStandardLimits = () => {
+    const standard = options.limit_codes.map(l => {
+      let val = 10;
+      if (l.code.includes('user')) val = 5;
+      if (l.code.includes('room')) val = 50;
+      if (l.code.includes('order')) val = 1000;
+      return { limit_code: l.code, limit_value: val };
+    });
+    setSelectedLimits(standard);
+  };
+
+  const setAllUnlimited = () => {
+    setSelectedLimits(options.limit_codes.map(l => ({ limit_code: l.code, limit_value: -1 })));
+  };
+
+  const filteredFeatures = options.feature_codes.filter(f => 
+    (f.name || '').toLowerCase().includes((featureSearch || '').toLowerCase()) || 
+    (f.code || '').toLowerCase().includes((featureSearch || '').toLowerCase())
+  );
+
+  const filteredLimits = options.limit_codes.filter(l => 
+    (l.name || '').toLowerCase().includes((limitSearch || '').toLowerCase()) || 
+    (l.code || '').toLowerCase().includes((limitSearch || '').toLowerCase())
+  );
+
   const handleSubmit = async () => {
     try {
       if (!formState.name || !formState.price) {
@@ -140,16 +186,28 @@ export default function Subscriptions() {
       }
 
       setIsSubmitting(true);
+      
+      // Clean features and limits to only send what the API expects
+      const cleanedFeatures = selectedFeatures.map(f => ({
+        feature_code: f.feature_code,
+        is_enabled: f.is_enabled
+      }));
+
+      const cleanedLimits = selectedLimits.map(l => ({
+        limit_code: l.limit_code,
+        limit_value: l.limit_value
+      }));
+
       const payload: MembershipPlan = {
         name: formState.name,
         code: formState.code || formState.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_"),
         plan_type: formState.plan_type,
-        price: formState.price,
-        duration_days: formState.duration_days,
+        price: Number(formState.price),
+        duration_days: Number(formState.duration_days),
         description: formState.description,
         is_active: true,
-        features: selectedFeatures,
-        limits: selectedLimits
+        features: cleanedFeatures,
+        limits: cleanedLimits
       };
 
       if (editingPlan && editingPlan.id) {
@@ -162,11 +220,19 @@ export default function Subscriptions() {
 
       setIsModalOpen(false);
       fetchData();
-    } catch (error) {
-      console.error('Submission Error:', error);
+    } catch (error: any) {
+      console.error('Submission Error:', error.response?.data || error);
+      
+      let errorMessage = "Please check your input and try again.";
+      if (error.response?.data) {
+        errorMessage = Object.entries(error.response.data)
+          .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`)
+          .join(' | ');
+      }
+      
       toast({ 
         title: "Operation failed", 
-        description: "Please check your input and try again.",
+        description: errorMessage,
         variant: "destructive" 
       });
     } finally {
@@ -174,15 +240,50 @@ export default function Subscriptions() {
     }
   };
 
+  const handleDuplicatePlan = (plan: MembershipPlan) => {
+    setEditingPlan(null); // It's a new plan
+    setFormState({
+      name: `${plan.name} (Copy)`,
+      code: `${plan.code}_copy_${Math.floor(Math.random() * 1000)}`,
+      price: plan.price.toString(),
+      description: plan.description || '',
+      duration_days: plan.duration_days,
+      plan_type: plan.plan_type
+    });
+    setSelectedFeatures(plan.features || []);
+    setSelectedLimits(plan.limits || []);
+    setIsModalOpen(true);
+  };
+
+  const handleToggleStatus = async (plan: MembershipPlan) => {
+    try {
+      if (!plan.id) return;
+      await updateMembershipPlan(plan.id, { is_active: !plan.is_active });
+      toast({ title: `Plan ${!plan.is_active ? 'Activated' : 'Deactivated'} successfully` });
+      fetchData();
+    } catch (error: any) {
+      toast({ 
+        title: "Toggle failed", 
+        description: error.response?.data?.detail || "Could not change plan status.",
+        variant: "destructive" 
+      });
+    }
+  };
+
   const handleDeletePlan = async (id: string, name: string) => {
-    if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
+    if (window.confirm(`Are you sure you want to delete "${name}"? This might fail if the plan is already in use.`)) {
       try {
         await deleteMembershipPlan(id);
         toast({ title: "Plan deleted successfully" });
         fetchData();
-      } catch (error) {
-        console.error(error);
-        toast({ title: "Failed to delete plan", variant: "destructive" });
+      } catch (error: any) {
+        console.error("Delete Error:", error.response?.data || error);
+        const detail = error.response?.data?.detail || error.response?.data?.message || "Internal Server Error";
+        toast({ 
+          title: "Failed to delete plan", 
+          description: `Server Error: ${detail}. Pro-tip: Try deactivating it instead if it's already linked to organizations.`, 
+          variant: "destructive" 
+        });
       }
     }
   };
@@ -218,19 +319,29 @@ export default function Subscriptions() {
       />
 
       <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {plans.map((plan) => {
+        {plans.map((plan, index) => {
           const Icon = getPlanIcon(plan.name);
           const colorClass = getPlanColor(plan.name);
           const isPopular = plan.name.toLowerCase().includes('enterprise') || plan.name.toLowerCase().includes('professional');
           
           return (
             <Card
-              key={plan.id || plan.name}
+              key={plan.id || plan.code || `plan-${index}`}
               className={cn(
                 "relative flex flex-col transition-all duration-500 group rounded-[3rem] border-0 shadow-2xl hover:shadow-primary/10 hover:-translate-y-3 overflow-hidden bg-white dark:bg-slate-900",
                 isPopular ? "ring-2 ring-primary z-10" : "border border-slate-100"
               )}
             >
+              <div className="absolute top-6 left-6 flex items-center gap-2 z-20">
+                <Switch 
+                  checked={plan.is_active} 
+                  onCheckedChange={() => handleToggleStatus(plan)}
+                  className="data-[state=checked]:bg-emerald-500"
+                />
+                <span className="text-[10px] font-black uppercase text-slate-400">
+                  {plan.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
               <div className="absolute top-6 right-6 flex gap-2">
                  <Button
                     variant="ghost"
@@ -242,6 +353,18 @@ export default function Subscriptions() {
                     }}
                   >
                     <Pencil className="h-4 w-4 text-slate-400" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-10 w-10 rounded-2xl hover:bg-indigo-50 hover:text-indigo-600 transition-all z-20"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDuplicatePlan(plan);
+                    }}
+                    title="Duplicate Plan"
+                  >
+                    <LayoutGrid className="h-4 w-4" />
                   </Button>
                   <Button
                     variant="ghost"
@@ -291,7 +414,7 @@ export default function Subscriptions() {
                   </div>
                   <ul className="space-y-4">
                   {plan.limits.map((limit) => (
-                    <li key={limit.limit_code} className="flex items-center justify-between">
+                    <li key={`limit-${limit.limit_code}`} className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center">
                           <Gauge className="h-3 w-3 text-blue-500" />
@@ -302,7 +425,7 @@ export default function Subscriptions() {
                     </li>
                   ))}
                   {plan.features.map((feature) => (
-                    <li key={feature.feature_code} className="flex items-center gap-3 text-sm">
+                    <li key={`feature-${feature.feature_code}`} className="flex items-center gap-3 text-sm">
                       <div className="flex-shrink-0 w-6 h-6 rounded-lg bg-emerald-50 flex items-center justify-center">
                         <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[4px]" />
                       </div>
@@ -389,12 +512,26 @@ export default function Subscriptions() {
           </TabsContent>
 
           <TabsContent value="features" className="space-y-6">
+            <div className="flex items-center gap-4 mb-2">
+              <div className="relative flex-1">
+                <Input 
+                  placeholder="Search features..." 
+                  value={featureSearch} 
+                  onChange={(e) => setFeatureSearch(e.target.value)}
+                  className="rounded-xl pl-10"
+                />
+                <ListChecks className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={selectAllFeatures} className="rounded-xl font-bold">Select All</Button>
+              <Button type="button" variant="outline" size="sm" onClick={clearAllFeatures} className="rounded-xl font-bold text-rose-500">Clear</Button>
+            </div>
+
             <div className="grid grid-cols-2 gap-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-              {options.feature_codes.map((feature) => {
+              {filteredFeatures.map((feature, idx) => {
                 const isSelected = selectedFeatures.some(f => f.feature_code === feature.code);
                 return (
                   <div 
-                    key={feature.code} 
+                    key={feature.code || `feature-${idx}`} 
                     className={cn(
                       "flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer",
                       isSelected ? "border-primary bg-primary/5 shadow-inner" : "hover:bg-slate-50 border-slate-100"
@@ -415,13 +552,28 @@ export default function Subscriptions() {
           </TabsContent>
 
           <TabsContent value="limits" className="space-y-6">
+            <div className="flex items-center gap-4 mb-2">
+              <div className="relative flex-1">
+                <Input 
+                  placeholder="Search limits..." 
+                  value={limitSearch} 
+                  onChange={(e) => setLimitSearch(e.target.value)}
+                  className="rounded-xl pl-10"
+                />
+                <Gauge className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={setStandardLimits} className="rounded-xl font-bold">Standard</Button>
+              <Button type="button" variant="outline" size="sm" onClick={setAllUnlimited} className="rounded-xl font-bold">Unlimited</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setSelectedLimits([])} className="rounded-xl font-bold text-rose-500">Clear</Button>
+            </div>
+
             <div className="grid grid-cols-2 gap-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-              {options.limit_codes.map((limit) => {
+              {filteredLimits.map((limit, idx) => {
                 const selectedLimit = selectedLimits.find(l => l.limit_code === limit.code);
                 const isSelected = !!selectedLimit;
                 
                 return (
-                  <div key={limit.code} className={cn(
+                  <div key={limit.code || `limit-${idx}`} className={cn(
                     "p-5 rounded-[2rem] border transition-all",
                     isSelected ? "border-indigo-200 bg-indigo-50/30" : "hover:bg-slate-50 border-slate-100"
                   )}>
