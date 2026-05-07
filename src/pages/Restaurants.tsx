@@ -164,7 +164,7 @@ export default function Restaurants() {
     }
   };
 
-  const columns: Column[] = [
+  const columns: Column<Restaurant>[] = [
     {
       header: 'Outlet Identity',
       key: 'name',

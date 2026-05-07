@@ -129,7 +129,6 @@ export default function MenuManagement() {
       </div>
     );
   }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -180,7 +179,7 @@ export default function MenuManagement() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Price (₹)</Label>
+              <Label>Price (?)</Label>
               <Input type="number" defaultValue={selectedItem?.price} />
             </div>
             <div className="space-y-2">
@@ -194,117 +193,7 @@ export default function MenuManagement() {
           </div>
           <div className="space-y-2">
             <Label>Availability Status</Label>
-            <Select defaultValue={selectedItem ? (selectedItem.is_available ? "available" : "out-of-stock") : "available"}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="available">Available</SelectItem>
-                <SelectItem value="out-of-stock">Out of Stock</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </ModalForm>
-    </div>
-  );
-
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <PageHeader
-          title="Menu Management"
-          description="Create and manage your restaurant menu items"
-        />
-        <Button className="w-fit flex items-center gap-2" onClick={handleAdd}>
-          <Plus className="h-4 w-4" />
-          Add Item
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="flex flex-col gap-2">
-          <label className="text-xs font-semibold text-muted-foreground uppercase">Filter Category</label>
-          <Select defaultValue="all">
-            <SelectTrigger>
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {categories.map(c => (
-                <SelectItem key={c} value={c}>{c}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-2">
-          <label className="text-xs font-semibold text-muted-foreground uppercase">Availability</label>
-          <Select defaultValue="all">
-            <SelectTrigger>
-              <SelectValue placeholder="All Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="available">Available</SelectItem>
-              <SelectItem value="out-of-stock">Out of Stock</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <DataTable 
-        data={menu} 
-        columns={menuColumns} 
-        searchPlaceholder="Search menu items..." 
-        searchKey="name" 
-      />
-
-      <ModalForm
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        title={selectedItem ? 'Edit Menu Item' : 'Add New Menu Item'}
-        description="Fill in the details for the menu item"
-        onSubmit={handleSubmit}
-        submitLabel={selectedItem ? 'Update Item' : 'Add Item'}
-      >
-        <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Item Name</Label>
-              <Input defaultValue={selectedItem?.name} placeholder="e.g. Butter Chicken" />
-            </div>
-            <div className="space-y-2">
-              <Label>Category</Label>
-              <Select defaultValue={selectedItem?.category}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map(c => (
-                    <SelectItem key={c} value={c}>{c}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Price (₹)</Label>
-              <Input type="number" defaultValue={selectedItem?.price} />
-            </div>
-            <div className="space-y-2">
-              <Label>Prep Time (mins)</Label>
-              <Input type="number" defaultValue={selectedItem?.preparationTime} />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label>Description</Label>
-            <Textarea defaultValue={selectedItem?.description} placeholder="Short description of the dish..." />
-          </div>
-          <div className="space-y-2">
-            <Label>Availability Status</Label>
-            <Select defaultValue={selectedItem ? (selectedItem.available ? "available" : "out-of-stock") : "available"}>
+            <Select defaultValue={selectedItem ? (selectedItem.is_available ? 'available' : 'out-of-stock') : 'available'}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -319,4 +208,3 @@ export default function MenuManagement() {
     </div>
   );
 }
-

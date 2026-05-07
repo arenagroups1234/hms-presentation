@@ -2,14 +2,14 @@ import apiClient from '@/api/client';
 
 export interface PlanFeature {
   id?: string;
-  feature_name: string;
+  feature_name?: string;
   feature_code: string;
   is_enabled: boolean;
 }
 
 export interface PlanLimit {
   id?: string;
-  limit_name: string;
+  limit_name?: string;
   limit_code: string;
   limit_value: number;
 }
@@ -23,8 +23,8 @@ export interface MembershipPlan {
   duration_days: number;
   description?: string;
   is_active?: boolean;
-  features: { feature_code: string; is_enabled: boolean }[];
-  limits: { limit_code: string; limit_value: number }[];
+  features: PlanFeature[];
+  limits: PlanLimit[];
 }
 
 export interface AvailableOptions {
