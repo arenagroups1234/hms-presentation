@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import {motion} from 'framer-motion'
 
 
 
@@ -163,7 +164,7 @@ interface StatCardProps {
 }
 
 const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardProps) => (
-  <Card className="p-6 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
+  <Card className="p-6 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
     <div className="flex justify-between items-start">
       <div>
         <p className="text-sm font-medium text-gray-500">{title}</p>
@@ -234,6 +235,21 @@ export default function SuperAdminDashboard() {
     // API call here
   };
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.15
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
       {/* Header */}
@@ -268,12 +284,25 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* Primary Stats - Navigation Based */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />}  growth={data?.org_growth_rate || 0} />
-        <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.total_owners_growth_rate || 0} />
-        <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
-        <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} growth={data?.revenue_growth_rate || 0}/>
-      </div>
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
+      >
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />}  growth={data?.org_growth_rate || 0} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.total_owners_growth_rate || 0} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} growth={data?.revenue_growth_rate || 0}/>
+        </motion.div>
+      </motion.div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
@@ -340,28 +369,42 @@ export default function SuperAdminDashboard() {
       {/* Subscription Plans - External Component */}
       <div className="mb-8">
         {/* MRR Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Card className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
-            <p className="text-purple-100 text-sm font-medium">Monthly Recurring Revenue</p>
-            <p className="text-2xl font-bold mt-1">{formatCurrency(STATS.mrr)}</p>
-            <p className="text-purple-100 text-xs mt-2">+12% from last month</p>
-          </Card>
-          <Card className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
-            <p className="text-blue-100 text-sm font-medium">Annual Recurring Revenue</p>
-            <p className="text-2xl font-bold mt-1">₹{(STATS.arr/1000000).toFixed(2)}M</p>
-            <p className="text-blue-100 text-xs mt-2">Projected for year</p>
-          </Card>
-          <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
-            <p className="text-gray-500 text-sm font-medium">Active Subscriptions</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">156</p>
-            <p className="text-emerald-600 text-xs mt-2 font-medium">142 paid, 14 trial</p>
-          </Card>
-          <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
-            <p className="text-gray-500 text-sm font-medium">Expiring This Month</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">{STATS.expiringSoon}</p>
-            <p className="text-orange-600 text-xs mt-2 font-medium">Needs attention</p>
-          </Card>
-        </div>
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"
+        >
+          <motion.div variants={itemVariants} className="h-full">
+            <Card className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
+              <p className="text-purple-100 text-sm font-medium">Monthly Recurring Revenue</p>
+              <p className="text-2xl font-bold mt-1">{formatCurrency(STATS.mrr)}</p>
+              <p className="text-purple-100 text-xs mt-2">+12% from last month</p>
+            </Card>
+          </motion.div>
+          <motion.div variants={itemVariants} className="h-full">
+            <Card className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
+              <p className="text-blue-100 text-sm font-medium">Annual Recurring Revenue</p>
+              <p className="text-2xl font-bold mt-1">₹{(STATS.arr/1000000).toFixed(2)}M</p>
+              <p className="text-blue-100 text-xs mt-2">Projected for year</p>
+            </Card>
+          </motion.div>
+          <motion.div variants={itemVariants} className="h-full">
+            <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
+              <p className="text-gray-500 text-sm font-medium">Active Subscriptions</p>
+              <p className="text-2xl font-bold text-gray-900 mt-1">156</p>
+              <p className="text-emerald-600 text-xs mt-2 font-medium">142 paid, 14 trial</p>
+            </Card>
+          </motion.div>
+          <motion.div variants={itemVariants} className="h-full">
+            <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
+              <p className="text-gray-500 text-sm font-medium">Expiring This Month</p>
+              <p className="text-2xl font-bold text-gray-900 mt-1">{STATS.expiringSoon}</p>
+              <p className="text-orange-600 text-xs mt-2 font-medium">Needs attention</p>
+            </Card>
+          </motion.div>
+        </motion.div>
 
         {/* Plan Management Component */}
         <PlanManagement plans={plans} onSave={handlePlanSave} />

@@ -97,6 +97,21 @@ export default function Reports() {
       maximumFractionDigits: 0
     }).format(Number(val) || 0);
 
+    const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.15
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader

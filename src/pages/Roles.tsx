@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -222,6 +223,21 @@ export default function Roles() {
 
   const selectedRole = roles.find(r => r.id === selectedRoleId);
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -377,10 +393,16 @@ export default function Roles() {
         </TabsContent>
 
         <TabsContent value="roles" className="mt-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <motion.div 
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
              {roles.map(role => (
-               <Card key={role.id} className="rounded-3xl border-slate-200 overflow-hidden hover:shadow-lg transition-all group">
-                 <div className="p-6 space-y-4">
+               <motion.div variants={itemVariants} key={role.id}>
+                 <Card className="rounded-3xl border-slate-200 overflow-hidden hover:shadow-lg transition-all group h-full">
+                   <div className="p-6 space-y-4">
                     <div className="flex justify-between items-start">
                       <div className="p-3 rounded-2xl bg-slate-100 text-slate-500 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                         <Shield className="h-6 w-6" />
@@ -413,9 +435,11 @@ export default function Roles() {
                        {role.system && <Badge className="rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-100 border-0 text-[10px] uppercase">System Template</Badge>}
                     </div>
                  </div>
-               </Card>
+                 </Card>
+               </motion.div>
              ))}
-             <button 
+             <motion.button 
+               variants={itemVariants}
                onClick={() => { setEditingRole(null); setRoleForm({ name: '', code: '', description: '', active: true, organization: null }); setIsRoleModalOpen(true); }}
                className="rounded-3xl border-2 border-dashed border-slate-200 p-8 flex flex-col items-center justify-center gap-3 text-slate-400 hover:border-primary/40 hover:text-primary transition-all group"
              >
@@ -423,8 +447,8 @@ export default function Roles() {
                  <Plus className="h-6 w-6" />
                </div>
                <span className="font-bold uppercase tracking-widest text-[10px]">Create New Template</span>
-             </button>
-          </div>
+             </motion.button>
+          </motion.div>
         </TabsContent>
 
         <TabsContent value="delegation" className="mt-6">
@@ -447,8 +471,11 @@ export default function Roles() {
             </div>
           </Card>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <motion.div variants={containerVariants}
+            initial="hidden"
+            animate="visible" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
              {appModels.map(m => (
+              <motion.div variants={itemVariants} key={m.id}>
                 <Card key={m.id} className="rounded-3xl border-slate-100 hover:shadow-md transition-all group p-6 space-y-6">
                    <div className="flex justify-between items-start">
                       <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
@@ -461,8 +488,9 @@ export default function Roles() {
                       <p className="text-xs text-slate-500 font-medium leading-relaxed">Allow owner to assign/revoke roles for this module.</p>
                    </div>
                 </Card>
+              </motion.div>
              ))}
-          </div>
+          </motion.div>
 
           <div className="mt-8 flex justify-end">
              <Button size="lg" className="rounded-2xl px-12 h-14 font-black text-base shadow-lg bg-primary hover:bg-primary/90 text-white">

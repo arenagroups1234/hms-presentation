@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { motion } from 'framer-motion';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -252,7 +253,7 @@ export default function Organizations() {
         <div className="lg:col-span-1 space-y-6">
           <Card className="border-none shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden bg-white">
             <CardHeader className="pb-4">
-              <CardTitle className="text-sm font-black uppercase tracking-widest text-slate-400">Search Organizations</CardTitle>
+              <CardTitle className="!text-sm font-black uppercase tracking-widest text-slate-400">Search Organizations</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="relative">
@@ -271,15 +272,25 @@ export default function Organizations() {
           </Card>
 
           <Card className="border-none shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden bg-white p-6">
-            <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+            <div  className="space-y-4">
+              <motion.div initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.15, // stagger effect
+                  }} className="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
                 <p className="text-indigo-600 font-black text-2xl">{organizations.length}</p>
                 <p className="text-indigo-400 text-xs font-bold uppercase tracking-wider mt-1">Total Entites</p>
-              </div>
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+              </motion.div>
+              <motion.div initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.3, // stagger effect
+                  }} className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
                 <p className="text-emerald-600 font-black text-2xl">{organizations.filter(getIsActive).length}</p>
                 <p className="text-emerald-400 text-xs font-bold uppercase tracking-wider mt-1">Active Status</p>
-              </div>
+              </motion.div>
             </div>
           </Card>
         </div>
