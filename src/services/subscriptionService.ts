@@ -12,26 +12,36 @@ export interface PlanLimit {
   limit_name: string;
   limit_code: string;
   limit_value: number;
-  value?: number; // Keep for backward compatibility if needed
 }
 
 export interface MembershipPlan {
   id?: string;
   name: string;
   code: string;
-  plan_type: 'hotel' | 'restaurant';
+  plan_type: 'hotel' | 'restaurant' | 'both';
   price: string | number;
   duration_days: number;
-  description: string;
-  is_active: boolean;
-  features: PlanFeature[];
-  limits: PlanLimit[];
+  description?: string;
+  is_active?: boolean;
+  features: { feature_code: string; is_enabled: boolean }[];
+  limits: { limit_code: string; limit_value: number }[];
 }
+
+export interface AvailableOptions {
+  feature_codes: { code: string; name: string }[];
+  limit_codes: { code: string; name: string }[];
+}
+
+// Step 1: Get Valid Feature & Limit Codes
+export const getAvailableOptions = async (): Promise<AvailableOptions> => {
+  const response = await apiClient.get('/superadmin/available-options/');
+  return response.data;
+};
 
 // Plan Features
 export const getPlanFeatures = async (): Promise<PlanFeature[]> => {
   const response = await apiClient.get('/superadmin/plan-features/');
-  return response.data;
+  return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
 export const createPlanFeature = async (data: Partial<PlanFeature>): Promise<PlanFeature> => {
@@ -51,7 +61,7 @@ export const deletePlanFeature = async (id: string): Promise<void> => {
 // Plan Limits
 export const getPlanLimits = async (): Promise<PlanLimit[]> => {
   const response = await apiClient.get('/superadmin/plan-limits/');
-  return response.data;
+  return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
 export const createPlanLimit = async (data: Partial<PlanLimit>): Promise<PlanLimit> => {
@@ -71,7 +81,7 @@ export const deletePlanLimit = async (id: string): Promise<void> => {
 // Membership Plans (SuperAdmin)
 export const getMembershipPlans = async (): Promise<MembershipPlan[]> => {
   const response = await apiClient.get('/superadmin/subscription-plans/');
-  return response.data;
+  return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
 export const createMembershipPlan = async (data: MembershipPlan): Promise<MembershipPlan> => {
@@ -103,7 +113,7 @@ export interface OrganizationSubscription {
 
 export const getOrganizationSubscriptions = async (): Promise<OrganizationSubscription[]> => {
   const response = await apiClient.get('/superadmin/organization-subscriptions/');
-  return response.data;
+  return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
 export const createOrganizationSubscription = async (data: Partial<OrganizationSubscription>): Promise<OrganizationSubscription> => {
@@ -125,7 +135,7 @@ export const deleteOrganizationSubscription = async (id: string): Promise<void> 
   await apiClient.delete(`/superadmin/organization-subscriptions/${id}/`);
 };
 
-export const assignSubscriptionToOrganization = async (data: { organization: string; plan: string }) => {
+export const assignSubscriptionToOrganization = async (data: { organization: string; plan: string; is_active?: boolean }) => {
   const response = await apiClient.post('/superadmin/organization-subscriptions/', data);
   return response.data;
 };

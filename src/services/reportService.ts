@@ -23,7 +23,7 @@ export interface OwnerDashboardData {
 }
 
 export const getOwnerDashboard = async (): Promise<OwnerDashboardData> => {
-  const response = await apiClient.get('/reports/dashboard/owner/');
+  const response = await apiClient.get('/owner/dashboard/');
   return response.data;
 };
 

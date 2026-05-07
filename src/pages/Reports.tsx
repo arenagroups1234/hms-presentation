@@ -68,9 +68,14 @@ export default function Reports() {
     setLoading(true);
     try {
       const token = localStorage.getItem("auth-token");
-      const url = isSuperAdmin 
+      let url = isSuperAdmin 
         ? `${baseUrl}/api/superadmin/reports/` 
         : `${baseUrl}/api/reports/dashboard/owner/`;
+
+      // Special handling for Organization Owners if standard reports 404
+      if (user?.role === 'org_owner') {
+        url = `${baseUrl}/api/owner/dashboard/`;
+      }
 
       const res = await fetch(url, {
         headers: {

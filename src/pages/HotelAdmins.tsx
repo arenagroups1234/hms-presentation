@@ -68,9 +68,15 @@ export default function HotelAdmins() {
       
       const hotelAdmins = staffData
         .filter((s: any) => {
-            const roleCode = s.role_code || (s.role && (s.role.code || s.role.name)) || '';
-            return roleCode.toUpperCase() === 'HOTEL_ADMIN';
-        });
+            const role = (s.permission_role || s.role_name || '').toString().toUpperCase();
+            return role.includes('HOTEL ADMIN') || role.includes('HOTEL_ADMIN');
+        })
+        .map((admin: any) => ({
+          ...admin,
+          name: admin.user_name || admin.user?.name || 'N/A',
+          email: admin.user_email || admin.user?.email || '',
+          mobile: admin.phone || admin.user?.mobile || '',
+        }));
       
       setStaff(hotelAdmins);
       setHotels(hotelsData);
@@ -94,10 +100,10 @@ export default function HotelAdmins() {
       cell: (admin) => (
         <div className="flex items-center gap-4">
           <div className="h-12 w-12 rounded-2xl bg-indigo-50 flex items-center justify-center font-black text-indigo-600 text-lg">
-            {(admin.user?.name || 'U').charAt(0)}
+            {(admin.name || 'U').charAt(0)}
           </div>
           <div>
-            <p className="font-black text-slate-800 leading-none mb-1.5">{admin.user?.name}</p>
+            <p className="font-black text-slate-800 leading-none mb-1.5">{admin.name}</p>
             <Badge variant="outline" className="font-mono text-[10px] uppercase border-slate-200 text-slate-400">
               {admin.staff_code || 'PROVISIONAL'}
             </Badge>
@@ -111,10 +117,10 @@ export default function HotelAdmins() {
       cell: (admin) => (
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
-            <Mail className="h-3.5 w-3.5 text-slate-400" /> {admin.user?.email}
+            <Mail className="h-3.5 w-3.5 text-slate-400" /> {admin.email}
           </div>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-            <Phone className="h-3.5 w-3.5 text-slate-300" /> {admin.user?.mobile || 'N/A'}
+            <Phone className="h-3.5 w-3.5 text-slate-300" /> {admin.mobile || 'N/A'}
           </div>
         </div>
       ),
@@ -123,10 +129,15 @@ export default function HotelAdmins() {
       key: 'hotel',
       header: 'Assigned Property',
       cell: (admin) => {
-        const assignment = assignments.find(a => a.staff === admin.id || (a.staff && a.staff.id === admin.id));
-        const hotelName = assignment?.hotel_name || (assignment?.hotel && (assignment.hotel.name || assignment.hotel)) || 'Unassigned';
+        // Find which hotel has this admin in its 'admins' array
+        const assignedHotel = hotels.find(h => 
+          (h as any).admins?.some((a: any) => a.staff_id === admin.id)
+        );
+        
+        const hotelName = assignedHotel?.name || 'Unassigned';
+        
         return (
-          <div className="flex items-center gap-2 text-indigo-600 font-bold bg-indigo-50/50 w-fit px-3 py-1.5 rounded-xl border border-indigo-100">
+          <div className="flex items-center gap-2 text-indigo-600 font-bold bg-indigo-50/50 px-3 py-1.5 rounded-xl border border-indigo-100">
             <Building2 className="h-4 w-4" />
             <span className="text-sm">{hotelName}</span>
           </div>
@@ -138,9 +149,9 @@ export default function HotelAdmins() {
       header: 'Status',
       cell: (admin) => (
         <div className="flex items-center gap-2">
-          <div className={`h-2 w-2 rounded-full ${admin.user?.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-400'}`} />
-          <span className={`text-xs font-black uppercase tracking-wider ${admin.user?.is_active ? 'text-emerald-600' : 'text-rose-500'}`}>
-            {admin.user?.is_active ? 'Active' : 'Inactive'}
+          <div className={`h-2 w-2 rounded-full ${admin.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-400'}`} />
+          <span className={`text-xs font-black uppercase tracking-wider ${admin.is_active ? 'text-emerald-600' : 'text-rose-500'}`}>
+            {admin.is_active ? 'Active' : 'Inactive'}
           </span>
         </div>
       ),

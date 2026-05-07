@@ -1,19 +1,45 @@
+import { useState, useEffect } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/common/StatusBadge';
-import { mockRooms } from '@/data/mockData';
-import { BedDouble, CheckCircle2, AlertCircle, Clock, Construction } from 'lucide-react';
+import { getRooms, type Room } from '@/services/roomService';
+import { BedDouble, CheckCircle2, Clock, Construction, Loader2 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 
 export default function RoomStatus() {
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchRooms = async () => {
+      try {
+        const data = await getRooms();
+        setRooms(data);
+      } catch (error) {
+        console.error('Error fetching rooms:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchRooms();
+  }, []);
+
   const stats = {
-    available: mockRooms.filter(r => r.status === 'available').length,
-    occupied: mockRooms.filter(r => r.status === 'occupied').length,
-    cleaning: mockRooms.filter(r => r.status === 'cleaning').length,
-    maintenance: mockRooms.filter(r => r.status === 'maintenance').length,
+    available: rooms.filter(r => r.status === 'AVAILABLE').length,
+    occupied: rooms.filter(r => r.status === 'OCCUPIED').length,
+    cleaning: rooms.filter(r => r.status === 'CLEANING').length,
+    maintenance: rooms.filter(r => r.status === 'MAINTENANCE').length,
   };
 
-  const occupancyRate = (stats.occupied / mockRooms.length) * 100;
+  const occupancyRate = rooms.length > 0 ? (stats.occupied / rooms.length) * 100 : 0;
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -68,7 +94,7 @@ export default function RoomStatus() {
         <CardContent>
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span>{stats.occupied} of {mockRooms.length} rooms occupied</span>
+              <span>{stats.occupied} of {rooms.length} rooms occupied</span>
               <span className="font-bold">{occupancyRate.toFixed(1)}%</span>
             </div>
             <Progress value={occupancyRate} className="h-2" />
@@ -77,30 +103,22 @@ export default function RoomStatus() {
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {mockRooms.map((room) => (
+        {rooms.map((room) => (
           <Card key={room.id} className="overflow-hidden border-none shadow-sm bg-muted/30">
             <div className={cn(
               "h-1",
-              room.status === 'available' && "bg-success",
-              room.status === 'occupied' && "bg-primary",
-              room.status === 'cleaning' && "bg-warning",
-              room.status === 'maintenance' && "bg-destructive",
-              room.status === 'reserved' && "bg-info"
+              room.status === 'AVAILABLE' && "bg-success",
+              room.status === 'OCCUPIED' && "bg-primary",
+              room.status === 'CLEANING' && "bg-warning",
+              room.status === 'MAINTENANCE' && "bg-destructive"
             )} />
             <CardContent className="p-4">
               <div className="flex justify-between items-start mb-2">
                 <div>
-                  <h3 className="font-bold text-lg">Room {room.number}</h3>
-                  <p className="text-xs text-muted-foreground capitalize">{room.type} • Floor {room.floor}</p>
+                  <h3 className="font-bold text-lg">Room {room.room_number}</h3>
+                  <p className="text-xs text-muted-foreground capitalize">{room.room_type} • Floor {room.floor}</p>
                 </div>
-                <StatusBadge status={room.status} />
-              </div>
-              <div className="flex gap-1 flex-wrap mt-3">
-                {room.amenities.slice(0, 3).map(amenity => (
-                  <span key={amenity} className="text-[10px] bg-background px-1.5 py-0.5 rounded border">
-                    {amenity}
-                  </span>
-                ))}
+                <StatusBadge status={room.status?.toLowerCase()} />
               </div>
             </CardContent>
           </Card>
