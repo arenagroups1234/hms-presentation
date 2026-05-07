@@ -1,16 +1,20 @@
 'use client';
 
-import React, { useState, useCallback,useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import {
   Building2, Users, IndianRupee, AlertCircle, Star, Plus, TrendingUp,
-  Filter, Download, RefreshCw, CreditCard, Settings, Clock, UserCog, Utensils, UserCheck
+  Filter, Download, RefreshCw, CreditCard, Settings, Clock, UserCog, Utensils, UserCheck,
+  Loader2
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import PlanManagement, { Plan } from '@/components/plans/PlanManagement';
 import HotelReviewModal from '@/components/hotels/HotelReviewModal';
 import { getSuperAdminDashboard } from '../services/dashboardService';
+import { getMembershipPlans, MembershipPlan } from '@/services/subscriptionService';
 
 
 
@@ -144,35 +148,47 @@ const Badge = ({ type, text }: { type: 'success' | 'warning' | 'danger' | 'neutr
 
 interface StatCardProps {
   title: string;
-  value: string | number;
+  value: string | number | undefined;
   sub?: string;
   icon: React.ReactNode;
-  trend?: string;
-  trendUp?: boolean;
-  accent?: boolean;
   growth?: number;
+  accent?: boolean;
 }
 
-const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardProps) => (
-  <Card className="p-6 hover:shadow-md transition-shadow">
-    <div className="flex justify-between items-start">
-      <div>
-        <p className="text-sm font-medium text-gray-500">{title}</p>
-        <p className="text-2xl font-bold text-gray-900 mt-1">{value}</p>
-        {sub && <p className="text-sm text-gray-400 mt-1">{sub}</p>}
-        {trend && (
-          <div className={`flex items-center gap-1 mt-2 text-sm font-medium ${trendUp ? 'text-emerald-600' : 'text-red-600'}`}>
-            <TrendingUp className={`w-4 h-4 ${!trendUp && 'rotate-180'}`} />
-            <span>{trend}</span>
+const StatCard = ({ title, value, sub, icon, growth, accent }: StatCardProps) => {
+  const isPositive = (growth || 0) >= 0;
+  
+  return (
+    <Card className="p-8 hover:shadow-2xl hover:-translate-y-1 transition-all duration-500 rounded-[2.5rem] border-none shadow-xl shadow-slate-200/50 bg-white group">
+      <div className="flex justify-between items-start">
+        <div className="space-y-3">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{title}</p>
+          <div className="flex items-baseline gap-2">
+            <p className="text-4xl font-black text-slate-900 tracking-tighter">
+              {value !== undefined ? value : <Loader2 className="h-6 w-6 animate-spin text-slate-200" />}
+            </p>
+            {growth !== undefined && (
+              <div className={cn(
+                "flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black tracking-tight",
+                isPositive ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
+              )}>
+                <TrendingUp className={cn("w-3 h-3 mr-1", !isPositive && "rotate-180")} />
+                {Math.abs(growth)}%
+              </div>
+            )}
           </div>
-        )}
+          {sub && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{sub}</p>}
+        </div>
+        <div className={cn(
+          "p-4 rounded-[1.5rem] transition-all duration-500 group-hover:scale-110 group-hover:rotate-6",
+          accent ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200" : "bg-slate-50 text-slate-400"
+        )}>
+          {icon}
+        </div>
       </div>
-      <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 text-orange-600' : 'bg-gray-50 text-gray-500'}`}>
-        {icon}
-      </div>
-    </div>
-  </Card>
-);
+    </Card>
+  );
+};
 
 
 
@@ -181,16 +197,22 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardP
 export default function SuperAdminDashboard() {
   const [dateRange, setDateRange] = useState('last30days');
   const [refreshing, setRefreshing] = useState(false);
-  const [plans, setPlans] = useState<Plan[]>(INITIAL_PLANS);
+  const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
-  const [data, setData] = useState<DashboardData | null>(null); // 🔥 NEW
-  const [loading, setLoading] = useState(true); // 🔥 NEW
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   // 🔥 API CALL
-  const fetchDashboard = async () => {
+  const fetchData = async () => {
     try {
-      const res = await getSuperAdminDashboard();
-      setData(res);
+      setLoading(true);
+      const [dashData, plansData] = await Promise.all([
+        getSuperAdminDashboard(),
+        getMembershipPlans()
+      ]);
+      setData(dashData);
+      setPlans(plansData);
     } catch (err) {
       console.error('Dashboard Error:', err);
     } finally {
@@ -199,19 +221,13 @@ export default function SuperAdminDashboard() {
   };
 
   useEffect(() => {
-    fetchDashboard();
+    fetchData();
   }, []);
 
-  const handlePlanSave = useCallback((newPlans: Plan[]) => {
-    setPlans(newPlans);
-    console.log('Plans updated:', newPlans);
-  }, []);
-
-  if (loading) return <div className="p-6">Loading...</div>;
-
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+    await fetchData();
+    setRefreshing(false);
   };
 
   const handleHotelApprove = (hotelId: string, planId: string, notes: string) => {
@@ -222,6 +238,11 @@ export default function SuperAdminDashboard() {
   const handleHotelReject = (hotelId: string, reason: string) => {
     console.log('Rejected:', { hotelId, reason });
     // API call here
+  };
+
+  const handlePlanSave = (updatedPlans: any) => {
+    console.log('Plans saved:', updatedPlans);
+    fetchData();
   };
 
   return (

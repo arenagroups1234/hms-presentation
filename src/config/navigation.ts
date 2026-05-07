@@ -150,6 +150,9 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Operations',
       items: [
         { title: 'Staff / HRMS', href: '/staff', icon: Users },
+        { title: 'Attendance', href: '/attendance', icon: Clock },
+        { title: 'Leaves', href: '/leaves', icon: Calendar },
+        { title: 'Payroll', href: '/payroll', icon: IndianRupee },
         { title: 'Housekeeping', href: '/housekeeping', icon: Sparkles },
         { title: 'Reports', href: '/reports', icon: BarChart3 },
         { title: 'Settings', href: '/settings', icon: Settings },
@@ -305,6 +308,9 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       items: [
         { title: 'Inventory / Stock', href: '/restaurant/inventory', icon: Boxes },
         { title: 'Staff Management', href: '/restaurant/staff', icon: Users },
+        { title: 'Attendance', href: '/restaurant/attendance', icon: Clock },
+        { title: 'Leaves', href: '/restaurant/leaves', icon: Calendar },
+        { title: 'Payroll', href: '/restaurant/payroll', icon: IndianRupee },
         { title: 'Billing & Payments', href: '/restaurant/billing', icon: IndianRupee },
       ],
     },
