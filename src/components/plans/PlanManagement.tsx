@@ -24,42 +24,51 @@ interface PlanManagementProps {
 // --- Components ---
 
 const PlanCard = ({ plan, onEdit, onDelete }: { plan: Plan; onEdit: (p: Plan) => void; onDelete: (id: string) => void }) => (
-  <div className={`relative rounded-xl border-2 p-5 ${plan.popular ? 'border-orange-200 bg-orange-50/30' : 'border-gray-200 bg-white'} hover:-translate-y-1 hover:shadow-lg transition-all duration-200 ease-in-out`}>
+  <div className={`relative rounded-xl border-2 p-5 transition-all duration-200 ease-in-out hover:-translate-y-1 hover:shadow-lg ${
+    plan.popular 
+      ? 'border-orange-500 bg-orange-50/30 dark:bg-orange-500/10 dark:border-orange-500' 
+      : 'border-gray-200 bg-white dark:bg-slate-800/50 dark:border-slate-800'
+  }`}>
     {plan.popular && (
-      <span className="absolute -top-3 left-4 bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full">
-        MOST POPULAR
+      <span className="absolute -top-3 left-4 bg-orange-500 text-white text-[10px] font-black tracking-widest px-3 py-1 rounded-full uppercase shadow-lg shadow-orange-500/20">
+        Most Popular
       </span>
     )}
     
-    <div className="flex items-center justify-between mb-3">
-      <h4 className="font-bold text-gray-900">{plan.name}</h4>
+    <div className="flex items-center justify-between mb-4">
+      <h4 className="font-black text-gray-900 dark:text-white text-lg tracking-tight">{plan.name}</h4>
       <div className="flex items-center gap-1">
-        <div className={`w-3 h-3 rounded-full ${plan.popular ? 'bg-orange-500' : 'bg-gray-400'}`} />
-        <button onClick={() => onEdit(plan)} className="p-2 hover:bg-gray-100 rounded-md">
-          <Edit2 className="w-4 h-4 text-gray-500" />
+        <button onClick={() => onEdit(plan)} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors group">
+          <Edit2 className="w-4 h-4 text-gray-400 dark:text-slate-500 group-hover:text-indigo-500 transition-colors" />
         </button>
-        <button onClick={() => onDelete(plan.id)} className="p-2 hover:bg-red-50 rounded-md">
-          <Trash2 className="w-4 h-4 text-red-500" />
+        <button onClick={() => onDelete(plan.id)} className="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors group">
+          <Trash2 className="w-4 h-4 text-gray-400 dark:text-slate-500 group-hover:text-red-500 transition-colors" />
         </button>
       </div>
     </div>
     
-    <div className="mb-4">
-      <span className="text-2xl font-bold text-gray-900">₹{plan.price.toLocaleString()}</span>
-      <span className="text-sm text-gray-500">/month</span>
-      <p className="text-xs text-gray-400 mt-1">or ₹{plan.yearlyPrice.toLocaleString()}/year</p>
+    <div className="mb-6">
+      <div className="flex items-baseline gap-1">
+        <span className="text-3xl font-black text-gray-900 dark:text-white">₹{plan.price.toLocaleString()}</span>
+        <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">/month</span>
+      </div>
+      <p className="text-xs text-gray-400 dark:text-slate-500 font-medium mt-1 uppercase tracking-wider">or ₹{plan.yearlyPrice.toLocaleString()} / year</p>
     </div>
     
-    <div className="flex items-center gap-2 mb-4 text-sm text-gray-600">
-      <Building2 className="w-4 h-4" />
-      <span className="font-medium">{plan.hotels} hotels</span>
+    <div className="flex items-center gap-2 mb-6 p-3 rounded-xl bg-gray-50 dark:bg-slate-900/50 border border-gray-100 dark:border-slate-800">
+      <div className="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">
+        <Building2 className="w-4 h-4 text-orange-500" />
+      </div>
+      <span className="font-bold text-gray-700 dark:text-slate-300 text-sm">{plan.hotels} hotels included</span>
     </div>
     
-    <ul className="space-y-2 mb-4">
+    <ul className="space-y-3 mb-2">
       {plan.features.map((f, i) => (
-        <li key={i} className="flex items-start gap-2 text-sm text-gray-600">
-          <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
-          <span>{f}</span>
+        <li key={i} className="flex items-start gap-3 text-sm text-gray-600 dark:text-slate-400">
+          <div className="mt-1 p-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10">
+            <CheckCircle2 className="w-3.5 h-3.4 text-emerald-500 shrink-0" />
+          </div>
+          <span className="font-medium leading-tight">{f}</span>
         </li>
       ))}
     </ul>
@@ -98,22 +107,22 @@ const PlanForm = ({ plan, onSave, onCancel }: { plan?: Plan; onSave: (p: Plan) =
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="bg-white rounded-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 rounded-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-bold text-gray-900">{plan ? 'Edit Plan' : 'Add New Plan'}</h3>
-          <button onClick={onCancel} className="p-2 hover:bg-gray-100 rounded-lg">
-            <X className="w-5 h-5 text-gray-500" />
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white">{plan ? 'Edit Plan' : 'Add New Plan'}</h3>
+          <button onClick={onCancel} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg">
+            <X className="w-5 h-5 text-gray-500 dark:text-gray-100" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Plan Name</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Plan Name</label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              className="w-full bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg px-4 py-2 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none"
               placeholder="e.g., Growth"
               required
             />
@@ -121,23 +130,23 @@ const PlanForm = ({ plan, onSave, onCancel }: { plan?: Plan; onSave: (p: Plan) =
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Monthly Price (₹)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Monthly Price (₹)</label>
               <input
                 type="number"
                 value={formData.price || ''}
                 onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500"
+                className="w-full bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg px-4 py-2 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none"
                 placeholder="4999"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Yearly Price (₹)</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Yearly Price (₹)</label>
               <input
                 type="number"
                 value={formData.yearlyPrice || ''}
                 onChange={(e) => setFormData({ ...formData, yearlyPrice: Number(e.target.value) })}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500"
+                className="w-full bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg px-4 py-2 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none"
                 placeholder="49990"
                 required
               />
@@ -145,11 +154,11 @@ const PlanForm = ({ plan, onSave, onCancel }: { plan?: Plan; onSave: (p: Plan) =
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">Description</label>
             <textarea
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500"
+              className="w-full bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg px-4 py-2 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none"
               rows={2}
               placeholder="Short description of this plan..."
             />
@@ -161,21 +170,21 @@ const PlanForm = ({ plan, onSave, onCancel }: { plan?: Plan; onSave: (p: Plan) =
               id="popular"
               checked={formData.popular}
               onChange={(e) => setFormData({ ...formData, popular: e.target.checked })}
-              className="w-4 h-4 text-orange-500 rounded focus:ring-orange-500"
+              className="w-4 h-4 text-orange-500 rounded border-gray-300 dark:border-slate-700 dark:bg-slate-800 focus:ring-orange-500"
             />
-            <label htmlFor="popular" className="text-sm font-medium text-gray-700">Mark as Most Popular</label>
+            <label htmlFor="popular" className="text-sm font-medium text-gray-700 dark:text-slate-300 cursor-pointer">Mark as Most Popular</label>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Features</label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Features</label>
             <div className="space-y-2 mb-3">
               {formData.features.map((feature, idx) => (
                 <div key={idx} className="flex items-center gap-2">
-                  <span className="flex-1 text-sm text-gray-600 bg-gray-50 px-3 py-2 rounded-lg">{feature}</span>
+                  <span className="flex-1 text-sm text-gray-600 dark:text-slate-300 bg-gray-50 dark:bg-slate-800/50 px-3 py-2 rounded-lg">{feature}</span>
                   <button 
                     type="button"
                     onClick={() => handleRemoveFeature(idx)}
-                    className="p-1 hover:bg-red-50 rounded text-red-500"
+                    className="p-1 hover:bg-red-50 dark:hover:bg-red-500/10 rounded text-red-500"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -188,30 +197,30 @@ const PlanForm = ({ plan, onSave, onCancel }: { plan?: Plan; onSave: (p: Plan) =
                 value={featureInput}
                 onChange={(e) => setFeatureInput(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddFeature())}
-                className="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-orange-500"
+                className="flex-1 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-700 rounded-lg px-4 py-2 text-gray-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none"
                 placeholder="Add a feature (e.g., Up to 50 rooms)"
               />
               <button
                 type="button"
                 onClick={handleAddFeature}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium"
+                className="px-4 py-2 bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-700 font-medium transition-colors"
               >
                 Add
               </button>
             </div>
           </div>
 
-          <div className="flex gap-3 pt-4 border-t">
+          <div className="flex gap-3 pt-4 border-t dark:border-slate-700">
             <button
               type="submit"
-              className="flex-1 bg-orange-500 text-white py-2.5 rounded-lg font-medium hover:bg-orange-600 transition-colors"
+              className="flex-1 bg-orange-500 text-white py-2.5 rounded-lg font-bold hover:bg-orange-600 transition-all active:scale-95 shadow-lg shadow-orange-500/20"
             >
               {plan ? 'Save Changes' : 'Create Plan'}
             </button>
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 border border-gray-300 text-gray-700 py-2.5 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+              className="flex-1 border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300 py-2.5 rounded-lg font-bold hover:bg-gray-50 dark:hover:bg-slate-800 transition-all active:scale-95"
             >
               Cancel
             </button>
@@ -250,24 +259,24 @@ export default function PlanManagement({ plans: initialPlans, onSave }: PlanMana
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-8 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 mb-10">
+        <div className="space-y-1">
+          <h3 className="text-2xl font-black text-gray-900 dark:text-white flex items-center gap-3 tracking-tight">
             Subscription Plans
           </h3>
-          <p className="text-sm text-gray-500 mt-1">Manage pricing tiers and features for hotels</p>
+          <p className="text-sm text-gray-500 dark:text-slate-400 font-medium">Manage pricing tiers, room limits, and platform features.</p>
         </div>
         <Button 
           onClick={() => setShowAddForm(true)}
-          className=""
+          className="bg-orange-500 hover:bg-orange-600 text-white font-bold h-12 px-6 rounded-xl shadow-lg shadow-orange-500/20 transition-all active:scale-95"
         >
-          <Plus className="w-4 h-4" />
-          Add Plan
+          <Plus className="w-5 h-5 mr-2" />
+          Add New Plan
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {plans.map((plan) => (
           <PlanCard 
             key={plan.id} 

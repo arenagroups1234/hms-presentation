@@ -383,7 +383,7 @@ export default function Subscriptions() {
                     key={feature.feature_code} 
                     className={cn(
                       "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer",
-                      isSelected ? "border-primary bg-primary/5 shadow-sm" : "hover:bg-slate-50"
+                      isSelected ? "border-primary bg-primary/5 shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-600"
                     )}
                     onClick={() => toggleFeature(feature)}
                   >
@@ -412,10 +412,10 @@ export default function Subscriptions() {
                 return (
                   <div key={limit.limit_code} className={cn(
                     "p-4 rounded-xl border transition-all",
-                    isSelected ? "border-purple-500 bg-purple-50/50 shadow-sm" : "hover:bg-slate-50"
+                    isSelected ? "border-purple-500 bg-purple-50/50 dark:bg-slate-700 shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-600"
                   )}>
                     <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 ">
                         <div className={cn("p-1.5 rounded-lg", isSelected ? "bg-purple-500 text-white" : "bg-slate-100 text-slate-400")}>
                           <Gauge className="h-4 w-4" />
                         </div>
@@ -433,7 +433,7 @@ export default function Subscriptions() {
                     {isSelected && (
                       <div className="flex items-center gap-4 mt-2">
                         <div className="flex-1">
-                          <Label className="text-[10px] uppercase font-bold text-slate-400">Limit Value (-1 for Unlimited)</Label>
+                          <Label className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-200">Limit Value (-1 for Unlimited)</Label>
                           <Input 
                             type="number" 
                             className="h-8 mt-1" 

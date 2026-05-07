@@ -247,13 +247,13 @@ export default function Roles() {
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
         <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 w-full md:w-auto grid grid-cols-3">
-          <TabsTrigger value="matrix" className="rounded-xl h-12 gap-2">
+          <TabsTrigger value="matrix" className="rounded-xl h-12 gap-2 ">
             <Shield className="h-4 w-4" /> Permissions Matrix
           </TabsTrigger>
-          <TabsTrigger value="roles" className="rounded-xl h-12 gap-2">
+          <TabsTrigger value="roles" className="rounded-xl h-12 gap-2 ">
             <LayoutGrid className="h-4 w-4" /> Role Templates
           </TabsTrigger>
-          <TabsTrigger value="delegation" className="rounded-xl h-12 gap-2">
+          <TabsTrigger value="delegation" className="rounded-xl h-12 gap-2 ">
             <ArrowRightLeft className="h-4 w-4" /> Delegation
           </TabsTrigger>
         </TabsList>
@@ -294,20 +294,20 @@ export default function Roles() {
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-slate-50 border-0">
-                      <TableHead className="w-[300px] px-8 py-6 font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">App Modules</TableHead>
+                    <TableRow className="bg-slate-50 border-0 dark:bg-slate-700 dark:hover:bg-slate-900/70">
+                      <TableHead className="w-[300px] px-8 py-6 font-black text-slate-400 dark:text-slate-100 text-[10px] uppercase tracking-[0.2em]">App Modules</TableHead>
                       <TableHead className="text-center font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">
                         <Button 
                           variant="ghost" 
                           size="sm" 
                           onClick={toggleGlobalAll}
-                          className="hover:bg-primary/10 hover:text-primary font-black text-[9px]"
+                          className="hover:bg-primary/10 hover:text-primary font-black text-[9px] dark:text-slate-100"
                         >
                           SELECT ALL
                         </Button>
                       </TableHead>
                       {permissionTypes.map(t => (
-                        <TableHead key={t.id} className="text-center font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">{t.label || t.code}</TableHead>
+                        <TableHead key={t.id} className="text-center font-black text-slate-400 text-[10px] uppercase tracking-[0.2em] dark:text-slate-100">{t.label || t.code}</TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>
@@ -324,14 +324,14 @@ export default function Roles() {
                       ))
                     ) : (
                       appModels.map(m => (
-                        <TableRow key={m.id} className="hover:bg-slate-50/50 transition-colors group">
+                        <TableRow key={m.id} className="hover:bg-slate-50/50 dark:bg-slate-800 dark:hover:bg-slate-900 transition-colors group">
                           <TableCell className="px-8 py-5">
                             <div className="flex items-center gap-3">
                               <div className="p-2 rounded-lg bg-slate-100 text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                                 <LayoutGrid className="h-4 w-4" />
                               </div>
                               <div className="flex flex-col">
-                                <span className="font-bold text-slate-900">{m.model_name}</span>
+                                <span className="font-bold text-slate-900 dark:text-slate-100">{m.model_name}</span>
                                 <span className="text-[10px] text-slate-400 font-mono uppercase">{m.id.substring(0, 8)}</span>
                               </div>
                             </div>
@@ -427,8 +427,8 @@ export default function Roles() {
                       </div>
                     </div>
                     <div>
-                      <h4 className="text-xl font-black text-slate-900 tracking-tight">{role.name}</h4>
-                      <p className="text-sm text-slate-500 font-medium">{role.description}</p>
+                      <h4 className="text-xl font-black text-slate-900 tracking-tight dark:text-slate-100">{role.name}</h4>
+                      <p className="text-sm text-slate-500 font-medium dark:text-slate-300">{role.description}</p>
                     </div>
                     <div className="flex items-center gap-2 pt-2">
                        <Badge variant="outline" className="rounded-lg bg-slate-50 font-mono text-[10px] uppercase">{role.scope}</Badge>
@@ -473,10 +473,13 @@ export default function Roles() {
 
           <motion.div variants={containerVariants}
             initial="hidden"
-            animate="visible" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            whileInView="visible"
+            viewport={{ once: true }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
+          >
              {appModels.map(m => (
-              <motion.div variants={itemVariants} key={m.id}>
-                <Card key={m.id} className="rounded-3xl border-slate-100 hover:shadow-md transition-all group p-6 space-y-6">
+              <motion.div variants={itemVariants} key={m.id} className="h-full">
+                <Card key={m.id} className="rounded-3xl border-slate-100 hover:shadow-md transition-all group p-6 space-y-6 h-full">
                    <div className="flex justify-between items-start">
                       <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                         <LayoutGrid className="h-6 w-6" />
@@ -484,8 +487,8 @@ export default function Roles() {
                       <Checkbox className="rounded-lg h-6 w-6 border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
                    </div>
                    <div>
-                      <h4 className="font-bold text-slate-900">{m.model_name}</h4>
-                      <p className="text-xs text-slate-500 font-medium leading-relaxed">Allow owner to assign/revoke roles for this module.</p>
+                      <h4 className="font-bold text-slate-900 dark:text-slate-100">{m.model_name}</h4>
+                      <p className="text-xs text-slate-500 dark:text-slate-300 font-medium leading-relaxed">Allow owner to assign/revoke roles for this module.</p>
                    </div>
                 </Card>
               </motion.div>

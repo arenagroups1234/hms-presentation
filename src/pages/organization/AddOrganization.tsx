@@ -166,26 +166,26 @@ export default function AddOrganization() {
   return (
     <div className="space-y-6 p-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between">
-        <Button variant="ghost" onClick={() => navigate('/organizations')} className="hover:bg-slate-100 rounded-xl">
+        <Button variant="ghost" onClick={() => navigate('/organizations')} className="hover:bg-slate-100 dark:border dark:hover:bg-slate-800 rounded-xl">
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to Organizations
         </Button>
       </div>
 
       <div className="space-y-1">
-        <h1 className="text-3xl font-black tracking-tight text-slate-900">Add New Organization</h1>
-        <p className="text-slate-500">Scale your business by creating a new management entity.</p>
+        <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100">Add New Organization</h1>
+        <p className="text-slate-500 dark:text-slate-400">Scale your business by creating a new management entity.</p>
       </div>
 
-      <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-[2.5rem] overflow-hidden bg-white">
-        <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-8 pt-8 px-10">
+      <Card className="border-none shadow-sm shadow-slate-200/50 rounded-[2.5rem] overflow-hidden dark:bg-slate-900">
+        <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-8 pt-8 px-10 dark:bg-slate-800">
           <div className="flex items-center gap-4">
-            <div className="p-4 rounded-3xl bg-indigo-600 shadow-xl shadow-indigo-100">
+            <div className="p-4 rounded-3xl bg-indigo-600 shadow-xl dark:shadow-none shadow-indigo-100">
               <Building2 className="h-7 w-7 text-white" />
             </div>
             <div>
-              <CardTitle className="text-2xl font-black text-slate-800">Organization Profile</CardTitle>
-              <CardDescription className="text-slate-500 font-medium">Complete all sections to ensure proper setup</CardDescription>
+              <CardTitle className="text-2xl font-black text-slate-800 dark:text-slate-100">Organization Profile</CardTitle>
+              <CardDescription className="text-slate-500 dark:text-slate-300 font-medium">Complete all sections to ensure proper setup</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -196,7 +196,7 @@ export default function AddOrganization() {
             <div className="space-y-8">
               <div className="flex items-center gap-3 border-b border-slate-50 pb-4">
                 <span className="flex items-center justify-center h-10 w-10 rounded-2xl bg-indigo-50 text-indigo-600 font-black">01</span>
-                <h3 className="font-black text-slate-800 text-lg uppercase tracking-tight">Basic & Contact Info</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-200  text-lg uppercase tracking-tight">Basic & Contact Info</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 <div className="space-y-2">
@@ -218,7 +218,7 @@ export default function AddOrganization() {
             <div className="space-y-8">
               <div className="flex items-center gap-3 border-b border-slate-50 pb-4">
                 <span className="flex items-center justify-center h-10 w-10 rounded-2xl bg-amber-50 text-amber-600 font-black">02</span>
-                <h3 className="font-black text-slate-800 text-lg uppercase tracking-tight">Business & Assignment</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-200 text-lg uppercase tracking-tight">Business & Assignment</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <div className="space-y-2">
@@ -267,7 +267,7 @@ export default function AddOrganization() {
             <div className="space-y-8">
               <div className="flex items-center gap-3 border-b border-slate-50 pb-4">
                 <span className="flex items-center justify-center h-10 w-10 rounded-2xl bg-emerald-50 text-emerald-600 font-black">03</span>
-                <h3 className="font-black text-slate-800 text-lg uppercase tracking-tight">Location Details</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-200 text-lg uppercase tracking-tight">Location Details</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 <div className="md:col-span-2 lg:col-span-1 space-y-2">
@@ -297,7 +297,7 @@ export default function AddOrganization() {
             <div className="space-y-8">
               <div className="flex items-center gap-3 border-b border-slate-50 pb-4">
                 <span className="flex items-center justify-center h-10 w-10 rounded-2xl bg-rose-50 text-rose-600 font-black">04</span>
-                <h3 className="font-black text-slate-800 text-lg uppercase tracking-tight">Legal & Operations</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-200 text-lg uppercase tracking-tight">Legal & Operations</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 <div className="space-y-2">
@@ -321,7 +321,7 @@ export default function AddOrganization() {
               <Button 
                 type="submit" 
                 disabled={isLoading} 
-                className="h-14 flex-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[1.25rem] font-black text-lg shadow-xl shadow-indigo-200 transition-all active:scale-[0.98]"
+                className="h-14 flex-1 bg-primary hover:bg-primary/90 text-white rounded-[1rem] font-black text-lg hover:shadow-md hover:shadow-indigo-200 transition-all active:scale-[0.98]"
               >
                 {isLoading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <Plus className="mr-2 h-6 w-6" />}
                 Create Organization
@@ -330,7 +330,7 @@ export default function AddOrganization() {
                 type="button" 
                 variant="outline" 
                 onClick={() => navigate('/organizations')} 
-                className="h-14 px-10 rounded-[1.25rem] border-slate-200 font-bold text-slate-600 hover:bg-slate-50 transition-all"
+                className="h-14 px-10 rounded-[1.25rem] border-slate-200 font-bold "
               >
                 Cancel
               </Button>

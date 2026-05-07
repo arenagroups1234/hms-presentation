@@ -139,15 +139,15 @@ const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', {
 
 // --- Simple Components ---
 const Card = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
-  <div className={`bg-white rounded-xl border border-gray-200 shadow-sm ${className}`}>{children}</div>
+  <div className={`bg-white dark:bg-card rounded-xl border border-gray-200 dark:border-border shadow-sm ${className}`}>{children}</div>
 );
 
 const Badge = ({ type, text }: { type: 'success' | 'warning' | 'danger' | 'neutral'; text: string }) => {
   const styles = {
-    success: 'bg-emerald-100 text-emerald-700',
-    warning: 'bg-amber-100 text-amber-700',
-    danger: 'bg-red-100 text-red-700',
-    neutral: 'bg-gray-100 text-gray-700'
+    success: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400',
+    warning: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
+    danger: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400',
+    neutral: 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300'
   };
   return <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${styles[type]}`}>{text}</span>;
 };
@@ -167,17 +167,17 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardP
   <Card className="p-6 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
     <div className="flex justify-between items-start">
       <div>
-        <p className="text-sm font-medium text-gray-500">{title}</p>
-        <p className="text-2xl font-bold text-gray-900 mt-1">{value}</p>
-        {sub && <p className="text-sm text-gray-400 mt-1">{sub}</p>}
+        <p className="text-sm font-medium text-gray-500 dark:text-slate-400">{title}</p>
+        <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
+        {sub && <p className="text-sm text-gray-400 dark:text-slate-500 mt-1">{sub}</p>}
         {trend && (
-          <div className={`flex items-center gap-1 mt-2 text-sm font-medium ${trendUp ? 'text-emerald-600' : 'text-red-600'}`}>
+          <div className={`flex items-center gap-1 mt-2 text-sm font-medium ${trendUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
             <TrendingUp className={`w-4 h-4 ${!trendUp && 'rotate-180'}`} />
             <span>{trend}</span>
           </div>
         )}
       </div>
-      <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 text-orange-600' : 'bg-orange-500/90 text-orange-50'}`}>
+      <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400' : 'bg-orange-500/90 text-orange-50'}`}>
         {icon}
       </div>
     </div>
@@ -251,30 +251,29 @@ export default function SuperAdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
+    <div className="min-h-screen bg-gray-50 dark:bg-background p-2 sm:p-6 text-foreground">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Super Admin Dashboard</h1>
-          <p className="text-gray-600 mt-1">System-wide overview and management</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Super Admin Dashboard</h1>
+          <p className="text-gray-600 dark:text-slate-400 mt-1">System-wide overview and management</p>
         </div>
         <div className="flex items-center gap-3">
           <Select 
             value={dateRange}
             onValueChange={setDateRange}
-            // className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 bg-white"
           >
-            <SelectTrigger className=''>
+            <SelectTrigger className='dark:bg-slate-800 dark:border-slate-700'>
               <SelectValue placeholder="Select a duration" /> </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="last30days">Last 30 Days</SelectItem>
-              <SelectItem value="today">Today</SelectItem>
-              <SelectItem value="last7days">Last 7 Days</SelectItem>
-              <SelectItem value="thisMonth">This Month</SelectItem>
+            <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+              <SelectItem value="last30days" className="dark:focus:bg-slate-800">Last 30 Days</SelectItem>
+              <SelectItem value="today" className="dark:focus:bg-slate-800">Today</SelectItem>
+              <SelectItem value="last7days" className="dark:focus:bg-slate-800">Last 7 Days</SelectItem>
+              <SelectItem value="thisMonth" className="dark:focus:bg-slate-800">This Month</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant='secondary' onClick={handleRefresh} className={`py-2 px-3 border border-gray-300 rounded-lg hover:bg-gray-50 `}>
-            <RefreshCw className={`w-5 h-5 text-gray-600 ${refreshing ? 'animate-spin' : ''}`} />
+          <Button variant='secondary' onClick={handleRefresh} className={`py-2 px-3 border border-gray-300 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-800 `}>
+            <RefreshCw className={`w-5 h-5 text-gray-600 dark:text-slate-400 ${refreshing ? 'animate-spin' : ''}`} />
           </Button>
           <Button className="">
             <Download className="w-4 h-4" />
@@ -308,15 +307,15 @@ export default function SuperAdminDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <Card className="p-2">
           <div className="flex items-center justify-between mb-6 p-4">
-            <h3 className="text-lg font-semibold text-gray-900">Revenue Trend</h3>
-            <span className="flex items-center gap-2 text-sm text-gray-500 bg-orange-50/50 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Revenue Trend</h3>
+            <span className="flex items-center gap-2 text-sm text-gray-500 dark:text-slate-400 bg-orange-50/50 dark:bg-orange-900/10 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
           </div>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={REVENUE_DATA}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" className="dark:opacity-10" />
               <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
               <YAxis stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `₹${v/1000000}M`} />
-              <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb' }} formatter={(v: number) => formatCurrency(v)} />
+              <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb', backgroundColor: 'var(--card)' }} labelStyle={{ color: 'var(--foreground)' }} formatter={(v: number) => formatCurrency(v)} />
               <Line type="monotone" dataKey="revenue" stroke="#f97316" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
@@ -324,15 +323,15 @@ export default function SuperAdminDashboard() {
 
         <Card className="">
           <div className="flex items-center justify-between mb-6 p-6">
-            <h3 className="text-lg font-semibold text-gray-900">Booking Trend</h3>
-            <span className="flex items-center gap-2 text-sm text-gray-500 bg-orange-50/50 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Booking Trend</h3>
+            <span className="flex items-center gap-2 text-sm text-gray-500 dark:text-slate-400 bg-orange-50/50 dark:bg-orange-900/10 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
           </div>
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={REVENUE_DATA}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" className="dark:opacity-10" />
               <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
               <YAxis stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
-              <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb' }} />
+              <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb', backgroundColor: 'var(--card)' }} labelStyle={{ color: 'var(--foreground)' }} />
               <Bar dataKey="bookings" fill="#f97316" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -342,24 +341,24 @@ export default function SuperAdminDashboard() {
       {/* Alerts */}
       <Card className="p-6 mb-8">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900">System Alerts</h3>
-          <Button variant='link' className="">View All</Button>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">System Alerts</h3>
+          <Button variant='link' className="dark:text-orange-400">View All</Button>
         </div>
         <div className="space-y-3">
           {ALERTS.map((alert) => (
-            <div key={alert.id} className="flex items-start gap-4 p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-all duration-200 ease-in-out hover:shadow-sm">
-              <div className={`p-2 rounded-lg ${alert.type === 'subscription' ? 'bg-purple-100 text-purple-600' : alert.type === 'payment' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>
+            <div key={alert.id} className="flex items-start gap-4 p-4 rounded-lg border border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all duration-200 ease-in-out hover:shadow-sm">
+              <div className={`p-2 rounded-lg ${alert.type === 'subscription' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400' : alert.type === 'payment' ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'}`}>
                 {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
               </div>
               <div className="flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{alert.message}</p>
-                    {alert.hotelName && <p className="text-sm text-gray-500">{alert.hotelName}</p>}
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{alert.message}</p>
+                    {alert.hotelName && <p className="text-sm text-gray-500 dark:text-slate-400">{alert.hotelName}</p>}
                   </div>
                   <Badge type={alert.severity === 'high' ? 'danger' : alert.severity === 'medium' ? 'warning' : 'neutral'} text={alert.severity} />
                 </div>
-                <p className="text-xs text-gray-400 mt-2">{new Date(alert.timestamp).toLocaleString()}</p>
+                <p className="text-xs text-gray-400 dark:text-slate-500 mt-2">{new Date(alert.timestamp).toLocaleString()}</p>
               </div>
             </div>
           ))}
@@ -392,16 +391,16 @@ export default function SuperAdminDashboard() {
           </motion.div>
           <motion.div variants={itemVariants} className="h-full">
             <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
-              <p className="text-gray-500 text-sm font-medium">Active Subscriptions</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">156</p>
-              <p className="text-emerald-600 text-xs mt-2 font-medium">142 paid, 14 trial</p>
+              <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Active Subscriptions</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">156</p>
+              <p className="text-emerald-600 dark:text-emerald-400 text-xs mt-2 font-medium">142 paid, 14 trial</p>
             </Card>
           </motion.div>
           <motion.div variants={itemVariants} className="h-full">
             <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
-              <p className="text-gray-500 text-sm font-medium">Expiring This Month</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">{STATS.expiringSoon}</p>
-              <p className="text-orange-600 text-xs mt-2 font-medium">Needs attention</p>
+              <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Expiring This Month</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{STATS.expiringSoon}</p>
+              <p className="text-orange-600 dark:text-orange-400 text-xs mt-2 font-medium">Needs attention</p>
             </Card>
           </motion.div>
         </motion.div>
@@ -411,7 +410,7 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* Footer */}
-      <div className="mt-8 text-center text-xs text-gray-400">
+      <div className="mt-8 text-center text-xs text-gray-400 dark:text-slate-500">
         HotelHub Super Admin Dashboard • v2.0 • Last synced: {new Date().toLocaleTimeString()}
       </div>
 

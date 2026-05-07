@@ -17,6 +17,8 @@ import {
 import { UserRole } from '@/types';
 import { getRoleLabel } from '@/config/navigation';
 import BgImage from '@/assets/loginBg.png'
+import logo from '@/assets/favicon1.png'
+import fullLogo from '@/assets/NP1full.png'
 
 const demoCredentials: Record<UserRole, { email: string; password: string }> = {
   super_admin: { email: 'superadmin@hotel.com', password: 'demo123' },
