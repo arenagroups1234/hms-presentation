@@ -6,6 +6,9 @@ import { StatCard } from '@/components/common/StatCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import {
   Select,
   SelectContent,
@@ -13,14 +16,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { UserCheck, Mail, Utensils, Loader2, Phone, Trash2, Pencil, Link as LinkIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getStaff, deleteStaff, Staff, onboardAdmin, getStaffAssignments } from '@/services/staffService';
+import { 
+  UserCheck, 
+  Mail, 
+  Utensils, 
+  Loader2, 
+  Phone, 
+  Trash2, 
+  Pencil, 
+  Plus, 
+  Calendar, 
+  MapPin, 
+  ShieldCheck, 
+  ShoppingBag 
+} from 'lucide-react';
+import { getStaff, deleteStaff, onboardAdmin, getStaffAssignments } from '@/services/staffService';
 import { updateUser } from '@/services/userService';
 import { getRestaurants, Restaurant } from '@/services/restaurantService';
-import { Badge } from '@/components/ui/badge';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function RestaurantAdmins() {
+  const { user } = useAuthStore();
   const [staff, setStaff] = useState<any[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [assignments, setAssignments] = useState<any[]>([]);
@@ -46,26 +63,21 @@ export default function RestaurantAdmins() {
       const [staffData, restaurantsData, assignmentData] = await Promise.all([
         getStaff(),
         getRestaurants(),
-        getStaffAssignments()
+        getStaffAssignments(),
       ]);
       
       const restAdmins = staffData
         .filter((s: any) => {
-            const roleCode = s.role_code || (s.role && (s.role.code || s.role.name)) || '';
+            const roleCode = s.code || (s.role && (s.role.code || s.role.name)) || '';
             return roleCode.toUpperCase() === 'RESTAURANT_ADMIN';
-        })
-        .map((s: any) => ({
-            ...s,
-            name: s.user?.name || 'N/A', 
-            email: s.user?.email || 'N/A'
-        }));
+        });
       
       setStaff(restAdmins);
       setRestaurants(restaurantsData);
       setAssignments(assignmentData);
     } catch (error) {
       console.error(error);
-      toast({ title: 'Error', description: 'Failed to fetch data', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to fetch restaurant administrative data', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -78,61 +90,70 @@ export default function RestaurantAdmins() {
   const columns: Column<any>[] = [
     {
       key: 'name',
-      header: 'Admin Name',
+      header: 'Administrator',
       cell: (admin) => (
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-            <span className="font-medium text-primary">
-              {admin.name !== 'N/A' ? admin.name.split(' ').map((n: string) => n[0]).join('') : 'U'}
-            </span>
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 rounded-2xl bg-pink-50 flex items-center justify-center font-black text-pink-600 text-lg">
+            {(admin.user?.name || 'U').charAt(0)}
           </div>
           <div>
-            <p className="font-medium">{admin.name}</p>
-            <p className="text-xs text-muted-foreground">{admin.staff_code || 'No Code'}</p>
+            <p className="font-black text-slate-800 leading-none mb-1.5">{admin.user?.name}</p>
+            <Badge variant="outline" className="font-mono text-[10px] uppercase border-slate-200 text-slate-400">
+              {admin.staff_code || 'PROVISIONAL'}
+            </Badge>
           </div>
         </div>
       ),
     },
     {
-      key: 'email',
-      header: 'Contact Info',
+      key: 'contact',
+      header: 'Communication',
       cell: (admin) => (
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <Mail className="h-3 w-3" /> {admin.email}
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+            <Mail className="h-3.5 w-3.5 text-slate-400" /> {admin.user?.email}
           </div>
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Phone className="h-3 w-3" /> {admin.user?.mobile || 'N/A'}
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
+            <Phone className="h-3.5 w-3.5 text-slate-300" /> {admin.user?.mobile || 'N/A'}
           </div>
         </div>
       ),
     },
     {
       key: 'restaurant',
-      header: 'Assigned Restaurant',
+      header: 'Assigned Outlet',
       cell: (admin) => {
         const assignment = assignments.find(a => a.staff === admin.id || (a.staff && a.staff.id === admin.id));
-        const restName = assignment?.restaurant_name || (assignment?.restaurant && (assignment.restaurant.name || assignment.restaurant)) || null;
-        
-        if (!restName) return <Badge variant="outline" className="text-slate-400">Not Assigned</Badge>;
-
+        const restName = assignment?.restaurant_name || (assignment?.restaurant && (assignment.restaurant.name || assignment.restaurant)) || 'Unassigned';
         return (
-          <div className="flex items-center gap-2 text-pink-600 font-medium">
+          <div className="flex items-center gap-2 text-pink-600 font-bold bg-pink-50/50 w-fit px-3 py-1.5 rounded-xl border border-pink-100">
             <Utensils className="h-4 w-4" />
-            <span>{restName}</span>
+            <span className="text-sm">{restName}</span>
           </div>
         );
       },
     },
     {
+      key: 'status',
+      header: 'Status',
+      cell: (admin) => (
+        <div className="flex items-center gap-2">
+          <div className={`h-2 w-2 rounded-full ${admin.user?.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-400'}`} />
+          <span className={`text-xs font-black uppercase tracking-wider ${admin.user?.is_active ? 'text-emerald-600' : 'text-rose-500'}`}>
+            {admin.user?.is_active ? 'Active' : 'Inactive'}
+          </span>
+        </div>
+      ),
+    },
+    {
       key: 'actions',
       header: '',
       cell: (admin) => (
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="text-blue-500" onClick={() => handleEdit(admin)}>
+        <div className="flex items-center justify-end gap-2">
+          <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-pink-50 text-pink-600" onClick={() => handleEdit(admin)}>
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="text-red-500" onClick={() => handleDelete(admin.id!)}>
+          <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-rose-50 text-rose-600" onClick={() => handleDelete(admin.id!)}>
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>
@@ -167,10 +188,10 @@ export default function RestaurantAdmins() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure?')) return;
+    if (!window.confirm('Are you sure you want to revoke this restaurant administrator access?')) return;
     try {
       await deleteStaff(id);
-      toast({ title: 'Deleted' });
+      toast({ title: 'Access Revoked', description: 'Administrator profile removed.' });
       fetchData();
     } catch (error) {
       toast({ title: 'Error', variant: 'destructive' });
@@ -180,7 +201,7 @@ export default function RestaurantAdmins() {
   const handleSubmit = async () => {
     try {
       if (!formState.email || !formState.name || (!editingStaff && !formState.restaurantId)) {
-        toast({ title: 'Validation Error', description: 'Missing fields', variant: 'destructive' });
+        toast({ title: 'Missing Info', description: 'Please complete required fields (*)', variant: 'destructive' });
         return;
       }
 
@@ -192,106 +213,140 @@ export default function RestaurantAdmins() {
           email: formState.email,
           mobile: formState.mobile,
         });
-        toast({ title: 'Admin details updated' });
+        toast({ title: 'Profile Updated' });
       } else {
-        // --- Unified Onboarding ---
         await onboardAdmin({
           email: formState.email,
           name: formState.name,
           mobile: formState.mobile,
-          password: formState.password || 'Password@123',
-          role_code: 'RESTAURANT_ADMIN',
+          password: formState.password || 'SecurePassword123',
+          code: 'restaurant_admin',
           branch_id: formState.restaurantId,
           joining_date: formState.joiningDate,
           address: formState.address
         });
-
-        toast({ title: 'Success', description: 'Restaurant Administrator onboarded successfully' });
+        toast({ title: 'Onboarding Successful', description: 'Restaurant Admin account and permissions created.' });
       }
 
       setIsModalOpen(false);
       fetchData();
     } catch (error: any) {
-      console.error(error);
-      const errorMsg = error.response?.data?.detail || error.message || 'Operation failed';
-      toast({ title: 'Operation Failed', description: errorMsg, variant: 'destructive' });
+      console.error('Submit Error:', error);
+      toast({ 
+        title: 'Onboarding Failed', 
+        description: error.response?.data?.detail || error.message || 'Atomic transaction failed.', 
+        variant: 'destructive' 
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Restaurant Admins"
-        description="Unified onboarding for outlet managers"
-        action={{ label: 'Onboard Admin', onClick: handleAdd }}
-      />
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <StatCard title="Total Admins" value={staff.length} icon={<UserCheck className="h-5 w-5 text-primary" />} />
-        <StatCard title="Active Admins" value={staff.filter(s => s.is_active !== false).length} icon={<UserCheck className="h-5 w-5 text-green-500" />} />
+    <div className="space-y-8 p-6 lg:p-10 max-w-[1600px] mx-auto">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+        <div className="space-y-2">
+          <h1 className="text-4xl font-black tracking-tight text-slate-900">Restaurant Admins</h1>
+          <p className="text-slate-500 font-medium text-lg">Manage unified onboarding for your outlet network.</p>
+        </div>
+        <Button
+          onClick={handleAdd}
+          className="bg-pink-600 hover:bg-pink-700 text-white h-14 px-8 rounded-2xl font-black shadow-xl shadow-pink-100 transition-all active:scale-95"
+        >
+          <Plus className="mr-2 h-6 w-6" />
+          Onboard New Admin
+        </Button>
       </div>
 
-      {isLoading ? (
-        <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-      ) : (
-        <DataTable data={staff} columns={columns} searchKey="name" />
-      )}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <StatCard title="Total Network Admins" value={staff.length} icon={<UserCheck className="h-5 w-5" />} color="pink" />
+        <StatCard title="Active Assignments" value={staff.filter(s => s.user?.is_active).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
+        <StatCard title="Outlets Covered" value={restaurants.length} icon={<ShoppingBag className="h-5 w-5" />} color="rose" />
+      </div>
+
+      <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-[2.5rem] overflow-hidden bg-white">
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="flex justify-center p-20">
+              <Loader2 className="h-12 w-12 animate-spin text-pink-600" />
+            </div>
+          ) : (
+            <DataTable data={staff} columns={columns} searchKey="name" />
+          )}
+        </CardContent>
+      </Card>
 
       <ModalForm
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
-        title={editingStaff ? "Edit Admin" : "Onboard New Admin"}
+        title={editingStaff ? "Update Administrator" : "Unified Restaurant Onboarding"}
+        description="This atomic request creates a User Account, Staff Profile, and Branch Assignment."
         onSubmit={handleSubmit}
         isLoading={isSubmitting}
       >
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Full Name *</Label>
-              <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} required />
-            </div>
-            <div className="space-y-2">
-              <Label>Email *</Label>
-              <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} required />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Mobile *</Label>
-              <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} required />
-            </div>
-            <div className="space-y-2">
-              <Label>Temporary Password</Label>
-              <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} placeholder="Default: Password@123" />
-            </div>
+        <div className="space-y-8 py-4">
+          <div className="space-y-6">
+             <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
+                <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-pink-50 text-pink-600 font-black text-xs">01</span>
+                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Account Credentials</h3>
+             </div>
+             <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name *</Label>
+                  <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="e.g. Rahul Dravid" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Login Email *</Label>
+                  <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="rahul.resto@example.com" />
+                </div>
+             </div>
+             <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number *</Label>
+                  <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="9988776655" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
+                  <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="Default: SecurePassword123" />
+                </div>
+             </div>
           </div>
 
           {!editingStaff && (
-            <>
+            <div className="space-y-6">
+              <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
+                <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 font-black text-xs">02</span>
+                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Outlet Assignment</h3>
+              </div>
               <div className="space-y-2">
-                <Label>Select Restaurant Outlet *</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Select Restaurant Outlet *</Label>
                 <Select value={formState.restaurantId} onValueChange={(val) => setFormState({...formState, restaurantId: val})}>
-                  <SelectTrigger><SelectValue placeholder="Choose outlet" /></SelectTrigger>
-                  <SelectContent>
-                    {restaurants.map((r) => <SelectItem key={r.id} value={r.id!}>{r.name}</SelectItem>)}
+                  <SelectTrigger className="h-12 rounded-xl bg-slate-50/50 border-slate-100">
+                    <SelectValue placeholder="Search and choose outlet" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-2xl shadow-2xl border-slate-100">
+                    {restaurants.map((r) => <SelectItem key={r.id} value={r.id!} className="rounded-xl my-1">{r.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Joining Date</Label>
-                  <Input type="date" value={formState.joiningDate} onChange={(e) => setFormState({...formState, joiningDate: e.target.value})} />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Joining Date</Label>
+                  <div className="relative">
+                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input type="date" value={formState.joiningDate} onChange={(e) => setFormState({...formState, joiningDate: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                  </div>
                 </div>
                 <div className="space-y-2">
-                  <Label>Staff Area/Address</Label>
-                  <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} placeholder="e.g. Food Court Area" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Outlet Area/Address</Label>
+                  <div className="relative">
+                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="e.g. Food Court Area" />
+                  </div>
                 </div>
               </div>
-            </>
+            </div>
           )}
         </div>
       </ModalForm>

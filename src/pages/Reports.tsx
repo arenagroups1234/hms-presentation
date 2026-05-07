@@ -55,7 +55,7 @@ const sourceData = [
   { name: 'Walk-in', value: 10, fill: 'hsl(var(--chart-4))' },
 ];
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL;
+const baseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
 export default function Reports() {
   const { user } = useAuthStore();

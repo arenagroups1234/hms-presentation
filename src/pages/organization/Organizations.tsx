@@ -220,10 +220,10 @@ export default function Organizations() {
 
   const getPlanBadge = (org: any) => {
     const planName = org.subscription?.plan?.name || org.current_plan?.name;
-    if (!planName) return <Badge variant="outline" className="text-slate-400">No Plan</Badge>;
+    if (!planName) return <Badge variant="outline" className="text-slate-400 font-medium">No Plan</Badge>;
     
     return (
-      <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 flex items-center gap-1 w-fit">
+      <Badge className="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-100 flex items-center gap-1 w-fit font-bold rounded-lg px-2 py-1">
         <CreditCard className="h-3 w-3" />
         {planName}
       </Badge>
@@ -231,162 +231,183 @@ export default function Organizations() {
   };
 
   return (
-    <div className="space-y-6 p-2 sm:p-6">
+    <div className="space-y-8 p-6 lg:p-10 max-w-[1600px] mx-auto">
       {/* Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Organizations</h1>
-          <p className="text-muted-foreground mt-2">Manage and organize all your organizations in one place</p>
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+        <div className="space-y-2">
+          <h1 className="text-4xl font-black tracking-tight text-slate-900">Organizations</h1>
+          <p className="text-slate-500 font-medium text-lg">Manage and scale your business network from a central hub.</p>
         </div>
         <Button
           onClick={() => navigate('/organizations/add')}
-          // className="bg-blue-600 hover:bg-blue-700 text-white"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white h-14 px-8 rounded-2xl font-black shadow-xl shadow-indigo-100 transition-all active:scale-95"
         >
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus className="mr-2 h-6 w-6" />
           Add Organization
         </Button>
       </div>
 
-      {/* Search and Filter Section */}
-      <Card className="border">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-2 relative">
-            <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name, email, or city..."
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="pl-10"
-            />
-          </div>
-        </CardHeader>
-      </Card>
-
-      {/* Table Section */}
-      <Card className="border">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg">Organizations List</CardTitle>
-          <CardDescription>
-            Total: <span className="font-semibold text-foreground">{filteredOrganizations.length}</span> organizations
-            {searchTerm && ` (filtered from ${organizations.length})`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Plan</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>City</TableHead>
-                    <TableHead>Business Type</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableSkeleton />
-                </TableBody>
-              </Table>
-            </div>
-          ) : filteredOrganizations.length === 0 ? (
-            <EmptyState />
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead className="font-semibold">Name</TableHead>
-                      <TableHead className="font-semibold">Plan</TableHead>
-                      <TableHead className="font-semibold">Email</TableHead>
-                      <TableHead className="font-semibold">Phone</TableHead>
-                      <TableHead className="font-semibold">City</TableHead>
-                      <TableHead className="font-semibold">Business Type</TableHead>
-                      <TableHead className="font-semibold">Status</TableHead>
-                      <TableHead className="text-right font-semibold">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedOrganizations.map((org: any) => (
-                      <TableRow key={org.id} className="hover:bg-muted/50 transition-colors">
-                        <TableCell className="font-medium">{org.name}</TableCell>
-                        <TableCell>{getPlanBadge(org)}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{org.email}</TableCell>
-                        <TableCell className="text-sm">{getPhoneNumber(org)}</TableCell>
-                        <TableCell className="text-sm">{org.city}</TableCell>
-                        <TableCell className="text-sm">
-                          <Badge variant="outline" className="capitalize">
-                            {org.business_type || 'N/A'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={getIsActive(org) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-                            {getIsActive(org) ? 'Active' : 'Inactive'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex gap-2 justify-end">
-                            {/* <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => openPlanModal(org)}
-                              className="hover:bg-blue-100 text-blue-600"
-                              title="Assign Plan"
-                            >
-                              <CreditCard className="h-4 w-4" />
-                            </Button> */}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => navigate(`/organizations/edit/${org.id}`)}
-                              className="hover:bg-blue-100 text-blue-600"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setDeleteId(org.id)}
-                              className="hover:bg-red-100 text-red-600"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* Search and Filters Sidebar */}
+        <div className="lg:col-span-1 space-y-6">
+          <Card className="border-none shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden bg-white">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-sm font-black uppercase tracking-widest text-slate-400">Search Organizations</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                <Input
+                  placeholder="Filter by name, email..."
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="h-12 pl-12 rounded-xl border-slate-100 bg-slate-50/50 focus:bg-white transition-all font-medium"
+                />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden bg-white p-6">
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+                <p className="text-indigo-600 font-black text-2xl">{organizations.length}</p>
+                <p className="text-indigo-400 text-xs font-bold uppercase tracking-wider mt-1">Total Entites</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+                <p className="text-emerald-600 font-black text-2xl">{organizations.filter(getIsActive).length}</p>
+                <p className="text-emerald-400 text-xs font-bold uppercase tracking-wider mt-1">Active Status</p>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Table Content */}
+        <div className="lg:col-span-3">
+          <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-[2.5rem] overflow-hidden bg-white">
+            <CardContent className="p-0">
+              {isLoading ? (
+                <div className="p-10">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="border-none hover:bg-transparent">
+                        <TableHead>Name</TableHead>
+                        <TableHead>Plan</TableHead>
+                        <TableHead>Location</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      <TableSkeleton />
+                    </TableBody>
+                  </Table>
+                </div>
+              ) : filteredOrganizations.length === 0 ? (
+                <EmptyState />
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-slate-50/50 border-b border-slate-100 hover:bg-slate-50/50">
+                        <TableHead className="py-6 px-8 text-[11px] font-black uppercase tracking-widest text-slate-400">Organization Info</TableHead>
+                        <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-slate-400">Subscription</TableHead>
+                        <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-slate-400">Location</TableHead>
+                        <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-slate-400">Type</TableHead>
+                        <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-slate-400">Status</TableHead>
+                        <TableHead className="py-6 px-8 text-right text-[11px] font-black uppercase tracking-widest text-slate-400">Control</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedOrganizations.map((org: any) => (
+                        <TableRow key={org.id} className="group hover:bg-slate-50/80 transition-all border-b border-slate-50 last:border-none">
+                          <TableCell className="py-6 px-8">
+                            <div className="flex items-center gap-4">
+                              <div className="h-12 w-12 rounded-2xl bg-slate-100 flex items-center justify-center font-black text-slate-400 text-lg group-hover:bg-indigo-100 group-hover:text-indigo-600 transition-colors">
+                                {org.name?.charAt(0) || 'O'}
+                              </div>
+                              <div>
+                                <p className="font-black text-slate-800 leading-none mb-1.5">{org.name}</p>
+                                <p className="text-xs font-medium text-slate-400">{org.email}</p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-6">{getPlanBadge(org)}</TableCell>
+                          <TableCell className="py-6">
+                            <div className="flex items-center gap-1.5 text-slate-600 font-semibold text-sm">
+                              <span className="h-1.5 w-1.5 rounded-full bg-slate-300" />
+                              {org.city || 'N/A'}
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-6">
+                            <Badge variant="outline" className="capitalize font-bold border-slate-200 text-slate-500 rounded-lg px-2 py-0.5">
+                              {org.business_type || 'N/A'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="py-6">
+                            <div className="flex items-center gap-2">
+                              {getIsActive(org) ? (
+                                <div className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                              ) : (
+                                <div className="h-2 w-2 rounded-full bg-rose-400" />
+                              )}
+                              <span className={`text-xs font-black uppercase tracking-wider ${getIsActive(org) ? 'text-emerald-600' : 'text-rose-500'}`}>
+                                {getIsActive(org) ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-6 px-8 text-right">
+                            <div className="flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => navigate(`/organizations/edit/${org.id}`)}
+                                className="h-10 w-10 rounded-xl hover:bg-indigo-50 text-indigo-600"
+                              >
+                                <Pencil className="h-5 w-5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setDeleteId(org.id)}
+                                className="h-10 w-10 rounded-xl hover:bg-rose-50 text-rose-600"
+                              >
+                                <Trash2 className="h-5 w-5" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-between mt-6 pt-4 border-t">
-                  <div className="text-sm text-muted-foreground">
-                    Page {currentPage} of {totalPages}
-                  </div>
-                  <div className="flex gap-2">
+                <div className="flex items-center justify-between p-8 border-t border-slate-50 bg-slate-50/30">
+                  <p className="text-sm font-bold text-slate-400">
+                    Showing <span className="text-slate-900">{paginatedOrganizations.length}</span> of <span className="text-slate-900">{filteredOrganizations.length}</span>
+                  </p>
+                  <div className="flex gap-3">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                       disabled={currentPage === 1}
+                      className="h-10 rounded-xl border-slate-200 font-bold px-4"
                     >
                       <ChevronLeft className="h-4 w-4 mr-1" />
-                      Previous
+                      Prev
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                       disabled={currentPage === totalPages}
+                      className="h-10 rounded-xl border-slate-200 font-bold px-4"
                     >
                       Next
                       <ChevronRight className="h-4 w-4 ml-1" />
@@ -394,10 +415,10 @@ export default function Organizations() {
                   </div>
                 </div>
               )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       {/* Plan Assignment Modal */}
       <ModalForm

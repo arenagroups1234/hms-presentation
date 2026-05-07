@@ -1,11 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable, Column } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ModalForm } from '@/components/common/ModalForm';
 import { StatCard } from '@/components/common/StatCard';
-import { mockStaff } from '@/data/mockData';
-import { Staff } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,21 +14,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Eye, Users, UserCheck, Clock, IndianRupee, Mail, Phone } from 'lucide-react';
+import { Eye, Users, UserCheck, Clock, IndianRupee, Mail, Phone, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { getStaff, getStaffAssignments } from '@/services/staffService';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function StaffPage() {
-  const [staff] = useState<Staff[]>(mockStaff);
+  const { user } = useAuthStore();
+  const [staff, setStaff] = useState<any[]>([]);
+  const [assignments, setAssignments] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
+  const [selectedStaff, setSelectedStaff] = useState<any | null>(null);
   const { toast } = useToast();
 
-  const activeCount = staff.filter((s) => s.status === 'active').length;
-  const onLeaveCount = staff.filter((s) => s.status === 'on_leave').length;
-  const totalSalary = staff.reduce((sum, s) => sum + s.salary, 0);
+  const fetchData = async () => {
+    try {
+      setIsLoading(true);
+      const [staffData, assignmentData] = await Promise.all([
+        getStaff(),
+        getStaffAssignments()
+      ]);
+      setStaff(staffData);
+      setAssignments(assignmentData);
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to fetch staff data', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  const columns: Column<Staff>[] = [
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const activeCount = staff.filter((s) => s.user?.is_active !== false).length;
+  const onLeaveCount = staff.filter((s) => s.status === 'on_leave').length;
+
+  const columns: Column<any>[] = [
     {
       key: 'name',
       header: 'Employee',
@@ -38,12 +60,12 @@ export default function StaffPage() {
         <div className="flex items-center gap-3">
           <Avatar>
             <AvatarFallback className="bg-primary/10 text-primary">
-              {s.name.split(' ').map((n) => n[0]).join('')}
+              {(s.user?.name || s.user?.email || 'U').split(' ').map((n: string) => n[0]).join('')}
             </AvatarFallback>
           </Avatar>
           <div>
-            <p className="font-medium">{s.name}</p>
-            <p className="text-sm text-muted-foreground">{s.role}</p>
+            <p className="font-medium">{s.user?.name || 'Unnamed'}</p>
+            <p className="text-sm text-muted-foreground">{s.role?.name || s.role || 'No Role'}</p>
           </div>
         </div>
       ),
@@ -55,39 +77,33 @@ export default function StaffPage() {
         <div className="text-sm">
           <div className="flex items-center gap-1">
             <Mail className="h-3 w-3 text-muted-foreground" />
-            <span>{s.email}</span>
+            <span>{s.user?.email}</span>
           </div>
           <div className="flex items-center gap-1 text-muted-foreground">
             <Phone className="h-3 w-3" />
-            <span>{s.phone}</span>
+            <span>{s.user?.mobile || s.user?.phone || '-'}</span>
           </div>
         </div>
       ),
     },
     {
-      key: 'department',
-      header: 'Department',
-      cell: (s) => <span>{s.department}</span>,
+      key: 'branch',
+      header: 'Assigned Branch',
+      cell: (s) => {
+        const assignment = assignments.find(a => a.staff === s.id);
+        const branchName = assignment?.hotel_name || assignment?.restaurant_name || 'Unassigned';
+        return <span>{branchName}</span>;
+      },
     },
     {
-      key: 'shift',
-      header: 'Shift',
-      cell: (s) => <span className="capitalize">{s.shift}</span>,
-    },
-    {
-      key: 'salary',
-      header: 'Salary',
-      cell: (s) => <span className="font-medium">₹{s.salary.toLocaleString()}</span>,
-    },
-    {
-      key: 'joinDate',
+      key: 'joining_date',
       header: 'Join Date',
-      cell: (s) => <span className="text-muted-foreground">{s.joinDate}</span>,
+      cell: (s) => <span className="text-muted-foreground">{s.joining_date || '-'}</span>,
     },
     {
       key: 'status',
       header: 'Status',
-      cell: (s) => <StatusBadge status={s.status} />,
+      cell: (s) => <StatusBadge status={s.user?.is_active ? 'active' : 'inactive'} />,
     },
     {
       key: 'actions',
@@ -106,15 +122,24 @@ export default function StaffPage() {
     setIsModalOpen(true);
   };
 
-  const handleView = (s: Staff) => {
+  const handleView = (s: any) => {
     setSelectedStaff(s);
     setIsModalOpen(true);
   };
 
-  const handleSubmit = () => {
-    toast({ title: 'Staff member saved successfully' });
+  const handleSubmit = async () => {
+    toast({ title: 'Staff data synced' });
     setIsModalOpen(false);
+    fetchData();
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -142,7 +167,7 @@ export default function StaffPage() {
         />
         <StatCard
           title="Monthly Payroll"
-          value={`₹${totalSalary.toLocaleString()}`}
+          value="₹0"
           icon={<IndianRupee className="h-5 w-5 text-info" />}
         />
       </div>
@@ -167,56 +192,21 @@ export default function StaffPage() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Full Name</Label>
-              <Input defaultValue={selectedStaff?.name} placeholder="Employee name" />
+              <Input defaultValue={selectedStaff?.user?.name} placeholder="Employee name" />
             </div>
             <div className="space-y-2">
               <Label>Email</Label>
-              <Input type="email" defaultValue={selectedStaff?.email} placeholder="email@hotel.com" />
+              <Input type="email" defaultValue={selectedStaff?.user?.email} placeholder="email@hotel.com" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Phone</Label>
-              <Input defaultValue={selectedStaff?.phone} placeholder="+1 555 0100" />
+              <Input defaultValue={selectedStaff?.user?.mobile} placeholder="+1 555 0100" />
             </div>
             <div className="space-y-2">
               <Label>Role</Label>
-              <Input defaultValue={selectedStaff?.role} placeholder="Job title" />
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>Department</Label>
-              <Select defaultValue={selectedStaff?.department}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Front Office">Front Office</SelectItem>
-                  <SelectItem value="Housekeeping">Housekeeping</SelectItem>
-                  <SelectItem value="F&B">F&B</SelectItem>
-                  <SelectItem value="Engineering">Engineering</SelectItem>
-                  <SelectItem value="Guest Services">Guest Services</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Shift</Label>
-              <Select defaultValue={selectedStaff?.shift}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Morning">Morning</SelectItem>
-                  <SelectItem value="Evening">Evening</SelectItem>
-                  <SelectItem value="Night">Night</SelectItem>
-                  <SelectItem value="Day">Day</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Salary</Label>
-              <Input type="number" defaultValue={selectedStaff?.salary} placeholder="Monthly salary" />
+              <Input defaultValue={selectedStaff?.role?.name || selectedStaff?.role} placeholder="Job title" />
             </div>
           </div>
         </div>
