@@ -80,8 +80,14 @@ const demoUsers: Record<UserRole, User> = {
     name: 'Organization Admin',
     role: 'org_owner',
     createdAt: '2024-04-10',
-  },
-};
+  },  hr: {
+    id: '9',
+    email: 'hr@hotel.com',
+    name: 'Helen HR',
+    role: 'hr',
+    hotelId: 'hotel-1',
+    createdAt: '2024-05-01',
+  },};
 
 export const useAuthStore = create<AuthState>()(
   persist(

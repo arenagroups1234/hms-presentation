@@ -38,7 +38,7 @@ interface DataTableProps<T> {
   emptyMessage?: string;
 }
 
-export function DataTable<T extends { id: string }>({
+export function DataTable<T extends { id?: string | number }>({
   data,
   columns,
   searchPlaceholder = 'Search...',
@@ -142,9 +142,9 @@ export function DataTable<T extends { id: string }>({
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedData.map((item) => (
+              paginatedData.map((item, index) => (
                 <TableRow
-                  key={item.id}
+                  key={item.id || index}
                   onClick={() => onRowClick?.(item)}
                   className={onRowClick ? 'cursor-pointer hover:bg-muted/50' : ''}
                 >

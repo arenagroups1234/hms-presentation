@@ -14,6 +14,7 @@ interface StatCardProps {
   description?: string;
   className?: string;
   variant?: 'default' | 'primary' | 'success' | 'warning' | 'info' | 'destructive';
+  color?: string;
 }
 
 const variantStyles = {
@@ -25,6 +26,15 @@ const variantStyles = {
   destructive: 'gradient-destructive text-destructive-foreground',
 };
 
+const colorStyles: Record<string, string> = {
+  indigo: 'border-l-4 border-l-indigo-500',
+  emerald: 'border-l-4 border-l-emerald-500',
+  blue: 'border-l-4 border-l-blue-500',
+  orange: 'border-l-4 border-l-orange-500',
+  pink: 'border-l-4 border-l-pink-500',
+  purple: 'border-l-4 border-l-purple-500',
+};
+
 export function StatCard({ 
   title, 
   value, 
@@ -32,14 +42,16 @@ export function StatCard({
   trend, 
   description, 
   className,
-  variant = 'default'
+  variant = 'default',
+  color
 }: StatCardProps) {
   const isColored = variant !== 'default';
   
   return (
     <Card className={cn(
-      'shadow-card hover:shadow-card-hover transition-shadow duration-300',
+      'shadow-card hover:shadow-card-hover transition-all duration-300',
       variantStyles[variant],
+      color && colorStyles[color],
       className
     )}>
       <CardContent className="p-6">
