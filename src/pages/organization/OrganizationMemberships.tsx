@@ -263,7 +263,7 @@ export default function OrganizationMemberships() {
               Filter By Plan
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-2 px-2">
             <motion.div className="" initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
@@ -304,7 +304,7 @@ export default function OrganizationMemberships() {
               <Button 
                 key={plan}
                 variant={filterPlan === plan ? 'default' : 'outline'} 
-                className="w-full justify-start rounded-xl font-bold"
+                className="w-full justify-start rounded-xl font-bold flex flex-wrap"
                 onClick={() => { setFilterPlan(plan); setCurrentPage(1); }}
               >
                 {plan}

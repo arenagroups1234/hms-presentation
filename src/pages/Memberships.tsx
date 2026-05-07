@@ -219,14 +219,14 @@ export default function Memberships() {
       />
 
       <Card className="border-none shadow-sm rounded-3xl overflow-hidden">
-        <CardHeader className="bg-white pb-0">
+        <CardHeader className="bg-white dark:bg-slate-600 pb-3">
           <div className="flex items-center gap-4 relative max-w-md">
             <Search className="absolute left-3 h-4 w-4 text-slate-400" />
             <Input 
               placeholder="Search by organization or email..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 rounded-2xl border-slate-100 bg-slate-50/50 focus-visible:ring-blue-500"
+              className="pl-10 rounded-2xl border-slate-100  focus-visible:ring-blue-500"
             />
           </div>
         </CardHeader>
@@ -285,13 +285,13 @@ export default function Memberships() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1 ">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-slate-400 hover:text-blue-600 dark:group-hover:text-slate-800 hover:bg-blue-50">
                             <Eye className="h-4 w-4" />
                           </Button>
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50"
+                            className="h-8 w-8 rounded-lg text-slate-400 hover:text-amber-600 dark:group-hover:text-slate-800 hover:bg-amber-50"
                             onClick={() => handleOpenModal(membership)}
                           >
                             <Pencil className="h-4 w-4" />
@@ -299,7 +299,7 @@ export default function Memberships() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                            className="h-8 w-8 rounded-lg text-slate-400 hover:text-red-600 dark:group-hover:text-slate-800  hover:bg-red-50"
                             onClick={() => setDeleteId(membership.id!)}
                           >
                             <Trash2 className="h-4 w-4" />

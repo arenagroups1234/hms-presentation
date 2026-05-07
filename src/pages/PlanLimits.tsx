@@ -264,7 +264,7 @@ export default function PlanLimits() {
                             className="h-8 w-8 rounded-lg"
                             onClick={() => handleOpenModal(limit)}
                           >
-                            <Pencil className="h-4 w-4 text-slate-400" />
+                            <Pencil className="h-4 w-4 text-slate-400 dark:text-slate-200" />
                           </Button>
                           <Button
                             size="icon"
@@ -272,7 +272,7 @@ export default function PlanLimits() {
                             className="h-8 w-8 rounded-lg hover:text-red-500"
                             onClick={() => handleDelete(limit.limit_code)}
                           >
-                            <Trash2 className="h-4 w-4 text-slate-400" />
+                            <Trash2 className="h-4 w-4 text-slate-400 dark:text-slate-200" />
                           </Button>
                         </div>
                       </div>

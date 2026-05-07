@@ -523,8 +523,8 @@ export default function Subscriptions() {
                   <div 
                     key={feature.code || `feature-${idx}`} 
                     className={cn(
-                      "flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer",
-                      isSelected ? "border-primary bg-primary/5 shadow-inner" : "hover:bg-slate-50 border-slate-100"
+                      "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer",
+                      isSelected ? "border-primary bg-primary/5 shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-600"
                     )}
                     onClick={() => toggleFeature(feature.code)}
                   >
@@ -563,13 +563,13 @@ export default function Subscriptions() {
                 const isSelected = !!selectedLimit;
                 
                 return (
-                  <div key={limit.code || `limit-${idx}`} className={cn(
-                    "p-5 rounded-[2rem] border transition-all",
-                    isSelected ? "border-indigo-200 bg-indigo-50/30" : "hover:bg-slate-50 border-slate-100"
+                  <div key={limit.limit_code} className={cn(
+                    "p-4 rounded-xl border transition-all",
+                    isSelected ? "border-purple-500 bg-purple-50/50 dark:bg-slate-700 shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-600"
                   )}>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className={cn("p-2 rounded-xl", isSelected ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-400")}>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2 ">
+                        <div className={cn("p-1.5 rounded-lg", isSelected ? "bg-purple-500 text-white" : "bg-slate-100 text-slate-400")}>
                           <Gauge className="h-4 w-4" />
                         </div>
                         <span className="font-black text-slate-800 text-sm">{limit.name}</span>
@@ -584,14 +584,16 @@ export default function Subscriptions() {
                     </div>
                     
                     {isSelected && (
-                      <div className="space-y-1.5 px-1">
-                        <Label className="text-[9px] uppercase font-black text-indigo-400 tracking-widest">Limit Value (-1 for ∞)</Label>
-                        <Input 
-                          type="number" 
-                          className="h-10 rounded-xl bg-white border-indigo-100" 
-                          value={selectedLimit.limit_value} 
-                          onChange={(e) => handleLimitChange(limit.code, parseInt(e.target.value) || 0)}
-                        />
+                      <div className="flex items-center gap-4 mt-2">
+                        <div className="flex-1">
+                          <Label className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-200">Limit Value (-1 for Unlimited)</Label>
+                          <Input 
+                            type="number" 
+                            className="h-8 mt-1" 
+                            value={selectedLimit.limit_value} 
+                            onChange={(e) => handleLimitChange(limit.limit_code, parseInt(e.target.value) || 0)}
+                          />
+                        </div>
                       </div>
                     )}
                   </div>

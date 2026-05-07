@@ -37,6 +37,7 @@ import {
   Pie,
   Cell,
 } from 'recharts';
+import { motion } from 'framer-motion';
 import { revenueChartData, occupancyChartData, roomTypeDistribution } from '@/data/mockData';
 
 const monthlyData = [
@@ -134,48 +135,66 @@ export default function Reports() {
             <SelectItem value="this-year">This Year</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" className="gap-2">
+        <Button className="gap-2">
           <Download className="h-4 w-4" />
           Export
         </Button>
       </PageHeader>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title={isSuperAdmin ? "Total Subscription Rev." : "Total Revenue"}
-          value={isSuperAdmin 
-            ? formatCurrency(reportData?.revenue?.all_time_subscription) 
-            : formatCurrency(reportData?.revenue?.total_revenue)}
-          icon={<IndianRupee className="h-5 w-5 text-primary" />}
-          trend={{ value: 12.5, isPositive: true }}
-          variant="primary"
-        />
-        <StatCard
-          title={isSuperAdmin ? "Current Month Rev." : "Active Bookings"}
-          value={isSuperAdmin 
-            ? formatCurrency(reportData?.revenue?.current_month_subscription) 
-            : (reportData?.activities?.active_bookings || 0)}
-          icon={<Calendar className="h-5 w-5 text-success" />}
-          trend={{ value: 8.2, isPositive: true }}
-        />
-        <StatCard
-          title={isSuperAdmin ? "Total Organizations" : "Total Hotels"}
-          value={isSuperAdmin 
-            ? (reportData?.growth?.total_organizations || 0) 
-            : (reportData?.overview?.total_hotels || 0)}
-          icon={<BedDouble className="h-5 w-5 text-info" />}
-          trend={{ value: 5.1, isPositive: true }}
-        />
-        <StatCard
-          title={isSuperAdmin ? "Total Platform Users" : "Total Staff"}
-          value={isSuperAdmin 
-            ? (reportData?.growth?.total_users || 0) 
-            : (reportData?.overview?.total_staff || 0)}
-          icon={<Users className="h-5 w-5 text-warning" />}
-          trend={{ value: 15.3, isPositive: true }}
-        />
-      </div>
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true }}
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard
+            title={isSuperAdmin ? "Total Subscription Rev." : "Total Revenue"}
+            value={isSuperAdmin 
+              ? formatCurrency(reportData?.revenue?.all_time_subscription) 
+              : formatCurrency(reportData?.revenue?.total_revenue)}
+            icon={<IndianRupee className="h-5 w-5 text-primary" />}
+            trend={{ value: 12.5, isPositive: true }}
+            variant="primary"
+            className="h-full"
+          />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard
+            title={isSuperAdmin ? "Current Month Rev." : "Active Bookings"}
+            value={isSuperAdmin 
+              ? formatCurrency(reportData?.revenue?.current_month_subscription) 
+              : (reportData?.activities?.active_bookings || 0)}
+            icon={<Calendar className="h-5 w-5 text-success" />}
+            trend={{ value: 8.2, isPositive: true }}
+            className="h-full"
+          />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard
+            title={isSuperAdmin ? "Total Organizations" : "Total Hotels"}
+            value={isSuperAdmin 
+              ? (reportData?.growth?.total_organizations || 0) 
+              : (reportData?.overview?.total_hotels || 0)}
+            icon={<BedDouble className="h-5 w-5 text-info" />}
+            trend={{ value: 5.1, isPositive: true }}
+            className="h-full"
+          />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard
+            title={isSuperAdmin ? "Total Platform Users" : "Total Staff"}
+            value={isSuperAdmin 
+              ? (reportData?.growth?.total_users || 0) 
+              : (reportData?.overview?.total_staff || 0)}
+            icon={<Users className="h-5 w-5 text-warning" />}
+            trend={{ value: 15.3, isPositive: true }}
+            className="h-full"
+          />
+        </motion.div>
+      </motion.div>
 
       <Tabs defaultValue="revenue" className="space-y-6">
         <TabsList className='bg-muted w-full sm:w-max justify-start gap-1 p-1 overflow-x-auto flex-nowrap scrollbar-hide'>
@@ -236,30 +255,48 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                  <motion.div initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.15, // stagger effect
+                  }} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
                     <span>{isSuperAdmin ? "Total Hotels" : "Total Revenue"}</span>
                     <span className="font-semibold">
                       {isSuperAdmin 
                         ? (reportData?.infrastructure?.total_hotels || 0) 
                         : formatCurrency(reportData?.revenue?.total_revenue)}
                     </span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                  </motion.div>
+                  <motion.div initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.3, // stagger effect
+                  }} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
                     <span>{isSuperAdmin ? "Total Restaurants" : "Pending Revenue"}</span>
                     <span className="font-semibold">
                       {isSuperAdmin 
                         ? (reportData?.infrastructure?.total_restaurants || 0) 
                         : formatCurrency(reportData?.revenue?.pending_revenue)}
                     </span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                  </motion.div>
+                  <motion.div initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.45, // stagger effect
+                  }} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
                     <span>{isSuperAdmin ? "New Orgs (This Month)" : "Issued Invoices"}</span>
                     <span className="font-semibold">
                       {isSuperAdmin 
                         ? (reportData?.growth?.new_organizations_this_month || 0) 
                         : (reportData?.revenue?.issued_invoices_count || 0)}
                     </span>
-                  </div>
+                  </motion.div>
                 </div>
               </CardContent>
             </Card>
