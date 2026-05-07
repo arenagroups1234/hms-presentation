@@ -27,16 +27,17 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { useEffect, useState } from 'react';
 
 export default function RestaurantDashboard() {
   const { user } = useAuthStore();
 
-  // console.log(user);
-    const [resReportData, setResReportData] = useState([]);
+  const [resReportData, setResReportData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(null);
   
     const fetchResReportData = async () => {
       try {
+        setLoading(true);
         const response = await fetch(
           `${import.meta.env.VITE_API_BASE_URL}/api/reports/dashboard/restaurant/5a224434-9269-4135-bbb6-7ebbedaa0b33/`,
           {
@@ -52,19 +53,17 @@ export default function RestaurantDashboard() {
           console.log("Error Fetching Restaurant Report Data: ", data);
         }
         setResReportData(data);
+        setData(data);
         console.log(data);
       } catch (error) {
         console.error("Error fetching restaurant report data: ", error);
+      } finally {
+        setLoading(false);
       }
     };
     useEffect(() => {
       fetchResReportData();
     }, []);
-  
-  const todayOrders = mockOrders.length;
-  const pendingOrders = mockOrders.filter(o => o.status === 'pending').length;
-  const todayRevenue = mockOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-  const activeTables = mockTables.filter(t => t.status === 'occupied').length;
 
   if (loading) {
     return (

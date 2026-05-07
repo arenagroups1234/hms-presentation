@@ -14,7 +14,6 @@ import { cn } from '@/lib/utils';
 import PlanManagement, { Plan } from '@/components/plans/PlanManagement';
 import HotelReviewModal from '@/components/hotels/HotelReviewModal';
 import { getSuperAdminDashboard } from '../services/dashboardService';
-import { getMembershipPlans, MembershipPlan } from '@/services/subscriptionService';
 
 import {
   Select,
@@ -162,6 +161,8 @@ interface StatCardProps {
   sub?: string;
   icon: React.ReactNode;
   growth?: number;
+  trend?: string;
+  trendUp?: boolean;
   accent?: boolean;
 }
 
@@ -182,9 +183,9 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardP
       <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 text-orange-600' : 'bg-orange-500/90 text-orange-50'}`}>
         {icon}
       </div>
-    </Card>
-  );
-};
+    </div>
+  </Card>
+);
 
 
 
@@ -193,7 +194,7 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardP
 export default function SuperAdminDashboard() {
   const [dateRange, setDateRange] = useState('last30days');
   const [refreshing, setRefreshing] = useState(false);
-  const [plans, setPlans] = useState<MembershipPlan[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -230,6 +231,10 @@ export default function SuperAdminDashboard() {
   const handleHotelReject = (hotelId: string, reason: string) => {
     console.log('Rejected:', { hotelId, reason });
     // API call here
+  };
+
+  const handlePlanSave = (updatedPlans: Plan[]) => {
+    setPlans(updatedPlans);
   };
 
   const containerVariants = {

@@ -319,7 +319,7 @@ export default function Subscriptions() {
       />
 
       <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        {plans.map((plan) => {
+        {plans.map((plan, index) => {
           const Icon = getPlanIcon(plan.name);
           const colorClass = getPlanColor(plan.name);
           const isPopular = plan.name.toLowerCase().includes('enterprise') || plan.name.toLowerCase().includes('professional');
@@ -370,7 +370,7 @@ export default function Subscriptions() {
                   >
                     <X className="h-4 w-4" />
                   </Button>
-              </div>
+              </>) }
 
               <CardHeader className="pt-16 pb-8 text-center px-8">
                 <div className={cn(

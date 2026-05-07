@@ -2,17 +2,6 @@ import apiClient from '@/api/client';
 import { RoleDefinition, AppModel, PermissionType, BulkAssignPayload, BulkDelegatePayload } from '@/types/role';
 
 // Discovery
-export const getAppModels = async (): Promise<AppModel[]> => {
-  const response = await apiClient.get('/owner/app-models/');
-    return Array.isArray(response.data) ? response.data : (response.data.results || []);
-
-};
-
-export const getPermissionTypes = async (): Promise<PermissionType[]> => {
-  const response = await apiClient.get('/owner/permission-types/');
-    return Array.isArray(response.data) ? response.data : (response.data.results || []);
-
-};
 
 // Roles
 export const getRoles = async (organizationId?: string): Promise<RoleDefinition[]> => {
