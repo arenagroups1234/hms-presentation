@@ -1,14 +1,22 @@
 import apiClient from '@/api/client';
 import { RoleDefinition, AppModel, PermissionType, BulkAssignPayload, BulkDelegatePayload } from '@/types/role';
 
-/**
- * 🛠️ Role Management Service for Organization Owners
- * Following the Step-by-Step Workflow for Staff Permissions
- */
+// Discovery
+export const getAppModels = async (): Promise<AppModel[]> => {
+  const response = await apiClient.get('/owner/app-models/');
+    return Array.isArray(response.data) ? response.data : (response.data.results || []);
 
-// Step 1: List Available Roles
+};
+
+export const getPermissionTypes = async (): Promise<PermissionType[]> => {
+  const response = await apiClient.get('/owner/permission-types/');
+    return Array.isArray(response.data) ? response.data : (response.data.results || []);
+
+};
+
+// Roles
 export const getRoles = async (organizationId?: string): Promise<RoleDefinition[]> => {
-  const url = organizationId ? `/owner/roles/?organization=${organizationId}` : '/owner/roles/';
+  const url = organizationId ? `/roles/?organization=${organizationId}` : '/owner/roles/';
   const response = await apiClient.get(url);
   return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
@@ -43,7 +51,7 @@ export const getPermissionTypes = async (): Promise<PermissionType[]> => {
 // The Action: Fetch Current Permissions for a Role
 export const getRolePermissions = async (roleId: string) => {
   const response = await apiClient.get(`/owner/permissions/?role=${roleId}`);
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+  return response.data;
 };
 
 // The Action: Bulk Assign Permissions

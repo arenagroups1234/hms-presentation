@@ -102,11 +102,27 @@ export default function StaffManagement() {
         action={{ label: 'Add Staff', onClick: () => { setSelectedStaff(null); setIsModalOpen(true); } }}
       />
 
-      <div className="grid gap-4 md:grid-cols-4">
-        <StatCard title="Total Staff" value={staff.length} icon={<Users className="h-5 w-5 text-primary" />} />
-        <StatCard title="Active" value={staff.filter(s => s.status === 'ACTIVE').length} icon={<UserCheck className="h-5 w-5 text-success" />} variant="success" />
-        <StatCard title="On Duty" value={staff.filter(s => s.status === 'ACTIVE').length} icon={<Clock className="h-5 w-5 text-warning" />} variant="warning" />
-        <StatCard title="Monthly Payroll" value={`₹${staff.reduce((acc, s) => acc + (s.salary || 0), 0).toLocaleString()}`} icon={<IndianRupee className="h-5 w-5 text-info" />} />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Restaurant Staff"
+          value={staff.length}
+          icon={<Users className="h-5 w-5 text-primary" />}
+        />
+        <StatCard
+          title="On Duty"
+          value={staff.filter(s => s.status === 'active').length}
+          icon={<UserCheck className="h-5 w-5 text-success" />}
+        />
+        <StatCard
+          title="Total Shifts"
+          value={3}
+          icon={<Clock className="h-5 w-5 text-warning" />}
+        />
+        <StatCard
+          title="Avg Rating"
+          value="4.8/5"
+          icon={<UserCheck className="h-5 w-5 text-info" />}
+        />
       </div>
 
       <DataTable data={staff} columns={columns} searchKey="user" searchPlaceholder="Search staff..." />

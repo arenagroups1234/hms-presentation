@@ -203,7 +203,7 @@ export default function OrganizationOwners() {
   };
 
   return (
-    <div className="space-y-8 p-6 lg:p-10 max-w-[1600px] mx-auto">
+    <div className="space-y-6 p-2 sm:p-6">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div className="space-y-2">
@@ -212,7 +212,7 @@ export default function OrganizationOwners() {
         </div>
         <Button
           onClick={() => navigate('/organization-owners/add')}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white h-14 px-8 rounded-2xl font-black shadow-xl shadow-indigo-100 transition-all active:scale-95"
+          // className="bg-blue-600 hover:bg-blue-700 text-white"
         >
           <Plus className="mr-2 h-6 w-6" />
           Add Owner

@@ -16,6 +16,16 @@ import HotelReviewModal from '@/components/hotels/HotelReviewModal';
 import { getSuperAdminDashboard } from '../services/dashboardService';
 import { getMembershipPlans, MembershipPlan } from '@/services/subscriptionService';
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import {motion} from 'framer-motion'
+
 
 
 
@@ -155,36 +165,22 @@ interface StatCardProps {
   accent?: boolean;
 }
 
-const StatCard = ({ title, value, sub, icon, growth, accent }: StatCardProps) => {
-  const isPositive = (growth || 0) >= 0;
-  
-  return (
-    <Card className="p-8 hover:shadow-2xl hover:-translate-y-1 transition-all duration-500 rounded-[2.5rem] border-none shadow-xl shadow-slate-200/50 bg-white group">
-      <div className="flex justify-between items-start">
-        <div className="space-y-3">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{title}</p>
-          <div className="flex items-baseline gap-2">
-            <p className="text-4xl font-black text-slate-900 tracking-tighter">
-              {value !== undefined ? value : <Loader2 className="h-6 w-6 animate-spin text-slate-200" />}
-            </p>
-            {growth !== undefined && (
-              <div className={cn(
-                "flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black tracking-tight",
-                isPositive ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
-              )}>
-                <TrendingUp className={cn("w-3 h-3 mr-1", !isPositive && "rotate-180")} />
-                {Math.abs(growth)}%
-              </div>
-            )}
+const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardProps) => (
+  <Card className="p-6 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
+    <div className="flex justify-between items-start">
+      <div>
+        <p className="text-sm font-medium text-gray-500">{title}</p>
+        <p className="text-2xl font-bold text-gray-900 mt-1">{value}</p>
+        {sub && <p className="text-sm text-gray-400 mt-1">{sub}</p>}
+        {trend && (
+          <div className={`flex items-center gap-1 mt-2 text-sm font-medium ${trendUp ? 'text-emerald-600' : 'text-red-600'}`}>
+            <TrendingUp className={`w-4 h-4 ${!trendUp && 'rotate-180'}`} />
+            <span>{trend}</span>
           </div>
-          {sub && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{sub}</p>}
-        </div>
-        <div className={cn(
-          "p-4 rounded-[1.5rem] transition-all duration-500 group-hover:scale-110 group-hover:rotate-6",
-          accent ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200" : "bg-slate-50 text-slate-400"
-        )}>
-          {icon}
-        </div>
+        )}
+      </div>
+      <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 text-orange-600' : 'bg-orange-500/90 text-orange-50'}`}>
+        {icon}
       </div>
     </Card>
   );
@@ -206,13 +202,9 @@ export default function SuperAdminDashboard() {
   // 🔥 API CALL
   const fetchData = async () => {
     try {
-      setLoading(true);
-      const [dashData, plansData] = await Promise.all([
-        getSuperAdminDashboard(),
-        getMembershipPlans()
-      ]);
-      setData(dashData);
-      setPlans(plansData);
+      const res = await getSuperAdminDashboard();
+      setData(res);
+      console.log(res)
     } catch (err) {
       console.error('Dashboard Error:', err);
     } finally {
@@ -240,13 +232,23 @@ export default function SuperAdminDashboard() {
     // API call here
   };
 
-  const handlePlanSave = (updatedPlans: any) => {
-    console.log('Plans saved:', updatedPlans);
-    fetchData();
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.15
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
@@ -254,40 +256,57 @@ export default function SuperAdminDashboard() {
           <p className="text-gray-600 mt-1">System-wide overview and management</p>
         </div>
         <div className="flex items-center gap-3">
-          <select
+          <Select 
             value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 bg-white"
+            onValueChange={setDateRange}
+            // className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 bg-white"
           >
-            <option value="last30days">Last 30 Days</option>
-            <option value="today">Today</option>
-            <option value="last7days">Last 7 Days</option>
-            <option value="thisMonth">This Month</option>
-          </select>
-          <button onClick={handleRefresh} className={`p-2 border border-gray-300 rounded-lg hover:bg-gray-50 ${refreshing ? 'animate-spin' : ''}`}>
-            <RefreshCw className="w-5 h-5 text-gray-600" />
-          </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-medium">
+            <SelectTrigger className=''>
+              <SelectValue placeholder="Select a duration" /> </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="last30days">Last 30 Days</SelectItem>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="last7days">Last 7 Days</SelectItem>
+              <SelectItem value="thisMonth">This Month</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant='secondary' onClick={handleRefresh} className={`py-2 px-3 border border-gray-300 rounded-lg hover:bg-gray-50 `}>
+            <RefreshCw className={`w-5 h-5 text-gray-600 ${refreshing ? 'animate-spin' : ''}`} />
+          </Button>
+          <Button className="">
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Export</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Primary Stats - Navigation Based */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />}  growth={data?.org_growth_rate || 0} />
-        <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.total_owners_growth_rate || 0} />
-        <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
-        <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} growth={data?.revenue_growth_rate || 0}/>
-      </div>
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
+      >
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />}  growth={data?.org_growth_rate || 0} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.total_owners_growth_rate || 0} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} growth={data?.revenue_growth_rate || 0}/>
+        </motion.div>
+      </motion.div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-6">
+        <Card className="p-2">
+          <div className="flex items-center justify-between mb-6 p-4">
             <h3 className="text-lg font-semibold text-gray-900">Revenue Trend</h3>
-            <span className="flex items-center gap-2 text-sm text-gray-500"><Filter className="w-4 h-4" /> Monthly</span>
+            <span className="flex items-center gap-2 text-sm text-gray-500 bg-orange-50/50 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
           </div>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={REVENUE_DATA}>
@@ -300,10 +319,10 @@ export default function SuperAdminDashboard() {
           </ResponsiveContainer>
         </Card>
 
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-6">
+        <Card className="">
+          <div className="flex items-center justify-between mb-6 p-6">
             <h3 className="text-lg font-semibold text-gray-900">Booking Trend</h3>
-            <span className="flex items-center gap-2 text-sm text-gray-500"><Filter className="w-4 h-4" /> Monthly</span>
+            <span className="flex items-center gap-2 text-sm text-gray-500 bg-orange-50/50 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
           </div>
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={REVENUE_DATA}>
@@ -321,11 +340,11 @@ export default function SuperAdminDashboard() {
       <Card className="p-6 mb-8">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900">System Alerts</h3>
-          <button className="text-sm text-orange-600 hover:text-orange-700 font-medium underline">View All</button>
+          <Button variant='link' className="">View All</Button>
         </div>
         <div className="space-y-3">
           {ALERTS.map((alert) => (
-            <div key={alert.id} className="flex items-start gap-4 p-4 rounded-lg border border-gray-100 hover:bg-gray-50">
+            <div key={alert.id} className="flex items-start gap-4 p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-all duration-200 ease-in-out hover:shadow-sm">
               <div className={`p-2 rounded-lg ${alert.type === 'subscription' ? 'bg-purple-100 text-purple-600' : alert.type === 'payment' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>
                 {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
               </div>
@@ -347,28 +366,42 @@ export default function SuperAdminDashboard() {
       {/* Subscription Plans - External Component */}
       <div className="mb-8">
         {/* MRR Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-5 text-white">
-            <p className="text-purple-100 text-sm font-medium">Monthly Recurring Revenue</p>
-            <p className="text-2xl font-bold mt-1">{formatCurrency(STATS.mrr)}</p>
-            <p className="text-purple-100 text-xs mt-2">+12% from last month</p>
-          </div>
-          <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-5 text-white">
-            <p className="text-blue-100 text-sm font-medium">Annual Recurring Revenue</p>
-            <p className="text-2xl font-bold mt-1">₹{(STATS.arr/1000000).toFixed(2)}M</p>
-            <p className="text-blue-100 text-xs mt-2">Projected for year</p>
-          </div>
-          <Card className="p-5 flex flex-col justify-center">
-            <p className="text-gray-500 text-sm font-medium">Active Subscriptions</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">156</p>
-            <p className="text-emerald-600 text-xs mt-2 font-medium">142 paid, 14 trial</p>
-          </Card>
-          <Card className="p-5 flex flex-col justify-center">
-            <p className="text-gray-500 text-sm font-medium">Expiring This Month</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">{STATS.expiringSoon}</p>
-            <p className="text-orange-600 text-xs mt-2 font-medium">Needs attention</p>
-          </Card>
-        </div>
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"
+        >
+          <motion.div variants={itemVariants} className="h-full">
+            <Card className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
+              <p className="text-purple-100 text-sm font-medium">Monthly Recurring Revenue</p>
+              <p className="text-2xl font-bold mt-1">{formatCurrency(STATS.mrr)}</p>
+              <p className="text-purple-100 text-xs mt-2">+12% from last month</p>
+            </Card>
+          </motion.div>
+          <motion.div variants={itemVariants} className="h-full">
+            <Card className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
+              <p className="text-blue-100 text-sm font-medium">Annual Recurring Revenue</p>
+              <p className="text-2xl font-bold mt-1">₹{(STATS.arr/1000000).toFixed(2)}M</p>
+              <p className="text-blue-100 text-xs mt-2">Projected for year</p>
+            </Card>
+          </motion.div>
+          <motion.div variants={itemVariants} className="h-full">
+            <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
+              <p className="text-gray-500 text-sm font-medium">Active Subscriptions</p>
+              <p className="text-2xl font-bold text-gray-900 mt-1">156</p>
+              <p className="text-emerald-600 text-xs mt-2 font-medium">142 paid, 14 trial</p>
+            </Card>
+          </motion.div>
+          <motion.div variants={itemVariants} className="h-full">
+            <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
+              <p className="text-gray-500 text-sm font-medium">Expiring This Month</p>
+              <p className="text-2xl font-bold text-gray-900 mt-1">{STATS.expiringSoon}</p>
+              <p className="text-orange-600 text-xs mt-2 font-medium">Needs attention</p>
+            </Card>
+          </motion.div>
+        </motion.div>
 
         {/* Plan Management Component */}
         <PlanManagement plans={plans} onSave={handlePlanSave} />

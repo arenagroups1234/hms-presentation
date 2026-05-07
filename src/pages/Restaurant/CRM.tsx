@@ -122,7 +122,7 @@ export default function CRMDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Total Customers" value={customers.length + 120} icon={<Users className="h-5 w-5 text-primary" />} />
         <StatCard title="Loyalty Members" value={customers.length + 45} icon={<Award className="h-5 w-5 text-warning" />} variant="warning" />
         <StatCard title="Avg Rating" value="4.8/5" icon={<Star className="h-5 w-5 text-success" />} variant="success" />

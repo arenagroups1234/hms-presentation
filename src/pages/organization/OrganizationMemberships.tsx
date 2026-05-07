@@ -43,6 +43,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { ModalForm } from '@/components/common/ModalForm';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {motion} from 'framer-motion'
 
 const ITEMS_PER_PAGE = 10;
 
@@ -248,7 +249,7 @@ export default function OrganizationMemberships() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-2 sm:p-6">
       <PageHeader 
         title="Organization Memberships" 
         description="Track which organizations are subscribed to which membership plans."
@@ -257,36 +258,60 @@ export default function OrganizationMemberships() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card className="md:col-span-1 border-slate-200 shadow-sm rounded-2xl h-fit">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-bold flex items-center gap-2 text-slate-500 uppercase tracking-wider">
+            <CardTitle className="!text-[15px] font-bold flex items-center gap-2 text-slate-500 uppercase tracking-wider">
               <Filter className="h-4 w-4" />
               Filter By Plan
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
+            <motion.div className="" initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.15, // stagger effect
+                  }}>
+
             <Button 
-              variant={filterPlan === 'all' ? 'default' : 'ghost'} 
+              variant={filterPlan === 'all' ? 'default' : 'outline'} 
               className="w-full justify-start rounded-xl font-bold"
               onClick={() => { setFilterPlan('all'); setCurrentPage(1); }}
             >
               All Memberships
             </Button>
-            {availablePlans.map(plan => (
+            </motion.div>
+            <motion.div className="" initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.3,
+                delay:0.3, // stagger effect
+              }}>
+              <Button 
+                variant={filterPlan === 'No Plan' ? 'default' : 'outline'} 
+                className="w-full justify-start rounded-xl font-bold"
+                onClick={() => { setFilterPlan('No Plan'); setCurrentPage(1); }}
+              >
+                Unsubscribed
+              </Button>
+            </motion.div>
+
+            {availablePlans.map((plan,index) => (
+              <motion.div className="" key={plan} initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.3,
+                    delay:index*0.31, // stagger effect
+                  }}>
               <Button 
                 key={plan}
-                variant={filterPlan === plan ? 'default' : 'ghost'} 
+                variant={filterPlan === plan ? 'default' : 'outline'} 
                 className="w-full justify-start rounded-xl font-bold"
                 onClick={() => { setFilterPlan(plan); setCurrentPage(1); }}
               >
                 {plan}
               </Button>
+              </motion.div>
             ))}
-            <Button 
-              variant={filterPlan === 'No Plan' ? 'default' : 'ghost'} 
-              className="w-full justify-start rounded-xl font-bold"
-              onClick={() => { setFilterPlan('No Plan'); setCurrentPage(1); }}
-            >
-              Unsubscribed
-            </Button>
+            
           </CardContent>
         </Card>
 

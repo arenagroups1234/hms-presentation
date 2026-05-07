@@ -155,15 +155,43 @@ export default function TablesManagement() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Tables & Reservations"
-        description="Manage your dining floor and upcoming guest bookings"
-      />
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <PageHeader
+          title="Table & Reservations"
+          description="Manage restaurant floor plan and table bookings"
+        />
+        <div className="flex gap-2">
+          <Button variant="outline" className="gap-2">
+            <History className="h-4 w-4" />
+            History
+          </Button>
+          <Button className="gap-2" onClick={handleAddBooking}>
+            <Plus className="h-4 w-4" />
+            New Booking
+          </Button>
+        </div>
+      </div>
 
-      <Tabs defaultValue="tables" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
-          <TabsTrigger value="tables">Floor Plan (Tables)</TabsTrigger>
-          <TabsTrigger value="reservations">Reservations</TabsTrigger>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <StatCard title="Total Tables" value={tables.length} icon={<LayoutGrid className="h-5 w-5 text-primary" />} />
+        <StatCard title="Active Reservations" value={reservations.filter(r => r.status === 'confirmed').length} icon={<Calendar className="h-5 w-5 text-info" />} />
+        <StatCard title="Available Tables" value={tables.filter(t => t.status === 'available').length} icon={<Check className="h-5 w-5 text-success" />} />
+      </div>
+
+      <Tabs defaultValue="layout">
+        <TabsList className='bg-muted w-full sm:w-max justify-start gap-1 p-1 overflow-x-auto flex-nowrap scrollbar-hide'>
+          <TabsTrigger value="layout" className="gap-2">
+            <LayoutDashboard className="h-4 w-4" />
+            Visual Layout
+          </TabsTrigger>
+          <TabsTrigger value="reservations" className="gap-2">
+            <Calendar className="h-4 w-4" />
+            Reservations
+          </TabsTrigger>
+          <TabsTrigger value="tables" className="gap-2">
+            <List className="h-4 w-4" />
+            Table List
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="tables" className="space-y-4 pt-4">

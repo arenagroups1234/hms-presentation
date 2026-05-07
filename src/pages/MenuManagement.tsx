@@ -183,13 +183,13 @@ export default function MenuManagement() {
         action={{ label: 'Add Menu Item', onClick: openAddItem, icon: <Plus className="h-4 w-4" /> }}
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <StatCard title="Total Items" value={totalItems} variant="default" />
         <StatCard title="Available" value={availableItems} variant="success" />
         <StatCard title="Out of Stock" value={outOfStockItems} variant="warning" />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3 items-end">
         <div className="md:col-span-2">
           <Input
             value={search}
@@ -217,8 +217,8 @@ export default function MenuManagement() {
       <DataTable<MenuItem>
         data={filteredItems}
         columns={columns}
-        searchPlaceholder="Search menu items..."
-        searchKey="name"
+        // searchPlaceholder="Search menu items..."
+        // searchKey="name"
       />
 
       <ModalForm

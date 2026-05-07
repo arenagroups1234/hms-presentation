@@ -318,8 +318,8 @@ export default function Subscriptions() {
         action={{ label: 'Create New Plan', onClick: () => handleOpenModal(), icon: <Plus className="h-4 w-4" /> }}
       />
 
-      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {plans.map((plan, index) => {
+      <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        {plans.map((plan) => {
           const Icon = getPlanIcon(plan.name);
           const colorClass = getPlanColor(plan.name);
           const isPopular = plan.name.toLowerCase().includes('enterprise') || plan.name.toLowerCase().includes('professional');
@@ -328,32 +328,25 @@ export default function Subscriptions() {
             <Card
               key={plan.id || plan.code || `plan-${index}`}
               className={cn(
-                "relative flex flex-col transition-all duration-500 group rounded-[3rem] border-0 shadow-2xl hover:shadow-primary/10 hover:-translate-y-3 overflow-hidden bg-white dark:bg-slate-900",
-                isPopular ? "ring-2 ring-primary z-10" : "border border-slate-100"
+                "relative flex flex-col transition-all duration-500 group rounded-[2rem] border-0 shadow-lg hover:shadow-xl hover:-translate-y-2 overflow-hidden bg-white dark:bg-slate-900",
+                isPopular ? "ring-2 ring-primary scale-105 z-10 shadow-primary/20" : "border border-slate-100 dark:border-slate-800"
               )}
             >
-              <div className="absolute top-6 left-6 flex items-center gap-2 z-20">
-                <Switch 
-                  checked={plan.is_active} 
-                  onCheckedChange={() => handleToggleStatus(plan)}
-                  className="data-[state=checked]:bg-emerald-500"
-                />
-                <span className="text-[10px] font-black uppercase text-slate-400">
-                  {plan.is_active ? 'Active' : 'Inactive'}
-                </span>
-              </div>
-              <div className="absolute top-6 right-6 flex gap-2">
-                 <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-10 w-10 rounded-2xl hover:bg-slate-100 transition-all z-20"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleOpenModal(plan);
-                    }}
-                  >
-                    <Pencil className="h-4 w-4 text-slate-400" />
-                  </Button>
+              <div className={cn(
+                "absolute -top-8 -right-8 w-48 h-48 rounded-full blur-3xl opacity-0 group-hover:opacity-20 transition-opacity duration-700 pointer-events-none",
+                isPopular ? "bg-primary" : "bg-orange-400"
+              )} />
+
+              {isPopular && (
+                <div className="absolute top-6 right-6">
+                  <Badge className="bg-primary text-primary-foreground px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/30">
+                    MOST POPULAR
+                  </Badge>
+                </div>
+              )}
+
+              {plan.id && (
+                <>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -381,8 +374,8 @@ export default function Subscriptions() {
 
               <CardHeader className="pt-16 pb-8 text-center px-8">
                 <div className={cn(
-                  "w-24 h-24 rounded-[2.5rem] flex items-center justify-center mb-8 mx-auto transition-all duration-700 group-hover:rotate-12 group-hover:scale-110",
-                  isPopular ? "bg-primary shadow-2xl shadow-primary/30 text-white" : "bg-slate-50 text-slate-400"
+                  "w-16 h-16 rounded-[1rem] flex items-center justify-center mb-2 mx-auto transition-all duration-500  group-hover:scale-110",
+                  isPopular ? "bg-primary shadow-xl shadow-primary/30 text-white" : "bg-slate-50 dark:bg-slate-800 text-slate-400 shadow-inner"
                 )}>
                   <Icon className="h-12 w-12" />
                 </div>
@@ -391,14 +384,18 @@ export default function Subscriptions() {
                    <Badge variant="outline" className="rounded-full bg-slate-50 font-mono text-[10px] uppercase border-slate-200">{plan.code}</Badge>
                    <Badge className="rounded-full bg-indigo-50 text-indigo-600 border-0 text-[10px] uppercase font-black tracking-widest">{plan.plan_type}</Badge>
                 </div>
+                <CardTitle className="text-2xl font-black tracking-tight mb-2 capitalize">{plan.name}</CardTitle>
+                <CardDescription className="line-clamp-2 text-slate-500 dark:text-slate-400 font-medium">
+                  {plan.description}
+                </CardDescription>
               </CardHeader>
               
-              <CardContent className="flex-1 space-y-8 px-10">
-                <div className="flex flex-col items-center justify-center py-6 bg-slate-50/50 rounded-[2.5rem]">
+              <CardContent className="flex-1 space-y-4 px-8">
+                <div className="flex flex-col items-center justify-center py-2 bg-slate-50/50 dark:bg-slate-800/30 rounded-[2rem]">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-sm font-bold text-slate-400">₹</span>
-                    <span className="text-5xl font-black tracking-tighter text-slate-900">
-                      {new Intl.NumberFormat('en-IN').format(Number(plan.price || 0))}
+                    <span className="text-sm font-bold text-slate-500">₹</span>
+                    <span className="text-4xl font-black tracking-tighter">
+                      {new Intl.NumberFormat('en-IN').format(Math.abs(Number(plan.price || 0)))}
                     </span>
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mt-2">
@@ -406,28 +403,21 @@ export default function Subscriptions() {
                   </span>
                 </div>
                 
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3">
-                     <div className="h-px flex-1 bg-slate-100" />
-                     <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Plan Breakdown</span>
-                     <div className="h-px flex-1 bg-slate-100" />
-                  </div>
-                  <ul className="space-y-4">
-                  {plan.limits.map((limit) => (
-                    <li key={`limit-${limit.limit_code}`} className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center">
-                          <Gauge className="h-3 w-3 text-blue-500" />
-                        </div>
-                        <span className="text-sm font-bold text-slate-600">{options.limit_codes.find(l => l.code === limit.limit_code)?.name || limit.limit_code}</span>
+                <div className=" space-y-2">
+                  <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest text-center">Plan Highlights</p>
+                  <ul className="space-y-3">
+                  {plan.limits.slice(0, 3).map((limit) => (
+                    <li key={limit.limit_code} className="flex items-center gap-3 text-sm">
+                      <div className="flex-shrink-0 w-5 h-5 rounded-full bg-blue-500/10 flex items-center justify-center">
+                        <Gauge className="h-3 w-3 text-blue-500" />
                       </div>
                       <Badge variant="secondary" className="rounded-lg bg-slate-100 text-slate-900 font-black px-2">{limit.limit_value === -1 ? '∞' : limit.limit_value}</Badge>
                     </li>
                   ))}
-                  {plan.features.map((feature) => (
-                    <li key={`feature-${feature.feature_code}`} className="flex items-center gap-3 text-sm">
-                      <div className="flex-shrink-0 w-6 h-6 rounded-lg bg-emerald-50 flex items-center justify-center">
-                        <Check className="h-3.5 w-3.5 text-emerald-500 stroke-[4px]" />
+                  {plan.features.slice(0, 3).map((feature) => (
+                    <li key={feature.feature_code} className="flex items-center gap-3 text-sm ">
+                      <div className="flex-shrink-0 w-5 h-5 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                        <Check className="h-3 w-3 text-emerald-500 stroke-[3px]" />
                       </div>
                       <span className="text-slate-700 font-bold">{options.feature_codes.find(f => f.code === feature.feature_code)?.name || feature.feature_code}</span>
                     </li>
@@ -436,11 +426,11 @@ export default function Subscriptions() {
                 </div>
               </CardContent>
               
-              <CardFooter className="p-10 pt-0">
+              <CardFooter className="">
                 <Button 
                   className={cn(
-                    "w-full h-16 text-base font-black rounded-2xl transition-all duration-300 shadow-xl",
-                    isPopular ? "bg-primary text-white hover:shadow-primary/40" : "bg-slate-900 text-white hover:bg-slate-800"
+                    "w-full py-7 text-base font-black rounded-2xl transition-all duration-300 shadow-lg ",
+                    isPopular ? "bg-primary text-white hover:shadow-primary/40 hover:scale-[1.02]" : "bg-slate-900 text-white hover:bg-slate-800 hover:text-white dark:bg-white dark:text-slate-900"
                   )}
                   onClick={() => handleChoosePlan(plan)}
                 >

@@ -138,7 +138,7 @@ export default function InventoryManagement() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard title="Total Items" value={inventory.length} icon={<Boxes className="h-5 w-5 text-primary" />} />
         <StatCard title="Low Stock Alerts" value={lowStockCount} icon={<AlertTriangle className="h-5 w-5 text-destructive" />} variant={lowStockCount > 0 ? 'destructive' : 'default'} />
         <StatCard title="Categories" value={categories.length} icon={<Boxes className="h-5 w-5 text-info" />} variant="info" />

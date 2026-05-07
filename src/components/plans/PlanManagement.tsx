@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Building2, CheckCircle2, Plus, X, Edit2, Trash2, ChevronDown } from 'lucide-react';
+import { Button } from '../ui/button';
 
 // --- Types ---
 export interface Plan {
@@ -23,7 +24,7 @@ interface PlanManagementProps {
 // --- Components ---
 
 const PlanCard = ({ plan, onEdit, onDelete }: { plan: Plan; onEdit: (p: Plan) => void; onDelete: (id: string) => void }) => (
-  <div className={`relative rounded-xl border-2 p-5 ${plan.popular ? 'border-orange-200 bg-orange-50/30' : 'border-gray-200 bg-white'}`}>
+  <div className={`relative rounded-xl border-2 p-5 ${plan.popular ? 'border-orange-200 bg-orange-50/30' : 'border-gray-200 bg-white'} hover:-translate-y-1 hover:shadow-lg transition-all duration-200 ease-in-out`}>
     {plan.popular && (
       <span className="absolute -top-3 left-4 bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full">
         MOST POPULAR
@@ -32,12 +33,12 @@ const PlanCard = ({ plan, onEdit, onDelete }: { plan: Plan; onEdit: (p: Plan) =>
     
     <div className="flex items-center justify-between mb-3">
       <h4 className="font-bold text-gray-900">{plan.name}</h4>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         <div className={`w-3 h-3 rounded-full ${plan.popular ? 'bg-orange-500' : 'bg-gray-400'}`} />
-        <button onClick={() => onEdit(plan)} className="p-1 hover:bg-gray-100 rounded">
+        <button onClick={() => onEdit(plan)} className="p-2 hover:bg-gray-100 rounded-md">
           <Edit2 className="w-4 h-4 text-gray-500" />
         </button>
-        <button onClick={() => onDelete(plan.id)} className="p-1 hover:bg-red-50 rounded">
+        <button onClick={() => onDelete(plan.id)} className="p-2 hover:bg-red-50 rounded-md">
           <Trash2 className="w-4 h-4 text-red-500" />
         </button>
       </div>
@@ -257,13 +258,13 @@ export default function PlanManagement({ plans: initialPlans, onSave }: PlanMana
           </h3>
           <p className="text-sm text-gray-500 mt-1">Manage pricing tiers and features for hotels</p>
         </div>
-        <button 
+        <Button 
           onClick={() => setShowAddForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors"
+          className=""
         >
           <Plus className="w-4 h-4" />
           Add Plan
-        </button>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

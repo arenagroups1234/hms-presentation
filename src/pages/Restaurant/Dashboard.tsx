@@ -26,27 +26,44 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { getRestaurantAdminDashboard } from '@/services/dashboardService';
+import { useEffect, useState } from 'react';
 
 export default function RestaurantDashboard() {
   const { user } = useAuthStore();
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchDashboardData = async () => {
+  // console.log(user);
+    const [resReportData, setResReportData] = useState([]);
+  
+    const fetchResReportData = async () => {
       try {
-        const dashboardData = await getRestaurantAdminDashboard();
-        setData(dashboardData);
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/reports/dashboard/restaurant/5a224434-9269-4135-bbb6-7ebbedaa0b33/`,
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Token ${localStorage.getItem("auth-token")}`,
+            },
+          },
+        );
+        const data = await response.json();
+        if (!response.ok) {
+          console.log("Error Fetching Restaurant Report Data: ", data);
+        }
+        setResReportData(data);
+        console.log(data);
       } catch (error) {
-        console.error('Error loading restaurant dashboard data:', error);
-      } finally {
-        setLoading(false);
+        console.error("Error fetching restaurant report data: ", error);
       }
     };
-
-    fetchDashboardData();
-  }, []);
+    useEffect(() => {
+      fetchResReportData();
+    }, []);
+  
+  const todayOrders = mockOrders.length;
+  const pendingOrders = mockOrders.filter(o => o.status === 'pending').length;
+  const todayRevenue = mockOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+  const activeTables = mockTables.filter(t => t.status === 'occupied').length;
 
   if (loading) {
     return (
@@ -111,7 +128,7 @@ export default function RestaurantDashboard() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Orders (Today)"
           value={stats.today_orders}
