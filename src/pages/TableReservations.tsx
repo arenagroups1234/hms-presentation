@@ -173,14 +173,14 @@ export default function TableReservations() {
         action={{ label: 'Add Reservation', onClick: openAddReservation, icon: <Plus className="h-4 w-4" /> }}
       />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
         <StatCard title="Total Reservations" value={totalReservations} variant="default" />
         <StatCard title="Booked" value={bookedCount} variant="info" />
         <StatCard title="Completed" value={completedCount} variant="success" />
         <StatCard title="Cancelled" value={cancelledCount} variant="warning" />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3 items-end">
         <div className="md:col-span-2">
           <Input
             value={search}
@@ -208,8 +208,8 @@ export default function TableReservations() {
       <DataTable
         data={filteredReservations}
         columns={columns}
-        searchPlaceholder="Search reservations..."
-        searchKey="customer"
+        // searchPlaceholder="Search reservations..."
+        // searchKey="customer"
       />
 
       <ModalForm

@@ -12,6 +12,15 @@ import PlanManagement, { Plan } from '@/components/plans/PlanManagement';
 import HotelReviewModal from '@/components/hotels/HotelReviewModal';
 import { getSuperAdminDashboard } from '../services/dashboardService';
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+
 
 
 
@@ -154,7 +163,7 @@ interface StatCardProps {
 }
 
 const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardProps) => (
-  <Card className="p-6 hover:shadow-md transition-shadow">
+  <Card className="p-6 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
     <div className="flex justify-between items-start">
       <div>
         <p className="text-sm font-medium text-gray-500">{title}</p>
@@ -167,7 +176,7 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardP
           </div>
         )}
       </div>
-      <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 text-orange-600' : 'bg-gray-50 text-gray-500'}`}>
+      <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 text-orange-600' : 'bg-orange-500/90 text-orange-50'}`}>
         {icon}
       </div>
     </div>
@@ -191,6 +200,7 @@ export default function SuperAdminDashboard() {
     try {
       const res = await getSuperAdminDashboard();
       setData(res);
+      console.log(res)
     } catch (err) {
       console.error('Dashboard Error:', err);
     } finally {
@@ -225,7 +235,7 @@ export default function SuperAdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-gray-50 p-2 sm:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
@@ -233,23 +243,27 @@ export default function SuperAdminDashboard() {
           <p className="text-gray-600 mt-1">System-wide overview and management</p>
         </div>
         <div className="flex items-center gap-3">
-          <select
+          <Select 
             value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 bg-white"
+            onValueChange={setDateRange}
+            // className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 bg-white"
           >
-            <option value="last30days">Last 30 Days</option>
-            <option value="today">Today</option>
-            <option value="last7days">Last 7 Days</option>
-            <option value="thisMonth">This Month</option>
-          </select>
-          <button onClick={handleRefresh} className={`p-2 border border-gray-300 rounded-lg hover:bg-gray-50 ${refreshing ? 'animate-spin' : ''}`}>
-            <RefreshCw className="w-5 h-5 text-gray-600" />
-          </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-medium">
+            <SelectTrigger className=''>
+              <SelectValue placeholder="Select a duration" /> </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="last30days">Last 30 Days</SelectItem>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="last7days">Last 7 Days</SelectItem>
+              <SelectItem value="thisMonth">This Month</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant='secondary' onClick={handleRefresh} className={`py-2 px-3 border border-gray-300 rounded-lg hover:bg-gray-50 `}>
+            <RefreshCw className={`w-5 h-5 text-gray-600 ${refreshing ? 'animate-spin' : ''}`} />
+          </Button>
+          <Button className="">
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Export</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -263,10 +277,10 @@ export default function SuperAdminDashboard() {
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-6">
+        <Card className="p-2">
+          <div className="flex items-center justify-between mb-6 p-4">
             <h3 className="text-lg font-semibold text-gray-900">Revenue Trend</h3>
-            <span className="flex items-center gap-2 text-sm text-gray-500"><Filter className="w-4 h-4" /> Monthly</span>
+            <span className="flex items-center gap-2 text-sm text-gray-500 bg-orange-50/50 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
           </div>
           <ResponsiveContainer width="100%" height={280}>
             <LineChart data={REVENUE_DATA}>
@@ -279,10 +293,10 @@ export default function SuperAdminDashboard() {
           </ResponsiveContainer>
         </Card>
 
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-6">
+        <Card className="">
+          <div className="flex items-center justify-between mb-6 p-6">
             <h3 className="text-lg font-semibold text-gray-900">Booking Trend</h3>
-            <span className="flex items-center gap-2 text-sm text-gray-500"><Filter className="w-4 h-4" /> Monthly</span>
+            <span className="flex items-center gap-2 text-sm text-gray-500 bg-orange-50/50 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
           </div>
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={REVENUE_DATA}>
@@ -300,11 +314,11 @@ export default function SuperAdminDashboard() {
       <Card className="p-6 mb-8">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900">System Alerts</h3>
-          <button className="text-sm text-orange-600 hover:text-orange-700 font-medium underline">View All</button>
+          <Button variant='link' className="">View All</Button>
         </div>
         <div className="space-y-3">
           {ALERTS.map((alert) => (
-            <div key={alert.id} className="flex items-start gap-4 p-4 rounded-lg border border-gray-100 hover:bg-gray-50">
+            <div key={alert.id} className="flex items-start gap-4 p-4 rounded-lg border border-gray-100 hover:bg-gray-50 transition-all duration-200 ease-in-out hover:shadow-sm">
               <div className={`p-2 rounded-lg ${alert.type === 'subscription' ? 'bg-purple-100 text-purple-600' : alert.type === 'payment' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>
                 {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
               </div>
@@ -326,23 +340,23 @@ export default function SuperAdminDashboard() {
       {/* Subscription Plans - External Component */}
       <div className="mb-8">
         {/* MRR Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-5 text-white">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <Card className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
             <p className="text-purple-100 text-sm font-medium">Monthly Recurring Revenue</p>
             <p className="text-2xl font-bold mt-1">{formatCurrency(STATS.mrr)}</p>
             <p className="text-purple-100 text-xs mt-2">+12% from last month</p>
-          </div>
-          <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-5 text-white">
+          </Card>
+          <Card className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
             <p className="text-blue-100 text-sm font-medium">Annual Recurring Revenue</p>
             <p className="text-2xl font-bold mt-1">₹{(STATS.arr/1000000).toFixed(2)}M</p>
             <p className="text-blue-100 text-xs mt-2">Projected for year</p>
-          </div>
-          <Card className="p-5 flex flex-col justify-center">
+          </Card>
+          <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
             <p className="text-gray-500 text-sm font-medium">Active Subscriptions</p>
             <p className="text-2xl font-bold text-gray-900 mt-1">156</p>
             <p className="text-emerald-600 text-xs mt-2 font-medium">142 paid, 14 trial</p>
           </Card>
-          <Card className="p-5 flex flex-col justify-center">
+          <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out">
             <p className="text-gray-500 text-sm font-medium">Expiring This Month</p>
             <p className="text-2xl font-bold text-gray-900 mt-1">{STATS.expiringSoon}</p>
             <p className="text-orange-600 text-xs mt-2 font-medium">Needs attention</p>

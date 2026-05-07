@@ -211,14 +211,14 @@ export default function RestaurantOrders() {
         action={{ label: 'Add Order', onClick: openAddOrder, icon: <Plus className="h-4 w-4" /> }}
       />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
         <StatCard title="Total Orders" value={totalOrders} variant="default" />
         <StatCard title="Pending Orders" value={pendingOrders} variant="warning" />
         <StatCard title="Completed Orders" value={completedOrders} variant="success" />
         <StatCard title="Revenue Today" value={`₹${revenueToday}`} variant="info" />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3 items-end">
         <div className="md:col-span-2">
           <Input
             value={search}
@@ -247,8 +247,8 @@ export default function RestaurantOrders() {
       <DataTable
         data={filteredOrders}
         columns={columns}
-        searchPlaceholder="Search orders..."
-        searchKey="customer"
+        // searchPlaceholder="Search orders..."
+        // searchKey="customer"
       />
 
       <ModalForm

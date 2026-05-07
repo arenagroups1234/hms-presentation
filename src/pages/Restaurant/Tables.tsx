@@ -155,14 +155,14 @@ export default function TableManagement() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <StatCard title="Total Tables" value={tables.length} icon={<LayoutGrid className="h-5 w-5 text-primary" />} />
         <StatCard title="Active Reservations" value={reservations.filter(r => r.status === 'confirmed').length} icon={<Calendar className="h-5 w-5 text-info" />} />
         <StatCard title="Available Tables" value={tables.filter(t => t.status === 'available').length} icon={<Check className="h-5 w-5 text-success" />} />
       </div>
 
       <Tabs defaultValue="layout">
-        <TabsList>
+        <TabsList className='bg-muted w-full sm:w-max justify-start gap-1 p-1 overflow-x-auto flex-nowrap scrollbar-hide'>
           <TabsTrigger value="layout" className="gap-2">
             <LayoutDashboard className="h-4 w-4" />
             Visual Layout

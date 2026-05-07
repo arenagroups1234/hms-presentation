@@ -3,49 +3,51 @@ import { RoleDefinition, AppModel, PermissionType, BulkAssignPayload, BulkDelega
 
 // Discovery
 export const getAppModels = async (): Promise<AppModel[]> => {
-  const response = await apiClient.get('/permissions/app-models/');
-  return response.data;
+  const response = await apiClient.get('/owner/app-models/');
+    return Array.isArray(response.data) ? response.data : (response.data.results || []);
+
 };
 
 export const getPermissionTypes = async (): Promise<PermissionType[]> => {
-  const response = await apiClient.get('/permissions/permission-types/');
-  return response.data;
+  const response = await apiClient.get('/owner/permission-types/');
+    return Array.isArray(response.data) ? response.data : (response.data.results || []);
+
 };
 
 // Roles
 export const getRoles = async (organizationId?: string): Promise<RoleDefinition[]> => {
-  const url = organizationId ? `/roles/?organization=${organizationId}` : '/roles/';
+  const url = organizationId ? `/roles/?organization=${organizationId}` : '/owner/roles/';
   const response = await apiClient.get(url);
   return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
 export const createRole = async (data: any): Promise<RoleDefinition> => {
-  const response = await apiClient.post('/roles/', data);
+  const response = await apiClient.post('/owner/roles/', data);
   return response.data;
 };
 
 export const updateRole = async (id: string, data: any): Promise<RoleDefinition> => {
-  const response = await apiClient.put(`/roles/${id}/`, data);
+  const response = await apiClient.put(`/owner/roles/${id}/`, data);
   return response.data;
 };
 
 export const deleteRole = async (id: string): Promise<void> => {
-  await apiClient.delete(`/roles/${id}/`);
+  await apiClient.delete(`/owner/roles/${id}/`);
 };
 
 // Permissions
 export const getRolePermissions = async (roleId: string) => {
-  const response = await apiClient.get(`/permissions/role-permissions/?role=${roleId}`);
+  const response = await apiClient.get(`/owner/permissions/?role=${roleId}`);
   return response.data;
 };
 
 export const bulkAssignPermissions = async (payload: BulkAssignPayload) => {
-  const response = await apiClient.post('/permissions/role-permissions/bulk_assign/', payload);
+  const response = await apiClient.post('/owner/permissions/bulk_assign/', payload);
   return response.data;
 };
 
 // Delegation
 export const bulkDelegateModules = async (payload: BulkDelegatePayload) => {
-  const response = await apiClient.post('/permissions/delegated-modules/bulk_delegate/', payload);
+  const response = await apiClient.post('/owner/delegated-modules/bulk_delegate/', payload);
   return response.data;
 };

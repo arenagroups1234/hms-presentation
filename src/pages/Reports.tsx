@@ -69,7 +69,7 @@ export default function Reports() {
       const token = localStorage.getItem("auth-token");
       const url = isSuperAdmin 
         ? `${baseUrl}/api/superadmin/reports/` 
-        : `${baseUrl}/api/reports/`;
+        : `${baseUrl}/api/reports/dashboard/owner/`;
 
       const res = await fetch(url, {
         headers: {
@@ -121,40 +121,49 @@ export default function Reports() {
       </PageHeader>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title={isSuperAdmin ? "Total Subscription Rev." : "Total Revenue"}
-          value={isSuperAdmin ? formatCurrency(reportData?.revenue?.all_time_subscription) : "₹9,43,000"}
+          value={isSuperAdmin 
+            ? formatCurrency(reportData?.revenue?.all_time_subscription) 
+            : formatCurrency(reportData?.revenue?.total_revenue)}
           icon={<IndianRupee className="h-5 w-5 text-primary" />}
           trend={{ value: 12.5, isPositive: true }}
           variant="primary"
         />
         <StatCard
-          title={isSuperAdmin ? "Current Month Rev." : "Total Bookings"}
-          value={isSuperAdmin ? formatCurrency(reportData?.revenue?.current_month_subscription) : "3,345"}
+          title={isSuperAdmin ? "Current Month Rev." : "Active Bookings"}
+          value={isSuperAdmin 
+            ? formatCurrency(reportData?.revenue?.current_month_subscription) 
+            : (reportData?.activities?.active_bookings || 0)}
           icon={<Calendar className="h-5 w-5 text-success" />}
           trend={{ value: 8.2, isPositive: true }}
         />
         <StatCard
-          title={isSuperAdmin ? "Total Organizations" : "Avg. Occupancy"}
-          value={isSuperAdmin ? (reportData?.growth?.total_organizations || 0) : "82.4%"}
+          title={isSuperAdmin ? "Total Organizations" : "Total Hotels"}
+          value={isSuperAdmin 
+            ? (reportData?.growth?.total_organizations || 0) 
+            : (reportData?.overview?.total_hotels || 0)}
           icon={<BedDouble className="h-5 w-5 text-info" />}
           trend={{ value: 5.1, isPositive: true }}
         />
         <StatCard
-          title={isSuperAdmin ? "Total Platform Users" : "Total Guests"}
-          value={isSuperAdmin ? (reportData?.growth?.total_users || 0) : "5,040"}
+          title={isSuperAdmin ? "Total Platform Users" : "Total Staff"}
+          value={isSuperAdmin 
+            ? (reportData?.growth?.total_users || 0) 
+            : (reportData?.overview?.total_staff || 0)}
           icon={<Users className="h-5 w-5 text-warning" />}
           trend={{ value: 15.3, isPositive: true }}
         />
       </div>
 
       <Tabs defaultValue="revenue" className="space-y-6">
-        <TabsList>
+        <TabsList className='bg-muted w-full sm:w-max justify-start gap-1 p-1 overflow-x-auto flex-nowrap scrollbar-hide'>
           <TabsTrigger value="revenue">Revenue</TabsTrigger>
           <TabsTrigger value="bookings">Bookings</TabsTrigger>
           <TabsTrigger value="occupancy">Occupancy</TabsTrigger>
           <TabsTrigger value="sources">Booking Sources</TabsTrigger>
+          <TabsTrigger value="approvals">Approvals Needed</TabsTrigger>
         </TabsList>
 
         <TabsContent value="revenue">
@@ -208,16 +217,82 @@ export default function Reports() {
               <CardContent>
                 <div className="space-y-4">
                   <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span>{isSuperAdmin ? "Total Hotels" : "Room Revenue"}</span>
-                    <span className="font-semibold">{isSuperAdmin ? (reportData?.infrastructure?.total_hotels || 0) : "₹7,25,000"}</span>
+                    <span>{isSuperAdmin ? "Total Hotels" : "Total Revenue"}</span>
+                    <span className="font-semibold">
+                      {isSuperAdmin 
+                        ? (reportData?.infrastructure?.total_hotels || 0) 
+                        : formatCurrency(reportData?.revenue?.total_revenue)}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span>{isSuperAdmin ? "Total Restaurants" : "F&B Revenue"}</span>
-                    <span className="font-semibold">{isSuperAdmin ? (reportData?.infrastructure?.total_restaurants || 0) : "₹1,56,000"}</span>
+                    <span>{isSuperAdmin ? "Total Restaurants" : "Pending Revenue"}</span>
+                    <span className="font-semibold">
+                      {isSuperAdmin 
+                        ? (reportData?.infrastructure?.total_restaurants || 0) 
+                        : formatCurrency(reportData?.revenue?.pending_revenue)}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span>{isSuperAdmin ? "New Orgs (This Month)" : "Other Services"}</span>
-                    <span className="font-semibold">{isSuperAdmin ? (reportData?.growth?.new_organizations_this_month || 0) : "₹62,000"}</span>
+                    <span>{isSuperAdmin ? "New Orgs (This Month)" : "Issued Invoices"}</span>
+                    <span className="font-semibold">
+                      {isSuperAdmin 
+                        ? (reportData?.growth?.new_organizations_this_month || 0) 
+                        : (reportData?.revenue?.issued_invoices_count || 0)}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="approvals">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle>Approvals & Activities</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                    <span>Pending Leaves</span>
+                    <span className="font-semibold text-warning">
+                      {reportData?.approvals_needed?.pending_leaves || 0}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                    <span>Pending Tasks</span>
+                    <span className="font-semibold text-info">
+                      {reportData?.approvals_needed?.pending_tasks || 0}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                    <span>Pending Restaurant Orders</span>
+                    <span className="font-semibold text-primary">
+                      {reportData?.activities?.pending_restaurant_orders || 0}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle>Overview Statistics</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                    <span>Total Admins</span>
+                    <span className="font-semibold">
+                      {reportData?.overview?.total_admins || 0}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                    <span>Total Restaurants</span>
+                    <span className="font-semibold">
+                      {reportData?.overview?.total_restaurants || 0}
+                    </span>
                   </div>
                 </div>
               </CardContent>

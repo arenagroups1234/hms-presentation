@@ -248,7 +248,7 @@ export default function OrganizationMemberships() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-2 sm:p-6">
       <PageHeader 
         title="Organization Memberships" 
         description="Track which organizations are subscribed to which membership plans."
@@ -257,7 +257,7 @@ export default function OrganizationMemberships() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card className="md:col-span-1 border-slate-200 shadow-sm rounded-2xl h-fit">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-bold flex items-center gap-2 text-slate-500 uppercase tracking-wider">
+            <CardTitle className="!text-[15px] font-bold flex items-center gap-2 text-slate-500 uppercase tracking-wider">
               <Filter className="h-4 w-4" />
               Filter By Plan
             </CardTitle>
