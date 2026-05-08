@@ -29,6 +29,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { getRestaurants, updateRestaurant, deleteRestaurant, Restaurant, createRestaurant } from '@/services/restaurantService';
 import { getStaff, getStaffAssignments } from '@/services/staffService';
+import {motion} from 'framer-motion'
 
 export default function Restaurants() {
   const { toast } = useToast();
@@ -164,6 +165,21 @@ export default function Restaurants() {
     }
   };
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+
   const columns: Column<Restaurant>[] = [
     {
       header: 'Outlet Identity',
@@ -174,7 +190,7 @@ export default function Restaurants() {
             <Utensils className="h-6 w-6" />
           </div>
           <div className="flex flex-col">
-            <span className="font-black text-slate-800 leading-none mb-1.5">{row.name}</span>
+            <span className="font-black text-slate-800 dark:text-slate-200 leading-none mb-1.5">{row.name}</span>
             <Badge variant="outline" className="text-[10px] font-mono px-2 py-0 border-slate-200 text-slate-400 w-fit">{row.code}</Badge>
           </div>
         </div>
@@ -193,8 +209,8 @@ export default function Restaurants() {
                 <UserCheck className="h-4 w-4 text-slate-400" />
              </div>
              <div className="flex flex-col">
-                <span className="text-sm font-bold text-slate-700">{adminStaff?.user?.name || 'Unassigned'}</span>
-                <span className="text-[10px] text-slate-400 font-medium">{adminStaff?.user?.email || 'N/A'}</span>
+                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{adminStaff?.user?.name || 'Unassigned'}</span>
+                <span className="text-[10px] text-slate-400 dark:text-slate-300 font-medium">{adminStaff?.user?.email || 'N/A'}</span>
              </div>
           </div>
         );
@@ -205,8 +221,8 @@ export default function Restaurants() {
       key: 'city',
       cell: (row: Restaurant) => (
         <div className="flex flex-col">
-          <span className="text-sm font-bold text-slate-700">{row.city}</span>
-          <span className="text-[10px] text-slate-400 font-medium uppercase tracking-tight">{row.state}, {row.country}</span>
+          <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{row.city}</span>
+          <span className="text-[10px] text-slate-400 dark:text-slate-300 font-medium uppercase tracking-tight">{row.state}, {row.country}</span>
         </div>
       ),
     },
@@ -223,14 +239,14 @@ export default function Restaurants() {
       ),
     },
     {
-      header: '',
+      header: 'Actions',
       key: 'actions',
       cell: (row: Restaurant) => (
-        <div className="flex justify-end gap-2">
-           <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-pink-50 text-pink-600" onClick={() => handleEdit(row)}>
+        <div className="flex justify-start gap-1">
+           <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-amber-300/60 text-amber-600" onClick={() => handleEdit(row)}>
              <Pencil className="h-4 w-4" />
            </Button>
-           <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-rose-50 text-rose-600" onClick={() => handleDelete(row.id!)}>
+           <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-rose-300/60 text-rose-600" onClick={() => handleDelete(row.id!)}>
              <Trash2 className="h-4 w-4" />
            </Button>
         </div>
@@ -239,15 +255,15 @@ export default function Restaurants() {
   ];
 
   return (
-    <div className="space-y-8 p-6 lg:p-10 max-w-[1600px] mx-auto">
+    <div className="space-y-8 p-6 p-3 lg:p-6 max-w-[1600px] mx-auto">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-4xl font-black tracking-tight text-slate-900">Restaurants</h1>
-          <p className="text-slate-500 font-medium text-lg">Manage your dining outlets portfolio and kitchen network.</p>
+          <h1 className="text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100 ">Restaurants</h1>
+          <p className="text-slate-500 dark:text-slate-300 font-medium text-lg">Manage your dining outlets portfolio and kitchen network.</p>
         </div>
         <Button
           onClick={handleAdd}
-          className="bg-pink-600 hover:bg-pink-700 text-white h-14 px-8 rounded-2xl font-black shadow-xl shadow-pink-100 transition-all active:scale-95"
+          className="shadow-md dark:shadow-indigo-400 transition-all active:scale-95"
         >
           <Plus className="mr-2 h-6 w-6" />
           Add New Outlet
@@ -260,14 +276,22 @@ export default function Restaurants() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard title="Total Outlets" value={restaurants.length} icon={<ShoppingBag className="h-5 w-5" />} color="pink" />
-            <StatCard title="Active Units" value={restaurants.filter(r => r.is_active !== false).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
-            <StatCard title="Growth" value="+12.5%" icon={<TrendingUp className="h-5 w-5" />} color="rose" />
-            <StatCard title="Total Staff" value="45" icon={<Users className="h-5 w-5" />} color="amber" />
-          </div>
+          <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <motion.div variants={itemVariants}>
+              <StatCard title="Total Outlets" value={restaurants.length} icon={<ShoppingBag className="h-5 w-5" />} color="pink" />
+             </motion.div>
+            <motion.div variants={itemVariants}>
+              <StatCard title="Active Units" value={restaurants.filter(r => r.is_active !== false).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
+            </motion.div>
+            <motion.div variants={itemVariants}>    
+              <StatCard title="Growth" value="+12.5%" icon={<TrendingUp className="h-5 w-5" />} color="rose" />
+            </motion.div>
+            <motion.div variants={itemVariants}>
+              <StatCard title="Total Staff" value="45" icon={<Users className="h-5 w-5" />} color="amber" />
+            </motion.div>
+          </motion.div>
 
-          <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-[2.5rem] overflow-hidden bg-white">
+          <Card className="border-none shadow-md shadow-slate-200/50 rounded-[1rem] overflow-hidden bg-white">
             <CardContent className="p-0">
               <DataTable columns={columns} data={restaurants} />
             </CardContent>
@@ -287,31 +311,31 @@ export default function Restaurants() {
           <div className="space-y-6">
              <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-pink-50 text-pink-600 font-black text-xs">01</span>
-                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Outlet Profile</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-tight">Outlet Profile</h3>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Restaurant Name *</Label>
-                  <Input value={formState.name} onChange={(e) => handleChange('name', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="e.g. Spice Route" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Restaurant Name *</Label>
+                  <Input value={formState.name} onChange={(e) => handleChange('name', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="e.g. Spice Route" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Internal Code</Label>
-                  <Input value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="REST-001" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Internal Code</Label>
+                  <Input value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="REST-001" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Official Email</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Official Email</Label>
                   <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input type="email" value={formState.email} onChange={(e) => handleChange('email', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="outlet@org.com" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                    <Input type="email" value={formState.email} onChange={(e) => handleChange('email', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="outlet@org.com" />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Phone Number</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Phone Number</Label>
                   <div className="relative">
-                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="+91 00000 00000" />
+                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                    <Input value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="+91 00000 00000" />
                   </div>
                 </div>
              </div>
@@ -320,34 +344,34 @@ export default function Restaurants() {
           <div className="space-y-6">
              <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 font-black text-xs">02</span>
-                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Location Details</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-tight">Location Details</h3>
              </div>
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Street Address *</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Street Address *</Label>
                 <div className="relative">
-                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input value={formState.address} onChange={(e) => handleChange('address', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="45, Food Court, Mall" />
+                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                  <Input value={formState.address} onChange={(e) => handleChange('address', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-white" placeholder="45, Food Court, Mall"  />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">City *</Label>
-                  <Input value={formState.city} onChange={(e) => handleChange('city', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">City *</Label>
+                  <Input value={formState.city} onChange={(e) => handleChange('city', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-white" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">State *</Label>
-                  <Input value={formState.state} onChange={(e) => handleChange('state', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">State *</Label>
+                  <Input value={formState.state} onChange={(e) => handleChange('state', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-white" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Pincode *</Label>
-                  <Input value={formState.pincode} onChange={(e) => handleChange('pincode', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Pincode *</Label>
+                  <Input value={formState.pincode} onChange={(e) => handleChange('pincode', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-white" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Country</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Country</Label>
                   <div className="relative">
-                    <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
                     <Input value={formState.country} onChange={(e) => handleChange('country', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" />
                   </div>
                 </div>
