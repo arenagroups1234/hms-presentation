@@ -127,19 +127,43 @@ export const useAuthStore = create<AuthState>()(
             data.organization_id ||
             data.org_id ||
             data.user?.organization_id ||
-            data.user?.organization?.id;
+            data.user?.organization?.id ||
+            data.user?.organization || 
+            data.user?.org_id ||
+            data.user?.hotel?.organization_id || // Deep nesting fallback
+            data.user?.hotel?.organization?.id;
 
-          if (orgId) {
+          if (orgId && typeof orgId === 'string') {
             console.log('🏢 Saving Organization ID:', orgId);
             localStorage.setItem(ACTIVE_ORG_KEY, orgId);
             // Backup for components using other keys
             localStorage.setItem('active-org-id', orgId);
             localStorage.setItem('orgId', orgId);
+            localStorage.setItem('organization_Id', orgId); // Case-sensitive backup
           } else {
-            console.warn('⚠️ No Organization ID found in login response');
+            console.warn('⚠️ No Organization ID found in login response', data);
           }
 
-          // 3️⃣ Normalize Role
+          // 2.5️⃣ Branch ID Extraction (Hotel/Restaurant ID)
+          const branchId = 
+            data.assigned_branch?.id ||   // Direct root access
+            data.user?.assigned_branch?.id || 
+            data.user?.hotel_id || 
+            data.user?.hotelId || 
+            data.hotel_id || 
+            data.hotelId ||
+            data.user?.restaurant_id ||
+            data.restaurant_id ||
+            data.user?.branch_id ||
+            data.branch_id ||
+            data.assigned_branch_id;
+
+          if (branchId) {
+            console.log('🏨 Saving Branch ID:', branchId);
+            localStorage.setItem('active-branch-id', branchId);
+            localStorage.setItem('hotelId', branchId);
+            localStorage.setItem('restaurantId', branchId);
+          }
           let role = (data.user?.role || data.role || 'hotel_admin').toLowerCase();
           if (role.includes('super')) role = 'super_admin';
           else if (role.includes('hotel')) role = 'hotel_admin';
@@ -157,7 +181,7 @@ export const useAuthStore = create<AuthState>()(
             createdAt: data.user?.createdAt || data.createdAt || new Date().toISOString(),
             mobile:data.user?.mobile || data.mobile || data.phone || null,
             organizations:data.organization?.name || data.organization || [],
-            organizationId:data.organization?.id || data.organizationId || data.organization_id || null,
+            organizationId: orgId, // Use the extracted orgId
             bussinessType:data.organization?.business_type || data.bussiness_type || null,
           };
 
@@ -207,6 +231,10 @@ export const useAuthStore = create<AuthState>()(
         localStorage.removeItem(ACTIVE_ORG_KEY);
         localStorage.removeItem('active-org-id');
         localStorage.removeItem('orgId');
+        localStorage.removeItem('organization_Id');
+        localStorage.removeItem('active-branch-id');
+        localStorage.removeItem('hotelId');
+        localStorage.removeItem('restaurantId');
 
         set({
           user: null,

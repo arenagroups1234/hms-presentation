@@ -5,8 +5,10 @@ import { RoleDefinition, AppModel, PermissionType, BulkAssignPayload, BulkDelega
 
 // Roles
 export const getRoles = async (organizationId?: string): Promise<RoleDefinition[]> => {
-  const url = organizationId ? `/roles/?organization=${organizationId}` : '/owner/roles/';
-  const response = await apiClient.get(url);
+  const url = '/owner/roles/';
+  const response = await apiClient.get(url, {
+    params: organizationId ? { organization: organizationId } : {}
+  });
   return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 

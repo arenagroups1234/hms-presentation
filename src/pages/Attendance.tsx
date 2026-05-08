@@ -4,16 +4,22 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { StatCard } from '@/components/common/StatCard';
 import { Users, UserCheck, UserMinus, Clock, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { getAttendance, type AttendanceRecord } from '@/services/attendanceService';
+import { getAttendance as getHotelAttendance, type AttendanceRecord } from '@/services/attendanceService';
+import { getAttendance as getRestaurantAttendance } from '@/services/restaurantAdminAttendanceService';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function AttendancePage() {
+  const { user } = useAuthStore();
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchAttendance = async () => {
       try {
-        const data = await getAttendance();
+        setLoading(true);
+        const data = user?.role === 'restaurant_admin' 
+          ? await getRestaurantAttendance() 
+          : await getHotelAttendance();
         setAttendance(data);
       } catch (error) {
         console.error('Error fetching attendance:', error);
@@ -22,7 +28,7 @@ export default function AttendancePage() {
       }
     };
     fetchAttendance();
-  }, []);
+  }, [user?.role]);
 
   const stats = {
     total: attendance.length,

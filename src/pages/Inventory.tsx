@@ -3,7 +3,9 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable, Column } from '@/components/common/DataTable';
 import { ModalForm } from '@/components/common/ModalForm';
 import { StatCard } from '@/components/common/StatCard';
-import { getInventory, type InventoryItem } from '@/services/inventoryService';
+import { getInventory as getHotelInventory, type InventoryItem } from '@/services/inventoryService';
+import { getInventory as getRestaurantInventory } from '@/services/restaurantAdminInventoryService';
+import { useAuthStore } from '@/stores/authStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 
 export default function Inventory() {
+  const { user } = useAuthStore();
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -21,7 +24,9 @@ export default function Inventory() {
   const fetchInventory = async () => {
     try {
       setIsLoading(true);
-      const data = await getInventory();
+      const data = user?.role === 'restaurant_admin'
+        ? await getRestaurantInventory()
+        : await getHotelInventory();
       setInventory(data);
     } catch (error) {
       console.error('Error fetching inventory:', error);
@@ -33,7 +38,7 @@ export default function Inventory() {
 
   useEffect(() => {
     fetchInventory();
-  }, []);
+  }, [user?.role]);
 
   const lowStockItems = inventory.filter((i) => i.current_stock_level < i.min_stock_level);
   const totalItemsCount = inventory.length;
