@@ -219,7 +219,7 @@ export default function Memberships() {
       />
 
       <Card className="border-none shadow-sm rounded-3xl overflow-hidden">
-        <CardHeader className="bg-white dark:bg-slate-600 pb-3">
+        <CardHeader className="bg-white dark:bg-slate-800 pb-3">
           <div className="flex items-center gap-4 relative max-w-md">
             <Search className="absolute left-3 h-4 w-4 text-slate-400" />
             <Input 
@@ -239,7 +239,7 @@ export default function Memberships() {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="hover:bg-transparent border-none">
+                  <TableRow className="hover:bg-transparent border-none dark:bg-slate-800">
                     <TableHead className="font-bold text-slate-500 uppercase text-[11px] tracking-widest">Organization</TableHead>
                     <TableHead className="font-bold text-slate-500 uppercase text-[11px] tracking-widest">User</TableHead>
                     <TableHead className="font-bold text-slate-500 uppercase text-[11px] tracking-widest">Role</TableHead>
@@ -249,15 +249,15 @@ export default function Memberships() {
                 </TableHeader>
                 <TableBody>
                   {filteredMemberships.map((membership) => (
-                    <TableRow key={membership.id} className="group border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                    <TableRow key={membership.id} className="group border-b border-slate-50 hover:bg-slate-50/50 dark:hover:bg-slate-700 transition-colors">
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <div className="p-2 rounded-xl bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-all">
                             <Building2 className="h-4 w-4" />
                           </div>
                           <div className="flex flex-col">
-                            <span className="font-bold text-slate-900">{membership.organization_name || 'Organization'}</span>
-                            <span className="text-[10px] font-mono text-slate-400">{membership.organization.split('-')[0]}...</span>
+                            <span className="font-bold text-slate-900 dark:text-white">{membership.organization_name || 'Organization'}</span>
+                            <span className="text-[10px] font-mono text-slate-400 dark:group-hover:text-slate-200">{membership.organization.split('-')[0]}...</span>
                           </div>
                         </div>
                       </TableCell>
@@ -266,7 +266,7 @@ export default function Memberships() {
                           <div className="p-1.5 rounded-full bg-slate-100 text-slate-500">
                             <Mail className="h-3 w-3" />
                           </div>
-                          <span className="font-medium text-slate-600">{membership.user_email || membership.user}</span>
+                          <span className="font-medium text-slate-600 group-hover:text-slate-200">{membership.user_email || membership.user}</span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -285,13 +285,13 @@ export default function Memberships() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1 ">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-slate-400 hover:text-blue-600 dark:group-hover:text-slate-800 hover:bg-blue-50">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-slate-400 hover:text-blue-600 dark:group-hover:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-600/80">
                             <Eye className="h-4 w-4" />
                           </Button>
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 rounded-lg text-slate-400 hover:text-amber-600 dark:group-hover:text-slate-800 hover:bg-amber-50"
+                            className="h-8 w-8 rounded-lg text-slate-400 hover:text-amber-600 dark:group-hover:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-600/80"
                             onClick={() => handleOpenModal(membership)}
                           >
                             <Pencil className="h-4 w-4" />
@@ -299,7 +299,7 @@ export default function Memberships() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 rounded-lg text-slate-400 hover:text-red-600 dark:group-hover:text-slate-800  hover:bg-red-50"
+                            className="h-8 w-8 rounded-lg text-slate-400 hover:text-red-600 dark:group-hover:text-slate-300  hover:bg-red-50 dark:hover:bg-red-600/80"
                             onClick={() => setDeleteId(membership.id!)}
                           >
                             <Trash2 className="h-4 w-4" />

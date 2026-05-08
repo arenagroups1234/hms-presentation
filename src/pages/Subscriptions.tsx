@@ -344,25 +344,12 @@ export default function Subscriptions() {
                   </Badge>
                 </div>
               )}
-
               {plan.id && (
                 <>
                   <Button
-                    variant="ghost"
+                    variant="destructive"
                     size="icon"
-                    className="h-10 w-10 rounded-2xl hover:bg-indigo-50 hover:text-indigo-600 transition-all z-20"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDuplicatePlan(plan);
-                    }}
-                    title="Duplicate Plan"
-                  >
-                    <LayoutGrid className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-10 w-10 rounded-2xl hover:bg-rose-50 hover:text-rose-600 transition-all z-20"
+                    className="absolute top-6 left-6 h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-all z-20 shadow-sm"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleDeletePlan(plan.id!, plan.name);
@@ -370,7 +357,20 @@ export default function Subscriptions() {
                   >
                     <X className="h-4 w-4" />
                   </Button>
-              </>) }
+
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    className="absolute top-6 left-16 h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-all z-20 shadow-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenModal(plan);
+                    }}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                </>
+              )}
 
               <CardHeader className="pt-16 pb-8 text-center px-8">
                 <div className={cn(
@@ -381,10 +381,9 @@ export default function Subscriptions() {
                 </div>
                 <CardTitle className="text-4xl font-black tracking-tight mb-2">{plan.name}</CardTitle>
                 <div className="flex items-center justify-center gap-2 mb-2">
-                   <Badge variant="outline" className="rounded-full bg-slate-50 font-mono text-[10px] uppercase border-slate-200">{plan.code}</Badge>
+                   <Badge variant="outline" className="rounded-full bg-slate-50 text-green-500 font-mono text-[10px] uppercase border-slate-200">{plan.code}</Badge>
                    <Badge className="rounded-full bg-indigo-50 text-indigo-600 border-0 text-[10px] uppercase font-black tracking-widest">{plan.plan_type}</Badge>
                 </div>
-                <CardTitle className="text-2xl font-black tracking-tight mb-2 capitalize">{plan.name}</CardTitle>
                 <CardDescription className="line-clamp-2 text-slate-500 dark:text-slate-400 font-medium">
                   {plan.description}
                 </CardDescription>

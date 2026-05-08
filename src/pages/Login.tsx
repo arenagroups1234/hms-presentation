@@ -87,14 +87,12 @@ export default function Login() {
       <div className="w-full max-w-md space-y-8 animate-slide-up">
         {/* Logo */}
         <div className="text-center">
-          <div className="inline-flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-xl gradient-primary shadow-lg">
-              <Building2 className="h-8 w-8 text-primary-foreground" />
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold">HotelHub</h1>
+          
+          <div className=''>
+            <img src={fullLogo} alt="" className='h-16 mx-auto' />
           </div>
           <p className="text-muted-foreground">
-            Hotel Management System
+            Hotel & Restaurant Management System
           </p>
         </div>
 
@@ -181,10 +179,10 @@ export default function Login() {
               </Button>
             )}
 
-            <div className="mt-6 text-center text-sm text-muted-foreground">
+            {/* <div className="mt-6 text-center text-sm text-muted-foreground">
               <p>Demo credentials are pre-filled.</p>
               <p>Select a role above to switch accounts.</p>
-            </div>
+            </div> */}
           </CardContent>
         </Card>
       </div>

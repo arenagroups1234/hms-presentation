@@ -232,7 +232,7 @@ export default function Organizations() {
   };
 
   return (
-    <div className="space-y-8 p-6 lg:p-10 max-w-[1600px] mx-auto min-h-screen bg-background text-foreground">
+    <div className="space-y-8 p-6 lg:p-4 max-w-[1600px] mx-auto min-h-screen bg-background text-foreground">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div className="space-y-2">
@@ -370,7 +370,7 @@ export default function Organizations() {
                             </div>
                           </TableCell>
                           <TableCell className="py-6 px-8 text-right">
-                            <div className="flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="flex gap-2 justify-end ">
                               <Button
                                 variant="ghost"
                                 size="sm"
