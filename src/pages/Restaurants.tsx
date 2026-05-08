@@ -200,8 +200,18 @@ export default function Restaurants() {
       header: 'Administrator',
       key: 'admin',
       cell: (row: Restaurant) => {
-        const assignment = assignments.find(a => (a.restaurant?.id || a.restaurant) === row.id);
-        const adminStaff = staff.find(s => s.id === (assignment?.staff?.id || assignment?.staff));
+        // Find assignment for this restaurant
+        const assignment = assignments.find(a => {
+          const restId = (typeof a.restaurant === 'object' && a.restaurant !== null) ? (a.restaurant as any).id : a.restaurant;
+          return restId === row.id;
+        });
+
+        // Find staff details for the assigned staff ID
+        const staffId = (typeof assignment?.staff === 'object' && assignment?.staff !== null) ? (assignment?.staff as any).id : assignment?.staff;
+        const adminStaff = staff.find(s => s.id === staffId);
+        
+        const adminName = adminStaff?.user?.name || adminStaff?.user_name || (typeof adminStaff?.user === 'string' ? '' : adminStaff?.user?.username) || 'Unassigned';
+        const adminEmail = adminStaff?.user?.email || adminStaff?.user_email || 'N/A';
         
         return (
           <div className="flex items-center gap-3">
@@ -221,8 +231,8 @@ export default function Restaurants() {
       key: 'city',
       cell: (row: Restaurant) => (
         <div className="flex flex-col">
-          <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{row.city}</span>
-          <span className="text-[10px] text-slate-400 dark:text-slate-300 font-medium uppercase tracking-tight">{row.state}, {row.country}</span>
+          <span className="text-sm font-bold text-slate-700">{row.address || row.city}</span>
+          <span className="text-[10px] text-slate-400 font-medium uppercase tracking-tight">{row.city}, {row.state}</span>
         </div>
       ),
     },

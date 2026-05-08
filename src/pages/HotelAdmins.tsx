@@ -69,14 +69,14 @@ export default function HotelAdmins() {
       
       const hotelAdmins = staffData
         .filter((s: any) => {
-            const role = (s.permission_role || s.role_name || '').toString().toUpperCase();
+            const role = (s.permission_role || s.role_name || (typeof s.role === 'object' ? s.role?.name : '') || '').toString().toUpperCase();
             return role.includes('HOTEL ADMIN') || role.includes('HOTEL_ADMIN');
         })
         .map((admin: any) => ({
           ...admin,
-          name: admin.user_name || admin.user?.name || 'N/A',
-          email: admin.user_email || admin.user?.email || '',
-          mobile: admin.phone || admin.user?.mobile || '',
+          name: admin.user_name || admin.user?.name || admin.name || (typeof admin.user === 'object' ? admin.user?.username : '') || 'N/A',
+          email: admin.user_email || admin.user?.email || admin.email || 'N/A',
+          mobile: admin.phone || admin.mobile || admin.phone_number || admin.user?.mobile || admin.user?.phone || admin.user?.phone_number || 'N/A',
         }));
       
       setStaff(hotelAdmins);
@@ -145,9 +145,26 @@ export default function HotelAdmins() {
       key: 'hotel',
       header: 'Assigned Property',
       cell: (admin) => {
-        // Find which hotel has this admin in its 'admins' array
+        // Method 1: Check standard assignments array
+        const assignment = assignments.find(a => {
+            const sId = (typeof a.staff === 'object' && a.staff !== null) ? (a.staff as any).id : a.staff;
+            return sId === admin.id;
+        });
+        
+        if (assignment) {
+            const hId = (typeof assignment.hotel === 'object' && assignment.hotel !== null) ? (assignment.hotel as any).id : assignment.hotel;
+            const hotel = hotels.find(h => h.id === hId);
+            if (hotel) return (
+                <div className="flex items-center gap-2 text-indigo-600 font-bold bg-indigo-50/50 px-3 py-1.5 rounded-xl border border-indigo-100">
+                    <Building2 className="h-4 w-4" />
+                    <span className="text-sm">{hotel.name}</span>
+                </div>
+            );
+        }
+
+        // Method 2: Check nested admins array in hotel objects
         const assignedHotel = hotels.find(h => 
-          (h as any).admins?.some((a: any) => a.staff_id === admin.id)
+          (h as any).admins?.some((a: any) => (a.staff_id === admin.id || a.id === admin.id))
         );
         
         const hotelName = assignedHotel?.name || 'Unassigned';

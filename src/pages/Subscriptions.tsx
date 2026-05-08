@@ -120,6 +120,7 @@ export default function Subscriptions() {
   };
 
   const toggleFeature = (featureCode: string) => {
+    if (!featureCode) return;
     setSelectedFeatures(prev => {
       const exists = prev.find(f => f.feature_code === featureCode);
       if (exists) {
@@ -131,7 +132,11 @@ export default function Subscriptions() {
   };
 
   const selectAllFeatures = () => {
-    setSelectedFeatures(options.feature_codes.map(f => ({ feature_code: f.code, is_enabled: true })));
+    if (!options.feature_codes) return;
+    setSelectedFeatures(options.feature_codes.map(f => ({ 
+      feature_code: f.code, 
+      is_enabled: true 
+    })));
   };
 
   const clearAllFeatures = () => {
@@ -139,6 +144,7 @@ export default function Subscriptions() {
   };
 
   const handleLimitChange = (limitCode: string, value: number) => {
+    if (!limitCode) return;
     setSelectedLimits(prev => {
       const exists = prev.find(l => l.limit_code === limitCode);
       if (exists) {
@@ -154,29 +160,39 @@ export default function Subscriptions() {
   };
 
   const setStandardLimits = () => {
+    if (!options.limit_codes) return;
     const standard = options.limit_codes.map(l => {
+      const code = l.code;
       let val = 10;
-      if (l.code.includes('user')) val = 5;
-      if (l.code.includes('room')) val = 50;
-      if (l.code.includes('order')) val = 1000;
-      return { limit_code: l.code, limit_value: val };
+      if (code.includes('user')) val = 5;
+      if (code.includes('room')) val = 50;
+      if (code.includes('order')) val = 1000;
+      return { limit_code: code, limit_value: val };
     });
     setSelectedLimits(standard);
   };
 
   const setAllUnlimited = () => {
-    setSelectedLimits(options.limit_codes.map(l => ({ limit_code: l.code, limit_value: -1 })));
+    if (!options.limit_codes) return;
+    setSelectedLimits(options.limit_codes.map(l => ({ 
+      limit_code: l.code, 
+      limit_value: -1 
+    })));
   };
 
-  const filteredFeatures = options.feature_codes.filter(f => 
-    (f.name || '').toLowerCase().includes((featureSearch || '').toLowerCase()) || 
-    (f.code || '').toLowerCase().includes((featureSearch || '').toLowerCase())
-  );
+  const filteredFeatures = (options.feature_codes || []).filter(f => {
+    const name = f.name;
+    const code = f.code;
+    return name.toLowerCase().includes((featureSearch || '').toLowerCase()) || 
+           code.toLowerCase().includes((featureSearch || '').toLowerCase());
+  });
 
-  const filteredLimits = options.limit_codes.filter(l => 
-    (l.name || '').toLowerCase().includes((limitSearch || '').toLowerCase()) || 
-    (l.code || '').toLowerCase().includes((limitSearch || '').toLowerCase())
-  );
+  const filteredLimits = (options.limit_codes || []).filter(l => {
+    const name = l.name;
+    const code = l.code;
+    return name.toLowerCase().includes((limitSearch || '').toLowerCase()) || 
+           code.toLowerCase().includes((limitSearch || '').toLowerCase());
+  });
 
   const handleSubmit = async () => {
     try {
@@ -188,15 +204,24 @@ export default function Subscriptions() {
       setIsSubmitting(true);
       
       // Clean features and limits to only send what the API expects
-      const cleanedFeatures = selectedFeatures.map(f => ({
-        feature_code: f.feature_code,
-        is_enabled: f.is_enabled
-      }));
+      // Backend requires feature_name and limit_name
+      const cleanedFeatures = selectedFeatures.map(f => {
+        const option = (options.feature_codes || []).find(opt => opt.code === f.feature_code);
+        return {
+          feature_code: f.feature_code,
+          feature_name: option?.name || f.feature_code,
+          is_enabled: f.is_enabled
+        };
+      });
 
-      const cleanedLimits = selectedLimits.map(l => ({
-        limit_code: l.limit_code,
-        limit_value: l.limit_value
-      }));
+      const cleanedLimits = selectedLimits.map(l => {
+        const option = (options.limit_codes || []).find(opt => opt.code === l.limit_code);
+        return {
+          limit_code: l.limit_code,
+          limit_name: option?.name || l.limit_code,
+          limit_value: l.limit_value
+        };
+      });
 
       const payload: MembershipPlan = {
         name: formState.name,
@@ -517,23 +542,31 @@ export default function Subscriptions() {
 
             <div className="grid grid-cols-2 gap-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
               {filteredFeatures.map((feature, idx) => {
-                const isSelected = selectedFeatures.some(f => f.feature_code === feature.code);
+                const featureCode = feature.code || (feature as any).feature_code;
+                const featureName = feature.name || (feature as any).feature_name || featureCode;
+                const isSelected = selectedFeatures.some(f => f.feature_code === featureCode);
+                
                 return (
                   <div 
-                    key={feature.code || `feature-${idx}`} 
+                    key={featureCode || `feature-${idx}`} 
                     className={cn(
                       "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer",
                       isSelected ? "border-primary bg-primary/5 shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-600"
                     )}
-                    onClick={() => toggleFeature(feature.code)}
+                    onClick={() => toggleFeature(featureCode)}
                   >
                     <div className="flex items-center gap-3">
                       <div className={cn("p-2 rounded-xl", isSelected ? "bg-primary text-white" : "bg-slate-100 text-slate-400")}>
                         <Check className="h-4 w-4 stroke-[3px]" />
                       </div>
-                      <span className="text-sm font-black text-slate-700">{feature.name}</span>
+                      <span className="text-sm font-black text-slate-700">{featureName}</span>
                     </div>
-                    <Switch checked={isSelected} onCheckedChange={() => toggleFeature(feature.code)} />
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <Switch 
+                        checked={isSelected} 
+                        onCheckedChange={() => toggleFeature(featureCode)} 
+                      />
+                    </div>
                   </div>
                 );
               })}
@@ -558,41 +591,50 @@ export default function Subscriptions() {
 
             <div className="grid grid-cols-2 gap-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
               {filteredLimits.map((limit, idx) => {
-                const selectedLimit = selectedLimits.find(l => l.limit_code === limit.code);
+                const limitCode = limit.code || (limit as any).limit_code;
+                const limitName = limit.name || (limit as any).limit_name || limitCode;
+                const selectedLimit = selectedLimits.find(l => l.limit_code === limitCode);
                 const isSelected = !!selectedLimit;
                 
                 return (
-                  <div key={limit.limit_code} className={cn(
-                    "p-4 rounded-xl border transition-all",
-                    isSelected ? "border-purple-500 bg-purple-50/50 dark:bg-slate-700 shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-600"
-                  )}>
+                  <div 
+                    key={limitCode || `limit-${idx}`} 
+                    className={cn(
+                      "p-4 rounded-xl border transition-all cursor-pointer",
+                      isSelected ? "border-purple-500 bg-purple-50/50 dark:bg-slate-700 shadow-sm" : "hover:bg-slate-50 dark:hover:bg-slate-600"
+                    )}
+                    onClick={() => {
+                      if (isSelected) removeLimit(limitCode);
+                      else handleLimitChange(limitCode, 10);
+                    }}
+                  >
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2 ">
                         <div className={cn("p-1.5 rounded-lg", isSelected ? "bg-purple-500 text-white" : "bg-slate-100 text-slate-400")}>
                           <Gauge className="h-4 w-4" />
                         </div>
-                        <span className="font-black text-slate-800 text-sm">{limit.name}</span>
+                        <span className="font-black text-slate-800 text-sm">{limitName}</span>
                       </div>
-                      <Switch 
-                        checked={isSelected} 
-                        onCheckedChange={(checked) => {
-                          if (checked) handleLimitChange(limit.code, 10);
-                          else removeLimit(limit.code);
-                        }} 
-                      />
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <Switch 
+                          checked={isSelected} 
+                          onCheckedChange={(checked) => {
+                            if (checked) handleLimitChange(limitCode, 10);
+                            else removeLimit(limitCode);
+                          }} 
+                        />
+                      </div>
                     </div>
                     
                     {isSelected && (
-                      <div className="flex items-center gap-4 mt-2">
-                        <div className="flex-1">
-                          <Label className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-200">Limit Value (-1 for Unlimited)</Label>
-                          <Input 
-                            type="number" 
-                            className="h-8 mt-1" 
-                            value={selectedLimit.limit_value} 
-                            onChange={(e) => handleLimitChange(limit.limit_code, parseInt(e.target.value) || 0)}
-                          />
-                        </div>
+                      <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                        <Label className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-200">Limit Value (-1 for Unlimited)</Label>
+                        <Input 
+                          type="number" 
+                          className="h-8 mt-1" 
+                          value={selectedLimit.limit_value} 
+                          onChange={(e) => handleLimitChange(limitCode, parseInt(e.target.value) || 0)}
+                        />
                       </div>
                     )}
                   </div>
