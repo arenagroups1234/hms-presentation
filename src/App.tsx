@@ -7,6 +7,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Rooms from "./pages/Rooms";
+import RoomTypes from "./pages/RoomTypes";
 import Bookings from "./pages/Bookings";
 import Guests from "./pages/Guests";
 import Inventory from "./pages/Inventory";
@@ -102,6 +103,7 @@ const App = () => (
           <Route path="/table-reservations" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><TableReservations /></DashboardLayout></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><UsersManagement /></DashboardLayout></ProtectedRoute>} />
           <Route path="/role-management" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Roles /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/room-types" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><RoomTypes /></DashboardLayout></ProtectedRoute>} />
           <Route path="/rooms" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Rooms /></DashboardLayout></ProtectedRoute>} />
           <Route path="/bookings" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/bookings/new" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
