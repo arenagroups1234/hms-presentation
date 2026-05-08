@@ -55,6 +55,7 @@ export default function RestaurantAdmins() {
     restaurantId: '',
     address: '',
     joiningDate: new Date().toISOString().split('T')[0],
+    is_active: true,
   });
 
   const fetchData = async () => {
@@ -68,14 +69,15 @@ export default function RestaurantAdmins() {
       
       const restAdmins = staffData
         .filter((s: any) => {
-            const role = (s.permission_role || s.role_name || '').toString().toUpperCase();
-            return role.includes('RESTAURANT ADMIN') || role.includes('RESTAURANT_ADMIN');
+            const role = (s.permission_role || s.role_name || (typeof s.role === 'object' ? s.role?.name : '') || '').toString().toUpperCase();
+            return role.includes('RESTAURANT ADMIN') || role.includes('RESTAURANT_ADMIN') || role.includes('REST_ADMIN');
         })
         .map((admin: any) => ({
           ...admin,
-          name: admin.user_name || admin.user?.name || 'N/A',
-          email: admin.user_email || admin.user?.email || '',
-          mobile: admin.phone || admin.user?.mobile || '',
+          name: admin.user_name || admin.user?.name || admin.name || (typeof admin.user === 'object' ? admin.user?.username : '') || 'N/A',
+          email: admin.user_email || admin.user?.email || admin.email || 'N/A',
+          mobile: admin.phone || admin.mobile || admin.phone_number || admin.user?.mobile || admin.user?.phone || admin.user?.phone_number || 'N/A',
+          is_active: admin.user?.is_active ?? admin.is_active,
         }));
       
       setStaff(restAdmins);
@@ -147,9 +149,9 @@ export default function RestaurantAdmins() {
       header: 'Status',
       cell: (admin) => (
         <div className="flex items-center gap-2">
-          <div className={`h-2 w-2 rounded-full ${admin.user?.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-400'}`} />
-          <span className={`text-xs font-black uppercase tracking-wider ${admin.user?.is_active ? 'text-emerald-600' : 'text-rose-500'}`}>
-            {admin.user?.is_active ? 'Active' : 'Inactive'}
+          <div className={`h-2 w-2 rounded-full ${admin.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-400'}`} />
+          <span className={`text-xs font-black uppercase tracking-wider ${admin.is_active ? 'text-emerald-600' : 'text-rose-500'}`}>
+            {admin.is_active ? 'Active' : 'Inactive'}
           </span>
         </div>
       ),
@@ -175,7 +177,8 @@ export default function RestaurantAdmins() {
     setFormState({ 
         name: '', email: '', mobile: '', password: '', 
         restaurantId: '', address: '', 
-        joiningDate: new Date().toISOString().split('T')[0] 
+        joiningDate: new Date().toISOString().split('T')[0],
+        is_active: true,
     });
     setIsModalOpen(true);
   };
@@ -185,13 +188,14 @@ export default function RestaurantAdmins() {
     const rId = assignment?.restaurant?.id || assignment?.restaurant || '';
     setEditingStaff(admin);
     setFormState({
-      name: admin.user?.name || '',
-      email: admin.user?.email || '',
-      mobile: admin.user?.mobile || '',
+      name: admin.user?.name || admin.name || '',
+      email: admin.user?.email || admin.email || '',
+      mobile: admin.user?.mobile || admin.mobile || '',
       password: '',
       restaurantId: rId,
       address: admin.address || '',
       joiningDate: admin.joining_date || new Date().toISOString().split('T')[0],
+      is_active: admin.is_active,
     });
     setIsModalOpen(true);
   };
@@ -217,10 +221,11 @@ export default function RestaurantAdmins() {
       setIsSubmitting(true);
 
       if (editingStaff) {
-        await updateUser(editingStaff.user.id, {
+        await updateUser(editingStaff.user?.id || editingStaff.user_id, {
           name: formState.name,
           email: formState.email,
           mobile: formState.mobile,
+          is_active: formState.is_active,
         });
         toast({ title: 'Profile Updated' });
       } else {
@@ -232,7 +237,8 @@ export default function RestaurantAdmins() {
           role_code: 'restaurant_admin',
           branch_id: formState.restaurantId,
           joining_date: formState.joiningDate,
-          address: formState.address
+          address: formState.address,
+          is_active: formState.is_active,
         });
         toast({ title: 'Onboarding Successful', description: 'Restaurant Admin account and permissions created.' });
       }
@@ -269,7 +275,7 @@ export default function RestaurantAdmins() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatCard title="Total Network Admins" value={staff.length} icon={<UserCheck className="h-5 w-5" />} color="pink" />
-        <StatCard title="Active Assignments" value={staff.filter(s => s.user?.is_active).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
+        <StatCard title="Active Assignments" value={staff.filter(s => s.is_active).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
         <StatCard title="Outlets Covered" value={restaurants.length} icon={<ShoppingBag className="h-5 w-5" />} color="rose" />
       </div>
 
@@ -317,6 +323,18 @@ export default function RestaurantAdmins() {
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
                   <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="Default: SecurePassword123" />
+                </div>
+             </div>
+             <div className="flex items-center gap-4 pt-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Account Status</Label>
+                <div className="flex items-center gap-2">
+                  <input 
+                    type="checkbox" 
+                    checked={formState.is_active} 
+                    onChange={(e) => setFormState({...formState, is_active: e.target.checked})}
+                    className="h-4 w-4 rounded border-slate-300 text-pink-600 focus:ring-pink-600"
+                  />
+                  <span className="text-sm font-bold text-slate-700">{formState.is_active ? 'Active' : 'Inactive'}</span>
                 </div>
              </div>
           </div>
