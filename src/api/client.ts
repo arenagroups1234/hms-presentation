@@ -36,22 +36,22 @@ apiClient.interceptors.request.use(
 
     // ✅ Attach organization ID (Critical for backend multi-tenancy)
     if (orgId && orgId !== 'null' && orgId !== 'undefined') {
-      config.headers['X-Organization-Id'] = orgId;
-      config.headers['x-organization-id'] = orgId; // Both cases for safety
+      config.headers['X-Organization-Id'] = String(orgId);
+      config.headers['x-organization-id'] = String(orgId);
     }
 
     // ✅ Attach Branch ID (Hotel/Restaurant context)
     if (branchId && branchId !== 'null' && branchId !== 'undefined') {
-      config.headers['X-Hotel-Id'] = branchId;
-      config.headers['X-Restaurant-Id'] = branchId;
-       
-       
+      config.headers['X-Hotel-Id'] = String(branchId);
+      config.headers['X-Restaurant-Id'] = String(branchId);
+     
     }
 
-    // 🔍 Debug log for 403 troubleshooting (Check Console)
+    // 🔍 Debug log for troubleshooting (Check Console)
     console.log(`📡 [${config.method?.toUpperCase()}] ${config.url}`, {
       hasToken: !!token,
-      orgId: orgId
+      orgId: orgId,
+      branchId: branchId
     });
 
     return config;

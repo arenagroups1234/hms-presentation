@@ -122,31 +122,35 @@ export const useAuthStore = create<AuthState>()(
           }
 
           // 2️⃣ Robust Org ID Extraction (Fix for 403)
-          const orgId =
+          let orgId =
             data.organization?.id ||   
             data.organization_id ||
             data.org_id ||
             data.user?.organization_id ||
             data.user?.organization?.id ||
-            data.user?.organization || 
+            (typeof data.user?.organization === 'string' || typeof data.user?.organization === 'number' ? data.user.organization : null) ||
             data.user?.org_id ||
-            data.user?.hotel?.organization_id || // Deep nesting fallback
+            data.user?.hotel?.organization_id || 
             data.user?.hotel?.organization?.id;
 
-          if (orgId && typeof orgId === 'string') {
+          // Convert to string if it's a number
+          if (orgId !== null && orgId !== undefined) {
+            orgId = String(orgId);
+          }
+
+          if (orgId && orgId !== 'null' && orgId !== 'undefined') {
             console.log('🏢 Saving Organization ID:', orgId);
             localStorage.setItem(ACTIVE_ORG_KEY, orgId);
-            // Backup for components using other keys
             localStorage.setItem('active-org-id', orgId);
             localStorage.setItem('orgId', orgId);
-            localStorage.setItem('organization_Id', orgId); // Case-sensitive backup
+            localStorage.setItem('organization_Id', orgId);
           } else {
             console.warn('⚠️ No Organization ID found in login response', data);
           }
 
           // 2.5️⃣ Branch ID Extraction (Hotel/Restaurant ID)
-          const branchId = 
-            data.assigned_branch?.id ||   // Direct root access
+          let branchId = 
+            data.assigned_branch?.id ||   
             data.user?.assigned_branch?.id || 
             data.user?.hotel_id || 
             data.user?.hotelId || 
@@ -156,9 +160,18 @@ export const useAuthStore = create<AuthState>()(
             data.restaurant_id ||
             data.user?.branch_id ||
             data.branch_id ||
-            data.assigned_branch_id;
+            data.assigned_branch_id ||
+            data.user?.assigned_branch;
 
-          if (branchId) {
+          if (branchId && typeof branchId === 'object') {
+            branchId = branchId.id;
+          }
+
+          if (branchId !== null && branchId !== undefined) {
+            branchId = String(branchId);
+          }
+
+          if (branchId && branchId !== 'null' && branchId !== 'undefined') {
             console.log('🏨 Saving Branch ID:', branchId);
             localStorage.setItem('active-branch-id', branchId);
             localStorage.setItem('hotelId', branchId);
