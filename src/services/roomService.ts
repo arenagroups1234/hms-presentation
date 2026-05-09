@@ -1,11 +1,20 @@
 import apiClient from '@/api/client';
 
-export interface RoomType {
+ export interface RoomType {
   id?: string;
   name: string;
+  code: string;
   description?: string;
-  base_price: number;
   capacity: number;
+  base_price: number;
+
+  extra_bed_allowed?: boolean;
+  extra_bed_price?: number;
+
+  is_active?: boolean;
+  is_deleted?: boolean;
+
+  hotel?: string;
 }
 
 export interface Room {
