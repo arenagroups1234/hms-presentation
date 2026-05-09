@@ -7,6 +7,7 @@ import {
   FileText,
   Settings,
   BedDouble,
+  Layers,
   Calendar,
   UserCheck,
   UtensilsCrossed,
@@ -126,6 +127,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Property Management',
       items: [
         { title: 'Rooms', href: '/rooms', icon: BedDouble },
+        { title: 'Room Types', href: '/room-types', icon: Layers },
         { title: 'Bookings', href: '/bookings', icon: Calendar },
         { title: 'Guests', href: '/guests', icon: UserCheck },
       ],

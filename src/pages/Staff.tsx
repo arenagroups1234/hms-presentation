@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { getStaff as getOwnerStaff, getStaffAssignments } from '@/services/staffService';
 import { getStaff as getHotelStaff } from '@/services/hotelAdminStaffService';
+import { getStaff as getRestaurantStaff } from '@/services/restaurantAdminStaffService';
 import { useAuthStore } from '@/stores/authStore';
 
 export default function StaffPage() {
@@ -28,6 +29,9 @@ export default function StaffPage() {
       setIsLoading(true);
       if (user?.role === 'hotel_admin') {
         const staffData = await getHotelStaff();
+        setStaff(staffData);
+      } else if (user?.role === 'restaurant_admin') {
+        const staffData = await getRestaurantStaff();
         setStaff(staffData);
       } else {
         const [staffData, assignmentData] = await Promise.all([

@@ -4,7 +4,18 @@ import { DataTable, Column } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ModalForm } from '@/components/common/ModalForm';
 import { StatCard } from '@/components/common/StatCard';
-import { getLeaves, createLeaveRequest, approveLeave, rejectLeave, type LeaveRequest } from '@/services/leaveService';
+import { 
+  getLeaves as getHotelLeaves, 
+  approveLeave as approveHotelLeave, 
+  rejectLeave as rejectHotelLeave, 
+  type LeaveRequest 
+} from '@/services/leaveService';
+import { 
+  getLeaves as getRestaurantLeaves, 
+  approveLeave as approveRestaurantLeave, 
+  rejectLeave as rejectRestaurantLeave 
+} from '@/services/restaurantAdminLeaveService';
+import { useAuthStore } from '@/stores/authStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +24,7 @@ import { Clock, Calendar, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function Leaves() {
+  const { user } = useAuthStore();
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -21,7 +33,9 @@ export default function Leaves() {
   const fetchLeaves = async () => {
     try {
       setIsLoading(true);
-      const data = await getLeaves();
+      const data = user?.role === 'restaurant_admin'
+        ? await getRestaurantLeaves()
+        : await getHotelLeaves();
       setLeaves(data);
     } catch (error) {
       console.error('Error fetching leaves:', error);
@@ -33,18 +47,15 @@ export default function Leaves() {
 
   useEffect(() => {
     fetchLeaves();
-  }, []);
-
-  const stats = {
-    total: leaves.length,
-    pending: leaves.filter(l => l.status === 'PENDING').length,
-    approved: leaves.filter(l => l.status === 'APPROVED').length,
-    rejected: leaves.filter(l => l.status === 'REJECTED').length,
-  };
+  }, [user?.role]);
 
   const handleApprove = async (id: string) => {
     try {
-      await approveLeave(id);
+      if (user?.role === 'restaurant_admin') {
+        await approveRestaurantLeave(id);
+      } else {
+        await approveHotelLeave(id);
+      }
       toast({ title: 'Success', description: 'Leave approved successfully' });
       fetchLeaves();
     } catch (error) {
@@ -54,7 +65,11 @@ export default function Leaves() {
 
   const handleReject = async (id: string) => {
     try {
-      await rejectLeave(id);
+      if (user?.role === 'restaurant_admin') {
+        await rejectRestaurantLeave(id);
+      } else {
+        await rejectHotelLeave(id);
+      }
       toast({ title: 'Success', description: 'Leave rejected successfully' });
       fetchLeaves();
     } catch (error) {
