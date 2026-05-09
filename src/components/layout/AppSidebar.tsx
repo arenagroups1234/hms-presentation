@@ -63,11 +63,10 @@ export function AppSidebar() {
         <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
           {(!sidebarCollapsed || isMobile) && (
             <div className="flex items-center gap-1">
-              <div className="">
-                {/* <Building2 className="h-5 w-5 text-sidebar-primary-foreground" /> */}
-                <img src={fullLogo} alt="" className='h-12' />
+              <div className="p-1.5 rounded-lg gradient-primary">
+                <Building2 className="h-5 w-5 text-sidebar-primary-foreground" />
               </div>
-              {/* <span className="font-bold text-[15px] text-sidebar-foreground ">NP Digital Solutions</span> */}
+              <span className="font-bold text-[15px] text-sidebar-foreground ">HotelHub</span>
             </div>
           )}
           <Button

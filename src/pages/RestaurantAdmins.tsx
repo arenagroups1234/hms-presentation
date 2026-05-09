@@ -35,6 +35,7 @@ import { getStaff, deleteStaff, onboardAdmin, getStaffAssignments } from '@/serv
 import { updateUser } from '@/services/userService';
 import { getRestaurants, Restaurant } from '@/services/restaurantService';
 import { useAuthStore } from '@/stores/authStore';
+import {motion} from 'framer-motion'
 
 export default function RestaurantAdmins() {
   const { user } = useAuthStore();
@@ -256,30 +257,51 @@ export default function RestaurantAdmins() {
       setIsSubmitting(false);
     }
   };
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+  
 
   return (
-    <div className="space-y-8 p-6 lg:p-10 max-w-[1600px] mx-auto">
+    <div className="space-y-8 p-3 lg:p-6 max-w-[1600px] mx-auto">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-4xl font-black tracking-tight text-slate-900">Restaurant Admins</h1>
-          <p className="text-slate-500 font-medium text-lg">Manage unified onboarding for your outlet network.</p>
+          <h1 className="text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100">Restaurant Admins</h1>
+          <p className="text-slate-500 dark:text-slate-300 font-medium text-lg">Manage unified onboarding for your outlet network.</p>
         </div>
         <Button
           onClick={handleAdd}
-          className="bg-pink-600 hover:bg-pink-700 text-white h-14 px-8 rounded-2xl font-black shadow-xl shadow-pink-100 transition-all active:scale-95"
+          className="shadow-md dark:shadow-indigo-400 transition-all active:scale-95"
         >
           <Plus className="mr-2 h-6 w-6" />
           Onboard New Admin
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard title="Total Network Admins" value={staff.length} icon={<UserCheck className="h-5 w-5" />} color="pink" />
-        <StatCard title="Active Assignments" value={staff.filter(s => s.is_active).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
-        <StatCard title="Outlets Covered" value={restaurants.length} icon={<ShoppingBag className="h-5 w-5" />} color="rose" />
-      </div>
+      <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <motion.div variants={itemVariants}>
+          <StatCard title="Total Network Admins" value={staff.length} icon={<UserCheck className="h-5 w-5" />} color="pink" />
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <StatCard title="Active Assignments" value={staff.filter(s => s.user?.is_active).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <StatCard title="Outlets Covered" value={restaurants.length} icon={<ShoppingBag className="h-5 w-5" />} color="rose" />
+        </motion.div>
+      </motion.div>
 
-      <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-[2.5rem] overflow-hidden bg-white">
+      <Card className="border-none shadow-md shadow-slate-200/50 rounded-[1rem] overflow-hidden bg-white">
         <CardContent className="p-0">
           {isLoading ? (
             <div className="flex justify-center p-20">
@@ -303,22 +325,22 @@ export default function RestaurantAdmins() {
           <div className="space-y-6">
              <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-pink-50 text-pink-600 font-black text-xs">01</span>
-                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Account Credentials</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-tight">Account Credentials</h3>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name *</Label>
-                  <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="e.g. Rahul Dravid" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Full Name *</Label>
+                  <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="e.g. Rahul Dravid" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Login Email *</Label>
-                  <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="rahul.resto@example.com" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Login Email *</Label>
+                  <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="rahul.resto@example.com" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number *</Label>
-                  <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="9988776655" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Mobile Number *</Label>
+                  <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="9988776655" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
@@ -343,10 +365,10 @@ export default function RestaurantAdmins() {
             <div className="space-y-6">
               <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 font-black text-xs">02</span>
-                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Outlet Assignment</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-tight">Outlet Assignment</h3>
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Select Restaurant Outlet *</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Select Restaurant Outlet *</Label>
                 <Select value={formState.restaurantId} onValueChange={(val) => setFormState({...formState, restaurantId: val})}>
                   <SelectTrigger className="h-12 rounded-xl bg-slate-50/50 border-slate-100">
                     <SelectValue placeholder="Search and choose outlet" />
@@ -359,17 +381,17 @@ export default function RestaurantAdmins() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Joining Date</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Joining Date</Label>
                   <div className="relative">
-                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
                     <Input type="date" value={formState.joiningDate} onChange={(e) => setFormState({...formState, joiningDate: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Outlet Area/Address</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Outlet Area/Address</Label>
                   <div className="relative">
-                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="e.g. Food Court Area" />
+                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                    <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="e.g. Food Court Area" />
                   </div>
                 </div>
               </div>
