@@ -11,6 +11,7 @@ import RoomTypes from "./pages/RoomTypes";
 import Bookings from "./pages/Bookings";
 import Guests from "./pages/Guests";
 import Inventory from "./pages/Inventory";
+import InventoryCategories from "./pages/InventoryCategories";
 import Vendors from "./pages/Vendors";
 import StaffPage from "./pages/Staff";
 import Housekeeping from "./pages/Housekeeping";
@@ -109,10 +110,11 @@ const App = () => (
           <Route path="/bookings/new" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/guests" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Guests /></DashboardLayout></ProtectedRoute>} />
           <Route path="/inventory" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/inventory-categories" element={<ProtectedRoute allowedRoles={['hotel_admin','super_admin', 'org_owner']}><DashboardLayout><InventoryCategories /></DashboardLayout></ProtectedRoute>} />
           <Route path="/vendors" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Vendors /></DashboardLayout></ProtectedRoute>} />
           <Route path="/staff" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><StaffPage /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/leaves" element={<ProtectedRoute allowedRoles={['hotel_admin']}><DashboardLayout><Leaves /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/payroll" element={<ProtectedRoute allowedRoles={['hotel_admin']}><DashboardLayout><Payroll /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/leaves" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin']}><DashboardLayout><Leaves /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/payroll" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin']}><DashboardLayout><Payroll /></DashboardLayout></ProtectedRoute>} />
           <Route path="/housekeeping" element={<ProtectedRoute allowedRoles={['hotel_admin','restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><Housekeeping /></DashboardLayout></ProtectedRoute>} />
           
           {/* Restaurant Routes (Specific Admin) */}
@@ -126,6 +128,9 @@ const App = () => (
           <Route path="/restaurant/tables" element={<ProtectedRoute allowedRoles={['restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><TableManagement /></DashboardLayout> </ProtectedRoute>} />
           <Route path="/restaurant/inventory" element={<ProtectedRoute allowedRoles={['restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><InventoryManagement /></DashboardLayout> </ProtectedRoute>} />
           <Route path="/restaurant/staff" element={<ProtectedRoute allowedRoles={['restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><StaffManagement /></DashboardLayout> </ProtectedRoute>} />
+          <Route path="/restaurant/attendance" element={<ProtectedRoute allowedRoles={['restaurant_admin']}><DashboardLayout><AttendancePage /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/restaurant/leaves" element={<ProtectedRoute allowedRoles={['restaurant_admin']}><DashboardLayout><Leaves /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/restaurant/payroll" element={<ProtectedRoute allowedRoles={['restaurant_admin']}><DashboardLayout><Payroll /></DashboardLayout></ProtectedRoute>} />
           <Route path="/restaurant/billing" element={<ProtectedRoute allowedRoles={['restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><RestaurantBilling /></DashboardLayout> </ProtectedRoute>} />
           <Route path="/restaurant/reports" element={<ProtectedRoute allowedRoles={['restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><RestaurantReports /></DashboardLayout> </ProtectedRoute>} />
           <Route path="/restaurant/customers" element={<ProtectedRoute allowedRoles={['restaurant_admin','super_admin', 'org_owner']}><DashboardLayout><CRMDashboard /></DashboardLayout> </ProtectedRoute>} />
@@ -143,14 +148,10 @@ const App = () => (
           <Route path="/payments" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/my-tasks" element={<ProtectedRoute allowedRoles={['super_admin','staff']}><DashboardLayout><Housekeeping /></DashboardLayout></ProtectedRoute>} />
           <Route path="/room-status" element={<ProtectedRoute allowedRoles={['super_admin','staff']}><DashboardLayout><RoomStatus /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/attendance" element={<ProtectedRoute allowedRoles={['super_admin','staff']}><DashboardLayout><AttendancePage /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/attendance" element={<ProtectedRoute allowedRoles={['super_admin','staff','hotel_admin']}><DashboardLayout><AttendancePage /></DashboardLayout></ProtectedRoute>} />
           <Route path="/monthlyreports" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><MonthlyReports /></DashboardLayout></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute allowedRoles={['super_admin', 'org_owner','hotel_admin','restaurant_admin','staff','hr','receptionist']}><DashboardLayout><Profile /></DashboardLayout></ProtectedRoute>} />
           <Route path="/my-orders" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/order-history" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/upload-invoice" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Settings /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/payment-status" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Reports /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/profile" element={<ProtectedRoute allowedRoles={['super_admin', 'org_owner']}><DashboardLayout><Profile /></DashboardLayout></ProtectedRoute>} />
           <Route path="/ManagerDashboard" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><ManagerDashboard /></DashboardLayout></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
           <Route path="/unauthorized" element={<Unauthorized />} />

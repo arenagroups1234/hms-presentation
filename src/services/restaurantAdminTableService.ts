@@ -53,7 +53,7 @@ export const getTableReservations = async (params?: any): Promise<TableReservati
   return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
-export const createTableReservation = async (data: Partial<TableReservation>): Promise<TableReservation> => {
+export const createReservation = async (data: Partial<TableReservation>): Promise<TableReservation> => {
   const response = await apiClient.post('/restaurant-admin/table-reservations/', data);
   return response.data;
 };
@@ -63,7 +63,7 @@ export const getTableReservationById = async (id: string): Promise<TableReservat
   return response.data;
 };
 
-export const updateTableReservation = async (id: string, data: Partial<TableReservation>): Promise<TableReservation> => {
+export const updateReservation = async (id: string, data: Partial<TableReservation>): Promise<TableReservation> => {
   const response = await apiClient.put(`/restaurant-admin/table-reservations/${id}/`, data);
   return response.data;
 };

@@ -36,6 +36,9 @@ apiClient.interceptors.request.use(
       localStorage.getItem('active-branch-id') ||
       localStorage.getItem('hotelId');
 
+    // 🍽️ Restaurant ID
+    const restaurantId = localStorage.getItem('restaurantId');
+
     // ✅ Authorization Header
     if (token) {
       config.headers.Authorization = `Token ${token}`;
@@ -76,6 +79,15 @@ apiClient.interceptors.request.use(
       config.headers['X-Hotel-Id'] = branchValue;
     }
 
+    // ✅ Restaurant Header
+    if (
+      restaurantId &&
+      restaurantId !== 'null' &&
+      restaurantId !== 'undefined'
+    ) {
+      config.headers['X-Restaurant-Id'] = String(restaurantId);
+    }
+
     // 🔍 Debug Logs
     console.log(
       `📡 [${config.method?.toUpperCase()}] ${config.url}`,
@@ -83,6 +95,7 @@ apiClient.interceptors.request.use(
         hasToken: !!token,
         orgId,
         branchId,
+        restaurantId,
         params: config.params,
       }
     );
@@ -111,6 +124,7 @@ apiClient.interceptors.response.use(
       localStorage.removeItem('orgId');
       localStorage.removeItem('active-branch-id');
       localStorage.removeItem('hotelId');
+      localStorage.removeItem('restaurantId');
 
       window.location.href = '/login';
     }

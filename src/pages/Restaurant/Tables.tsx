@@ -7,9 +7,34 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { UtensilsCrossed, Calendar, Users, Plus, Edit, Trash2, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { 
+  History, 
+  Plus, 
+  Edit, 
+  Trash2, 
+  Users, 
+  LayoutGrid, 
+  Calendar, 
+  Check, 
+  List, 
+  LayoutDashboard, 
+  Loader2,
+  UtensilsCrossed
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getTables, getTableReservations, cancelReservation, checkInReservation, type Table, type TableReservation } from '@/services/restaurantAdminTableService';
+import { StatCard } from '@/components/common/StatCard';
+import { 
+  getTables, 
+  getTableReservations, 
+  cancelReservation, 
+  checkInReservation, 
+  createTable,
+  updateTable,
+  createReservation,
+  updateReservation,
+  type Table, 
+  type TableReservation 
+} from '@/services/restaurantAdminTableService';
 
 export default function TablesManagement() {
   const [tables, setTables] = useState<Table[]>([]);
@@ -20,6 +45,21 @@ export default function TablesManagement() {
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
   const [selectedRes, setSelectedRes] = useState<TableReservation | null>(null);
   const { toast } = useToast();
+
+  const [tableFormData, setTableFormData] = useState<Partial<Table>>({
+    table_number: '',
+    capacity: 4,
+    status: 'AVAILABLE'
+  });
+
+  const [resFormData, setResFormData] = useState<Partial<TableReservation>>({
+    customer_name: '',
+    customer_phone: '',
+    table: '',
+    reservation_time: '',
+    number_of_guests: 2,
+    status: 'CONFIRMED'
+  });
 
   const fetchData = async () => {
     try {
@@ -68,7 +108,7 @@ export default function TablesManagement() {
       header: '',
       cell: (table) => (
         <div className="flex gap-2">
-          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setSelectedTable(table); setIsTableModalOpen(true); }}>
+          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleEditTable(table)}>
             <Edit className="h-4 w-4" />
           </Button>
         </div>
@@ -125,6 +165,84 @@ export default function TablesManagement() {
     },
   ];
 
+  const handleEditTable = (table: Table) => {
+    setSelectedTable(table);
+    setTableFormData({
+      table_number: table.table_number,
+      capacity: table.capacity,
+      status: table.status
+    });
+    setIsTableModalOpen(true);
+  };
+
+  const handleAddTable = () => {
+    setSelectedTable(null);
+    setTableFormData({
+      table_number: '',
+      capacity: 4,
+      status: 'AVAILABLE'
+    });
+    setIsTableModalOpen(true);
+  };
+
+  const handleEditRes = (res: TableReservation) => {
+    setSelectedRes(res);
+    setResFormData({
+      customer_name: res.customer_name,
+      customer_phone: res.customer_phone,
+      table: res.table,
+      reservation_time: res.reservation_time,
+      number_of_guests: res.number_of_guests,
+      status: res.status
+    });
+    setIsResModalOpen(true);
+  };
+
+  const handleAddRes = () => {
+    setSelectedRes(null);
+    setResFormData({
+      customer_name: '',
+      customer_phone: '',
+      table: '',
+      reservation_time: '',
+      number_of_guests: 2,
+      status: 'CONFIRMED'
+    });
+    setIsResModalOpen(true);
+  };
+
+  const handleTableSubmit = async () => {
+    try {
+      if (selectedTable?.id) {
+        await updateTable(selectedTable.id, tableFormData);
+        toast({ title: 'Success', description: 'Table updated successfully' });
+      } else {
+        await createTable(tableFormData);
+        toast({ title: 'Success', description: 'Table added successfully' });
+      }
+      setIsTableModalOpen(false);
+      fetchData();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to save table', variant: 'destructive' });
+    }
+  };
+
+  const handleResSubmit = async () => {
+    try {
+      if (selectedRes?.id) {
+        await updateReservation(selectedRes.id, resFormData);
+        toast({ title: 'Success', description: 'Reservation updated successfully' });
+      } else {
+        await createReservation(resFormData);
+        toast({ title: 'Success', description: 'Reservation created successfully' });
+      }
+      setIsResModalOpen(false);
+      fetchData();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to save reservation', variant: 'destructive' });
+    }
+  };
+
   const handleCheckIn = async (id: string) => {
     try {
       await checkInReservation(id);
@@ -165,7 +283,7 @@ export default function TablesManagement() {
             <History className="h-4 w-4" />
             History
           </Button>
-          <Button className="gap-2" onClick={handleAddBooking}>
+          <Button className="gap-2" onClick={handleAddRes}>
             <Plus className="h-4 w-4" />
             New Booking
           </Button>
@@ -174,16 +292,12 @@ export default function TablesManagement() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <StatCard title="Total Tables" value={tables.length} icon={<LayoutGrid className="h-5 w-5 text-primary" />} />
-        <StatCard title="Active Reservations" value={reservations.filter(r => r.status === 'confirmed').length} icon={<Calendar className="h-5 w-5 text-info" />} />
-        <StatCard title="Available Tables" value={tables.filter(t => t.status === 'available').length} icon={<Check className="h-5 w-5 text-success" />} />
+        <StatCard title="Active Reservations" value={reservations.filter(r => r.status?.toUpperCase() === 'CONFIRMED').length} icon={<Calendar className="h-5 w-5 text-info" />} />
+        <StatCard title="Available Tables" value={tables.filter(t => t.status?.toUpperCase() === 'AVAILABLE').length} icon={<Check className="h-5 w-5 text-success" />} />
       </div>
 
-      <Tabs defaultValue="layout">
+      <Tabs defaultValue="reservations">
         <TabsList className='bg-muted w-full sm:w-max justify-start gap-1 p-1 overflow-x-auto flex-nowrap scrollbar-hide'>
-          <TabsTrigger value="layout" className="gap-2">
-            <LayoutDashboard className="h-4 w-4" />
-            Visual Layout
-          </TabsTrigger>
           <TabsTrigger value="reservations" className="gap-2">
             <Calendar className="h-4 w-4" />
             Reservations
@@ -192,11 +306,15 @@ export default function TablesManagement() {
             <List className="h-4 w-4" />
             Table List
           </TabsTrigger>
+          <TabsTrigger value="layout" className="gap-2">
+            <LayoutDashboard className="h-4 w-4" />
+            Visual Layout
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="tables" className="space-y-4 pt-4">
           <div className="flex justify-end">
-            <Button className="flex items-center gap-2" onClick={() => { setSelectedTable(null); setIsTableModalOpen(true); }}>
+            <Button className="flex items-center gap-2" onClick={handleAddTable}>
               <Plus className="h-4 w-4" /> Add Table
             </Button>
           </div>
@@ -205,11 +323,19 @@ export default function TablesManagement() {
 
         <TabsContent value="reservations" className="space-y-4 pt-4">
           <div className="flex justify-end">
-            <Button className="flex items-center gap-2" onClick={() => { setSelectedRes(null); setIsResModalOpen(true); }}>
+            <Button className="flex items-center gap-2" onClick={handleAddRes}>
               <Calendar className="h-4 w-4" /> New Reservation
             </Button>
           </div>
           <DataTable data={reservations} columns={resColumns} searchKey="customer_name" searchPlaceholder="Search customer..." />
+        </TabsContent>
+        
+        <TabsContent value="layout" className="pt-4">
+          <div className="p-12 text-center border-2 border-dashed rounded-xl bg-muted/30">
+            <UtensilsCrossed className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-semibold">Visual Floor Plan</h3>
+            <p className="text-muted-foreground">Interactive floor plan management is currently under development.</p>
+          </div>
         </TabsContent>
       </Tabs>
 
@@ -219,17 +345,26 @@ export default function TablesManagement() {
         onOpenChange={setIsTableModalOpen}
         title={selectedTable ? 'Edit Table' : 'Add New Table'}
         description="Table configuration for floor plan"
-        onSubmit={() => { setIsTableModalOpen(false); fetchData(); }}
+        onSubmit={handleTableSubmit}
         submitLabel={selectedTable ? 'Update' : 'Add Table'}
       >
         <div className="grid gap-4">
           <div className="space-y-2">
             <Label>Table Number</Label>
-            <Input defaultValue={selectedTable?.table_number} placeholder="e.g. 12" />
+            <Input 
+              value={tableFormData.table_number} 
+              onChange={(e) => setTableFormData({ ...tableFormData, table_number: e.target.value })} 
+              placeholder="e.g. 12" 
+            />
           </div>
           <div className="space-y-2">
             <Label>Capacity</Label>
-            <Input type="number" defaultValue={selectedTable?.capacity} placeholder="e.g. 4" />
+            <Input 
+              type="number" 
+              value={tableFormData.capacity} 
+              onChange={(e) => setTableFormData({ ...tableFormData, capacity: Number(e.target.value) })} 
+              placeholder="e.g. 4" 
+            />
           </div>
         </div>
       </ModalForm>
@@ -238,38 +373,60 @@ export default function TablesManagement() {
       <ModalForm
         open={isResModalOpen}
         onOpenChange={setIsResModalOpen}
-        title="New Reservation"
+        title={selectedRes ? 'Edit Reservation' : 'New Reservation'}
         description="Create a guest booking"
-        onSubmit={() => { setIsResModalOpen(false); fetchData(); }}
-        submitLabel="Confirm Reservation"
+        onSubmit={handleResSubmit}
+        submitLabel={selectedRes ? 'Update' : 'Confirm Reservation'}
       >
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Customer Name</Label>
-              <Input placeholder="Guest Name" />
+              <Input 
+                value={resFormData.customer_name} 
+                onChange={(e) => setResFormData({ ...resFormData, customer_name: e.target.value })} 
+                placeholder="Guest Name" 
+              />
             </div>
             <div className="space-y-2">
               <Label>Phone</Label>
-              <Input placeholder="Mobile number" />
+              <Input 
+                value={resFormData.customer_phone} 
+                onChange={(e) => setResFormData({ ...resFormData, customer_phone: e.target.value })} 
+                placeholder="Mobile number" 
+              />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Table</Label>
-              <Input placeholder="Table Number" />
+              <Input 
+                value={resFormData.table} 
+                onChange={(e) => setResFormData({ ...resFormData, table: e.target.value })} 
+                placeholder="Table Number" 
+              />
             </div>
             <div className="space-y-2">
               <Label>Date & Time</Label>
-              <Input type="datetime-local" />
+              <Input 
+                type="datetime-local" 
+                value={resFormData.reservation_time} 
+                onChange={(e) => setResFormData({ ...resFormData, reservation_time: e.target.value })} 
+              />
             </div>
           </div>
           <div className="space-y-2">
             <Label>Number of Guests</Label>
-            <Input type="number" placeholder="4" />
+            <Input 
+              type="number" 
+              value={resFormData.number_of_guests} 
+              onChange={(e) => setResFormData({ ...resFormData, number_of_guests: Number(e.target.value) })} 
+              placeholder="4" 
+            />
           </div>
         </div>
       </ModalForm>
     </div>
   );
 }
+

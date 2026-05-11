@@ -31,6 +31,7 @@ import { IndianRupee, Calculator, Send, Plus, Loader2, FileText } from 'lucide-r
 import { useToast } from '@/hooks/use-toast';
 
 export default function Payroll() {
+  const { user } = useAuthStore();
   const [payroll, setPayroll] = useState<PayrollType[]>([]);
   const [salaryStructures, setSalaryStructures] = useState<SalaryStructure[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -61,9 +62,71 @@ export default function Payroll() {
     fetchData();
   }, [user?.role]);
 
-  const totalPayroll = payroll.reduce((acc, p) => acc + p.net_salary, 0);
+  const totalPayroll = payroll.reduce((acc, p) => acc + (Number(p.net_salary) || 0), 0);
 
-  // ... (rest of table columns)
+  const payrollColumns: Column<PayrollType>[] = [
+    {
+      key: 'staff',
+      header: 'Staff Member',
+      cell: (p) => <span className="font-medium">{p.staff}</span>,
+    },
+    {
+      key: 'month',
+      header: 'Period',
+      cell: (p) => <span>{p.month}/{p.year}</span>,
+    },
+    {
+      key: 'net_salary',
+      header: 'Net Salary',
+      cell: (p) => <span className="font-bold text-success">₹{p.net_salary}</span>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (p) => <StatusBadge status={p.status?.toLowerCase()} />,
+    },
+    {
+      key: 'actions',
+      header: '',
+      cell: (p) => (
+        <div className="flex gap-2">
+          {p.status === 'PENDING' && (
+            <Button size="sm" variant="outline" onClick={() => handleCalculate(p.id!)}>
+              <Calculator className="h-4 w-4 mr-1" /> Calculate
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  const salaryColumns: Column<SalaryStructure>[] = [
+    {
+      key: 'staff',
+      header: 'Staff Member',
+      cell: (s) => <span className="font-medium">{s.staff}</span>,
+    },
+    {
+      key: 'basic_salary',
+      header: 'Basic',
+      cell: (s) => <span>₹{s.basic_salary}</span>,
+    },
+    {
+      key: 'allowances',
+      header: 'Allowances',
+      cell: (s) => <span>₹{s.allowances}</span>,
+    },
+    {
+      key: 'deductions',
+      header: 'Deductions',
+      cell: (s) => <span>₹{s.deductions}</span>,
+    },
+    {
+      key: 'is_active',
+      header: 'Status',
+      cell: (s) => <Badge variant={s.is_active ? 'default' : 'secondary'}>{s.is_active ? 'Active' : 'Inactive'}</Badge>,
+    },
+  ];
 
   const handleCalculate = async (id: string) => {
     try {

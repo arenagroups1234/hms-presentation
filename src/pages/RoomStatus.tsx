@@ -25,10 +25,10 @@ export default function RoomStatus() {
   }, []);
 
   const stats = {
-    available: rooms.filter(r => r.status === 'AVAILABLE').length,
-    occupied: rooms.filter(r => r.status === 'OCCUPIED').length,
-    cleaning: rooms.filter(r => r.status === 'CLEANING').length,
-    maintenance: rooms.filter(r => r.status === 'MAINTENANCE').length,
+    available: rooms.filter(r => r.status?.toUpperCase() === 'AVAILABLE').length,
+    occupied: rooms.filter(r => r.status?.toUpperCase() === 'OCCUPIED').length,
+    cleaning: rooms.filter(r => r.status?.toUpperCase() === 'CLEANING').length,
+    maintenance: rooms.filter(r => r.status?.toUpperCase() === 'MAINTENANCE').length,
   };
 
   const occupancyRate = rooms.length > 0 ? (stats.occupied / rooms.length) * 100 : 0;
@@ -107,10 +107,10 @@ export default function RoomStatus() {
           <Card key={room.id} className="overflow-hidden border-none shadow-sm bg-muted/30">
             <div className={cn(
               "h-1",
-              room.status === 'AVAILABLE' && "bg-success",
-              room.status === 'OCCUPIED' && "bg-primary",
-              room.status === 'CLEANING' && "bg-warning",
-              room.status === 'MAINTENANCE' && "bg-destructive"
+              room.status?.toUpperCase() === 'AVAILABLE' && "bg-success",
+              room.status?.toUpperCase() === 'OCCUPIED' && "bg-primary",
+              room.status?.toUpperCase() === 'CLEANING' && "bg-warning",
+              room.status?.toUpperCase() === 'MAINTENANCE' && "bg-destructive"
             )} />
             <CardContent className="p-4">
               <div className="flex justify-between items-start mb-2">
