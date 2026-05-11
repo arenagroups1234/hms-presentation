@@ -53,6 +53,7 @@ export default function AttendancePage() {
     {
       key: 'date',
       header: 'Date',
+      cell: (att) => <span className="text-muted-foreground">{att.date || '-'}</span>,
     },
     {
       key: 'check_in',

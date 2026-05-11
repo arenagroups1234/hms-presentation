@@ -61,7 +61,11 @@ export default function StaffManagement() {
         <div className="text-sm">
           <div className="flex items-center gap-1">
             <Mail className="h-3 w-3 text-muted-foreground" />
-            <span>{s.user?.email}</span>
+            <span>{s.user?.email || '-'}</span>
+          </div>
+          <div className="flex items-center gap-1 text-muted-foreground">
+            <Phone className="h-3 w-3" />
+            <span>{s.user?.mobile || s.user?.phone || '-'}</span>
           </div>
         </div>
       ),
@@ -69,6 +73,7 @@ export default function StaffManagement() {
     {
       key: 'joining_date',
       header: 'Join Date',
+      cell: (s) => <span className="text-muted-foreground">{s.joining_date || '-'}</span>,
     },
     {
       key: 'status',

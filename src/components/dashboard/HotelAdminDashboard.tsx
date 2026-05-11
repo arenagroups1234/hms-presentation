@@ -12,6 +12,8 @@ import {
   LogOut,
   AlertCircle,
   Loader2,
+  Building2,
+  Sparkles,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -64,74 +66,119 @@ export default function HotelAdminDashboard() {
     );
   }
 
-  // Fallback to mock data if API returns empty or structured differently
-  const stats = data.stats || {
-    total_bookings: 0,
+  // Map API response fields
+  const metrics = data.metrics || {
+    total_bookings_mtd: 0,
     today_check_ins: 0,
-    occupancy_rate: 0,
-    revenue: 0,
     today_check_outs: 0,
+    occupancy_rate: 0,
+    revenue_mtd: 0,
+    today_revenue: 0,
+    pending_payments: 0,
     available_rooms: 0,
     occupied_rooms: 0,
-    pending_payments: 0
+    active_maintenance: 0,
+    total_rooms: 0
+  };
+
+  const statusBreakdown = data.status_breakdown || {
+    available: 0,
+    occupied: 0,
+    maintenance: 0
   };
 
   const revenueData = data.revenue_overview || [];
-  const roomDistribution = data.room_distribution || [];
+  
+  // Map status breakdown to room distribution pie chart
+  const roomDistribution = [
+    { name: 'Available', value: statusBreakdown.available, fill: 'hsl(var(--success))' },
+    { name: 'Occupied', value: statusBreakdown.occupied, fill: 'hsl(var(--primary))' },
+    { name: 'Maintenance', value: statusBreakdown.maintenance, fill: 'hsl(var(--warning))' },
+  ].filter(item => item.value > 0);
+
+  // If filtered is empty, show all with 0 for legend
+  const roomDistributionDisplay = roomDistribution.length > 0 ? roomDistribution : [
+    { name: 'Available', value: 0, fill: 'hsl(var(--success))' },
+    { name: 'Occupied', value: 0, fill: 'hsl(var(--primary))' },
+    { name: 'Maintenance', value: 0, fill: 'hsl(var(--warning))' },
+  ];
+
   const weeklyOccupancy = data.weekly_occupancy || [];
   const recentBookings = data.recent_bookings || [];
   const urgentRooms = data.urgent_rooms || [];
 
   return (
     <div className="space-y-6">
-      {/* Stats Grid */}
+      {/* Primary Stats Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Bookings"
-          value={stats.total_bookings?.toLocaleString()}
+          title="Total Bookings (MTD)"
+          value={metrics.total_bookings_mtd}
           icon={<Calendar className="h-5 w-5 text-primary" />}
         />
         <StatCard
           title="Today's Check-ins"
-          value={stats.today_check_ins}
+          value={metrics.today_check_ins}
           icon={<LogIn className="h-5 w-5 text-success" />}
           variant="success"
         />
         <StatCard
           title="Occupancy Rate"
-          value={`${stats.occupancy_rate}%`}
+          value={`${metrics.occupancy_rate}%`}
           icon={<BedDouble className="h-5 w-5 text-info" />}
           variant="info"
         />
         <StatCard
           title="Revenue (MTD)"
-          value={`₹${stats.revenue?.toLocaleString()}`}
+          value={`₹${metrics.revenue_mtd?.toLocaleString()}`}
           icon={<IndianRupee className="h-5 w-5 text-primary" />}
           variant="primary"
         />
       </div>
 
-      {/* Secondary Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      {/* Detailed Metrics Grid */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Today's Revenue"
+          value={`₹${metrics.today_revenue?.toLocaleString()}`}
+          icon={<IndianRupee className="h-5 w-5 text-success" />}
+        />
         <StatCard
           title="Today's Check-outs"
-          value={stats.today_check_outs}
+          value={metrics.today_check_outs}
           icon={<LogOut className="h-5 w-5 text-warning" />}
         />
         <StatCard
+          title="Pending Payments"
+          value={`₹${metrics.pending_payments?.toLocaleString()}`}
+          icon={<AlertCircle className="h-5 w-5 text-destructive" />}
+        />
+        <StatCard
+          title="Active Maintenance"
+          value={metrics.active_maintenance}
+          icon={<Sparkles className="h-5 w-5 text-warning" />}
+        />
+      </div>
+
+      {/* Room Inventory Stats */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatCard
           title="Available Rooms"
-          value={stats.available_rooms}
+          value={metrics.available_rooms}
           icon={<BedDouble className="h-5 w-5 text-success" />}
+          color="emerald"
         />
         <StatCard
           title="Occupied Rooms"
-          value={stats.occupied_rooms}
+          value={metrics.occupied_rooms}
           icon={<Users className="h-5 w-5 text-primary" />}
+          color="indigo"
         />
         <StatCard
-          title="Pending Payments"
-          value={`₹${stats.pending_payments?.toLocaleString()}`}
-          icon={<AlertCircle className="h-5 w-5 text-warning" />}
+          title="Total Rooms"
+          value={metrics.total_rooms}
+          icon={<Building2 className="h-5 w-5 text-info" />}
+          color="blue"
         />
       </div>
 
@@ -146,36 +193,42 @@ export default function HotelAdminDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueData}>
-                  <defs>
-                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'hsl(var(--card))',
-                      border: '1px solid hsl(var(--border))',
-                      borderRadius: '8px',
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="revenue"
-                    stroke="hsl(var(--primary))"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#colorRevenue)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            {revenueData.length === 0 ? (
+              <div className="h-[300px] flex items-center justify-center text-muted-foreground border-2 border-dashed rounded-lg">
+                No revenue data available
+              </div>
+            ) : (
+              <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={revenueData}>
+                    <defs>
+                      <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2}
+                      fillOpacity={1}
+                      fill="url(#colorRevenue)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -189,7 +242,7 @@ export default function HotelAdminDashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={roomDistribution}
+                    data={roomDistributionDisplay}
                     cx="50%"
                     cy="50%"
                     innerRadius={60}
@@ -197,7 +250,7 @@ export default function HotelAdminDashboard() {
                     paddingAngle={2}
                     dataKey="value"
                   >
-                    {roomDistribution.map((entry: any, index: number) => (
+                    {roomDistributionDisplay.map((entry: any, index: number) => (
                       <Cell key={`cell-${index}`} fill={entry.fill || `hsl(var(--primary))`} />
                     ))}
                   </Pie>
@@ -211,13 +264,13 @@ export default function HotelAdminDashboard() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="flex flex-wrap justify-center gap-4 mt-4">
-                {roomDistribution.map((item: any) => (
+                {roomDistributionDisplay.map((item: any) => (
                   <div key={item.name} className="flex items-center gap-2">
                     <div
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: item.fill || `hsl(var(--primary))` }}
                     />
-                    <span className="text-sm text-muted-foreground">{item.name}</span>
+                    <span className="text-sm text-muted-foreground">{item.name} ({item.value})</span>
                   </div>
                 ))}
               </div>

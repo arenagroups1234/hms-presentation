@@ -49,6 +49,13 @@ export default function Leaves() {
     fetchLeaves();
   }, [user?.role]);
 
+  const stats = {
+    total: leaves.length,
+    pending: leaves.filter(l => l.status === 'PENDING').length,
+    approved: leaves.filter(l => l.status === 'APPROVED').length,
+    rejected: leaves.filter(l => l.status === 'REJECTED').length,
+  };
+
   const handleApprove = async (id: string) => {
     try {
       if (user?.role === 'restaurant_admin') {

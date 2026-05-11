@@ -41,6 +41,7 @@ import ReceptionistDashboard from '@/components/dashboard/ReceptionistDashboard'
 import VendorDashboard from '@/components/dashboard/VendorDashboard';
 import StaffDashboard from '@/components/dashboard/StaffDashboard';
 import HotelAdminDashboard from '@/components/dashboard/HotelAdminDashboard';
+import RestaurantDashboard from '@/pages/Restaurant/Dashboard';
 
 export default function Dashboard() {
   const { user } = useAuthStore();
@@ -49,6 +50,8 @@ export default function Dashboard() {
     switch (user?.role) {
       case 'hotel_admin':
         return <HotelAdminDashboard />;
+      case 'restaurant_admin':
+        return <RestaurantDashboard />;
       case 'manager':
         return <ManagerDashboard />;
       case 'receptionist':

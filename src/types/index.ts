@@ -35,7 +35,7 @@ export interface Hotel {
 }
 
 // Room Types
-export type RoomStatus = 'available' | 'occupied' | 'maintenance' | 'reserved' | 'cleaning';
+export type RoomStatus = 'available' | 'booked' | 'maintenance' | 'reserved' | 'cleaning';
 export type RoomType = 'single' | 'double' | 'suite' | 'deluxe' | 'presidential';
 
 export interface Room {

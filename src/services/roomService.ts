@@ -17,12 +17,27 @@ import apiClient from '@/api/client';
   hotel?: string;
 }
 
-export interface Room {
+ export interface Room {
   id?: string;
+
   room_number: string;
   room_type: string;
+
   floor: number;
-  status: 'AVAILABLE' | 'OCCUPIED' | 'MAINTENANCE' | 'CLEANING';
+
+  status:
+    | 'available'
+    | 'booked'
+    | 'maintenance'
+    | 'cleaning';
+
+  is_smoking?: boolean; 
+
+  remarks?: string;
+
+  hotel?: string;
+
+  room_type_detail?: any;
 }
 
 const getOrganizationQueryParam = () => {

@@ -30,6 +30,7 @@ import {
   Shield,
   LayoutGrid,
   Gauge,
+  Tag,
   Key
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -136,8 +137,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Inventory & Supply',
       items: [
         { title: 'Inventory', href: '/inventory', icon: Boxes },
-        { title: 'Vendors', href: '/vendors', icon: Truck },
-        { title: 'Purchase Orders', href: '/purchase-orders', icon: Package },
+        { title: 'Inventory Categories', href: '/inventory-categories', icon: Tag },         
       ],
     },
     {

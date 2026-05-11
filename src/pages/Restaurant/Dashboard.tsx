@@ -27,34 +27,19 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { getRestaurantAdminDashboard } from '@/services/dashboardService';
 
 export default function RestaurantDashboard() {
   const { user } = useAuthStore();
 
-  const [resReportData, setResReportData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<any>(null);
   
     const fetchResReportData = async () => {
       try {
         setLoading(true);
-        const response = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/reports/dashboard/restaurant/5a224434-9269-4135-bbb6-7ebbedaa0b33/`,
-          {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Token ${localStorage.getItem("auth-token")}`,
-            },
-          },
-        );
-        const data = await response.json();
-        if (!response.ok) {
-          console.log("Error Fetching Restaurant Report Data: ", data);
-        }
-        setResReportData(data);
-        setData(data);
-        console.log(data);
+        const dashboardData = await getRestaurantAdminDashboard();
+        setData(dashboardData);
       } catch (error) {
         console.error("Error fetching restaurant report data: ", error);
       } finally {
@@ -98,11 +83,6 @@ export default function RestaurantDashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={`Restaurant Overview`}
-        description={`Welcome back, ${user?.name?.split(' ')[0] || 'Admin'}! Here's your restaurant's performance today.`}
-      />
-
       {/* Alerts Section */}
       {(lowStockItems.length > 0 || stats.pending_orders > 5) && (
         <div className="grid gap-4 md:grid-cols-2">
@@ -315,3 +295,4 @@ export default function RestaurantDashboard() {
     </div>
   );
 }
+

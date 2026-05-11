@@ -445,8 +445,8 @@ export default function Rooms() {
                     Available
                   </SelectItem>
 
-                  <SelectItem value="occupied">
-                    Occupied
+                  <SelectItem value="booked">
+                    Booked
                   </SelectItem>
 
                   <SelectItem value="maintenance">
