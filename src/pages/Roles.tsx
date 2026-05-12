@@ -467,26 +467,7 @@ export default function Roles() {
                       <CardDescription className="text-slate-400 font-medium">Define actions for "{selectedRole?.name || 'Selected Role'}"</CardDescription>
                     </div>
                     <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-                      <div className="flex gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => applyTemplate('hotel_admin')}
-                          className="h-11 px-4 rounded-xl border-slate-700 bg-slate-800 text-blue-400 hover:bg-slate-700 font-bold text-xs"
-                        >
-                          <Building2 className="h-4 w-4 mr-2" />
-                          Apply Hotel Admin
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => applyTemplate('restaurant_admin')}
-                          className="h-11 px-4 rounded-xl border-slate-700 bg-slate-800 text-amber-400 hover:bg-slate-700 font-bold text-xs"
-                        >
-                          <LayoutGrid className="h-4 w-4 mr-2" />
-                          Apply Restaurant Admin
-                        </Button>
-                      </div>
+                       
                       <div className="flex-1 md:w-64">
                         <Label className="text-[10px] uppercase font-black tracking-widest text-slate-500 mb-1.5 block">Target Staff Role</Label>
                         <select 

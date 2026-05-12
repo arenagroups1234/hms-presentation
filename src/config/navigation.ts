@@ -75,7 +75,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Plans & Subscriptions',
       items: [
         { title: 'Subscription Plans', href: '/subscriptions', icon: CreditCard },
-        { title: 'Membership Management', href: '/memberships', icon: UserCheck },
+         
         { title: 'Plan Features', href: '/plan-features', icon: LayoutGrid },
         { title: 'Plan Limits', href: '/plan-limits', icon: Gauge },
       ],

@@ -2,7 +2,7 @@
 
 // ✅ Base URL
 const BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '') + '/api/';
+  (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '') + '/api';
 
 // ✅ Axios instance
 export const apiClient = axios.create({
