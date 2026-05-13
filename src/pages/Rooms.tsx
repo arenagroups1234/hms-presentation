@@ -453,6 +453,10 @@ export default function Rooms() {
                     Booked
                   </SelectItem>
 
+                  <SelectItem value="reserved">
+                    Reserved
+                  </SelectItem>
+
                   <SelectItem value="maintenance">
                     Maintenance
                   </SelectItem>
@@ -483,6 +487,7 @@ export default function Rooms() {
           <div className="flex items-center gap-3">
             <input
               type="checkbox"
+              id="is_smoking"
               checked={formData.is_smoking}
               onChange={(e) =>
                 setFormData({
@@ -491,9 +496,10 @@ export default function Rooms() {
                     e.target.checked,
                 })
               }
+              className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
             />
 
-            <Label>Smoking Allowed</Label>
+            <Label htmlFor="is_smoking">Smoking Allowed</Label>
           </div>
         </div>
       </ModalForm>

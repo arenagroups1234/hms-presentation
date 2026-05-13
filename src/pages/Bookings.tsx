@@ -107,6 +107,53 @@ export default function Bookings() {
 
   const [formData, setFormData] = useState(initialFormData);
 
+  const availableRooms = useMemo(() => {
+    if (!formData.check_in_date || !formData.check_out_date) {
+      return rooms;
+    }
+
+    const start = new Date(formData.check_in_date);
+    const end = new Date(formData.check_out_date);
+
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) return rooms;
+
+    return rooms.filter(room => {
+      // 1. Check if room is in maintenance or cleaning (general status check)
+      if (room.status?.toLowerCase() === 'maintenance' || room.status?.toLowerCase() === 'cleaning') {
+        // If it's the room already assigned to THIS booking, we might want to keep it visible but maybe it's safer to follow status
+        if (selectedBooking?.booking_rooms?.[0]?.room !== room.id) {
+          return false;
+        }
+      }
+
+      // 2. Check for overlapping bookings
+      const isBooked = bookings.some(booking => {
+        // Skip current booking if editing
+        if (selectedBooking && booking.id === selectedBooking.id) return false;
+        
+        // Skip cancelled bookings
+        if (booking.status === 'cancelled') return false;
+
+        const bStart = new Date(booking.check_in_date);
+        const bEnd = new Date(booking.check_out_date);
+
+        if (isNaN(bStart.getTime()) || isNaN(bEnd.getTime())) return false;
+
+        // Check if this room is in the booking
+        const hasRoom = booking.booking_rooms?.some(br => 
+          String(br.room) === String(room.id) || String(br.room) === String(room.room_number)
+        );
+        
+        if (!hasRoom) return false;
+
+        // Overlap condition: bStart < end AND bEnd > start
+        return bStart < end && bEnd > start;
+      });
+
+      return !isBooked;
+    });
+  }, [rooms, bookings, formData.check_in_date, formData.check_out_date, selectedBooking]);
+
   const fetchBookings = async () => {
     try {
       setIsLoading(true);
@@ -173,19 +220,46 @@ export default function Bookings() {
       const price = formData.booking_rooms[0].price_per_night;
       const totalPrice = price * nights;
       
-      setFormData(prev => ({
-        ...prev,
-        booking_rooms: [
-          {
-            ...prev.booking_rooms[0],
-            nights: nights,
-            total_price: totalPrice
-          }
-        ],
-        total_amount: totalPrice
-      }));
+      // Availability check for selected room
+      const start = new Date(formData.check_in_date);
+      const end = new Date(formData.check_out_date);
+      const roomId = formData.booking_rooms[0].room;
+      
+      const isStillAvailable = availableRooms.some(r => r.id === roomId);
+      
+      if (!isStillAvailable && rooms.length > 0) {
+        toast({
+          title: 'Room Unavailable',
+          description: 'The selected room is already booked for these dates.',
+          variant: 'destructive'
+        });
+        setFormData(prev => ({
+          ...prev,
+          booking_rooms: [
+            {
+              ...prev.booking_rooms[0],
+              room: '',
+              nights: nights,
+              total_price: 0
+            }
+          ],
+          total_amount: 0
+        }));
+      } else {
+        setFormData(prev => ({
+          ...prev,
+          booking_rooms: [
+            {
+              ...prev.booking_rooms[0],
+              nights: nights,
+              total_price: totalPrice
+            }
+          ],
+          total_amount: totalPrice
+        }));
+      }
     }
-  }, [formData.check_in_date, formData.check_out_date]);
+  }, [formData.check_in_date, formData.check_out_date, availableRooms]);
 
   const handleCheckIn = async (id: string) => {
     try {
@@ -430,19 +504,6 @@ export default function Bookings() {
               <Input value={formData.guest.email} onChange={(e) => setFormData({ ...formData, guest: { ...formData.guest, email: e.target.value } })} />
             </div>
           </div>
-          <div className="space-y-2">
-            <Label>Room</Label>
-            <Select value={formData.booking_rooms[0].room} onValueChange={handleRoomSelect}>
-              <SelectTrigger><SelectValue placeholder="Select room" /></SelectTrigger>
-              <SelectContent>
-                {rooms.map((room) => (
-                  <SelectItem key={room.id} value={room.id || ''} disabled={room.status?.toUpperCase() !== 'AVAILABLE' && selectedBooking?.booking_rooms?.[0]?.room !== room.id}>
-                    {room.room_number} ({room.status})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Check In</Label>
@@ -453,6 +514,32 @@ export default function Bookings() {
               <Input type="date" value={formData.check_out_date} onChange={(e) => setFormData({ ...formData, check_out_date: e.target.value })} />
             </div>
           </div>
+          <div className="space-y-2">
+            <Label>Room</Label>
+            <Select value={formData.booking_rooms[0].room} onValueChange={handleRoomSelect}>
+              <SelectTrigger>
+                <SelectValue placeholder={formData.check_in_date && formData.check_out_date ? "Select room" : "Select dates first"} />
+              </SelectTrigger>
+              <SelectContent>
+                {availableRooms.map((room) => (
+                  <SelectItem key={room.id} value={room.id || ''}>
+                    {room.room_number} ({room.room_type_detail?.name || room.room_type}) - ₹{room.room_type_detail?.base_price || '0'}
+                  </SelectItem>
+                ))}
+                {availableRooms.length === 0 && (
+                  <div className="p-2 text-sm text-muted-foreground text-center">
+                    No rooms available for selected dates
+                  </div>
+                )}
+              </SelectContent>
+            </Select>
+            {!formData.check_in_date || !formData.check_out_date ? (
+              <p className="text-[10px] text-warning flex items-center gap-1">
+                <Calendar className="h-3 w-3" /> Select check-in/out dates to see available rooms
+              </p>
+            ) : null}
+          </div>
+           
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Total Amount</Label>

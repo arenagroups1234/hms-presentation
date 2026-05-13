@@ -58,6 +58,9 @@ export const createRoomType = async (data: any): Promise<RoomType> => {
 };
 
 export const updateRoomType = async (id: string, data: any): Promise<RoomType> => {
+  const orgId = getOrganizationQueryParam();
+  const hotelId = getHotelId();
+  
   const formData = new FormData();
   Object.keys(data).forEach(key => {
     if (key === 'amenities' && Array.isArray(data[key])) {
@@ -68,6 +71,9 @@ export const updateRoomType = async (id: string, data: any): Promise<RoomType> =
       formData.append(key, data[key]);
     }
   });
+
+  if (orgId) formData.append('organization', orgId);
+  if (hotelId) formData.append('hotel', hotelId);
 
   const response = await apiClient.put(`/hotel-admin/room-types/${id}/`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' }

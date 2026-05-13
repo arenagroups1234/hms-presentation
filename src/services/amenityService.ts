@@ -57,8 +57,25 @@ export const getAmenityById = async (id: string): Promise<Amenity> => {
   return response.data;
 };
 
-export const updateAmenity = async (id: string, data: Partial<Amenity>): Promise<Amenity> => {
-  const response = await apiClient.put(`/hotel-admin/amenities/${id}/`, data);
+export const updateAmenity = async (id: string, data: any): Promise<Amenity> => {
+  const orgId = getOrganizationQueryParam();
+  const formData = new FormData();
+  
+  Object.keys(data).forEach(key => {
+    if (data[key] !== undefined && data[key] !== null) {
+      formData.append(key, data[key]);
+    }
+  });
+
+  if (orgId) {
+    formData.append('organization', orgId);
+  }
+
+  const response = await apiClient.put(`/hotel-admin/amenities/${id}/`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
   return response.data;
 };
 
