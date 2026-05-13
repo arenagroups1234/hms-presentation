@@ -20,7 +20,15 @@ export interface InventoryCategory {
 }
 
 export const getInventory = async (params?: any): Promise<InventoryItem[]> => {
-  const response = await apiClient.get('/hotel-admin/inventory/', { params });
+  const orgId = getOrgId();
+  const hotelId = getHotelId();
+  const response = await apiClient.get('/hotel-admin/inventory/', { 
+    params: {
+      ...params,
+      ...(orgId ? { organization: orgId } : {}),
+      ...(hotelId ? { hotel: hotelId } : {}),
+    } 
+  });
   return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
@@ -32,14 +40,35 @@ const getOrgId = () => {
     localStorage.getItem('organization_Id');
 };
 
+const getHotelId = () => {
+  const hotelId =
+    localStorage.getItem('active-branch-id') ||
+    localStorage.getItem('hotelId');
+
+  return hotelId && hotelId !== 'null' && hotelId !== 'undefined' ? String(hotelId) : undefined;
+};
+
 export const getInventoryCategories = async (params?: any): Promise<InventoryCategory[]> => {
-  const response = await apiClient.get('/hotel-admin/inventory-categories/', { params });
+  const orgId = getOrgId();
+  const hotelId = getHotelId();
+  const response = await apiClient.get('/hotel-admin/inventory-categories/', { 
+    params: {
+      ...params,
+      ...(orgId ? { organization: orgId } : {}),
+      ...(hotelId ? { hotel: hotelId } : {}),
+    } 
+  });
   return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
 export const createInventoryCategory = async (data: Partial<InventoryCategory>): Promise<InventoryCategory> => {
   const orgId = getOrgId();
-  const payload = { ...data, organization: orgId };
+  const hotelId = getHotelId();
+  const payload = { 
+    ...data, 
+    ...(orgId ? { organization: orgId } : {}),
+    ...(hotelId ? { hotel: hotelId } : {}),
+  };
   const response = await apiClient.post('/hotel-admin/inventory-categories/', payload);
   return response.data;
 };
@@ -51,14 +80,24 @@ export const getInventoryCategoryById = async (id: string): Promise<InventoryCat
 
 export const updateInventoryCategory = async (id: string, data: Partial<InventoryCategory>): Promise<InventoryCategory> => {
   const orgId = getOrgId();
-  const payload = { ...data, organization: orgId };
+  const hotelId = getHotelId();
+  const payload = { 
+    ...data, 
+    ...(orgId ? { organization: orgId } : {}),
+    ...(hotelId ? { hotel: hotelId } : {}),
+  };
   const response = await apiClient.put(`/hotel-admin/inventory-categories/${id}/`, payload);
   return response.data;
 };
 
 export const partialUpdateInventoryCategory = async (id: string, data: Partial<InventoryCategory>): Promise<InventoryCategory> => {
   const orgId = getOrgId();
-  const payload = { ...data, organization: orgId };
+  const hotelId = getHotelId();
+  const payload = { 
+    ...data, 
+    ...(orgId ? { organization: orgId } : {}),
+    ...(hotelId ? { hotel: hotelId } : {}),
+  };
   const response = await apiClient.patch(`/hotel-admin/inventory-categories/${id}/`, payload);
   return response.data;
 };
@@ -68,7 +107,14 @@ export const deleteInventoryCategory = async (id: string): Promise<void> => {
 };
 
 export const createInventoryItem = async (data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  const response = await apiClient.post('/hotel-admin/inventory/', data);
+  const orgId = getOrgId();
+  const hotelId = getHotelId();
+  const payload = { 
+    ...data, 
+    ...(orgId ? { organization: orgId } : {}),
+    ...(hotelId ? { hotel: hotelId } : {}),
+  };
+  const response = await apiClient.post('/hotel-admin/inventory/', payload);
   return response.data;
 };
 
@@ -78,12 +124,26 @@ export const getInventoryItemById = async (id: string): Promise<InventoryItem> =
 };
 
 export const updateInventoryItem = async (id: string, data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  const response = await apiClient.put(`/hotel-admin/inventory/${id}/`, data);
+  const orgId = getOrgId();
+  const hotelId = getHotelId();
+  const payload = { 
+    ...data, 
+    ...(orgId ? { organization: orgId } : {}),
+    ...(hotelId ? { hotel: hotelId } : {}),
+  };
+  const response = await apiClient.put(`/hotel-admin/inventory/${id}/`, payload);
   return response.data;
 };
 
 export const partialUpdateInventoryItem = async (id: string, data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  const response = await apiClient.patch(`/hotel-admin/inventory/${id}/`, data);
+  const orgId = getOrgId();
+  const hotelId = getHotelId();
+  const payload = { 
+    ...data, 
+    ...(orgId ? { organization: orgId } : {}),
+    ...(hotelId ? { hotel: hotelId } : {}),
+  };
+  const response = await apiClient.patch(`/hotel-admin/inventory/${id}/`, payload);
   return response.data;
 };
 

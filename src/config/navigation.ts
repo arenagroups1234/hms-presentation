@@ -129,6 +129,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       items: [
         { title: 'Rooms', href: '/rooms', icon: BedDouble },
         { title: 'Room Types', href: '/room-types', icon: Layers },
+        { title: 'Amenities', href: '/amenities', icon: Sparkles },
         { title: 'Bookings', href: '/bookings', icon: Calendar },
         { title: 'Guests', href: '/guests', icon: UserCheck },
       ],

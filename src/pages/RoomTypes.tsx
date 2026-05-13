@@ -189,10 +189,16 @@ export default function RoomTypes() {
     try {
       if (selectedRoomType?.id) await updateRoomType(selectedRoomType.id, formData);
       else await createRoomType(formData);
-      toast({ title: 'Success' });
+      toast({ title: 'Success', description: `Room type ${selectedRoomType ? 'updated' : 'created'} successfully` });
       setIsModalOpen(false);
       fetchData();
-    } catch (error) { toast({ title: 'Error', variant: 'destructive' }); }
+    } catch (error: any) { 
+      toast({ 
+        title: 'Error', 
+        description: error?.response?.data?.detail || error?.response?.data ? JSON.stringify(error.response.data) : 'Failed to save room type', 
+        variant: 'destructive' 
+      }); 
+    }
   };
 
   if (isLoading) {
