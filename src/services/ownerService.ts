@@ -6,7 +6,9 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, ''
 // Get all owners
 export const getOwners = async (organizationId?: string): Promise<Owner[]> => {
   try {
-    const response = await apiClient.get('/superadmin/users/');
+    const response = await apiClient.get('/superadmin/users/owners/', {
+      params: { organization: organizationId }
+    });
     const data = response.data;
     // Some APIs return the list directly, others wrap it in a 'results' or similar key
     return Array.isArray(data) ? data : (data.results || []);

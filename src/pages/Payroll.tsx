@@ -4,8 +4,25 @@ import { DataTable, Column } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ModalForm } from '@/components/common/ModalForm';
 import { StatCard } from '@/components/common/StatCard';
-import { getPayroll, bulkGeneratePayroll, calculatePayroll, type Payroll as PayrollType } from '@/services/payrollService';
-import { getSalaryStructures, type SalaryStructure } from '@/services/salaryStructureService';
+import { 
+  getPayroll as getHotelPayroll, 
+  bulkGeneratePayroll as bulkGenerateHotelPayroll, 
+  calculatePayroll as calculateHotelPayroll, 
+  type Payroll as PayrollType 
+} from '@/services/payrollService';
+import { 
+  getSalaryStructures as getHotelSalaryStructures, 
+  type SalaryStructure 
+} from '@/services/salaryStructureService';
+import { 
+  getPayroll as getRestaurantPayroll, 
+  bulkGeneratePayroll as bulkGenerateRestaurantPayroll, 
+  calculatePayroll as calculateRestaurantPayroll 
+} from '@/services/restaurantAdminPayrollService';
+import { 
+  getSalaryStructures as getRestaurantSalaryStructures 
+} from '@/services/restaurantAdminSalaryStructureService';
+import { useAuthStore } from '@/stores/authStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +31,7 @@ import { IndianRupee, Calculator, Send, Plus, Loader2, FileText } from 'lucide-r
 import { useToast } from '@/hooks/use-toast';
 
 export default function Payroll() {
+  const { user } = useAuthStore();
   const [payroll, setPayroll] = useState<PayrollType[]>([]);
   const [salaryStructures, setSalaryStructures] = useState<SalaryStructure[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -24,9 +42,11 @@ export default function Payroll() {
   const fetchData = async () => {
     try {
       setIsLoading(true);
+      const isRestaurant = user?.role === 'restaurant_admin';
+      
       const [payrollData, salaryData] = await Promise.all([
-        getPayroll(),
-        getSalaryStructures()
+        isRestaurant ? getRestaurantPayroll() : getHotelPayroll(),
+        isRestaurant ? getRestaurantSalaryStructures() : getHotelSalaryStructures()
       ]);
       setPayroll(payrollData);
       setSalaryStructures(salaryData);
@@ -40,9 +60,9 @@ export default function Payroll() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [user?.role]);
 
-  const totalPayroll = payroll.reduce((acc, p) => acc + p.net_salary, 0);
+  const totalPayroll = payroll.reduce((acc, p) => acc + (Number(p.net_salary) || 0), 0);
 
   const payrollColumns: Column<PayrollType>[] = [
     {
@@ -51,19 +71,14 @@ export default function Payroll() {
       cell: (p) => <span className="font-medium">{p.staff}</span>,
     },
     {
-      key: 'period',
+      key: 'month',
       header: 'Period',
       cell: (p) => <span>{p.month}/{p.year}</span>,
     },
     {
-      key: 'basic',
-      header: 'Basic',
-      cell: (p) => <span>₹{p.basic_salary}</span>,
-    },
-    {
-      key: 'net',
+      key: 'net_salary',
       header: 'Net Salary',
-      cell: (p) => <span className="font-bold">₹{p.net_salary}</span>,
+      cell: (p) => <span className="font-bold text-success">₹{p.net_salary}</span>,
     },
     {
       key: 'status',
@@ -72,12 +87,12 @@ export default function Payroll() {
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: '',
       cell: (p) => (
         <div className="flex gap-2">
-          {p.status === 'PENDING' && p.id && (
+          {p.status === 'PENDING' && (
             <Button size="sm" variant="outline" onClick={() => handleCalculate(p.id!)}>
-              <Calculator className="h-4 w-4 mr-1" /> Recalculate
+              <Calculator className="h-4 w-4 mr-1" /> Calculate
             </Button>
           )}
         </div>
@@ -92,8 +107,8 @@ export default function Payroll() {
       cell: (s) => <span className="font-medium">{s.staff}</span>,
     },
     {
-      key: 'basic',
-      header: 'Basic Salary',
+      key: 'basic_salary',
+      header: 'Basic',
       cell: (s) => <span>₹{s.basic_salary}</span>,
     },
     {
@@ -107,15 +122,19 @@ export default function Payroll() {
       cell: (s) => <span>₹{s.deductions}</span>,
     },
     {
-      key: 'effective',
-      header: 'Effective From',
-      cell: (s) => <span>{s.effective_from}</span>,
+      key: 'is_active',
+      header: 'Status',
+      cell: (s) => <Badge variant={s.is_active ? 'default' : 'secondary'}>{s.is_active ? 'Active' : 'Inactive'}</Badge>,
     },
   ];
 
   const handleCalculate = async (id: string) => {
     try {
-      await calculatePayroll(id);
+      if (user?.role === 'restaurant_admin') {
+        await calculateRestaurantPayroll(id);
+      } else {
+        await calculateHotelPayroll(id);
+      }
       toast({ title: 'Success', description: 'Payroll calculated' });
       fetchData();
     } catch (error) {
@@ -125,7 +144,12 @@ export default function Payroll() {
 
   const handleBulkGenerate = async () => {
     try {
-      await bulkGeneratePayroll({ month: new Date().getMonth() + 1, year: new Date().getFullYear() });
+      const payload = { month: new Date().getMonth() + 1, year: new Date().getFullYear() };
+      if (user?.role === 'restaurant_admin') {
+        await bulkGenerateRestaurantPayroll(payload);
+      } else {
+        await bulkGenerateHotelPayroll(payload);
+      }
       toast({ title: 'Success', description: 'Bulk payroll generated' });
       setIsBulkModalOpen(false);
       fetchData();

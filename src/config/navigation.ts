@@ -7,6 +7,7 @@ import {
   FileText,
   Settings,
   BedDouble,
+  Layers,
   Calendar,
   UserCheck,
   UtensilsCrossed,
@@ -29,6 +30,7 @@ import {
   Shield,
   LayoutGrid,
   Gauge,
+  Tag,
   Key
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -73,7 +75,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Plans & Subscriptions',
       items: [
         { title: 'Subscription Plans', href: '/subscriptions', icon: CreditCard },
-        { title: 'Membership Management', href: '/memberships', icon: UserCheck },
+         
         { title: 'Plan Features', href: '/plan-features', icon: LayoutGrid },
         { title: 'Plan Limits', href: '/plan-limits', icon: Gauge },
       ],
@@ -126,6 +128,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Property Management',
       items: [
         { title: 'Rooms', href: '/rooms', icon: BedDouble },
+        { title: 'Room Types', href: '/room-types', icon: Layers },
         { title: 'Bookings', href: '/bookings', icon: Calendar },
         { title: 'Guests', href: '/guests', icon: UserCheck },
       ],
@@ -134,8 +137,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Inventory & Supply',
       items: [
         { title: 'Inventory', href: '/inventory', icon: Boxes },
-        { title: 'Vendors', href: '/vendors', icon: Truck },
-        { title: 'Purchase Orders', href: '/purchase-orders', icon: Package },
+        { title: 'Inventory Categories', href: '/inventory-categories', icon: Tag },         
       ],
     },
     {

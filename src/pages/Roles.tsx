@@ -100,22 +100,43 @@ export default function Roles() {
 
       if (isSuperAdmin) {
         requests.push(getOrganizations());
-        requests.push(getSuperAdminAppModels());
       }
 
       const results = await Promise.all(requests);
-      setAppModels(results[0] || []);
-      setPermissionTypes(results[1] || []);
-      setRoles(results[2] || []);
+      
+      // Aggressive Case-insensitive Deduplicate helper
+      const deduplicate = (arr: any[], key: string) => {
+        const seen = new Set();
+        return (arr || []).filter(item => {
+          const val = String(item[key] || '').toLowerCase().trim();
+          if (!val || seen.has(val)) return false;
+          seen.add(val);
+          return true;
+        });
+      };
+
+      const uniqueModels = deduplicate(results[0], 'model_name');
+      const uniquePerms = deduplicate(results[1], 'code');
+      const uniqueRoles = deduplicate(results[2], 'name');
+
+      setAppModels(uniqueModels);
+      setPermissionTypes(uniquePerms);
+      setRoles(uniqueRoles);
       
       if (isSuperAdmin) {
-        setOrganizations(results[3] || []);
-        setSuperAdminModels(results[4] || []);
+        setOrganizations(deduplicate(results[3], 'id'));
+        setSuperAdminModels(uniqueModels);
       }
       
-      if (results[2] && results[2].length > 0 && !selectedRoleId) {
-        setSelectedRoleId(results[2][0].id);
+      if (uniqueRoles.length > 0 && !selectedRoleId) {
+        setSelectedRoleId(uniqueRoles[0].id);
       }
+
+      // Store references for permission mapping
+      (window as any)._allModels = results[0];
+      (window as any)._allPerms = results[1];
+      (window as any)._uiModels = uniqueModels;
+
     } catch (error) {
       console.error('Fetch error:', error);
       toast({ title: 'Error', description: 'Failed to sync with permission server.', variant: 'destructive' });
@@ -138,16 +159,49 @@ export default function Roles() {
   const fetchCurrentPermissions = async (roleId: string) => {
     try {
       setIsLoading(true);
+      setMatrixState({}); // Clear previous state
+      
       const data = isSuperAdmin ? await getSuperAdminRolePermissions(roleId) : await getRolePermissions(roleId);
       const newState: Record<string, string[]> = {};
+      
+      const allModels = (window as any)._allModels || [];
+      const allPermTypes = (window as any)._allPerms || [];
+      const uiModels = (window as any)._uiModels || [];
+
       if (Array.isArray(data)) {
         data.forEach((item: any) => {
-          newState[item.app_model] = item.permissions;
+          const rawModelId = typeof item.app_model === 'object' ? item.app_model.id : item.app_model;
+          if (!rawModelId) return;
+
+          // Find the model object to get its name
+          const modelObj = allModels.find((m: any) => m.id === rawModelId);
+          if (!modelObj) return;
+          
+          const normalizedName = modelObj.model_name.toLowerCase().trim();
+          
+          // Find the corresponding UI model we're actually showing
+          const uiModel = uiModels.find((m: any) => m.model_name.toLowerCase().trim() === normalizedName);
+          if (!uiModel) return;
+
+          const targetModelId = uiModel.id;
+
+          const perms = Array.isArray(item.permissions) 
+            ? item.permissions.map((p: any) => {
+                const pVal = typeof p === 'object' ? (p.id || p.code) : p;
+                // Match by ID or code to be sure
+                const pt = allPermTypes.find((t: any) => t.id === pVal || t.code === pVal);
+                return pt ? pt.id : pVal;
+              }).filter(Boolean)
+            : [];
+
+          if (perms.length > 0) {
+            newState[targetModelId] = Array.from(new Set([...(newState[targetModelId] || []), ...perms]));
+          }
         });
       }
       setMatrixState(newState);
     } catch (error) {
-      console.error('Failed to fetch role permissions');
+      console.error('Failed to fetch role permissions:', error);
     } finally {
       setIsLoading(false);
     }
@@ -192,12 +246,53 @@ export default function Roles() {
     setMatrixState(newState);
   };
 
+  const ROLE_TEMPLATES = {
+    'hotel_admin': {
+      label: 'Hotel Admin',
+      modules: ['hotel', 'room', 'booking', 'guest', 'housekeeping', 'staff', 'inventory'],
+      permissions: ['view', 'add', 'change', 'delete']
+    },
+    'restaurant_admin': {
+      label: 'Restaurant Admin',
+      modules: ['restaurant', 'menuitem', 'restaurantorder', 'restauranttable', 'tablereservation', 'inventory'],
+      permissions: ['view', 'add', 'change', 'delete']
+    }
+  };
+
+  const applyTemplate = (type: keyof typeof ROLE_TEMPLATES) => {
+    const template = ROLE_TEMPLATES[type];
+    const newState: Record<string, string[]> = { ...matrixState };
+    
+    const allPermTypes = (window as any)._allPerms || [];
+    const uiModels = (window as any)._uiModels || [];
+
+    uiModels.forEach((m: any) => {
+      const normalizedName = m.model_name.toLowerCase().trim();
+      const shouldInclude = template.modules.some(tm => normalizedName.includes(tm));
+
+      if (shouldInclude) {
+        // Find IDs for view, add, change, delete
+        const targetPermIds = allPermTypes
+          .filter((pt: any) => template.permissions.includes(pt.code.toLowerCase()))
+          .map((pt: any) => pt.id);
+        
+        newState[m.id] = targetModelId => Array.from(new Set([...(newState[m.id] || []), ...targetPermIds]));
+      }
+    });
+
+    setMatrixState(newState);
+    toast({ 
+      title: `${template.label} Template Applied`, 
+      description: 'Permissions selected based on industry standards. Review and save.' 
+    });
+  };
+
   const handleBulkSave = async () => {
     if (!selectedRoleId) return;
     try {
       setIsSaving(true);
       const model_permissions = Object.entries(matrixState)
-        .filter(([_, pids]) => pids.length > 0)
+        .filter(([_, pids]) => Array.isArray(pids) && pids.length > 0)
         .map(([mid, pids]) => ({
           app_model: mid,
           permissions: pids
@@ -371,7 +466,8 @@ export default function Roles() {
                       <CardTitle className="text-2xl font-black tracking-tight">Access Control Matrix</CardTitle>
                       <CardDescription className="text-slate-400 font-medium">Define actions for "{selectedRole?.name || 'Selected Role'}"</CardDescription>
                     </div>
-                    <div className="flex items-center gap-4 w-full md:w-auto">
+                    <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
+                       
                       <div className="flex-1 md:w-64">
                         <Label className="text-[10px] uppercase font-black tracking-widest text-slate-500 mb-1.5 block">Target Staff Role</Label>
                         <select 
