@@ -334,31 +334,31 @@ export default function Hotels() {
           <div className="space-y-6">
              <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-indigo-50 text-indigo-600 font-black text-xs">01</span>
-                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Basic Profile</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-50 text-sm uppercase tracking-tight">Basic Profile</h3>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Hotel Name *</Label>
-                  <Input value={formState.name} onChange={(e) => handleChange('name', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="e.g. Royal Grand Hotel" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Hotel Name *</Label>
+                  <Input value={formState.name} onChange={(e) => handleChange('name', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="e.g. Royal Grand Hotel" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Internal Code</Label>
-                  <Input value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="HTL-001" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Internal Code</Label>
+                  <Input value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="HTL-001" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Official Email</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Official Email</Label>
                   <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input type="email" value={formState.email} onChange={(e) => handleChange('email', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="hotel@org.com" />
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-200" />
+                    <Input type="email" value={formState.email} onChange={(e) => handleChange('email', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="hotel@org.com" />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Phone Number</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Phone Number</Label>
                   <div className="relative">
-                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="+91 00000 00000" />
+                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-200" />
+                    <Input value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="+91 00000 00000" />
                   </div>
                 </div>
              </div>
@@ -367,35 +367,35 @@ export default function Hotels() {
           <div className="space-y-6">
              <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 font-black text-xs">02</span>
-                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Location Details</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-50 text-sm uppercase tracking-tight">Location Details</h3>
              </div>
              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Street Address *</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Street Address *</Label>
                 <div className="relative">
-                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input value={formState.address} onChange={(e) => handleChange('address', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="123, Business Park" />
+                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-200" />
+                  <Input value={formState.address} onChange={(e) => handleChange('address', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="123, Business Park" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">City *</Label>
-                  <Input value={formState.city} onChange={(e) => handleChange('city', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">City *</Label>
+                  <Input value={formState.city} onChange={(e) => handleChange('city', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">State *</Label>
-                  <Input value={formState.state} onChange={(e) => handleChange('state', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">State *</Label>
+                  <Input value={formState.state} onChange={(e) => handleChange('state', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Pincode *</Label>
-                  <Input value={formState.pincode} onChange={(e) => handleChange('pincode', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Pincode *</Label>
+                  <Input value={formState.pincode} onChange={(e) => handleChange('pincode', e.target.value)} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Country</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Country</Label>
                   <div className="relative">
-                    <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input value={formState.country} onChange={(e) => handleChange('country', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                    <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-200" />
+                    <Input value={formState.country} onChange={(e) => handleChange('country', e.target.value)} className="h-12 pl-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" />
                   </div>
                 </div>
              </div>

@@ -311,24 +311,42 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                  <motion.div initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.15, // stagger effect
+                  }} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
                     <span>Pending Leaves</span>
                     <span className="font-semibold text-warning">
                       {reportData?.approvals_needed?.pending_leaves || 0}
                     </span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                  </motion.div>
+                  <motion.div initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.3, // stagger effect
+                  }} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
                     <span>Pending Tasks</span>
                     <span className="font-semibold text-info">
                       {reportData?.approvals_needed?.pending_tasks || 0}
                     </span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                  </motion.div>
+                  <motion.div initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.45, // stagger effect
+                  }} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
                     <span>Pending Restaurant Orders</span>
                     <span className="font-semibold text-primary">
                       {reportData?.activities?.pending_restaurant_orders || 0}
                     </span>
-                  </div>
+                  </motion.div>
                 </div>
               </CardContent>
             </Card>
@@ -339,18 +357,30 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                  <motion.div initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.17, // stagger effect
+                  }} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
                     <span>Total Admins</span>
                     <span className="font-semibold">
                       {reportData?.overview?.total_admins || 0}
                     </span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+                  </motion.div>
+                  <motion.div initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{
+                    duration: 0.3,
+                    delay:0.34, // stagger effect
+                  }} className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
                     <span>Total Restaurants</span>
                     <span className="font-semibold">
                       {reportData?.overview?.total_restaurants || 0}
                     </span>
-                  </div>
+                  </motion.div>
                 </div>
               </CardContent>
             </Card>
@@ -482,7 +512,7 @@ export default function Reports() {
                         <span className="font-medium">{type.value}%</span>
                       </div>
                       <div className="h-2 bg-muted rounded-full overflow-hidden">
-                        <div
+                        <motion.div initial={{x:-type.value*4}} animate={{x:0}} transition={{duration:0.5,delay:0.15}}
                           className="h-full rounded-full transition-all"
                           style={{
                             width: `${type.value}%`,
