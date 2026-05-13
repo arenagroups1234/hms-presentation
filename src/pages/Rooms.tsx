@@ -13,7 +13,7 @@ import {
   updateRoom,
   deleteRoom,
   type Room,
-  type RoomType,
+  type RoomTypeDetail as RoomType,
 } from '@/services/roomService';
 
 import { Button } from '@/components/ui/button';
@@ -126,19 +126,16 @@ export default function Rooms() {
 
       header: 'Type',
 
-      cell: (room) => {
-        const type = roomTypes.find(
-          (t) =>
-            t.id === room.room_type ||
-            t.name === room.room_type
-        );
-
-        return (
+      cell: (room) => (
+        <div className="flex flex-col">
           <span className="capitalize font-medium">
-            {type?.name || room.room_type}
+            {room.room_type_detail?.name || 'N/A'}
           </span>
-        );
-      },
+          <span className="text-[10px] text-muted-foreground">
+            ₹{room.room_type_detail?.base_price || '0'}
+          </span>
+        </div>
+      ),
     },
 
     {
@@ -147,9 +144,16 @@ export default function Rooms() {
       header: 'Status',
 
       cell: (room) => (
-        <StatusBadge
-          status={room.status?.toLowerCase()}
-        />
+        <div className="flex flex-col gap-1">
+          <StatusBadge
+            status={room.status?.toLowerCase()}
+          />
+          {room.calculated_status && (
+            <span className="text-[10px] text-muted-foreground italic">
+              ({room.calculated_status})
+            </span>
+          )}
+        </div>
       ),
     },
 
@@ -417,7 +421,7 @@ export default function Rooms() {
                       key={type.id}
                       value={type.id || ''}
                     >
-                      {type.name}
+                      {type.name} (₹{type.base_price})
                     </SelectItem>
                   ))}
                 </SelectContent>
