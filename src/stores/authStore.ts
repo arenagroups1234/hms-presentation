@@ -80,8 +80,14 @@ const demoUsers: Record<UserRole, User> = {
     name: 'Organization Admin',
     role: 'org_owner',
     createdAt: '2024-04-10',
-  },
-};
+  },  hr: {
+    id: '9',
+    email: 'hr@hotel.com',
+    name: 'Helen HR',
+    role: 'hr',
+    hotelId: 'hotel-1',
+    createdAt: '2024-05-01',
+  },};
 
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -116,24 +122,61 @@ export const useAuthStore = create<AuthState>()(
           }
 
           // 2️⃣ Robust Org ID Extraction (Fix for 403)
-          const orgId =
+          let orgId =
             data.organization?.id ||   
             data.organization_id ||
             data.org_id ||
             data.user?.organization_id ||
-            data.user?.organization?.id;
+            data.user?.organization?.id ||
+            (typeof data.user?.organization === 'string' || typeof data.user?.organization === 'number' ? data.user.organization : null) ||
+            data.user?.org_id ||
+            data.user?.hotel?.organization_id || 
+            data.user?.hotel?.organization?.id;
 
-          if (orgId) {
-            console.log('🏢 Saving Organization ID:', orgId);
-            localStorage.setItem(ACTIVE_ORG_KEY, orgId);
-            // Backup for components using other keys
-            localStorage.setItem('active-org-id', orgId);
-            localStorage.setItem('orgId', orgId);
-          } else {
-            console.warn('⚠️ No Organization ID found in login response');
+          // Convert to string if it's a number
+          if (orgId !== null && orgId !== undefined) {
+            orgId = String(orgId);
           }
 
-          // 3️⃣ Normalize Role
+          if (orgId && orgId !== 'null' && orgId !== 'undefined') {
+            console.log('🏢 Saving Organization ID:', orgId);
+            localStorage.setItem(ACTIVE_ORG_KEY, orgId);
+            localStorage.setItem('active-org-id', orgId);
+            localStorage.setItem('orgId', orgId);
+            localStorage.setItem('organization_Id', orgId);
+          } else {
+            console.warn('⚠️ No Organization ID found in login response', data);
+          }
+
+          // 2.5️⃣ Branch ID Extraction (Hotel/Restaurant ID)
+          let branchId = 
+            data.assigned_branch?.id ||   
+            data.user?.assigned_branch?.id || 
+            data.user?.hotel_id || 
+            data.user?.hotelId || 
+            data.hotel_id || 
+            data.hotelId ||
+            data.user?.restaurant_id ||
+            data.restaurant_id ||
+            data.user?.branch_id ||
+            data.branch_id ||
+            data.assigned_branch_id ||
+            data.user?.assigned_branch;
+
+          if (branchId && typeof branchId === 'object') {
+            branchId = branchId.id;
+          }
+
+          if (branchId !== null && branchId !== undefined) {
+            branchId = String(branchId);
+          }
+
+          if (branchId && branchId !== 'null' && branchId !== 'undefined') {
+            console.log('🏨 Saving Branch ID:', branchId);
+            localStorage.setItem('active-branch-id', branchId);
+            localStorage.setItem('hotelId', branchId);
+            localStorage.setItem('restaurantId', branchId);
+          }
           let role = (data.user?.role || data.role || 'hotel_admin').toLowerCase();
           if (role.includes('super')) role = 'super_admin';
           else if (role.includes('hotel')) role = 'hotel_admin';
@@ -151,7 +194,7 @@ export const useAuthStore = create<AuthState>()(
             createdAt: data.user?.createdAt || data.createdAt || new Date().toISOString(),
             mobile:data.user?.mobile || data.mobile || data.phone || null,
             organizations:data.organization?.name || data.organization || [],
-            organizationId:data.organization?.id || data.organizationId || data.organization_id || null,
+            organizationId: orgId, // Use the extracted orgId
             bussinessType:data.organization?.business_type || data.bussiness_type || null,
           };
 
@@ -201,6 +244,10 @@ export const useAuthStore = create<AuthState>()(
         localStorage.removeItem(ACTIVE_ORG_KEY);
         localStorage.removeItem('active-org-id');
         localStorage.removeItem('orgId');
+        localStorage.removeItem('organization_Id');
+        localStorage.removeItem('active-branch-id');
+        localStorage.removeItem('hotelId');
+        localStorage.removeItem('restaurantId');
 
         set({
           user: null,

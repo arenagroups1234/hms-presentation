@@ -35,20 +35,51 @@ export interface Hotel {
 }
 
 // Room Types
-export type RoomStatus = 'available' | 'occupied' | 'maintenance' | 'reserved' | 'cleaning';
-export type RoomType = 'single' | 'double' | 'suite' | 'deluxe' | 'presidential';
+export type RoomStatus = 'available' | 'booked' | 'maintenance' | 'reserved' | 'cleaning';
+
+export interface Amenity {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+}
+
+export interface RoomImage {
+  id: string;
+  image: string;
+  is_primary: boolean;
+  caption: string;
+}
+
+export interface RoomTypeDetail {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  capacity: number;
+  base_price: string;
+  extra_bed_allowed: boolean;
+  extra_bed_price: string;
+  is_active: boolean;
+  amenities: Amenity[];
+  images: RoomImage[];
+  hotel: string;
+}
 
 export interface Room {
   id: string;
-  number: string;
-  type: RoomType;
+  room_number: string;
   floor: number;
-  price: number;
   status: RoomStatus;
-  amenities: string[];
-  hotelId: string;
-  capacity: number;
-  description: string;
+  calculated_status: string;
+  is_smoking: boolean;
+  is_active: boolean;
+  remarks: string;
+  room_type: string;
+  room_type_detail: RoomTypeDetail;
+  hotel: string;
+  created_at: string;
+  updated_at: string;
 }
 
 // Booking Types

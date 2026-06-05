@@ -7,17 +7,12 @@ import { StatCard } from '@/components/common/StatCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Eye, Users, UserCheck, Clock, IndianRupee, Mail, Phone, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { getStaff, getStaffAssignments } from '@/services/staffService';
+import { getStaff as getOwnerStaff, getStaffAssignments } from '@/services/staffService';
+import { getStaff as getHotelStaff } from '@/services/hotelAdminStaffService';
+import { getStaff as getRestaurantStaff } from '@/services/restaurantAdminStaffService';
 import { useAuthStore } from '@/stores/authStore';
 
 export default function StaffPage() {
@@ -32,12 +27,20 @@ export default function StaffPage() {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const [staffData, assignmentData] = await Promise.all([
-        getStaff(),
-        getStaffAssignments()
-      ]);
-      setStaff(staffData);
-      setAssignments(assignmentData);
+      if (user?.role === 'hotel_admin') {
+        const staffData = await getHotelStaff();
+        setStaff(staffData);
+      } else if (user?.role === 'restaurant_admin') {
+        const staffData = await getRestaurantStaff();
+        setStaff(staffData);
+      } else {
+        const [staffData, assignmentData] = await Promise.all([
+          getOwnerStaff(),
+          getStaffAssignments()
+        ]);
+        setStaff(staffData);
+        setAssignments(assignmentData);
+      }
     } catch (error) {
       toast({ title: 'Error', description: 'Failed to fetch staff data', variant: 'destructive' });
     } finally {
@@ -47,10 +50,10 @@ export default function StaffPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [user?.role]);
 
-  const activeCount = staff.filter((s) => s.user?.is_active !== false).length;
-  const onLeaveCount = staff.filter((s) => s.status === 'on_leave').length;
+  const activeCount = staff.filter((s) => (s.user?.is_active !== false && s.status !== 'INACTIVE')).length;
+  const onLeaveCount = staff.filter((s) => s.status === 'ON_LEAVE' || s.status === 'on_leave').length;
 
   const columns: Column<any>[] = [
     {
@@ -65,7 +68,7 @@ export default function StaffPage() {
           </Avatar>
           <div>
             <p className="font-medium">{s.user?.name || 'Unnamed'}</p>
-            <p className="text-sm text-muted-foreground">{s.role?.name || s.role || 'No Role'}</p>
+            <p className="text-sm text-muted-foreground">{s.role?.name || s.role || s.designation || 'No Role'}</p>
           </div>
         </div>
       ),
@@ -90,6 +93,7 @@ export default function StaffPage() {
       key: 'branch',
       header: 'Assigned Branch',
       cell: (s) => {
+        if (user?.role === 'hotel_admin') return <span>Current Hotel</span>;
         const assignment = assignments.find(a => a.staff === s.id);
         const branchName = assignment?.hotel_name || assignment?.restaurant_name || 'Unassigned';
         return <span>{branchName}</span>;
@@ -103,7 +107,7 @@ export default function StaffPage() {
     {
       key: 'status',
       header: 'Status',
-      cell: (s) => <StatusBadge status={s.user?.is_active ? 'active' : 'inactive'} />,
+      cell: (s) => <StatusBadge status={(s.status || (s.user?.is_active ? 'ACTIVE' : 'INACTIVE')).toLowerCase()} />,
     },
     {
       key: 'actions',
@@ -167,7 +171,7 @@ export default function StaffPage() {
         />
         <StatCard
           title="Monthly Payroll"
-          value="₹0"
+          value={staff.reduce((acc, s) => acc + (s.salary || 0), 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
           icon={<IndianRupee className="h-5 w-5 text-info" />}
         />
       </div>
@@ -206,7 +210,7 @@ export default function StaffPage() {
             </div>
             <div className="space-y-2">
               <Label>Role</Label>
-              <Input defaultValue={selectedStaff?.role?.name || selectedStaff?.role} placeholder="Job title" />
+              <Input defaultValue={selectedStaff?.role?.name || selectedStaff?.role || selectedStaff?.designation} placeholder="Job title" />
             </div>
           </div>
         </div>

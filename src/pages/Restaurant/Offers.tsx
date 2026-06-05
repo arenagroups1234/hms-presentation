@@ -1,10 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable, Column } from '@/components/common/DataTable';
 import { ModalForm } from '@/components/common/ModalForm';
-import { mockRestaurantOffers } from '@/data/mockData';
-import { RestaurantOffer } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,37 +17,132 @@ import {
   Zap,
   Percent,
   Gift,
-  Edit
+  Edit,
+  Loader2,
+  Trash2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
+import { 
+  getOffers, 
+  createOffer, 
+  updateOffer, 
+  partialUpdateOffer, 
+  deleteOffer, 
+  type RestaurantOffer 
+} from '@/services/restaurantAdminOfferService';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 
 export default function OffersPromotions() {
-  const [offers, setOffers] = useState<RestaurantOffer[]>(mockRestaurantOffers);
+  const [offers, setOffers] = useState<RestaurantOffer[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [selectedOffer, setSelectedOffer] = useState<RestaurantOffer | null>(null);
+  const [offerToDelete, setOfferToDelete] = useState<string | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const toggleOffer = (id: string) => {
-    setOffers(offers.map(off => off.id === id ? { ...off, isActive: !off.isActive } : off));
-    toast({ title: 'Status Updated', description: 'Promotion visibility has been changed.' });
+  const [formData, setFormData] = useState<Partial<RestaurantOffer>>({
+    title: '',
+    description: '',
+    code: '',
+    type: 'COUPON',
+    discount_type: 'PERCENTAGE',
+    discount_value: 0,
+    start_date: '',
+    end_date: '',
+    is_active: true
+  });
+
+  const fetchOffers = async () => {
+    try {
+      setLoading(true);
+      const data = await getOffers();
+      setOffers(data);
+    } catch (error) {
+      console.error('Error fetching offers:', error);
+      toast({ title: 'Error', description: 'Failed to load offers', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOffers();
+  }, []);
+
+  const toggleOffer = async (id: string, currentStatus: boolean) => {
+    try {
+      await partialUpdateOffer(id, { is_active: !currentStatus });
+      toast({ title: 'Status Updated', description: 'Promotion visibility has been changed.' });
+      fetchOffers();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to update status', variant: 'destructive' });
+    }
   };
 
   const handleAdd = () => {
     setSelectedOffer(null);
+    setFormData({
+      title: '',
+      description: '',
+      code: '',
+      type: 'COUPON',
+      discount_type: 'PERCENTAGE',
+      discount_value: 0,
+      start_date: '',
+      end_date: '',
+      is_active: true
+    });
     setIsModalOpen(true);
   };
 
   const handleEdit = (offer: RestaurantOffer) => {
     setSelectedOffer(offer);
+    setFormData({
+      title: offer.title,
+      description: offer.description,
+      code: offer.code,
+      type: offer.type,
+      discount_type: offer.discount_type,
+      discount_value: offer.discount_value,
+      start_date: offer.start_date,
+      end_date: offer.end_date,
+      is_active: offer.is_active
+    });
     setIsModalOpen(true);
   };
 
-  const handleSubmit = () => {
-    toast({ title: `Offer ${selectedOffer ? 'updated' : 'created'} successfully` });
-    setIsModalOpen(false);
+  const handleSubmit = async () => {
+    try {
+      if (selectedOffer?.id) {
+        await updateOffer(selectedOffer.id, formData);
+        toast({ title: 'Success', description: 'Offer updated successfully' });
+      } else {
+        await createOffer(formData);
+        toast({ title: 'Success', description: 'Offer created successfully' });
+      }
+      setIsModalOpen(false);
+      fetchOffers();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to save offer', variant: 'destructive' });
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!offerToDelete) return;
+    try {
+      await deleteOffer(offerToDelete);
+      toast({ title: 'Success', description: 'Offer deleted successfully' });
+      fetchOffers();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to delete offer', variant: 'destructive' });
+    } finally {
+      setIsDeleting(false);
+      setOfferToDelete(null);
+    }
   };
 
   const offerColumns: Column<RestaurantOffer>[] = [
@@ -68,7 +161,7 @@ export default function OffersPromotions() {
       header: 'Type',
       cell: (off) => (
         <Badge variant="outline" className="text-[10px] bg-muted/30 border-none capitalize">
-          {off.type.replace('_', ' ')}
+          {off.type?.replace('_', ' ')}
         </Badge>
       ),
     },
@@ -77,8 +170,8 @@ export default function OffersPromotions() {
       header: 'Discount',
       cell: (off) => (
         <div className="flex items-center gap-1 font-bold text-success">
-          {off.discountType === 'percentage' ? <Percent className="h-3.5 w-3.5" /> : '₹'}
-          {off.discountValue}{off.discountType === 'percentage' ? '%' : ''}
+          {off.discount_type === 'PERCENTAGE' ? <Percent className="h-3.5 w-3.5" /> : '₹'}
+          {off.discount_value}{off.discount_type === 'PERCENTAGE' ? '%' : ''}
         </div>
       ),
     },
@@ -87,28 +180,41 @@ export default function OffersPromotions() {
       header: 'Validity',
       cell: (off) => (
         <div className="flex flex-col text-[10px] text-muted-foreground">
-          <span className="flex items-center gap-1"><Calendar className="h-2.5 w-2.5" /> {off.startDate}</span>
-          <span className="flex items-center gap-1"><Clock className="h-2.5 w-2.5" /> {off.endDate}</span>
+          <span className="flex items-center gap-1"><Calendar className="h-2.5 w-2.5" /> {off.start_date}</span>
+          <span className="flex items-center gap-1"><Clock className="h-2.5 w-2.5" /> {off.end_date}</span>
         </div>
       ),
     },
     {
-      key: 'isActive',
+      key: 'is_active',
       header: 'Active',
       cell: (off) => (
-        <Switch checked={off.isActive} onCheckedChange={() => toggleOffer(off.id)} />
+        <Switch checked={off.is_active} onCheckedChange={() => toggleOffer(off.id!, off.is_active)} />
       ),
     },
     {
       key: 'actions',
       header: '',
       cell: (off) => (
-        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleEdit(off)}>
-          <Edit className="h-4 w-4 text-muted-foreground" />
-        </Button>
+        <div className="flex gap-2">
+          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleEdit(off)}>
+            <Edit className="h-4 w-4 text-muted-foreground" />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => { setOfferToDelete(off.id!); setIsDeleting(true); }}>
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       ),
     },
   ];
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -191,58 +297,92 @@ export default function OffersPromotions() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Offer Title</Label>
-              <Input defaultValue={selectedOffer?.title} placeholder="e.g. Festival Special" />
+              <Input 
+                value={formData.title} 
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })} 
+                placeholder="e.g. Festival Special" 
+              />
             </div>
             <div className="space-y-2">
               <Label>Promo Code (Optional)</Label>
-              <Input defaultValue={selectedOffer?.code} placeholder="e.g. SAVE20" />
+              <Input 
+                value={formData.code} 
+                onChange={(e) => setFormData({ ...formData, code: e.target.value })} 
+                placeholder="e.g. SAVE20" 
+              />
             </div>
           </div>
           <div className="space-y-2">
             <Label>Description</Label>
-            <Textarea defaultValue={selectedOffer?.description} placeholder="Describe the offer details..." />
+            <Textarea 
+              value={formData.description} 
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })} 
+              placeholder="Describe the offer details..." 
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Discount Type</Label>
-              <Select defaultValue={selectedOffer?.discountType || 'percentage'}>
+              <Select 
+                value={formData.discount_type} 
+                onValueChange={(val: any) => setFormData({ ...formData, discount_type: val })}
+              >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="percentage">Percentage (%)</SelectItem>
-                  <SelectItem value="fixed">Fixed Amount (₹)</SelectItem>
+                  <SelectItem value="PERCENTAGE">Percentage (%)</SelectItem>
+                  <SelectItem value="FIXED">Fixed Amount (₹)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
               <Label>Discount Value</Label>
-              <Input type="number" defaultValue={selectedOffer?.discountValue} placeholder="0" />
+              <Input 
+                type="number" 
+                value={formData.discount_value} 
+                onChange={(e) => setFormData({ ...formData, discount_value: Number(e.target.value) })} 
+                placeholder="0" 
+              />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Start Date</Label>
-              <Input type="date" defaultValue={selectedOffer?.startDate} />
+              <Input 
+                type="date" 
+                value={formData.start_date} 
+                onChange={(e) => setFormData({ ...formData, start_date: e.target.value })} 
+              />
             </div>
             <div className="space-y-2">
               <Label>End Date</Label>
-              <Input type="date" defaultValue={selectedOffer?.endDate} />
+              <Input 
+                type="date" 
+                value={formData.end_date} 
+                onChange={(e) => setFormData({ ...formData, end_date: e.target.value })} 
+              />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Offer Type</Label>
-              <Select defaultValue={selectedOffer?.type || 'coupon'}>
+              <Select 
+                value={formData.type} 
+                onValueChange={(val: any) => setFormData({ ...formData, type: val })}
+              >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="coupon">Coupon Code</SelectItem>
-                  <SelectItem value="happy_hour">Happy Hour</SelectItem>
-                  <SelectItem value="combo">Combo Deal</SelectItem>
+                  <SelectItem value="COUPON">Coupon Code</SelectItem>
+                  <SelectItem value="HAPPY_HOUR">Happy Hour</SelectItem>
+                  <SelectItem value="COMBO">Combo Deal</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
               <Label>Status</Label>
-              <Select defaultValue={selectedOffer ? (selectedOffer.isActive ? "active" : "inactive") : "active"}>
+              <Select 
+                value={formData.is_active ? "active" : "inactive"} 
+                onValueChange={(val) => setFormData({ ...formData, is_active: val === 'active' })}
+              >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="active">Active</SelectItem>
@@ -253,6 +393,15 @@ export default function OffersPromotions() {
           </div>
         </div>
       </ModalForm>
+
+      <ConfirmDialog
+        open={isDeleting}
+        onOpenChange={setIsDeleting}
+        title="Delete Offer"
+        description="Are you sure you want to delete this offer? This action cannot be undone."
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }
+

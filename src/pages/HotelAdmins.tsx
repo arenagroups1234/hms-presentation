@@ -35,6 +35,7 @@ import { getStaff, deleteStaff, onboardAdmin, getStaffAssignments } from '@/serv
 import { updateUser } from '@/services/userService';
 import { getHotels, Hotel } from '@/services/hotelService';
 import { useAuthStore } from '@/stores/authStore';
+import {motion} from 'framer-motion'
 
 export default function HotelAdmins() {
   const { user } = useAuthStore();
@@ -68,9 +69,15 @@ export default function HotelAdmins() {
       
       const hotelAdmins = staffData
         .filter((s: any) => {
-            const roleCode = s.role_code || (s.role && (s.role.code || s.role.name)) || '';
-            return roleCode.toUpperCase() === 'HOTEL_ADMIN';
-        });
+            const role = (s.permission_role || s.role_name || (typeof s.role === 'object' ? s.role?.name : '') || '').toString().toUpperCase();
+            return role.includes('HOTEL ADMIN') || role.includes('HOTEL_ADMIN');
+        })
+        .map((admin: any) => ({
+          ...admin,
+          name: admin.user_name || admin.user?.name || admin.name || (typeof admin.user === 'object' ? admin.user?.username : '') || 'N/A',
+          email: admin.user_email || admin.user?.email || admin.email || 'N/A',
+          mobile: admin.phone || admin.mobile || admin.phone_number || admin.user?.mobile || admin.user?.phone || admin.user?.phone_number || 'N/A',
+        }));
       
       setStaff(hotelAdmins);
       setHotels(hotelsData);
@@ -87,6 +94,21 @@ export default function HotelAdmins() {
     fetchData();
   }, []);
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+
   const columns: Column<any>[] = [
     {
       key: 'name',
@@ -94,10 +116,10 @@ export default function HotelAdmins() {
       cell: (admin) => (
         <div className="flex items-center gap-4">
           <div className="h-12 w-12 rounded-2xl bg-indigo-50 flex items-center justify-center font-black text-indigo-600 text-lg">
-            {(admin.user?.name || 'U').charAt(0)}
+            {(admin.name || 'U').charAt(0)}
           </div>
           <div>
-            <p className="font-black text-slate-800 leading-none mb-1.5">{admin.user?.name}</p>
+            <p className="font-black text-slate-800 leading-none mb-1.5">{admin.name}</p>
             <Badge variant="outline" className="font-mono text-[10px] uppercase border-slate-200 text-slate-400">
               {admin.staff_code || 'PROVISIONAL'}
             </Badge>
@@ -111,10 +133,10 @@ export default function HotelAdmins() {
       cell: (admin) => (
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
-            <Mail className="h-3.5 w-3.5 text-slate-400" /> {admin.user?.email}
+            <Mail className="h-3.5 w-3.5 text-slate-400" /> {admin.email}
           </div>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
-            <Phone className="h-3.5 w-3.5 text-slate-300" /> {admin.user?.mobile || 'N/A'}
+            <Phone className="h-3.5 w-3.5 text-slate-300" /> {admin.mobile || 'N/A'}
           </div>
         </div>
       ),
@@ -123,10 +145,32 @@ export default function HotelAdmins() {
       key: 'hotel',
       header: 'Assigned Property',
       cell: (admin) => {
-        const assignment = assignments.find(a => a.staff === admin.id || (a.staff && a.staff.id === admin.id));
-        const hotelName = assignment?.hotel_name || (assignment?.hotel && (assignment.hotel.name || assignment.hotel)) || 'Unassigned';
+        // Method 1: Check standard assignments array
+        const assignment = assignments.find(a => {
+            const sId = (typeof a.staff === 'object' && a.staff !== null) ? (a.staff as any).id : a.staff;
+            return sId === admin.id;
+        });
+        
+        if (assignment) {
+            const hId = (typeof assignment.hotel === 'object' && assignment.hotel !== null) ? (assignment.hotel as any).id : assignment.hotel;
+            const hotel = hotels.find(h => h.id === hId);
+            if (hotel) return (
+                <div className="flex items-center gap-2 text-indigo-600 font-bold bg-indigo-50/50 px-3 py-1.5 rounded-xl border border-indigo-100">
+                    <Building2 className="h-4 w-4" />
+                    <span className="text-sm">{hotel.name}</span>
+                </div>
+            );
+        }
+
+        // Method 2: Check nested admins array in hotel objects
+        const assignedHotel = hotels.find(h => 
+          (h as any).admins?.some((a: any) => (a.staff_id === admin.id || a.id === admin.id))
+        );
+        
+        const hotelName = assignedHotel?.name || 'Unassigned';
+        
         return (
-          <div className="flex items-center gap-2 text-indigo-600 font-bold bg-indigo-50/50 w-fit px-3 py-1.5 rounded-xl border border-indigo-100">
+          <div className="flex items-center gap-2 text-indigo-600 font-bold bg-indigo-50/50 px-3 py-1.5 rounded-xl border border-indigo-100">
             <Building2 className="h-4 w-4" />
             <span className="text-sm">{hotelName}</span>
           </div>
@@ -138,9 +182,9 @@ export default function HotelAdmins() {
       header: 'Status',
       cell: (admin) => (
         <div className="flex items-center gap-2">
-          <div className={`h-2 w-2 rounded-full ${admin.user?.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-400'}`} />
-          <span className={`text-xs font-black uppercase tracking-wider ${admin.user?.is_active ? 'text-emerald-600' : 'text-rose-500'}`}>
-            {admin.user?.is_active ? 'Active' : 'Inactive'}
+          <div className={`h-2 w-2 rounded-full ${admin.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-400'}`} />
+          <span className={`text-xs font-black uppercase tracking-wider ${admin.is_active ? 'text-emerald-600' : 'text-rose-500'}`}>
+            {admin.is_active ? 'Active' : 'Inactive'}
           </span>
         </div>
       ),
@@ -243,28 +287,34 @@ export default function HotelAdmins() {
   };
 
   return (
-    <div className="space-y-8 p-6 lg:p-10 max-w-[1600px] mx-auto">
+    <div className="space-y-8 p-3 lg:p-6 max-w-[1600px] mx-auto">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-4xl font-black tracking-tight text-slate-900">Hotel Administrators</h1>
-          <p className="text-slate-500 font-medium text-lg">Manage unified onboarding for your property network.</p>
+          <h1 className="text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100">Hotel Administrators</h1>
+          <p className="text-slate-500 font-medium text-lg dark:text-slate-300">Manage unified onboarding for your property network.</p>
         </div>
         <Button
           onClick={handleAdd}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white h-14 px-8 rounded-2xl font-black shadow-xl shadow-indigo-100 transition-all active:scale-95"
+          className="shadow-md shadow-indigo-100 dark:shadow-indigo-400 transition-all active:scale-95"
         >
           <Plus className="mr-2 h-6 w-6" />
           Onboard New Admin
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard title="Total Network Admins" value={staff.length} icon={<UserCog className="h-5 w-5" />} color="indigo" />
-        <StatCard title="Active Assignments" value={staff.filter(s => s.user?.is_active).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
-        <StatCard title="Properties Covered" value={hotels.length} icon={<Building2 className="h-5 w-5" />} color="blue" />
-      </div>
+      <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <motion.div variants={itemVariants}>
+          <StatCard title="Total Network Admins" value={staff.length} icon={<UserCog className="h-5 w-5" />} color="indigo" />
+        </motion.div>
+        <motion.div variants={itemVariants}>            
+          <StatCard title="Active Assignments" value={staff.filter(s => s.user?.is_active).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <StatCard title="Properties Covered" value={hotels.length} icon={<Building2 className="h-5 w-5" />} color="blue" />
+        </motion.div>
+      </motion.div>
 
-      <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-[2.5rem] overflow-hidden bg-white">
+      <Card className="border-none shadow-md shadow-slate-200/50 rounded-[1rem] overflow-hidden bg-white">
         <CardContent className="p-0">
           {isLoading ? (
             <div className="flex justify-center p-20">

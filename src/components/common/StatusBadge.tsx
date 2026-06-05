@@ -9,7 +9,7 @@ type StatusType =
   | 'active' | 'inactive' | 'on_leave' | 'terminated'
   | 'approved' | 'delivered'
   | 'in_progress' | 'completed'
-  | 'preparing' | 'ready'
+  | 'preparing' | 'ready' | 'served'
   | 'present' | 'absent' | 'late';
 
 const statusConfig: Record<StatusType, { label: string; className: string }> = {
@@ -57,6 +57,7 @@ const statusConfig: Record<StatusType, { label: string; className: string }> = {
   // Order Status
   preparing: { label: 'Preparing', className: 'bg-warning/10 text-warning border-warning/20' },
   ready: { label: 'Ready', className: 'bg-success/10 text-success border-success/20' },
+  served: { label: 'Served', className: 'bg-info/10 text-info border-info/20' },
   
   // Attendance Status
   present: { label: 'Present', className: 'bg-success/10 text-success border-success/20' },

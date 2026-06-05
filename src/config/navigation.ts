@@ -7,6 +7,7 @@ import {
   FileText,
   Settings,
   BedDouble,
+  Layers,
   Calendar,
   UserCheck,
   UtensilsCrossed,
@@ -29,6 +30,7 @@ import {
   Shield,
   LayoutGrid,
   Gauge,
+  Tag,
   Key
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -73,7 +75,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Plans & Subscriptions',
       items: [
         { title: 'Subscription Plans', href: '/subscriptions', icon: CreditCard },
-        { title: 'Membership Management', href: '/memberships', icon: UserCheck },
+         
         { title: 'Plan Features', href: '/plan-features', icon: LayoutGrid },
         { title: 'Plan Limits', href: '/plan-limits', icon: Gauge },
       ],
@@ -126,6 +128,8 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Property Management',
       items: [
         { title: 'Rooms', href: '/rooms', icon: BedDouble },
+        { title: 'Room Types', href: '/room-types', icon: Layers },
+        { title: 'Amenities', href: '/amenities', icon: Sparkles },
         { title: 'Bookings', href: '/bookings', icon: Calendar },
         { title: 'Guests', href: '/guests', icon: UserCheck },
       ],
@@ -134,8 +138,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Inventory & Supply',
       items: [
         { title: 'Inventory', href: '/inventory', icon: Boxes },
-        { title: 'Vendors', href: '/vendors', icon: Truck },
-        { title: 'Purchase Orders', href: '/purchase-orders', icon: Package },
+        { title: 'Inventory Categories', href: '/inventory-categories', icon: Tag },         
       ],
     },
     {
@@ -150,6 +153,9 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Operations',
       items: [
         { title: 'Staff / HRMS', href: '/staff', icon: Users },
+        { title: 'Attendance', href: '/attendance', icon: Clock },
+        { title: 'Leaves', href: '/leaves', icon: Calendar },
+        { title: 'Payroll', href: '/payroll', icon: IndianRupee },
         { title: 'Housekeeping', href: '/housekeeping', icon: Sparkles },
         { title: 'Reports', href: '/reports', icon: BarChart3 },
         { title: 'Settings', href: '/settings', icon: Settings },
@@ -305,6 +311,9 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       items: [
         { title: 'Inventory / Stock', href: '/restaurant/inventory', icon: Boxes },
         { title: 'Staff Management', href: '/restaurant/staff', icon: Users },
+        { title: 'Attendance', href: '/restaurant/attendance', icon: Clock },
+        { title: 'Leaves', href: '/restaurant/leaves', icon: Calendar },
+        { title: 'Payroll', href: '/restaurant/payroll', icon: IndianRupee },
         { title: 'Billing & Payments', href: '/restaurant/billing', icon: IndianRupee },
       ],
     },
