@@ -48,6 +48,7 @@ export default function Login() {
       toast({
         title: 'Welcome back!',
         description: 'You have successfully logged in.',
+         duration: 2000,
       });
       
       const loggedInUser = useAuthStore.getState().user;
