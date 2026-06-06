@@ -1,7 +1,7 @@
 import { useAuthStore } from '@/stores/authStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useNotificationStore } from '@/stores/notificationStore';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Bell, Search, Menu, Building2, Clock } from 'lucide-react';
@@ -37,6 +37,27 @@ export function TopNav() {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', ' + date.toLocaleDateString();
   };
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<{ type: string, label: string, link: string }[]>([]);
+
+  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const q = e.target.value;
+    setSearchQuery(q);
+    
+    if (q.length > 2) {
+      const results = [
+        { type: 'Page', label: 'View Bookings', link: '/bookings' },
+        { type: 'Page', label: 'Room Status', link: '/room-status' },
+        { type: 'Page', label: 'Inventory Management', link: '/inventory' },
+        { type: 'Page', label: 'Staff Directory', link: '/staff' },
+        { type: 'Action', label: 'New Booking', link: '/bookings' },
+      ].filter(r => r.label.toLowerCase().includes(q.toLowerCase()));
+      setSearchResults(results);
+    } else {
+      setSearchResults([]);
+    }
+  };
+
   return (
     <header
       className={cn(
@@ -67,9 +88,25 @@ export function TopNav() {
           <div className="relative hidden sm:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search..."
+              placeholder="Quick search..."
               className="pl-9 w-64 bg-muted/50 border-0"
+              value={searchQuery}
+              onChange={handleSearch}
             />
+            {searchResults.length > 0 && (
+              <div className="absolute top-full mt-2 w-full bg-card border rounded-lg shadow-xl p-2 z-50 animate-in fade-in slide-in-from-top-2">
+                {searchResults.map((res, i) => (
+                  <div 
+                    key={i} 
+                    className="p-2 hover:bg-muted rounded-md cursor-pointer flex justify-between items-center transition-colors"
+                    onClick={() => { navigate(res.link); setSearchQuery(''); setSearchResults([]); }}
+                  >
+                    <span className="text-sm font-medium">{res.label}</span>
+                    <Badge variant="outline" className="text-[10px] uppercase tracking-wider">{res.type}</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -139,4 +176,4 @@ export function TopNav() {
       </div>
     </header>
   );
-}
+} 
