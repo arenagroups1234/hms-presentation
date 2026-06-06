@@ -324,7 +324,6 @@ export default function Organizations() {
                     <TableHeader>
                       <TableRow className="bg-muted/50 border-b border-border hover:bg-muted/50">
                         <TableHead className="py-6 px-8 text-[11px] font-black uppercase tracking-widest text-muted-foreground">Organization Info</TableHead>
-                        <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-muted-foreground">Subscription</TableHead>
                         <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-muted-foreground">Location</TableHead>
                         <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-muted-foreground">Type</TableHead>
                         <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-muted-foreground">Status</TableHead>
@@ -345,7 +344,7 @@ export default function Organizations() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="py-6">{getPlanBadge(org)}</TableCell>
+                           
                           <TableCell className="py-6">
                             <div className="flex items-center gap-1.5 text-muted-foreground font-semibold text-sm">
                               <span className="h-1.5 w-1.5 rounded-full bg-border" />

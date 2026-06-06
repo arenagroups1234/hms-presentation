@@ -4,7 +4,7 @@ import { useNotificationStore } from '@/stores/notificationStore';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Bell, Search, Menu, Building2, Clock } from 'lucide-react';
+import { Bell, Search, Menu, Building2, Clock, MessageSquare, Languages, Moon, Sun } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +20,7 @@ import { useNavigate } from 'react-router-dom';
 
 export function TopNav() {
   const { user } = useAuthStore();
-  const { sidebarCollapsed, toggleSidebar } = useUIStore();
+  const { sidebarCollapsed, toggleSidebar, theme, toggleTheme } = useUIStore();
   const { notifications, unreadCount, fetchNotifications } = useNotificationStore();
   const isMobile = useIsMobile();
   const navigate = useNavigate()
@@ -43,7 +43,7 @@ export function TopNav() {
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     const q = e.target.value;
     setSearchQuery(q);
-    
+
     if (q.length > 2) {
       const results = [
         { type: 'Page', label: 'View Bookings', link: '/bookings' },
@@ -76,7 +76,7 @@ export function TopNav() {
             >
               <Menu className="h-5 w-5" />
             </Button>
-            
+
             <div className="flex items-center gap-2 lg:hidden">
               <div className="p-1.5 rounded-lg gradient-primary">
                 <Building2 className="h-4 w-4 text-sidebar-primary-foreground" />
@@ -110,7 +110,49 @@ export function TopNav() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-1 sm:gap-2">
+          {/* Theme Toggle */}
+          <Button variant="ghost" size="icon" onClick={toggleTheme} className="hidden sm:flex">
+            {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
+
+          {/* Messages */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="relative">
+                <MessageSquare className="h-5 w-5" />
+                <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-[10px] bg-primary">3</Badge>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-80">
+              <DropdownMenuLabel>Messages</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <div className="p-4 text-center text-sm text-muted-foreground">
+                <div className="mb-2">No new messages from guests</div>
+                <Button variant="outline" size="sm" className="w-full">Open Chat Room</Button>
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Language */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Languages className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Select Language</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="flex items-center justify-between">
+                English <Badge variant="secondary">Active</Badge>
+              </DropdownMenuItem>
+              <DropdownMenuItem>Hindi</DropdownMenuItem>
+              <DropdownMenuItem>Spanish</DropdownMenuItem>
+              <DropdownMenuItem>French</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           {/* Notifications */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -168,12 +210,13 @@ export function TopNav() {
           </DropdownMenu>
 
           {/* User info (visible on larger screens) */}
-          <div className="hidden md:block text-right">
-            <p className="text-sm font-medium">{user?.name}</p>
-            <p className="text-xs text-muted-foreground">{user?.email}</p>
+          <div className="hidden md:block text-right ml-2 border-l pl-4">
+            <p className="text-sm font-medium leading-none mb-1">{user?.name}</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{user?.role?.replace('_', ' ')}</p>
           </div>
         </div>
       </div>
     </header>
   );
-} 
+}
+ 
