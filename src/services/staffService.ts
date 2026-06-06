@@ -17,36 +17,36 @@ export interface StaffAssignment {
 }
 
 export const getStaff = async (): Promise<Staff[]> => {
-  const response = await apiClient.get('/staff/staff/');
+  const response = await apiClient.get('/owner/staff/');
   return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
 export const createStaff = async (data: Partial<Staff>): Promise<Staff> => {
-  const response = await apiClient.post('/staff/staff/', data);
+  const response = await apiClient.post('/owner/staff/', data);
   return response.data;
 };
 
 export const updateStaff = async (id: string, data: Partial<Staff>): Promise<Staff> => {
-  const response = await apiClient.put(`/staff/staff/${id}/`, data);
+  const response = await apiClient.put(`/owner/staff/${id}/`, data);
   return response.data;
 };
 
 export const deleteStaff = async (id: string): Promise<void> => {
-  await apiClient.delete(`/staff/staff/${id}/`);
+  await apiClient.delete(`/owner/staff/${id}/`);
 };
 
 export const getStaffAssignments = async (): Promise<StaffAssignment[]> => {
-  const response = await apiClient.get('/staff/staff-assignments/');
+  const response = await apiClient.get('/owner/staff-assignments/');
   return Array.isArray(response.data) ? response.data : (response.data.results || []);
 };
 
 export const createStaffAssignment = async (data: StaffAssignment): Promise<StaffAssignment> => {
-  const response = await apiClient.post('/staff/staff-assignments/', data);
+  const response = await apiClient.post('/owner/staff-assignments/', data);
   return response.data;
 };
 
 export const deleteStaffAssignment = async (id: string): Promise<void> => {
-  await apiClient.delete(`/staff/staff-assignments/${id}/`);
+  await apiClient.delete(`/owner/staff-assignments/${id}/`);
 };
 
 export const onboardAdmin = async (data: {
@@ -54,11 +54,11 @@ export const onboardAdmin = async (data: {
   name: string;
   password?: string;
   mobile: string;
-  code: string;
+  role_code: string;
   branch_id: string;
   joining_date: string;
   address?: string;
 }) => {
-  const response = await apiClient.post('/staff/onboard-admin/', data);
+  const response = await apiClient.post('/owner/onboard-admin/', data);
   return response.data;
 };

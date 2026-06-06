@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import {
   Building2, Users, Utensils, UserCog, TrendingUp, Download, RefreshCw, 
   Hotel, ArrowUpRight, ArrowDownRight, LayoutDashboard, BarChart3, Clock,
@@ -10,6 +11,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import apiClient from '@/api/client';
+import { Button } from '@/components/ui/button';
 
 // --- Types ---
 interface DashboardData {
@@ -40,12 +42,12 @@ const Card = ({ children, className = '' }: { children: React.ReactNode; classNa
 );
 
 const StatCard = ({ title, value, sub, icon, trend, trendUp, colorClass }: any) => (
-  <Card className="p-6">
+  <Card className="p-6 h-full dark:bg-slate-800">
     <div className="flex justify-between items-start">
       <div>
-        <p className="text-sm font-medium text-gray-500">{title}</p>
+        <p className="text-sm font-medium text-gray-500 dark:text-slate-100">{title}</p>
         <div className="flex items-baseline gap-2 mt-1">
-          <p className="text-2xl font-bold text-gray-900">{value}</p>
+          <p className="text-2xl font-bold text-gray-900 dark:text-white">{value}</p>
           {trend && (
             <span className={`flex items-center text-xs font-medium ${trendUp ? 'text-emerald-600' : 'text-red-600'}`}>
               {trendUp ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
@@ -53,7 +55,7 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, colorClass }: any) 
             </span>
           )}
         </div>
-        {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+        {sub && <p className="text-xs text-gray-400 mt-1 dark:text-slate-200">{sub}</p>}
       </div>
       <div className={`p-3 rounded-xl ${colorClass}`}>
         {icon}
@@ -73,10 +75,25 @@ export default function OrganizationDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState<DashboardData | null>(null);
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+
   const fetchDashboardData = async () => {
     try {
       setRefreshing(true);
-      const response = await apiClient.get('/reports/dashboard/owner/');
+      const response = await apiClient.get('/owner/dashboard/');
       setData(response.data);
     } catch (error: any) {
       console.error('Error fetching dashboard data:', error);
@@ -119,30 +136,36 @@ export default function OrganizationDashboard() {
   ];
 
   return (
-    <div className="p-6 space-y-8 max-w-[1600px] mx-auto">
+    <motion.div 
+      className="sm:p-6 space-y-8 max-w-[1600px] mx-auto"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+    >
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Organization Dashboard</h1>
-          <p className="text-gray-500 mt-1">Real-time overview of your multi-property business</p>
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight dark:text-slate-100">Organization Dashboard</h1>
+          <p className="text-gray-500 dark:text-slate-300 mt-1">Real-time overview of your multi-property business</p>
         </div>
         <div className="flex items-center gap-3">
-          <button 
+          <Button 
             onClick={fetchDashboardData}
             disabled={refreshing}
-            className={`p-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors ${refreshing ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`px-3 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors ${refreshing ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             <RefreshCw className={`w-5 h-5 text-gray-600 ${refreshing ? 'animate-spin' : ''}`} />
-          </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium">
+          </Button>
+          <Button className="">
             <Download className="w-4 h-4" />
             Export
-          </button>
+          </Button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <motion.div variants={itemVariants} className="h-full">
         <StatCard 
           title="Total Hotels" 
           value={overview.total_hotels} 
@@ -150,6 +173,9 @@ export default function OrganizationDashboard() {
           icon={<Hotel className="w-6 h-6" />} 
           colorClass="bg-blue-50 text-blue-600"
         />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+
         <StatCard 
           title="Total Restaurants" 
           value={overview.total_restaurants} 
@@ -157,6 +183,9 @@ export default function OrganizationDashboard() {
           icon={<Utensils className="w-6 h-6" />} 
           colorClass="bg-pink-50 text-pink-600"
         />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+
         <StatCard 
           title="Eco Staff" 
           value={overview.total_staff} 
@@ -164,6 +193,8 @@ export default function OrganizationDashboard() {
           icon={<Users className="w-6 h-6" />} 
           colorClass="bg-purple-50 text-purple-600"
         />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
         <StatCard 
           title="Total Revenue" 
           value={formatCurrency(revenue.total_revenue)} 
@@ -171,55 +202,56 @@ export default function OrganizationDashboard() {
           icon={<TrendingUp className="w-6 h-6" />} 
           colorClass="bg-emerald-50 text-emerald-600"
         />
+        </motion.div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Analytics Highlights */}
-        <Card className="lg:col-span-2 p-8">
+        <Card className="lg:col-span-2 p-4 sm:p-8 dark:bg-slate-700">
            <div className="flex justify-between items-center mb-8">
-              <h3 className="text-xl font-black text-slate-900 tracking-tight">Ecosystem Activity</h3>
-              <Badge variant="outline" className="rounded-full bg-slate-50 border-slate-200">Live Updates</Badge>
+              <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Ecosystem Activity</h3>
+              <Badge variant="outline" className="rounded-full bg-slate-50 border-slate-200 dark:text-slate-700">Live Updates</Badge>
            </div>
            
-           <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-              <div className="p-6 rounded-3xl bg-blue-50 border border-blue-100 flex flex-col gap-4">
+           <motion.div variants={containerVariants} className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+              <motion.div variants={itemVariants} className="p-6 rounded-3xl bg-blue-50 border border-blue-100 flex flex-col gap-4">
                  <div className="p-3 bg-white rounded-2xl w-fit shadow-sm"><Calendar className="w-6 h-6 text-blue-600" /></div>
                  <div>
                     <p className="text-2xl font-black text-blue-900">{activities.active_bookings}</p>
                     <p className="text-sm font-bold text-blue-700/70 uppercase tracking-wider">Active Bookings</p>
                  </div>
-              </div>
+              </motion.div>
               
-              <div className="p-6 rounded-3xl bg-pink-50 border border-pink-100 flex flex-col gap-4">
+              <motion.div variants={itemVariants} className="p-6 rounded-3xl bg-pink-50 border border-pink-100 flex flex-col gap-4">
                  <div className="p-3 bg-white rounded-2xl w-fit shadow-sm"><UtensilsCrossed className="w-6 h-6 text-pink-600" /></div>
                  <div>
                     <p className="text-2xl font-black text-pink-900">{activities.pending_restaurant_orders}</p>
                     <p className="text-sm font-bold text-pink-700/70 uppercase tracking-wider">Pending Orders</p>
                  </div>
-              </div>
+              </motion.div>
 
-              <div className="p-6 rounded-3xl bg-emerald-50 border border-emerald-100 flex flex-col gap-4">
+              <motion.div variants={itemVariants} className="p-6 rounded-3xl bg-emerald-50 border border-emerald-100 flex flex-col gap-4">
                  <div className="p-3 bg-white rounded-2xl w-fit shadow-sm"><IndianRupee className="w-6 h-6 text-emerald-600" /></div>
                  <div>
                     <p className="text-2xl font-black text-emerald-900">{formatCurrency(revenue.pending_revenue)}</p>
                     <p className="text-sm font-bold text-emerald-700/70 uppercase tracking-wider">Pending Dues</p>
                  </div>
-              </div>
+              </motion.div>
 
-              <div className="p-6 rounded-3xl bg-purple-50 border border-purple-100 flex flex-col gap-4">
+              <motion.div variants={itemVariants} className="p-6 rounded-3xl bg-purple-50 border border-purple-100 flex flex-col gap-4">
                  <div className="p-3 bg-white rounded-2xl w-fit shadow-sm"><Clock className="w-6 h-6 text-purple-600" /></div>
                  <div>
                     <p className="text-2xl font-black text-purple-900">{data?.approvals_needed?.pending_leaves || 0}</p>
                     <p className="text-sm font-bold text-purple-700/70 uppercase tracking-wider">Pending Approvals</p>
                  </div>
-              </div>
-           </div>
+              </motion.div>
+           </motion.div>
         </Card>
 
         {/* Distribution Chart */}
-        <Card className="p-6">
-          <h3 className="text-lg font-bold text-gray-900 mb-2">Property Distribution</h3>
-          <p className="text-sm text-gray-500 mb-8">Asset breakdown by category</p>
+        <Card className="p-4 sm:p-6 dark:bg-slate-700">
+          <h3 className="text-lg font-bold text-gray-900 dark:text-slate-100 mb-2">Property Distribution</h3>
+          <p className="text-sm text-gray-500 mb-8 dark:text-slate-300">Asset breakdown by category</p>
           <div className="h-[250px] w-full relative">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -240,8 +272,8 @@ export default function OrganizationDashboard() {
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-bold text-gray-900">{overview.total_hotels + overview.total_restaurants}</span>
-              <span className="text-xs text-gray-500">Total Units</span>
+              <span className="text-2xl font-bold text-gray-900 dark:text-slate-100">{overview.total_hotels + overview.total_restaurants}</span>
+              <span className="text-xs text-gray-500 dark:text-slate-200">Total Units</span>
             </div>
           </div>
           <div className="space-y-4 mt-6">
@@ -249,51 +281,60 @@ export default function OrganizationDashboard() {
               <div key={item.name} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
-                  <span className="text-sm text-gray-600">{item.name}</span>
+                  <span className="text-sm text-gray-600  dark:text-slate-200">{item.name}</span>
                 </div>
-                <span className="text-sm font-bold text-gray-900">{item.value} Units</span>
+                <span className="text-sm font-bold text-gray-900 dark:text-slate-100">{item.value} Units</span>
               </div>
             ))}
           </div>
         </Card>
-      </div>
+      </motion.div>
 
       {/* Quick Links / Actions */}
-      <Card className="p-8">
-        <h3 className="text-lg font-bold text-gray-900 mb-6">Quick Management</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <QuickActionCard 
-            title="Add New Hotel" 
-            desc="Expand your ecosystem with a new property" 
-            icon={<Plus className="w-5 h-5" />} 
-            onClick={() => navigate('/hotels')}
-            colorClass="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-100"
-          />
-          <QuickActionCard 
-            title="New Restaurant" 
-            desc="Register a new dining outlet in your network" 
-            icon={<Plus className="w-5 h-5" />} 
-            onClick={() => navigate('/restaurants')}
-            colorClass="bg-pink-50 text-pink-700 hover:bg-pink-100 border-pink-100"
-          />
-          <QuickActionCard 
-            title="Manage Roles" 
-            desc="Define permissions for your ecosystem staff" 
-            icon={<UserCog className="w-5 h-5" />} 
-            onClick={() => navigate('/role-management')}
-            colorClass="bg-purple-50 text-purple-700 hover:bg-purple-100 border-purple-100"
-          />
-        </div>
-      </Card>
-    </div>
+      <motion.div >
+        <Card className="p-4 sm:p-8 dark:bg-slate-800">
+          <h3 className="text-lg font-bold text-gray-900 mb-6 dark:text-slate-100">Quick Management</h3>
+          <motion.div variants={containerVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <motion.div variants={itemVariants} className="h-full">
+            <QuickActionCard 
+              title="Add New Hotel" 
+              desc="Expand your ecosystem with a new property" 
+              icon={<Plus className="w-5 h-5" />} 
+              onClick={() => navigate('/hotels')}
+              colorClass="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-100"
+            />
+            </motion.div>
+            <motion.div variants={itemVariants} className="h-full">
+            <QuickActionCard 
+              title="New Restaurant" 
+              desc="Register a new dining outlet in your network" 
+              icon={<Plus className="w-5 h-5" />} 
+              onClick={() => navigate('/restaurants')}
+              colorClass="bg-pink-50 text-pink-700 hover:bg-pink-100 border-pink-100"
+            />
+            </motion.div>
+            <motion.div variants={itemVariants} className="h-full">
+            <QuickActionCard 
+              title="Manage Roles" 
+              desc="Define permissions for your ecosystem staff" 
+              icon={<UserCog className="w-5 h-5" />} 
+              onClick={() => navigate('/role-management')}
+              colorClass="bg-purple-50 text-purple-700 hover:bg-purple-100 border-purple-100"
+            />
+            </motion.div>
+          </motion.div>
+        </Card>
+      </motion.div>
+    </motion.div>
   );
 }
+
 
 function QuickActionCard({ title, desc, icon, onClick, colorClass }: any) {
   return (
     <button 
       onClick={onClick}
-      className={`p-6 rounded-3xl border text-left transition-all group ${colorClass}`}
+      className={`p-6 rounded-3xl border text-left transition-all group h-full ${colorClass}`}
     >
       <div className="flex items-center justify-between mb-4">
         <div className="p-3 bg-white/50 rounded-2xl group-hover:scale-110 transition-transform">

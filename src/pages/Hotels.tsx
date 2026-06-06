@@ -30,15 +30,20 @@ import {
   Phone,
   MapPin,
   Calendar,
-  Globe
+  Globe,
+  UserCog
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getHotels, createHotel, updateHotel, deleteHotel, Hotel } from '@/services/hotelService';
+import { getStaff, getStaffAssignments } from '@/services/staffService';
+import {motion} from 'framer-motion'
 
 export default function Hotels() {
   const { toast } = useToast();
   
   const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [staff, setStaff] = useState<any[]>([]);
+  const [assignments, setAssignments] = useState<any[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,8 +64,14 @@ export default function Hotels() {
   const fetchHotelsData = async () => {
     try {
       setIsLoading(true);
-      const data = await getHotels();
-      setHotels(data);
+      const [hotelsData, staffData, assignmentData] = await Promise.all([
+        getHotels(),
+        getStaff(),
+        getStaffAssignments(),
+      ]);
+      setHotels(hotelsData);
+      setStaff(staffData);
+      setAssignments(assignmentData);
     } catch (err: any) {
       console.error(err);
       toast({ title: "Failed to fetch hotels", variant: "destructive" });
@@ -161,6 +172,21 @@ export default function Hotels() {
     }
   };
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+
   const columns: Column[] = [
     {
       header: 'Hotel Identity',
@@ -178,6 +204,26 @@ export default function Hotels() {
           </div>
         </div>
       ),
+    },
+    {
+      header: 'Administrator',
+      key: 'admin',
+      cell: (row: any) => {
+        // Use the 'admins' array directly from the API response
+        const primaryAdmin = row.admins?.find((a: any) => a.is_primary) || row.admins?.[0];
+        
+        return (
+          <div className="flex items-center gap-3">
+             <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center">
+                <UserCog className="h-4 w-4 text-slate-400" />
+             </div>
+             <div className="flex flex-col">
+                <span className="text-sm font-bold text-slate-700">{primaryAdmin?.name || 'Unassigned'}</span>
+                <span className="text-[10px] text-slate-400 font-medium">{primaryAdmin?.email || 'N/A'}</span>
+             </div>
+          </div>
+        );
+      },
     },
     {
       header: 'Primary Location',
@@ -228,15 +274,15 @@ export default function Hotels() {
   ];
 
   return (
-    <div className="space-y-8 p-6 lg:p-10 max-w-[1600px] mx-auto">
+    <div className="space-y-8 p-3 lg:p-6 max-w-[1600px] mx-auto">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-4xl font-black tracking-tight text-slate-900">Hotel Properties</h1>
-          <p className="text-slate-500 font-medium text-lg">Manage your entire property portfolio and network connectivity.</p>
+          <h1 className="text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100">Hotel Properties</h1>
+          <p className="text-slate-500 font-medium text-lg dark:text-slate-300">Manage your entire property portfolio and network connectivity.</p>
         </div>
         <Button
           onClick={handleAdd}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white h-14 px-8 rounded-2xl font-black shadow-xl shadow-indigo-100 transition-all active:scale-95"
+          className="shadow-md shadow-indigo-100 dark:shadow-indigo-400 transition-all active:scale-95"
         >
           <Plus className="mr-2 h-6 w-6" />
           Register New Hotel
@@ -249,14 +295,26 @@ export default function Hotels() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard title="Total Properties" value={hotels.length} icon={<Building2 className="h-5 w-5" />} color="indigo" />
-            <StatCard title="Active Units" value={hotels.filter(h => h.is_active !== false).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
-            <StatCard title="Global Inventory" value={hotels.reduce((acc, h) => acc + (h.total_rooms || 0), 0)} icon={<BedDouble className="h-5 w-5" />} color="blue" />
-            <StatCard title="Network Health" value="99.9%" icon={<Star className="h-5 w-5" />} color="amber" />
-          </div>
+          <motion.div variants={containerVariants} initial="hidden" animate="visible"className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <motion.div variants={itemVariants}>
 
-          <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-[2.5rem] overflow-hidden bg-white">
+            <StatCard title="Total Properties" value={hotels.length} icon={<Building2 className="h-5 w-5" />} color="indigo" />
+            </motion.div>
+             <motion.div variants={itemVariants}>
+
+            <StatCard title="Active Units" value={hotels.filter(h => h.is_active !== false).length} icon={<ShieldCheck className="h-5 w-5" />} color="emerald" />
+             </motion.div>
+              <motion.div variants={itemVariants}>
+
+            <StatCard title="Global Inventory" value={hotels.reduce((acc, h) => acc + (h.total_rooms || 0), 0)} icon={<BedDouble className="h-5 w-5" />} color="blue" />
+              </motion.div>
+               <motion.div variants={itemVariants}>
+
+            <StatCard title="Network Health" value="99.9%" icon={<Star className="h-5 w-5" />} color="amber" />
+               </motion.div>
+          </motion.div>
+
+          <Card className="border-none shadow-md shadow-slate-200/30 rounded-[1rem] overflow-hidden bg-white">
             <CardContent className="p-0">
               <DataTable columns={columns} data={hotels} />
             </CardContent>

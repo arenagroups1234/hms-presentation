@@ -27,6 +27,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { UserRole } from '@/types';
+import logo from '@/assets/favicon1.png'
+import fullLogo from '@/assets/NP1full.png'
 
 export function AppSidebar() {
   const { user, logout } = useAuthStore();
@@ -60,18 +62,18 @@ export function AppSidebar() {
         {/* Logo */}
         <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
           {(!sidebarCollapsed || isMobile) && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <div className="p-1.5 rounded-lg gradient-primary">
                 <Building2 className="h-5 w-5 text-sidebar-primary-foreground" />
               </div>
-              <span className="font-bold text-sidebar-foreground">HotelHub</span>
+              <span className="font-bold text-[15px] text-sidebar-foreground ">HotelHub</span>
             </div>
           )}
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleSidebar}
-            className="h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent"
+            className="h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent border"
           >
             {isMobile ? (
               <X className="h-4 w-4" />

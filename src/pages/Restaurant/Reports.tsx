@@ -59,27 +59,16 @@ const categoryData = [
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--info))', 'hsl(var(--success))', 'hsl(var(--warning))'];
 
+import { getRestaurantAdminDashboard } from '@/services/dashboardService';
+
 export default function RestaurantReports() {
   const { user } = useAuthStore();
   // console.log(user);
-  const [resReportData, setResReportData] = useState([]);
+  const [resReportData, setResReportData] = useState<any>(null);
 
   const fetchResReportData = async () => {
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/reports/dashboard/restaurant/5a224434-9269-4135-bbb6-7ebbedaa0b33/`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Token ${localStorage.getItem("auth-token")}`,
-          },
-        },
-      );
-      const data = await response.json();
-      if (!response.ok) {
-        console.log("Error Fetching Restaurant Report Data: ", data);
-      }
+      const data = await getRestaurantAdminDashboard();
       setResReportData(data);
       console.log(data);
     } catch (error) {

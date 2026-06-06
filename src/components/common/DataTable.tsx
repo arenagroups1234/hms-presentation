@@ -38,7 +38,7 @@ interface DataTableProps<T> {
   emptyMessage?: string;
 }
 
-export function DataTable<T extends { id: string }>({
+export function DataTable<T extends { id?: string | number }>({
   data,
   columns,
   searchPlaceholder = 'Search...',
@@ -103,7 +103,7 @@ export function DataTable<T extends { id: string }>({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 dark:bg-slate-800">
       {/* Search */}
       {searchKey && (
         <div className="flex items-center gap-4">
@@ -142,9 +142,9 @@ export function DataTable<T extends { id: string }>({
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedData.map((item) => (
+              paginatedData.map((item, index) => (
                 <TableRow
-                  key={item.id}
+                  key={item.id || index}
                   onClick={() => onRowClick?.(item)}
                   className={onRowClick ? 'cursor-pointer hover:bg-muted/50' : ''}
                 >
@@ -162,8 +162,8 @@ export function DataTable<T extends { id: string }>({
 
       {/* Pagination */}
       {filteredData.length > 0 && (
-        <div className="flex items-center justify-center sm:justify-between ">
-          <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center sm:justify-between  ">
+          <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground dark:text-slate-100">
             <span>Rows per page:</span>
             <Select
               value={String(pageSize)}
@@ -186,7 +186,7 @@ export function DataTable<T extends { id: string }>({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm text-muted-foreground dark:text-slate-200">
               {startIndex + 1}-{Math.min(startIndex + pageSize, filteredData.length)} of{' '}
               {filteredData.length}
             </span>

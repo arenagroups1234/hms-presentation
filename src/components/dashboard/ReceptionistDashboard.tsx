@@ -41,7 +41,7 @@ export default function ReceptionistDashboard() {
         <Button onClick={() => setIsModalOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" />
           New Booking
-        </Button>
+        </Button> 
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">

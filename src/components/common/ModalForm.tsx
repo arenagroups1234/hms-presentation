@@ -21,6 +21,7 @@ interface ModalFormProps {
   submitLabel?: string;
   isLoading?: boolean;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  className?: string;
 }
 
 const sizeClasses = {
@@ -40,10 +41,11 @@ export function ModalForm({
   submitLabel = 'Save',
   isLoading = false,
   size = 'md',
+  className,
 }: ModalFormProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn(sizeClasses[size], "max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden")}>
+      <DialogContent className={cn(sizeClasses[size], "max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden", className)}>
         <DialogHeader className="p-6 pb-4 border-b">
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
