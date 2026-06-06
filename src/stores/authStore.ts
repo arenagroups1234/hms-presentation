@@ -1,7 +1,7 @@
 ﻿import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { User, UserRole } from '@/types';
-
+import { User } from '@/types';
+ 
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
@@ -9,86 +9,13 @@ interface AuthState {
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   setUser: (user: User) => void;
-  switchRole: (role: UserRole) => void;
   resetLoading: () => void;
-  
 }
-
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 const AUTH_TOKEN_KEY = 'auth-token';
 const ACTIVE_ORG_KEY = 'organization_id';
 
-// Demo users
-const demoUsers: Record<UserRole, User> = {
-  super_admin: {
-    id: '1',
-    email: 'superadmin@hotel.com',
-    name: 'John Super Admin',
-    role: 'super_admin',
-    createdAt: '2024-01-01',
-  },
-  hotel_admin: {
-    id: '2',
-    email: 'admin@grandhotel.com',
-    name: 'Sarah Hotel Admin',
-    role: 'hotel_admin',
-    hotelId: 'hotel-1',
-    createdAt: '2024-01-15',
-  },
-  manager: {
-    id: '3',
-    email: 'manager@grandhotel.com',
-    name: 'Mike Manager',
-    role: 'manager',
-    hotelId: 'hotel-1',
-    createdAt: '2024-02-01',
-  },
-  receptionist: {
-    id: '4',
-    email: 'reception@grandhotel.com',
-    name: 'Emily Receptionist',
-    role: 'receptionist',
-    hotelId: 'hotel-1',
-    createdAt: '2024-02-15',
-  },
-  staff: {
-    id: '5',
-    email: 'staff@grandhotel.com',
-    name: 'Tom Staff',
-    role: 'staff',
-    hotelId: 'hotel-1',
-    createdAt: '2024-03-01',
-  },
-  vendor: {
-    id: '6',
-    email: 'vendor@supplies.com',
-    name: 'Lisa Vendor',
-    role: 'vendor',
-    createdAt: '2024-03-15',
-  },
-  restaurant_admin: {
-    id: '7',
-    email: 'restaurant@hotel.com',
-    name: 'Raj Restaurant Admin',
-    role: 'restaurant_admin',
-    hotelId: 'hotel-1',
-    createdAt: '2024-04-01',
-  },
-  org_owner: {
-    id: '8',
-    email: 'orgadmin@company.com',
-    name: 'Organization Admin',
-    role: 'org_owner',
-    createdAt: '2024-04-10',
-  },  hr: {
-    id: '9',
-    email: 'hr@hotel.com',
-    name: 'Helen HR',
-    role: 'hr',
-    hotelId: 'hotel-1',
-    createdAt: '2024-05-01',
-  },};
-
+ 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
@@ -177,18 +104,22 @@ export const useAuthStore = create<AuthState>()(
             localStorage.setItem('hotelId', branchId);
             localStorage.setItem('restaurantId', branchId);
           }
-          let role = (data.user?.role || data.role || 'hotel_admin').toLowerCase();
+        let role = (data.user?.role || data.role || '').toLowerCase();
+
           if (role.includes('super')) role = 'super_admin';
           else if (role.includes('hotel')) role = 'hotel_admin';
           else if (role.includes('restaurant')) role = 'restaurant_admin';
           else if (role.includes('org')) role = 'org_owner';
+          else if (role.includes('manager')) role = 'manager';
+          else if (role.includes('reception')) role = 'receptionist';
           else if (role.includes('staff')) role = 'staff';
-
+          else if (role.includes('vendor')) role = 'vendor';
+          else if (role.includes('hr')) role = 'hr';
           const user: User = {
             id: data.user?.id || data.id || email,
             email: data.user?.email || data.email || email,
             name: data.user?.name || data.name || email,
-            role: role as UserRole,
+            role: role as User['role'],
             hotelId: data.user?.hotelId || data.hotelId || data.hotel_id,
             organization_id: orgId,
             createdAt: data.user?.createdAt || data.createdAt || new Date().toISOString(),
@@ -205,19 +136,17 @@ export const useAuthStore = create<AuthState>()(
           });
 
           return true;
-        } catch (error) {
-          console.warn('⚠️ API login failed, check server connection', error);
-          
-          // Fallback to demo users for UI testing
-          const matchedUser = Object.values(demoUsers).find((u) => u.email === email);
-          if (matchedUser) {
-            set({ user: matchedUser, isAuthenticated: true, isLoading: false });
-            return true;
-          }
+        }  catch (error) {
+  console.error('Login Error:', error);
 
-          set({ isLoading: false });
-          return false;
-        }
+  set({
+    user: null,
+    isAuthenticated: false,
+    isLoading: false,
+  });
+
+  return false;
+}
       },
 
       // 🔥 LOGOUT FUNCTION
@@ -264,10 +193,7 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      switchRole: (role: UserRole) => {
-        const user = demoUsers[role];
-        set({ user });
-      },
+      
 
       resetLoading: () => {
         set({ isLoading: false });

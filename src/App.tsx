@@ -32,6 +32,7 @@ import RestaurantNotifications from "./pages/Restaurant/Notifications";
 import Hotels from "./pages/Hotels";
 import HotelAdmins from "./pages/HotelAdmins";
 import Subscriptions from "./pages/Subscriptions";
+import SubscriptionsList from "./pages/SubscriptionsList";
 import PlanFeatures from "./pages/PlanFeatures";
 import PlanLimits from "./pages/PlanLimits";
 import Settings from "./pages/Settings";
@@ -141,6 +142,8 @@ const App = () => (
 
           <Route path="/reports" element={<ProtectedRoute allowedRoles={['super_admin', 'org_owner','hotel_admin']}><DashboardLayout><Reports /></DashboardLayout></ProtectedRoute>} />
           <Route path="/subscriptions" element={<ProtectedRoute allowedRoles={['super_admin', 'org_owner']}><DashboardLayout><Subscriptions /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/subscriptions/active" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><SubscriptionsList /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/subscriptions/expired" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><SubscriptionsList /></DashboardLayout></ProtectedRoute>} />
            
           <Route path="/settings" element={<ProtectedRoute allowedRoles={['super_admin', 'org_owner','hotel_admin','restaurant_admin']}><DashboardLayout><Settings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/purchase-orders" element={<ProtectedRoute allowedRoles={['super_admin','hotel_admin']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />

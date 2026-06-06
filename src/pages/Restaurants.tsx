@@ -203,24 +203,30 @@ export default function Restaurants() {
         // Find assignment for this restaurant
         const assignment = assignments.find(a => {
           const restId = (typeof a.restaurant === 'object' && a.restaurant !== null) ? (a.restaurant as any).id : a.restaurant;
-          return restId === row.id;
+          return String(restId) === String(row.id);
         });
 
         // Find staff details for the assigned staff ID
         const staffId = (typeof assignment?.staff === 'object' && assignment?.staff !== null) ? (assignment?.staff as any).id : assignment?.staff;
-        const adminStaff = staff.find(s => s.id === staffId);
+        const adminStaff = staff.find(s => String(s.id) === String(staffId));
         
-        const adminName = adminStaff?.user?.name || adminStaff?.user_name || (typeof adminStaff?.user === 'string' ? '' : adminStaff?.user?.username) || 'Unassigned';
-        const adminEmail = adminStaff?.user?.email || adminStaff?.user_email || 'N/A';
+        const adminName = adminStaff?.user?.name || 
+                        adminStaff?.user_name || 
+                        (typeof adminStaff?.user === 'object' ? adminStaff?.user?.username : '') || 
+                        'Unassigned';
+        
+        const adminEmail = adminStaff?.user?.email || 
+                         adminStaff?.user_email || 
+                         (typeof adminStaff?.user === 'object' ? adminStaff?.user?.email : 'N/A');
         
         return (
           <div className="flex items-center gap-3">
-             <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center">
-                <UserCheck className="h-4 w-4 text-slate-400" />
+             <div className="h-8 w-8 rounded-full bg-indigo-50 flex items-center justify-center">
+                <UserCheck className="h-4 w-4 text-indigo-500" />
              </div>
              <div className="flex flex-col">
-                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{adminStaff?.user?.name || 'Unassigned'}</span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-300 font-medium">{adminStaff?.user?.email || 'N/A'}</span>
+                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{adminName}</span>
+                <span className="text-[10px] text-slate-400 dark:text-slate-300 font-medium">{adminEmail}</span>
              </div>
           </div>
         );
