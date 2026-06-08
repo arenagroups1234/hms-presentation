@@ -10,7 +10,7 @@ import Rooms from "./pages/Rooms";
 import RoomTypes from "./pages/RoomTypes";
 import Amenities from "./pages/Amenities";
 import Bookings from "./pages/Bookings";
-import Guests from "./pages/Guests";
+import Guests from "./pages/Guests"; 
 import Inventory from "./pages/Inventory";
 import InventoryCategories from "./pages/InventoryCategories";
 import Vendors from "./pages/Vendors";
@@ -63,6 +63,7 @@ import AddOwner from "./pages/organization-owner/AddOwner";
 import EditOwner from "./pages/organization-owner/EditOwner";
 import Unauthorized from "./pages/Unauthorized";
 import { ProtectedRoute } from "./components/common/ProtectedRoute";
+ 
 
 const queryClient = new QueryClient();
 
@@ -132,7 +133,7 @@ const App = () => (
 
           <Route path="/reports" element={<ProtectedRoute allowedRoles={['super_admin', 'org_owner', 'hotel_admin', 'manager', 'hr']}><DashboardLayout><Reports /></DashboardLayout></ProtectedRoute>} />
           <Route path="/subscriptions" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Subscriptions /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/memberships" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Memberships /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/memberships" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout> </DashboardLayout></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute allowedRoles={['super_admin', 'org_owner', 'hotel_admin', 'restaurant_admin', 'manager', 'hr']}><DashboardLayout><Settings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/purchase-orders" element={<ProtectedRoute allowedRoles={['hotel_admin', 'super_admin']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
           <Route path="/check-in" element={<ProtectedRoute allowedRoles={['receptionist', 'manager', 'super_admin']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
@@ -150,6 +151,14 @@ const App = () => (
           <Route path="/ManagerDashboard" element={<ProtectedRoute allowedRoles={['manager', 'super_admin']}><DashboardLayout><ManagerDashboard /></DashboardLayout></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route path="/room-types" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><RoomTypes /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/amenities" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Amenities /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/inventory-categories" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><InventoryCategories /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/subscriptions/list" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><SubscriptionsList /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/attendance" element={<ProtectedRoute allowedRoles={['staff', 'manager', 'hr', 'super_admin']}><DashboardLayout><AttendancePage /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/leaves" element={<ProtectedRoute allowedRoles={['staff', 'manager', 'hr', 'super_admin']}><DashboardLayout><Leaves /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/payroll" element={<ProtectedRoute allowedRoles={['staff', 'manager', 'hr', 'super_admin']}><DashboardLayout><Payroll /></DashboardLayout></ProtectedRoute>} />
+  
         </Routes>
       </BrowserRouter>
     </TooltipProvider>
