@@ -64,11 +64,12 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
-      title: 'Business Management',
+      title: 'Property Network',
       items: [
-        { title: 'Organizations', href: '/organizations', icon: Building2 },
-        { title: 'Organization Owners', href: '/organization-owners', icon: UserCog },
-        { title: 'Organization Memberships', href: '/organization-memberships', icon: ClipboardList },
+        { title: 'Hotels', href: '/hotels', icon: Building2 },
+        { title: 'Hotel Admins', href: '/hotel-admins', icon: UserCog },
+        { title: 'Restaurants', href: '/restaurants', icon: Utensils },
+        { title: 'Restaurant Admins', href: '/restaurant-admins', icon: UserCheck },
       ],
     },
     {
@@ -87,33 +88,6 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
         { title: 'Role Management', href: '/role-management', icon: Shield },
         { title: 'Global Reports', href: '/reports', icon: BarChart3 },
         { title: 'System Settings', href: '/settings', icon: Settings },
-      ],
-    },
-  ],
-
-  // ✅ NEW ROLE ADDED 🔥
-  org_owner: [
-    {
-      title: ' ',
-      items: [
-        { title: 'Dashboard', href: '/organization/dashboard', icon: LayoutDashboard },
-      ],
-    },
-    {
-      title: 'Property Network',
-      items: [
-        { title: 'Hotels', href: '/hotels', icon: Building2 },
-        { title: 'Hotel Admins', href: '/hotel-admins', icon: UserCog },
-        { title: 'Restaurants', href: '/restaurants', icon: Utensils },
-        { title: 'Restaurant Admins', href: '/restaurant-admins', icon: UserCheck },
-      ],
-    },
-    {
-      title: 'Organization Control',
-      items: [
-        { title: 'Role Management', href: '/role-management', icon: Shield },
-        { title: 'Reports & Analytics', href: '/reports', icon: BarChart3 },
-        { title: 'Settings', href: '/settings', icon: Settings },
       ],
     },
   ],
@@ -362,7 +336,6 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
 export const getRoleLabel = (role: UserRole): string => {
   const labels: Record<UserRole, string> = {
     super_admin: 'Super Admin',
-    org_owner: 'Organization Admin', // ✅ added
     hotel_admin: 'Hotel Admin',
     restaurant_admin: 'Restaurant Admin',
     manager: 'Manager',

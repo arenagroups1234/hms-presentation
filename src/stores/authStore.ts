@@ -109,7 +109,6 @@ export const useAuthStore = create<AuthState>()(
           if (role.includes('super')) role = 'super_admin';
           else if (role.includes('hotel')) role = 'hotel_admin';
           else if (role.includes('restaurant')) role = 'restaurant_admin';
-          else if (role.includes('org')) role = 'org_owner';
           else if (role.includes('manager')) role = 'manager';
           else if (role.includes('reception')) role = 'receptionist';
           else if (role.includes('staff')) role = 'staff';

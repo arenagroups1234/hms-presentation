@@ -17,7 +17,6 @@ The system uses a Role-Based Access Control (RBAC) architecture to manage user p
 | Role Key | Label | Description |
 | :--- | :--- | :--- |
 | `super_admin` | Super Admin | System-wide access (Organizations, Global Settings). |
-| `org_owner` | Organization Admin | Manages multiple hotels/restaurants under one organization. |
 | `hotel_admin` | Hotel Admin | Full access to a specific hotel's operations. |
 | `restaurant_admin` | Restaurant Admin | Full access to restaurant modules (Menu, Orders, Tables). |
 | `manager` | Manager | Operational oversight (Rooms, Staff, Reports). |

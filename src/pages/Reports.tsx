@@ -75,11 +75,6 @@ export default function Reports() {
         ? `${baseUrl}/api/superadmin/reports/` 
         : `${baseUrl}/api/reports/dashboard/owner/`;
 
-      // Special handling for Organization Owners if standard reports 404
-      if (user?.role === 'org_owner') {
-        url = `${baseUrl}/api/owner/dashboard/`;
-      }
-
       const res = await fetch(url, {
         headers: {
           "Content-Type": "application/json",
