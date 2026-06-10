@@ -662,7 +662,7 @@ export default function Roles() {
               </div>
               <div className="flex-1 space-y-2 text-center md:text-left">
                 <h3 className="text-2xl font-black text-slate-900 tracking-tight">Management Delegation</h3>
-                <p className="text-slate-500 font-medium">Grant Organization Owners rights to manage specific modules for their staff.</p>
+                <p className="text-slate-500 font-medium">Grant Organizations rights to manage specific modules for their staff.</p>
                 <div className="flex flex-col sm:flex-row gap-4 pt-4">
                   <div className="space-y-1 flex-1 max-w-sm">
                     <Label className="text-[10px] uppercase font-black tracking-widest text-slate-400">Target Organization</Label>

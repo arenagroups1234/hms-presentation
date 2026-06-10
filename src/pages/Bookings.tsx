@@ -46,13 +46,18 @@ import {
 } from '@/components/ui/select';
 
 import {
-  Calendar,
+  Calendar as CalendarIcon,
   IndianRupee,
   Users,
   Loader2,
   Trash2,
   Pencil,
   Building2,
+  List,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Printer,
 } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
@@ -66,7 +71,12 @@ import {
   type RoomType,
 } from '@/services/roomService';
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { format, addDays, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isWithinInterval, startOfDay } from 'date-fns';
+
 export default function Bookings() {
+  const [view, setView] = useState<'table' | 'calendar'>('table');
+  const [currentDate, setCurrentDate] = useState(new Date());
   const [bookings, setBookings] = useState<BookingType[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
@@ -107,6 +117,13 @@ export default function Bookings() {
 
   const [formData, setFormData] = useState(initialFormData);
 
+  // Calendar Logic
+  const daysInMonth = useMemo(() => {
+    const start = startOfMonth(currentDate);
+    const end = endOfMonth(currentDate);
+    return eachDayOfInterval({ start, end });
+  }, [currentDate]);
+
   const availableRooms = useMemo(() => {
     if (!formData.check_in_date || !formData.check_out_date) {
       return rooms;
@@ -118,20 +135,14 @@ export default function Bookings() {
     if (isNaN(start.getTime()) || isNaN(end.getTime())) return rooms;
 
     return rooms.filter(room => {
-      // 1. Check if room is in maintenance or cleaning (general status check)
       if (room.status?.toLowerCase() === 'maintenance' || room.status?.toLowerCase() === 'cleaning') {
-        // If it's the room already assigned to THIS booking, we might want to keep it visible but maybe it's safer to follow status
         if (selectedBooking?.booking_rooms?.[0]?.room !== room.id) {
           return false;
         }
       }
 
-      // 2. Check for overlapping bookings
       const isBooked = bookings.some(booking => {
-        // Skip current booking if editing
         if (selectedBooking && booking.id === selectedBooking.id) return false;
-        
-        // Skip cancelled bookings
         if (booking.status === 'cancelled') return false;
 
         const bStart = new Date(booking.check_in_date);
@@ -139,14 +150,11 @@ export default function Bookings() {
 
         if (isNaN(bStart.getTime()) || isNaN(bEnd.getTime())) return false;
 
-        // Check if this room is in the booking
         const hasRoom = booking.booking_rooms?.some(br => 
           String(br.room) === String(room.id) || String(br.room) === String(room.room_number)
         );
         
         if (!hasRoom) return false;
-
-        // Overlap condition: bStart < end AND bEnd > start
         return bStart < end && bEnd > start;
       });
 
@@ -220,11 +228,7 @@ export default function Bookings() {
       const price = formData.booking_rooms[0].price_per_night;
       const totalPrice = price * nights;
       
-      // Availability check for selected room
-      const start = new Date(formData.check_in_date);
-      const end = new Date(formData.check_out_date);
       const roomId = formData.booking_rooms[0].room;
-      
       const isStillAvailable = availableRooms.some(r => r.id === roomId);
       
       if (!isStillAvailable && rooms.length > 0) {
@@ -331,6 +335,48 @@ export default function Bookings() {
     setIsModalOpen(true);
   };
 
+  const handlePrintInvoice = (booking: BookingType) => {
+    // Basic invoice printing
+    const printContent = `
+      <html>
+        <head><title>Invoice - ${booking.id}</title></head>
+        <body style="font-family: sans-serif; padding: 40px;">
+          <h1>HOTEL INVOICE</h1>
+          <p><strong>Booking ID:</strong> ${booking.id}</p>
+          <p><strong>Guest:</strong> ${booking.guest?.first_name} ${booking.guest?.last_name}</p>
+          <p><strong>Check-in:</strong> ${booking.check_in_date}</p>
+          <p><strong>Check-out:</strong> ${booking.check_out_date}</p>
+          <hr/>
+          <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="border-bottom: 2px solid #eee;">
+                <th style="text-align: left; padding: 10px;">Description</th>
+                <th style="text-align: right; padding: 10px;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 10px;">Accommodation (Room ${booking.booking_rooms?.[0]?.room})</td>
+                <td style="text-align: right; padding: 10px;">₹${booking.total_amount}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr style="border-top: 2px solid #eee; font-weight: bold;">
+                <td style="padding: 10px;">TOTAL</td>
+                <td style="text-align: right; padding: 10px;">₹${booking.total_amount}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <p style="margin-top: 50px; text-align: center; color: #666;">Thank you for staying with us!</p>
+        </body>
+      </html>
+    `;
+    const win = window.open('', '_blank');
+    win?.document.write(printContent);
+    win?.document.close();
+    win?.print();
+  };
+
   const columns: Column<BookingType>[] = [
     {
       key: 'id',
@@ -384,6 +430,9 @@ export default function Bookings() {
       header: '',
       cell: (booking) => (
         <div className="flex gap-2">
+          <Button variant="ghost" size="icon" title="Print Invoice" onClick={() => handlePrintInvoice(booking)}>
+            <Printer className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={() => handleEdit(booking)}>
             <Pencil className="h-4 w-4" />
           </Button>
@@ -444,6 +493,13 @@ export default function Bookings() {
     }
   };
 
+  const stats = {
+    total: bookings.length,
+    reserved: bookings.filter(b => b.status === 'reserved').length,
+    checkedIn: bookings.filter(b => b.status === 'checked_in').length,
+    checkedOut: bookings.filter(b => b.status === 'checked_out').length,
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -451,13 +507,6 @@ export default function Bookings() {
       </div>
     );
   }
-
-  const stats = {
-    total: bookings.length,
-    reserved: bookings.filter(b => b.status === 'reserved').length,
-    checkedIn: bookings.filter(b => b.status === 'checked_in').length,
-    checkedOut: bookings.filter(b => b.status === 'checked_out').length,
-  };
 
   return (
     <div className="space-y-6">
@@ -468,13 +517,110 @@ export default function Bookings() {
       />
 
       <div className="grid gap-4 md:grid-cols-4">
-        <StatCard title="Total" value={stats.total} icon={<Calendar className="h-5 w-5 text-primary" />} />
-        <StatCard title="Reserved" value={stats.reserved} icon={<Calendar className="h-5 w-5 text-success" />} />
+        <StatCard title="Total" value={stats.total} icon={<CalendarIcon className="h-5 w-5 text-primary" />} />
+        <StatCard title="Reserved" value={stats.reserved} icon={<CalendarIcon className="h-5 w-5 text-success" />} />
         <StatCard title="Checked In" value={stats.checkedIn} icon={<Users className="h-5 w-5 text-info" />} />
         <StatCard title="Checked Out" value={stats.checkedOut} icon={<IndianRupee className="h-5 w-5 text-warning" />} />
       </div>
 
-      <DataTable data={bookings} columns={columns} searchPlaceholder="Search booking..." searchKey="id" />
+      <Tabs value={view} onValueChange={(v) => setView(v as any)} className="w-full">
+        <div className="flex justify-between items-center mb-4">
+          <TabsList>
+            <TabsTrigger value="table" className="flex items-center gap-2">
+              <List className="h-4 w-4" /> List
+            </TabsTrigger>
+            <TabsTrigger value="calendar" className="flex items-center gap-2">
+              <CalendarDays className="h-4 w-4" /> Timeline
+            </TabsTrigger>
+          </TabsList>
+          
+          {view === 'calendar' && (
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" onClick={() => setCurrentDate(addDays(currentDate, -30))}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm font-medium w-32 text-center">
+                {format(currentDate, 'MMMM yyyy')}
+              </span>
+              <Button variant="outline" size="icon" onClick={() => setCurrentDate(addDays(currentDate, 30))}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <TabsContent value="table">
+          <DataTable data={bookings} columns={columns} searchPlaceholder="Search booking..." searchKey="id" />
+        </TabsContent>
+
+        <TabsContent value="calendar">
+          <div className="border rounded-xl bg-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <div className="min-w-[1200px]">
+                {/* Header: Days */}
+                <div className="grid grid-cols-[150px_repeat(31,1fr)] border-bottom bg-muted/30">
+                  <div className="p-3 font-bold border-r">Rooms</div>
+                  {daysInMonth.map((day) => (
+                    <div key={day.toISOString()} className={cn(
+                      "p-2 text-center text-xs border-r",
+                      isSameDay(day, new Date()) && "bg-primary/20 font-bold text-primary"
+                    )}>
+                      <div>{format(day, 'dd')}</div>
+                      <div className="text-[10px] text-muted-foreground">{format(day, 'EEE')}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Rows: Rooms */}
+                <div className="divide-y">
+                  {rooms.map((room) => (
+                    <div key={room.id} className="grid grid-cols-[150px_repeat(31,1fr)] h-12">
+                      <div className="p-2 border-r text-sm font-medium flex items-center bg-muted/5">
+                        Room {room.room_number}
+                      </div>
+                      {daysInMonth.map((day) => {
+                        const booking = bookings.find(b => {
+                          if (b.status === 'cancelled') return false;
+                          const hasRoom = b.booking_rooms?.some(br => 
+                            String(br.room) === String(room.id) || String(br.room) === String(room.room_number)
+                          );
+                          if (!hasRoom) return false;
+
+                          const start = startOfDay(new Date(b.check_in_date));
+                          const end = startOfDay(new Date(b.check_out_date));
+                          return isWithinInterval(startOfDay(day), { start, end });
+                        });
+
+                        return (
+                          <div key={day.toISOString()} className="border-r relative">
+                            {booking && (
+                              <div 
+                                className={cn(
+                                  "absolute inset-y-1 inset-x-0.5 rounded text-[8px] flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity",
+                                  booking.status === 'checked_in' ? "bg-info/80 text-info-foreground" : 
+                                  booking.status === 'checked_out' ? "bg-muted text-muted-foreground" : "bg-primary/80 text-primary-foreground"
+                                )}
+                                onClick={() => handleEdit(booking)}
+                                title={`${booking.guest?.first_name} ${booking.guest?.last_name}`}
+                              >
+                                {isSameDay(day, new Date(booking.check_in_date)) && (
+                                  <span className="truncate px-1 font-bold">
+                                    {booking.guest?.first_name}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <ModalForm
         open={isModalOpen}
@@ -535,7 +681,7 @@ export default function Bookings() {
             </Select>
             {!formData.check_in_date || !formData.check_out_date ? (
               <p className="text-[10px] text-warning flex items-center gap-1">
-                <Calendar className="h-3 w-3" /> Select check-in/out dates to see available rooms
+                <CalendarIcon className="h-3 w-3" /> Select check-in/out dates to see available rooms
               </p>
             ) : null}
           </div>
@@ -566,4 +712,8 @@ export default function Bookings() {
       </ModalForm>
     </div>
   );
+}
+
+function cn(...inputs: any[]) {
+  return inputs.filter(Boolean).join(' ');
 }

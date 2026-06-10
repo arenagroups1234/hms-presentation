@@ -121,6 +121,13 @@ const ALERTS: Alert[] = [
   { id: '4', type: 'system', message: 'System maintenance scheduled', severity: 'low', timestamp: '2024-01-12T14:00:00Z' },
 ];
 
+const RECENT_ACTIVITIES = [
+  { id: 1, user: 'John Doe', action: 'Created new hotel', entity: 'Oceanic Hotels', time: '2 hours ago', icon: Building2, color: 'text-blue-500' },
+  { id: 2, user: 'Sarah Smith', action: 'Approved subscription', entity: 'Starter Plan', time: '4 hours ago', icon: CreditCard, color: 'text-emerald-500' },
+  { id: 3, user: 'System', action: 'Backup completed', entity: 'Database', time: '6 hours ago', icon: RefreshCw, color: 'text-purple-500' },
+  { id: 4, user: 'Mike Ross', action: 'Rejected hotel request', entity: 'Budget Inn', time: 'yesterday', icon: AlertCircle, color: 'text-red-500' },
+];
+
 const TOP_HOTELS: Hotel[] = [
   { id: '1', name: 'Grand Plaza Hotel', revenue: 850000, occupancyRate: 92, totalRooms: 120, location: 'New York', status: 'active', joinedDate: '2023-01-15', plan: 'Pro' },
   { id: '2', name: 'Seaside Resort', revenue: 720000, occupancyRate: 88, totalRooms: 80, location: 'Miami', status: 'active', joinedDate: '2023-03-20', plan: 'Growth' },
@@ -237,6 +244,34 @@ export default function SuperAdminDashboard() {
     setPlans(updatedPlans);
   };
 
+  const handleExport = () => {
+    if (!data && !STATS) return;
+    
+    const summaryData = [
+      { Category: 'Total Organizations', Value: data?.total_organizations || 0 },
+      { Category: 'Total Hotels', Value: data?.total_hotels || 0 },
+      { Category: 'Total Restaurants', Value: data?.total_restaurants || 0 },
+      { Category: 'Subscription Plans', Value: data?.total_subscription_plans || 0 },
+      { Category: 'Total Revenue', Value: data?.total_revenue || 0 },
+      { Category: 'Active Hotels', Value: STATS.activeHotels },
+      { Category: 'MRR', Value: STATS.mrr },
+    ];
+
+    const csvContent = 
+      "SUMMARY STATISTICS\n" +
+      Object.keys(summaryData[0]).join(',') + "\n" +
+      summaryData.map(row => Object.values(row).join(',')).join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Dashboard_Report_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -277,7 +312,7 @@ export default function SuperAdminDashboard() {
           <Button variant='secondary' onClick={handleRefresh} className={`py-2 px-3 border border-gray-300 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-800 `}>
             <RefreshCw className={`w-5 h-5 text-gray-600 dark:text-slate-400 ${refreshing ? 'animate-spin' : ''}`} />
           </Button>
-          <Button className="">
+          <Button className="" onClick={handleExport}>
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Export</span>
           </Button>
@@ -289,13 +324,19 @@ export default function SuperAdminDashboard() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8"
       >
         <motion.div variants={itemVariants} className="h-full">
           <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />}  growth={data?.org_growth_rate || 0} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.total_owners_growth_rate || 0} />
+          <StatCard title="Hotels" value={data?.total_hotels} sub="Total properties" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_growth_rate || 0} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Restaurants" value={data?.total_restaurants} sub="Active outlets" icon={<Utensils className="w-5 h-5" strokeWidth={1.5} />} growth={data?.restaurant_growth_rate || 0} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Hotel Admins" value={data?.total_hotel_admins} sub="Active accounts" icon={<UserCheck className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_admin_growth_rate || 0} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
           <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
@@ -340,32 +381,62 @@ export default function SuperAdminDashboard() {
         </Card>
       </div>
 
-      {/* Alerts */}
-      <Card className="p-6 mb-8">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">System Alerts</h3>
-          <Button variant='link' className="dark:text-orange-400">View All</Button>
-        </div>
-        <div className="space-y-3">
-          {ALERTS.map((alert) => (
-            <div key={alert.id} className="flex items-start gap-4 p-4 rounded-lg border border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all duration-200 ease-in-out hover:shadow-sm">
-              <div className={`p-2 rounded-lg ${alert.type === 'subscription' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400' : alert.type === 'payment' ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'}`}>
-                {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
-              </div>
-              <div className="flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">{alert.message}</p>
-                    {alert.hotelName && <p className="text-sm text-gray-500 dark:text-slate-400">{alert.hotelName}</p>}
-                  </div>
-                  <Badge type={alert.severity === 'high' ? 'danger' : alert.severity === 'medium' ? 'warning' : 'neutral'} text={alert.severity} />
+      {/* Alerts & Activities */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">System Alerts</h3>
+            <Button variant='link' className="dark:text-orange-400">View All</Button>
+          </div>
+          <div className="space-y-3">
+            {ALERTS.map((alert) => (
+              <div key={alert.id} className="flex items-start gap-4 p-4 rounded-lg border border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all duration-200 ease-in-out hover:shadow-sm">
+                <div className={`p-2 rounded-lg ${alert.type === 'subscription' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400' : alert.type === 'payment' ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'}`}>
+                  {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
                 </div>
-                <p className="text-xs text-gray-400 dark:text-slate-500 mt-2">{new Date(alert.timestamp).toLocaleString()}</p>
+                <div className="flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{alert.message}</p>
+                      {alert.hotelName && <p className="text-sm text-gray-500 dark:text-slate-400">{alert.hotelName}</p>}
+                    </div>
+                    <Badge type={alert.severity === 'high' ? 'danger' : alert.severity === 'medium' ? 'warning' : 'neutral'} text={alert.severity} />
+                  </div>
+                  <p className="text-xs text-gray-400 dark:text-slate-500 mt-2">{new Date(alert.timestamp).toLocaleString()}</p>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </Card>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Recent Activities</h3>
+            <Button variant='link' className="dark:text-orange-400">Activity Log</Button>
+          </div>
+          <div className="space-y-6">
+            {RECENT_ACTIVITIES.map((activity) => (
+              <div key={activity.id} className="flex gap-4 relative">
+                <div className={cn("mt-1 p-2 rounded-full bg-muted/50", activity.color)}>
+                  <activity.icon className="w-4 h-4" />
+                </div>
+                <div className="flex-1 border-b border-border/50 pb-4 last:border-0">
+                  <div className="flex justify-between items-start mb-1">
+                    <p className="text-sm font-medium text-foreground">
+                      {activity.user} <span className="text-muted-foreground font-normal">{activity.action}</span> {activity.entity}
+                    </p>
+                    <span className="text-[10px] text-muted-foreground whitespace-nowrap">{activity.time}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span className="text-[10px] text-muted-foreground">Successful</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
 
       {/* Subscription Plans - External Component */}
       <div className="mb-8">

@@ -39,6 +39,8 @@ import {
 } from 'recharts';
 import { motion } from 'framer-motion';
 import { revenueChartData, occupancyChartData, roomTypeDistribution } from '@/data/mockData';
+import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 
 const monthlyData = [
   { month: 'Jan', revenue: 125000, bookings: 450, guests: 680 },
@@ -63,6 +65,7 @@ export default function Reports() {
   const isSuperAdmin = user?.role === "super_admin";
   const [reportData, setReportData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
   const fetchReportsData = async () => {
     setLoading(true);
@@ -71,11 +74,6 @@ export default function Reports() {
       let url = isSuperAdmin 
         ? `${baseUrl}/api/superadmin/reports/` 
         : `${baseUrl}/api/reports/dashboard/owner/`;
-
-      // Special handling for Organization Owners if standard reports 404
-      if (user?.role === 'org_owner') {
-        url = `${baseUrl}/api/owner/dashboard/`;
-      }
 
       const res = await fetch(url, {
         headers: {
@@ -118,6 +116,34 @@ export default function Reports() {
     visible: { opacity: 1, y: 0 }
   };
 
+  const handleExport = () => {
+    if (!reportData) return;
+    
+    // Create a flat array for export
+    const exportData = [
+      { Category: 'Total Revenue', Value: isSuperAdmin ? reportData?.revenue?.all_time_subscription : reportData?.revenue?.total_revenue },
+      { Category: 'Active Bookings/Current Month', Value: isSuperAdmin ? reportData?.revenue?.current_month_subscription : reportData?.activities?.active_bookings },
+      { Category: 'Total Hotels/Orgs', Value: isSuperAdmin ? reportData?.growth?.total_organizations : reportData?.overview?.total_hotels },
+      { Category: 'Total Staff/Users', Value: isSuperAdmin ? reportData?.growth?.total_users : reportData?.overview?.total_staff },
+    ];
+
+    const headers = Object.keys(exportData[0]).join(',');
+    const rows = exportData.map(row => Object.values(row).join(',')).join('\n');
+    const csv = `${headers}\n${rows}`;
+
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('hidden', '');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `report_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    
+    toast({ title: 'Success', description: 'Report exported successfully' });
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -135,7 +161,7 @@ export default function Reports() {
             <SelectItem value="this-year">This Year</SelectItem>
           </SelectContent>
         </Select>
-        <Button className="gap-2">
+        <Button className="gap-2" onClick={handleExport}>
           <Download className="h-4 w-4" />
           Export
         </Button>
