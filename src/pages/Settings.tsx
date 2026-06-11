@@ -242,49 +242,12 @@ export default function Settings() {
     }
   };
 
-  const getmyOrganization = async () => {
-    // console.log(localStorage.getItem('auth-token'))
-    try {
-      setLoading(true);
-      const response = await fetch(`${BASE_URL}/api/owner/my-organization/`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Token ${localStorage.getItem("auth-token")}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || errorData.error || "Failed to fetch organization data");
-      }
-
-      const data = await response.json();
-      setOrgData(data);
-      console.log("Your Organization Data 👉 ", data);
-    } catch (error: any) {
-      console.error("Error fetching organization:", error);
-      const errorMessage = error.message || "No organization found.";
-
-      toast({
-        title: "Error",
-        description: errorMessage,
-        variant: "destructive",
-      });
-      setOrgData(null);
-    } finally {
-      setLoading(false);
-    }
-  };
   useEffect(() => {
     getProfileData();
     if (isSuperAdmin) {
       fetchUsers();
     }
-    if (user?.role === "org_owner") {
-      getmyOrganization();
-    }
-  }, [isSuperAdmin, user?.role]);
+  }, [isSuperAdmin]);
 
   return (
     <div className="space-y-6">
@@ -300,9 +263,6 @@ export default function Settings() {
       <Tabs defaultValue={defaultTab} className="space-y-6">
         <TabsList className="bg-muted w-full sm:w-max justify-start gap-1 p-1 overflow-x-auto flex-nowrap scrollbar-hide">
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          {user.role === "org_owner" && (
-            <TabsTrigger value="org_info">Organization Info</TabsTrigger>
-          )}
 
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
@@ -452,83 +412,6 @@ export default function Settings() {
                   </div>
                 </div>
                 <Button onClick={handleSave}>Save Changes</Button>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        )}
-
-        {user.role === "org_owner" && (
-          <TabsContent value="org_info">
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5" />
-                  Organization Information
-                </CardTitle>
-                <CardDescription>
-                  View and manage your organization details
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Organization Name</Label>
-                    <Input value={orgData?.name || ""} readOnly />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Email</Label>
-                    <Input type="email" value={orgData?.email || ""} readOnly />
-                  </div>
-                </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Phone</Label>
-                    <Input value={orgData?.phone_number || ""} readOnly />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Business Type</Label>
-                    <Input
-                      value={orgData?.business_type || ""}
-                      readOnly
-                      className="capitalize"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Registration Number</Label>
-                    <Input
-                      value={orgData?.registration_number || ""}
-                      readOnly
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Tax ID</Label>
-                    <Input value={orgData?.tax_id || ""} readOnly />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>Address</Label>
-                  <Input
-                    value={`${orgData?.street_address || ""}, ${orgData?.city || ""}, ${orgData?.state || ""}, ${orgData?.country || ""} - ${orgData?.postal_code || ""}`}
-                    readOnly
-                  />
-                </div>
-                <Separator />
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Payroll Payment Day</p>
-                    <p className="text-sm text-muted-foreground">
-                      Day of the month for payroll
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-lg">
-                      {orgData?.payroll_payment_day || "-"}
-                    </span>
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </TabsContent>

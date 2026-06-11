@@ -46,10 +46,6 @@ export default function Login() {
           navigate('/superadmin');
           break;
 
-        case 'org_owner':
-          navigate('/organization/dashboard');
-          break;
-
         case 'restaurant_admin':
           navigate('/restaurant/dashboard');
           break;

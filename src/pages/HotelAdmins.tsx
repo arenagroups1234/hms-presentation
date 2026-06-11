@@ -338,26 +338,26 @@ export default function HotelAdmins() {
           <div className="space-y-6">
              <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-indigo-50 text-indigo-600 font-black text-xs">01</span>
-                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Account Credentials</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-50 text-sm uppercase tracking-tight">Account Credentials</h3>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name *</Label>
-                  <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="e.g. Suresh Raina" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Full Name *</Label>
+                  <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="e.g. Suresh Raina" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Login Email *</Label>
-                  <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="suresh.hotel@example.com" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Login Email *</Label>
+                  <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="suresh.hotel@example.com" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number *</Label>
-                  <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="9876543210" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Mobile Number *</Label>
+                  <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="9876543210" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
-                  <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="Default: SecurePassword123" />
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Password</Label>
+                  <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="Default: SecurePassword123" />
                 </div>
              </div>
           </div>
@@ -366,12 +366,12 @@ export default function HotelAdmins() {
             <div className="space-y-6">
               <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 font-black text-xs">02</span>
-                <h3 className="font-black text-slate-800 text-sm uppercase tracking-tight">Branch Assignment</h3>
+                <h3 className="font-black text-slate-800 dark:text-slate-50 text-sm uppercase tracking-tight">Branch Assignment</h3>
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Select Hotel Branch *</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Select Hotel Branch *</Label>
                 <Select value={formState.hotelId} onValueChange={(val) => setFormState({...formState, hotelId: val})}>
-                  <SelectTrigger className="h-12 rounded-xl bg-slate-50/50 border-slate-100">
+                  <SelectTrigger className="h-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100">
                     <SelectValue placeholder="Search and choose branch" />
                   </SelectTrigger>
                   <SelectContent className="rounded-2xl shadow-2xl border-slate-100">
@@ -382,17 +382,17 @@ export default function HotelAdmins() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Joining Date</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">Joining Date</Label>
                   <div className="relative">
-                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input type="date" value={formState.joiningDate} onChange={(e) => setFormState({...formState, joiningDate: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-200" />
+                    <Input type="date" value={formState.joiningDate} onChange={(e) => setFormState({...formState, joiningDate: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">On-site Address</Label>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-200 ml-1">On-site Address</Label>
                   <div className="relative">
-                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="e.g. Mumbai Main Branch" />
+                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-200" />
+                    <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="e.g. Mumbai Main Branch" />
                   </div>
                 </div>
               </div>

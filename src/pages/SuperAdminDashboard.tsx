@@ -122,7 +122,7 @@ const ALERTS: Alert[] = [
 ];
 
 const RECENT_ACTIVITIES = [
-  { id: 1, user: 'John Doe', action: 'Created new organization', entity: 'Oceanic Hotels', time: '2 hours ago', icon: Building2, color: 'text-blue-500' },
+  { id: 1, user: 'John Doe', action: 'Created new hotel', entity: 'Oceanic Hotels', time: '2 hours ago', icon: Building2, color: 'text-blue-500' },
   { id: 2, user: 'Sarah Smith', action: 'Approved subscription', entity: 'Starter Plan', time: '4 hours ago', icon: CreditCard, color: 'text-emerald-500' },
   { id: 3, user: 'System', action: 'Backup completed', entity: 'Database', time: '6 hours ago', icon: RefreshCw, color: 'text-purple-500' },
   { id: 4, user: 'Mike Ross', action: 'Rejected hotel request', entity: 'Budget Inn', time: 'yesterday', icon: AlertCircle, color: 'text-red-500' },
@@ -249,7 +249,8 @@ export default function SuperAdminDashboard() {
     
     const summaryData = [
       { Category: 'Total Organizations', Value: data?.total_organizations || 0 },
-      { Category: 'Total Owners', Value: data?.total_owners || 0 },
+      { Category: 'Total Hotels', Value: data?.total_hotels || 0 },
+      { Category: 'Total Restaurants', Value: data?.total_restaurants || 0 },
       { Category: 'Subscription Plans', Value: data?.total_subscription_plans || 0 },
       { Category: 'Total Revenue', Value: data?.total_revenue || 0 },
       { Category: 'Active Hotels', Value: STATS.activeHotels },
@@ -323,13 +324,19 @@ export default function SuperAdminDashboard() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8"
       >
         <motion.div variants={itemVariants} className="h-full">
           <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />}  growth={data?.org_growth_rate || 0} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Owners" value={data?.total_owners} sub="Active accounts" icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />} growth={data?.total_owners_growth_rate || 0} />
+          <StatCard title="Hotels" value={data?.total_hotels} sub="Total properties" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_growth_rate || 0} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Restaurants" value={data?.total_restaurants} sub="Active outlets" icon={<Utensils className="w-5 h-5" strokeWidth={1.5} />} growth={data?.restaurant_growth_rate || 0} />
+        </motion.div>
+        <motion.div variants={itemVariants} className="h-full">
+          <StatCard title="Hotel Admins" value={data?.total_hotel_admins} sub="Active accounts" icon={<UserCheck className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_admin_growth_rate || 0} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
           <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
