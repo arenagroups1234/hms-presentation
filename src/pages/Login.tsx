@@ -111,13 +111,13 @@ export default function Login() {
 
         {/* Login Card */}
 
-        <Card className="shadow-card backdrop-blur-md bg-white/30 border border-white/20">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl text-center">
+        <Card className="shadow-2xl bg-white border border-[#001f3f]/10 rounded-[30px] p-2">
+          <CardHeader className="space-y-1 pb-4">
+            <CardTitle className="text-3xl font-black text-center text-[#001f3f]">
               Sign in
             </CardTitle>
 
-            <CardDescription className="text-center">
+            <CardDescription className="text-center font-medium text-slate-500">
               Enter your credentials to access your account
             </CardDescription>
           </CardHeader>
@@ -125,19 +125,20 @@ export default function Login() {
           <CardContent>
             <form
               onSubmit={handleSubmit}
-              className="space-y-4"
+              className="space-y-6"
             >
               {/* Email */}
 
               <div className="space-y-2">
-                <Label htmlFor="email">
-                  Email
+                <Label htmlFor="email" className="font-bold text-[#001f3f]">
+                  Email Address
                 </Label>
 
                 <Input
                   id="email"
                   type="email"
-                  placeholder="Enter your email"
+                  placeholder="name@organization.com"
+                  className="h-12 border-slate-200 focus:border-[#001f3f] focus:ring-[#001f3f]"
                   value={email}
                   onChange={(e) =>
                     setEmail(e.target.value)
@@ -149,7 +150,7 @@ export default function Login() {
               {/* Password */}
 
               <div className="space-y-2">
-                <Label htmlFor="password">
+                <Label htmlFor="password" className="font-bold text-[#001f3f]">
                   Password
                 </Label>
 
@@ -161,7 +162,8 @@ export default function Login() {
                         ? 'text'
                         : 'password'
                     }
-                    placeholder="Enter your password"
+                    placeholder="••••••••"
+                    className="h-12 border-slate-200 focus:border-[#001f3f] focus:ring-[#001f3f]"
                     value={password}
                     onChange={(e) =>
                       setPassword(
@@ -175,7 +177,7 @@ export default function Login() {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent text-[#001f3f]"
                     onClick={() =>
                       setShowPassword(
                         !showPassword
@@ -183,9 +185,9 @@ export default function Login() {
                     }
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
+                      <EyeOff className="h-4 w-4" />
                     ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
+                      <Eye className="h-4 w-4" />
                     )}
                   </Button>
                 </div>
@@ -195,14 +197,14 @@ export default function Login() {
 
               <Button
                 type="submit"
-                className="w-full"
+                className="w-full h-12 bg-[#001f3f] hover:bg-[#002b5b] text-white font-black text-lg transition-all"
                 disabled={isLoading}
               >
                 {isLoading && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
 
-                Sign in
+                Access Dashboard
               </Button>
             </form>
 

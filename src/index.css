@@ -5,67 +5,66 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 66 100% 50%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 191 100% 50%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 217 91% 22%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222 47% 11%;
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 10% 3.9%;
-    --radius: 1rem;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 217 91% 22%;
+    --radius: 0.5rem;
 
-    /* Sidebar - keep it dark by default if preferred, or light for theme consistency */
-    --sidebar-background: 240 10% 3.9%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 66 100% 50%;
-    --sidebar-primary-foreground: 240 5.9% 10%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 66 100% 50%;
-    --sidebar-muted: 215 20% 65%;
+    --sidebar-background: 217 91% 22%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 0 0% 100%;
+    --sidebar-primary-foreground: 217 91% 22%;
+    --sidebar-accent: 217 91% 30%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 217 91% 30%;
+    --sidebar-ring: 217 91% 22%;
+    --sidebar-muted: 217 91% 40%;
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 224 20% 11%;
-    --card-foreground: 0 0% 98%;
-    --popover: 224 20% 11%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 66 100% 50%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 191 100% 50%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 215 20% 65%;
+    --background: 222 47% 11%;
+    --foreground: 0 0% 100%;
+    --card: 222 47% 11%;
+    --card-foreground: 0 0% 100%;
+    --popover: 222 47% 11%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 217 91% 22%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 217 91% 22%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 217 91% 30%;
     --muted-foreground: 215 20% 65%;
-    --accent: 258 90% 66%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 217 91% 30%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 66 100% 50%;
+    --border: 217 91% 30%;
+    --input: 217 91% 30%;
+    --ring: 217 91% 22%;
 
-    --sidebar-background: 240 10% 3.9%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 66 100% 50%;
-    --sidebar-primary-foreground: 240 5.9% 10%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 66 100% 50%;
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 217 91% 22%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 217 91% 30%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 217 91% 30%;
+    --sidebar-ring: 217 91% 22%;
     --sidebar-muted: 215 20% 65%;
   }
 
@@ -87,17 +86,32 @@
   }
 }
 
+@layer components {
+  .gradient-primary {
+    @apply bg-gradient-to-br from-[#001f3f] to-blue-700;
+  }
+  .gradient-success {
+    @apply bg-gradient-to-br from-emerald-500 to-teal-600;
+  }
+  .gradient-warning {
+    @apply bg-gradient-to-br from-amber-400 to-orange-500;
+  }
+  .gradient-destructive {
+    @apply bg-gradient-to-br from-red-500 to-rose-600;
+  }
+}
+
 @layer utilities {
   .glass {
     @apply bg-card/40 backdrop-blur-2xl border border-white/10;
   }
   
   .neon-shadow {
-    box-shadow: 0 0 20px rgba(217, 255, 0, 0.3);
+    box-shadow: 0 0 20px hsla(var(--primary), 0.3);
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-b from-white to-white/70;
+    @apply bg-clip-text text-transparent bg-gradient-to-b from-primary to-primary/70;
   }
 }
 

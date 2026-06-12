@@ -27,6 +27,41 @@ export const useAuthStore = create<AuthState>()(
       login: async (email: string, password: string) => {
         set({ isLoading: true });
 
+        // 🛠️ MOCK LOGIN FOR DEVELOPMENT
+        const mockUsers: Record<string, any> = {
+          'superadmin@hms.com': { role: 'super_admin', name: 'Super Admin', id: 'mock-sa-1' },
+          'hoteladmin@hms.com': { role: 'hotel_admin', name: 'Hotel Admin', id: 'mock-ha-1' },
+          'manager@hms.com': { role: 'manager', name: 'Hotel Manager', id: 'mock-hm-1' }
+        };
+
+        if (password === 'admin123' && mockUsers[email.toLowerCase()]) {
+          const mock = mockUsers[email.toLowerCase()];
+          const user: User = {
+            id: mock.id,
+            email: email.toLowerCase(),
+            name: mock.name,
+            role: mock.role,
+            hotelId: 'mock-hotel-1',
+            organization_id: 'mock-org-1',
+            createdAt: new Date().toISOString(),
+            mobile: '1234567890',
+            organizations: 'Mock Organization',
+            organizationId: 'mock-org-1',
+            bussinessType: 'Hotel',
+          };
+
+          localStorage.setItem(AUTH_TOKEN_KEY, 'mock-token-' + mock.role);
+          localStorage.setItem(ACTIVE_ORG_KEY, 'mock-org-1');
+          localStorage.setItem('active-branch-id', 'mock-hotel-1');
+
+          set({
+            user,
+            isAuthenticated: true,
+            isLoading: false,
+          });
+          return true;
+        }
+
         try {
           const response = await fetch(`${API_BASE_URL}/api/accounts/login/`, {
             method: 'POST',

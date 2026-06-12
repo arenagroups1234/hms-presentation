@@ -6,9 +6,12 @@ import { navigationConfig, getRoleLabel } from '@/config/navigation';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/use-mobile';
+import React, { useState } from 'react';
 import { 
   ChevronLeft, 
   ChevronRight, 
+  ChevronDown,
+  ChevronUp,
   LogOut, 
   Building2,
   Moon,
@@ -36,11 +39,20 @@ export function AppSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const [expandedItems, setExpandedItems] = useState<string[]>([]);
 
   if (!user || !user.role) return null;
 
   const navigation = navigationConfig[user.role] || navigationConfig.hotel_admin;
   const roleLabel = getRoleLabel(user.role || 'hotel_admin');
+
+  const toggleExpand = (title: string) => {
+    setExpandedItems(prev => 
+      prev.includes(title) 
+        ? prev.filter(t => t !== title) 
+        : [...prev, title]
+    );
+  };
 
   return (    <>
       {/* Mobile Overlay */}
@@ -97,11 +109,56 @@ export function AppSidebar() {
                 )}
                 <ul className="space-y-1">
                   {group.items.map((item) => {
-                    const isActive = location.pathname === item.href;
+                    const hasChildren = item.children && item.children.length > 0;
+                    const isExpanded = expandedItems.includes(item.title);
+                    const isActive = item.href ? location.pathname === item.href : false;
+                    
+                    if (hasChildren) {
+                      return (
+                        <li key={item.title} className="space-y-1">
+                          <button
+                            onClick={() => toggleExpand(item.title)}
+                            className={cn(
+                              'flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-sidebar-foreground hover:bg-sidebar-accent'
+                            )}
+                          >
+                            <div className="flex items-center gap-3">
+                              <item.icon className="h-5 w-5 flex-shrink-0" />
+                              {(!sidebarCollapsed || isMobile) && <span>{item.title}</span>}
+                            </div>
+                            {(!sidebarCollapsed || isMobile) && (
+                              isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                            )}
+                          </button>
+                          {isExpanded && (!sidebarCollapsed || isMobile) && (
+                            <ul className="pl-9 space-y-1 mt-1">
+                              {item.children?.map((child) => (
+                                <li key={child.href}>
+                                  <NavLink
+                                    to={child.href}
+                                    onClick={() => isMobile && toggleSidebar()}
+                                    className={cn(
+                                      'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+                                      location.pathname === child.href
+                                        ? 'bg-sidebar-primary text-sidebar-primary-foreground font-medium'
+                                        : 'text-sidebar-muted hover:text-sidebar-foreground hover:bg-sidebar-accent'
+                                    )}
+                                  >
+                                    {child.icon && <child.icon className="h-4 w-4" />}
+                                    <span>{child.title}</span>
+                                  </NavLink>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    }
+
                     return (
                       <li key={item.href}>
                         <NavLink
-                          to={item.href}
+                          to={item.href || '#'}
                           onClick={() => isMobile && toggleSidebar()}
                           className={cn(
                             'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',

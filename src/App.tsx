@@ -55,6 +55,9 @@ import MonthlyReports from "./pages/MonthlyReports";
 import Profile from "./pages/Profile";
 import Unauthorized from "./pages/Unauthorized";
 import Landing from "./pages/Landing";
+import Notifications from "./pages/Notifications";
+import Support from "./pages/Support";
+import Terms from "./pages/Terms";
 import { ProtectedRoute } from "./components/common/ProtectedRoute";
  
 
@@ -136,6 +139,9 @@ const App = () => (
           <Route path="/amenities" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Amenities /></DashboardLayout></ProtectedRoute>} />
           <Route path="/inventory-categories" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><InventoryCategories /></DashboardLayout></ProtectedRoute>} />
           <Route path="/attendance" element={<ProtectedRoute allowedRoles={['staff', 'manager', 'hr', 'super_admin']}><DashboardLayout><AttendancePage /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/notifications" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Notifications /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/support" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Support /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/terms" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Terms /></DashboardLayout></ProtectedRoute>} />
           <Route path="/leaves" element={<ProtectedRoute allowedRoles={['staff', 'manager', 'hr', 'super_admin']}><DashboardLayout><Leaves /></DashboardLayout></ProtectedRoute>} />
           <Route path="/payroll" element={<ProtectedRoute allowedRoles={['staff', 'manager', 'hr', 'super_admin']}><DashboardLayout><Payroll /></DashboardLayout></ProtectedRoute>} />
   

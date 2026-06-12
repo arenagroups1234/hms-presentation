@@ -25,6 +25,7 @@ import {
   User,
   Bell,
   MenuSquare,
+  MessageSquare,
   CalendarCheck,
   Utensils,
   Shield,
@@ -64,30 +65,37 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
-      title: 'Property Network',
+      title: 'User Management',
       items: [
-        { title: 'Hotels', href: '/hotels', icon: Building2 },
-        { title: 'Hotel Admins', href: '/hotel-admins', icon: UserCog },
-        { title: 'Restaurants', href: '/restaurants', icon: Utensils },
-        { title: 'Restaurant Admins', href: '/restaurant-admins', icon: UserCheck },
+        { 
+          title: 'User And Hotels', 
+          icon: Building2,
+          children: [
+            { title: 'Hotels List', href: '/hotels', icon: Building2 },
+            { title: 'User List', href: '/hotel-admins', icon: Users },
+            { title: 'Payment Details', href: '/subscriptions/active', icon: CreditCard },
+          ]
+        },
       ],
     },
     {
-      title: 'Plans & Subscriptions',
+      title: 'Management',
       items: [
-        { title: 'Subscription Plans', href: '/subscriptions', icon: CreditCard },
-        { title: 'Active Subscriptions', href: '/subscriptions/active', icon: UserCheck },
-        { title: 'Expired Subscriptions', href: '/subscriptions/expired', icon: Clock },
-        { title: 'Plan Features', href: '/plan-features', icon: LayoutGrid },
-        { title: 'Plan Limits', href: '/plan-limits', icon: Gauge },
+        { title: 'Plans', href: '/subscriptions', icon: Package },
+        { title: 'Overview', href: '/reports', icon: BarChart3 },
       ],
     },
     {
-      title: 'System Control',
+      title: 'Communication',
       items: [
-        { title: 'Role Management', href: '/role-management', icon: Shield },
-        { title: 'Global Reports', href: '/reports', icon: BarChart3 },
-        { title: 'System Settings', href: '/settings', icon: Settings },
+        { title: 'Send Message', href: '/notifications', icon: Bell },
+        { title: 'Support Request', href: '/support', icon: MessageSquare },
+      ],
+    },
+    {
+      title: 'Legal',
+      items: [
+        { title: 'Terms And Condition', href: '/terms', icon: FileText },
       ],
     },
   ],
