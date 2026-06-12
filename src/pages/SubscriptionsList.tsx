@@ -131,7 +131,7 @@ export default function SubscriptionsList() {
           { label: 'Active Subscriptions', value: stats.active + stats.expiring, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
           { label: 'Pending Renewals', value: stats.expiring, icon: AlertTriangle, color: 'text-amber-500', bg: 'bg-amber-500/10' },
           { label: 'Total Revenue', value: `₹${(stats.revenue / 1000).toFixed(1)}k`, icon: TrendingUp, color: 'text-primary', bg: 'bg-primary/10' },
-          { label: 'System Uptime', value: '99.9%', icon: CreditCard, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+          { label: 'System Uptime', value: '99.99%', icon: CreditCard, color: 'text-blue-500', bg: 'bg-blue-500/10' },
         ].map((stat, i) => (
           <Card key={i} className="border-white/10 shadow-xl overflow-hidden group">
             <CardContent className="p-6">

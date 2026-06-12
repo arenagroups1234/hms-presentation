@@ -211,7 +211,7 @@ export default function Reports() {
                 {[
                   { label: 'API Response Time', value: 98, color: '#8b5cf6', sub: 'Target: < 200ms' },
                   { label: 'Database Efficiency', value: 94, color: '#10b981', sub: 'No bottlenecks detected' },
-                  { label: 'Cloud Availability', value: 99.9, color: '#3b82f6', sub: '99.9% SLI maintained' },
+                  { label: 'Cloud Availability', value: 99.99, color: '#3b82f6', sub: '99.99% SLI maintained' },
                 ].map((metric) => (
                   <div key={metric.label} className="space-y-3">
                     <div className="flex justify-between items-end">
