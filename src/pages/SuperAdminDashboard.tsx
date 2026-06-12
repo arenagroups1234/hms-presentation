@@ -13,7 +13,6 @@ import {
 import { cn } from '@/lib/utils';
 import PlanManagement, { Plan } from '@/components/plans/PlanManagement';
 import HotelReviewModal from '@/components/hotels/HotelReviewModal';
-import { getSuperAdminDashboard } from '../services/dashboardService';
 
 import {
   Select,
@@ -24,10 +23,6 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import {motion} from 'framer-motion'
-
-
-
-
 
 interface DashboardData {
   total_organizations: number;
@@ -136,12 +131,6 @@ const TOP_HOTELS: Hotel[] = [
   { id: '5', name: 'Luxury Suites', revenue: 540000, occupancyRate: 79, totalRooms: 45, location: 'Los Angeles', status: 'active', joinedDate: '2023-05-12', plan: 'Starter' },
 ];
 
-const NEW_HOTELS: Hotel[] = [
-  { id: '6', name: 'The Royal Palace', revenue: 0, occupancyRate: 0, totalRooms: 200, location: 'Las Vegas', status: 'pending', joinedDate: '2024-01-10', email: 'manager@royalpalace.com', phone: '+1 555-0123' },
-  { id: '7', name: 'Ocean Breeze Hotel', revenue: 0, occupancyRate: 0, totalRooms: 150, location: 'San Diego', status: 'pending', joinedDate: '2024-01-08', email: 'info@oceanbreeze.com' },
-  { id: '8', name: 'Downtown Business Hotel', revenue: 0, occupancyRate: 0, totalRooms: 180, location: 'Houston', status: 'pending', joinedDate: '2024-01-05' },
-];
-
 // --- Utilities ---
 const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', maximumFractionDigits: 0
@@ -194,9 +183,6 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardP
   </Card>
 );
 
-
-
-
 // --- Main Dashboard ---
 export default function SuperAdminDashboard() {
   const [dateRange, setDateRange] = useState('last30days');
@@ -207,22 +193,45 @@ export default function SuperAdminDashboard() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  // 🔥 API CALL
-  const fetchData = async () => {
+  // 🔥 MOCKED DATA FETCH
+  const fetchData = useCallback(async () => {
+    setLoading(true);
     try {
-      const res = await getSuperAdminDashboard();
-      setData(res);
-      console.log(res)
+      // Simulating network delay
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      const mockData: DashboardData = {
+        total_organizations: 42,
+        total_hotels: 156,
+        total_restaurants: 84,
+        total_owners: 45,
+        total_hotel_admins: 168,
+        total_restaurant_admins: 92,
+        total_subscription_plans: 3,
+        total_revenue: "45,28,000",
+        org_growth_rate: 12.5,
+        hotel_growth_rate: 8.4,
+        restaurant_growth_rate: 5.2,
+        revenue_growth_rate: 15.8,
+        hotel_admin_growth_rate: 10.2,
+        restaurant_admin_growth_rate: 7.4,
+        total_owners_growth_rate: 4.5,
+        owner_growth_rate: 4.5,
+        plan_growth_rate: 0
+      };
+      
+      setData(mockData);
+      setPlans(INITIAL_PLANS);
     } catch (err) {
       console.error('Dashboard Error:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -232,12 +241,10 @@ export default function SuperAdminDashboard() {
 
   const handleHotelApprove = (hotelId: string, planId: string, notes: string) => {
     console.log('Approved:', { hotelId, planId, notes });
-    // API call here
   };
 
   const handleHotelReject = (hotelId: string, reason: string) => {
     console.log('Rejected:', { hotelId, reason });
-    // API call here
   };
 
   const handlePlanSave = (updatedPlans: Plan[]) => {
@@ -287,12 +294,23 @@ export default function SuperAdminDashboard() {
     visible: { opacity: 1, y: 0 }
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-12 h-12 text-primary animate-spin" />
+          <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs animate-pulse">Initializing HMS Intelligence...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-background p-2 sm:p-6 text-foreground">
+    <div className="min-h-screen bg-gray-50 dark:bg-background p-2 sm:p-6 text-foreground animate-fade-in">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Super Admin Dashboard</h1>
+          <h1 className="text-3xl font-black tracking-tight text-gray-900 dark:text-white">Super Admin Dashboard</h1>
           <p className="text-gray-600 dark:text-slate-400 mt-1">System-wide overview and management</p>
         </div>
         <div className="flex items-center gap-3">
@@ -300,26 +318,26 @@ export default function SuperAdminDashboard() {
             value={dateRange}
             onValueChange={setDateRange}
           >
-            <SelectTrigger className='dark:bg-slate-800 dark:border-slate-700'>
+            <SelectTrigger className='dark:bg-slate-800 dark:border-slate-700 w-[180px]'>
               <SelectValue placeholder="Select a duration" /> </SelectTrigger>
             <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
-              <SelectItem value="last30days" className="dark:focus:bg-slate-800">Last 30 Days</SelectItem>
-              <SelectItem value="today" className="dark:focus:bg-slate-800">Today</SelectItem>
-              <SelectItem value="last7days" className="dark:focus:bg-slate-800">Last 7 Days</SelectItem>
-              <SelectItem value="thisMonth" className="dark:focus:bg-slate-800">This Month</SelectItem>
+              <SelectItem value="last30days">Last 30 Days</SelectItem>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="last7days">Last 7 Days</SelectItem>
+              <SelectItem value="thisMonth">This Month</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant='secondary' onClick={handleRefresh} className={`py-2 px-3 border border-gray-300 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-800 `}>
+          <Button variant='secondary' onClick={handleRefresh} className={`p-2 border border-gray-300 dark:border-slate-700 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 dark:bg-slate-800 `}>
             <RefreshCw className={`w-5 h-5 text-gray-600 dark:text-slate-400 ${refreshing ? 'animate-spin' : ''}`} />
           </Button>
-          <Button className="" onClick={handleExport}>
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export</span>
+          <Button className="bg-primary text-white font-bold" onClick={handleExport}>
+            <Download className="w-4 h-4 mr-2" />
+            <span className="hidden sm:inline">Export Report</span>
           </Button>
         </div>
       </div>
 
-      {/* Primary Stats - Navigation Based */}
+      {/* Primary Stats */}
       <motion.div 
         variants={containerVariants}
         initial="hidden"
@@ -327,55 +345,71 @@ export default function SuperAdminDashboard() {
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8"
       >
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />}  growth={data?.org_growth_rate || 0} />
+          <StatCard title="Organizations" value={data?.total_organizations}  sub="Total registered" icon={<Building2 className="w-5 h-5" />} trend="+12.5%" trendUp={true} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Hotels" value={data?.total_hotels} sub="Total properties" icon={<Building2 className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_growth_rate || 0} />
+          <StatCard title="Hotels" value={data?.total_hotels} sub="Total properties" icon={<Building2 className="w-5 h-5" />} trend="+8.4%" trendUp={true} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Restaurants" value={data?.total_restaurants} sub="Active outlets" icon={<Utensils className="w-5 h-5" strokeWidth={1.5} />} growth={data?.restaurant_growth_rate || 0} />
+          <StatCard title="Restaurants" value={data?.total_restaurants} sub="Active outlets" icon={<Utensils className="w-5 h-5" />} trend="+5.2%" trendUp={true} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Hotel Admins" value={data?.total_hotel_admins} sub="Active accounts" icon={<UserCheck className="w-5 h-5" strokeWidth={1.5} />} growth={data?.hotel_admin_growth_rate || 0} />
+          <StatCard title="Hotel Admins" value={data?.total_hotel_admins} sub="Active accounts" icon={<UserCheck className="w-5 h-5" />} trend="+10.2%" trendUp={true} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Subscription Plans" value={data?.total_subscription_plans} sub="Active plan types" icon={<CreditCard className="w-5 h-5" strokeWidth={1.5} />} />
+          <StatCard title="Plans" value={data?.total_subscription_plans} sub="Active tiers" icon={<CreditCard className="w-5 h-5" />} trend="Stable" trendUp={true} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub={`All time: ${formatCurrency(STATS.revenueAllTime)}`} icon={<IndianRupee className="w-5 h-5" strokeWidth={1.5} />} growth={data?.revenue_growth_rate || 0}/>
+          <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub="All time" icon={<IndianRupee className="w-5 h-5" />} trend="+15.8%" trendUp={true} />
         </motion.div>
       </motion.div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <Card className="p-2">
-          <div className="flex items-center justify-between mb-6 p-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Revenue Trend</h3>
-            <span className="flex items-center gap-2 text-sm text-gray-500 dark:text-slate-400 bg-orange-50/50 dark:bg-orange-900/10 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-8">
+            <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Revenue Intelligence</h3>
+            <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground bg-muted px-3 py-1 rounded-full"><Filter className="w-3 h-3" /> Monthly Analysis</span>
           </div>
-          <ResponsiveContainer width="100%" height={280}>
+          <ResponsiveContainer width="100%" height={300}>
             <LineChart data={REVENUE_DATA}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" className="dark:opacity-10" />
-              <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `₹${v/1000000}M`} />
-              <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb', backgroundColor: 'var(--card)' }} labelStyle={{ color: 'var(--foreground)' }} formatter={(v: number) => formatCurrency(v)} />
-              <Line type="monotone" dataKey="revenue" stroke="#f97316" strokeWidth={2} dot={false} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+              <XAxis dataKey="month" stroke="#9ca3af" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
+              <YAxis stroke="#9ca3af" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} tickFormatter={(v) => `₹${v/100000}L`} />
+              <Tooltip 
+                contentStyle={{ borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(15,23,42,0.9)', backdropFilter: 'blur(10px)' }} 
+                itemStyle={{ color: '#fff', fontSize: '12px', fontWeight: 'bold' }}
+                labelStyle={{ color: '#94a3b8', fontSize: '10px', marginBottom: '4px' }}
+                formatter={(v: number) => formatCurrency(v)} 
+              />
+              <Line type="monotone" dataKey="revenue" stroke="#f97316" strokeWidth={4} dot={false} animationDuration={2000} />
             </LineChart>
           </ResponsiveContainer>
         </Card>
 
-        <Card className="">
-          <div className="flex items-center justify-between mb-6 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Booking Trend</h3>
-            <span className="flex items-center gap-2 text-sm text-gray-500 dark:text-slate-400 bg-orange-50/50 dark:bg-orange-900/10 transition-all duration-300 p-2 rounded-sm"><Filter className="w-4 h-4" /> Monthly</span>
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-8">
+            <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Booking Volume</h3>
+            <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground bg-muted px-3 py-1 rounded-full"><Filter className="w-3 h-3" /> Global Activity</span>
           </div>
-          <ResponsiveContainer width="100%" height={280}>
+          <ResponsiveContainer width="100%" height={300}>
             <BarChart data={REVENUE_DATA}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" className="dark:opacity-10" />
-              <XAxis dataKey="month" stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis stroke="#9ca3af" fontSize={12} tickLine={false} axisLine={false} />
-              <Tooltip contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb', backgroundColor: 'var(--card)' }} labelStyle={{ color: 'var(--foreground)' }} />
-              <Bar dataKey="bookings" fill="#f97316" radius={[4, 4, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+              <XAxis dataKey="month" stroke="#9ca3af" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
+              <YAxis stroke="#9ca3af" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
+              <Tooltip 
+                 contentStyle={{ borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'rgba(15,23,42,0.9)', backdropFilter: 'blur(10px)' }} 
+                 itemStyle={{ color: '#fff', fontSize: '12px', fontWeight: 'bold' }}
+                 labelStyle={{ color: '#94a3b8', fontSize: '10px', marginBottom: '4px' }}
+              />
+              <Bar dataKey="bookings" fill="url(#colorBar)" radius={[6, 6, 0, 0]}>
+                <defs>
+                  <linearGradient id="colorBar" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#8b5cf6" stopOpacity={1}/>
+                    <stop offset="100%" stopColor="#6366f1" stopOpacity={1}/>
+                  </linearGradient>
+                </defs>
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </Card>
@@ -384,25 +418,25 @@ export default function SuperAdminDashboard() {
       {/* Alerts & Activities */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <Card className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">System Alerts</h3>
-            <Button variant='link' className="dark:text-orange-400">View All</Button>
+          <div className="flex items-center justify-between mb-8">
+            <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Critical Alerts</h3>
+            <Button variant='ghost' className="text-primary font-black text-xs uppercase tracking-widest">Resolve All</Button>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {ALERTS.map((alert) => (
-              <div key={alert.id} className="flex items-start gap-4 p-4 rounded-lg border border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all duration-200 ease-in-out hover:shadow-sm">
-                <div className={`p-2 rounded-lg ${alert.type === 'subscription' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400' : alert.type === 'payment' ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'}`}>
+              <div key={alert.id} className="flex items-start gap-4 p-4 rounded-2xl bg-muted/30 border border-white/5 hover:bg-muted/50 transition-all cursor-pointer">
+                <div className={`p-3 rounded-xl ${alert.type === 'subscription' ? 'bg-purple-500/10 text-purple-500' : alert.type === 'payment' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
                   {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
                 </div>
                 <div className="flex-1">
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2 mb-1">
                     <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{alert.message}</p>
-                      {alert.hotelName && <p className="text-sm text-gray-500 dark:text-slate-400">{alert.hotelName}</p>}
+                      <p className="text-sm font-bold text-foreground">{alert.message}</p>
+                      {alert.hotelName && <p className="text-xs font-medium text-muted-foreground">{alert.hotelName}</p>}
                     </div>
                     <Badge type={alert.severity === 'high' ? 'danger' : alert.severity === 'medium' ? 'warning' : 'neutral'} text={alert.severity} />
                   </div>
-                  <p className="text-xs text-gray-400 dark:text-slate-500 mt-2">{new Date(alert.timestamp).toLocaleString()}</p>
+                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2">{new Date(alert.timestamp).toLocaleDateString()} • {new Date(alert.timestamp).toLocaleTimeString()}</p>
                 </div>
               </div>
             ))}
@@ -410,26 +444,26 @@ export default function SuperAdminDashboard() {
         </Card>
 
         <Card className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Recent Activities</h3>
-            <Button variant='link' className="dark:text-orange-400">Activity Log</Button>
+          <div className="flex items-center justify-between mb-8">
+            <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Live Activity</h3>
+            <Button variant='ghost' className="text-primary font-black text-xs uppercase tracking-widest">Full Log</Button>
           </div>
-          <div className="space-y-6">
+          <div className="space-y-6 relative before:absolute before:left-[19px] before:top-2 before:bottom-2 before:w-px before:bg-white/5">
             {RECENT_ACTIVITIES.map((activity) => (
-              <div key={activity.id} className="flex gap-4 relative">
-                <div className={cn("mt-1 p-2 rounded-full bg-muted/50", activity.color)}>
+              <div key={activity.id} className="flex gap-4 relative z-10">
+                <div className={cn("p-2.5 rounded-full bg-slate-900 border border-white/10", activity.color)}>
                   <activity.icon className="w-4 h-4" />
                 </div>
-                <div className="flex-1 border-b border-border/50 pb-4 last:border-0">
+                <div className="flex-1 pb-4 border-b border-white/5 last:border-0">
                   <div className="flex justify-between items-start mb-1">
-                    <p className="text-sm font-medium text-foreground">
-                      {activity.user} <span className="text-muted-foreground font-normal">{activity.action}</span> {activity.entity}
+                    <p className="text-sm font-bold text-foreground">
+                      {activity.user} <span className="text-muted-foreground font-medium">{activity.action}</span> {activity.entity}
                     </p>
-                    <span className="text-[10px] text-muted-foreground whitespace-nowrap">{activity.time}</span>
+                    <span className="text-[10px] font-black uppercase text-muted-foreground whitespace-nowrap ml-4">{activity.time}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span className="text-[10px] text-muted-foreground">Successful</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/80">Verified</span>
                   </div>
                 </div>
               </div>
@@ -438,53 +472,55 @@ export default function SuperAdminDashboard() {
         </Card>
       </div>
 
-      {/* Subscription Plans - External Component */}
+      {/* Subscription Plans Stats */}
       <div className="mb-8">
-        {/* MRR Stats */}
         <motion.div 
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-100px" }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
         >
-          <motion.div variants={itemVariants} className="h-full">
-            <Card className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
-              <p className="text-purple-100 text-sm font-medium">Monthly Recurring Revenue</p>
-              <p className="text-2xl font-bold mt-1">{formatCurrency(STATS.mrr)}</p>
-              <p className="text-purple-100 text-xs mt-2">+12% from last month</p>
+          <motion.div variants={itemVariants}>
+            <Card className="bg-gradient-to-br from-purple-600 to-indigo-700 p-6 text-white shadow-xl hover:scale-[1.02] transition-transform">
+              <p className="text-purple-100 text-[10px] font-black uppercase tracking-[0.2em] mb-2">Monthly Recurring</p>
+              <h4 className="text-3xl font-black tracking-tighter">{formatCurrency(STATS.mrr)}</h4>
+              <div className="flex items-center gap-2 mt-4 text-[10px] font-black uppercase">
+                <TrendingUp size={14} /> +12% growth
+              </div>
             </Card>
           </motion.div>
-          <motion.div variants={itemVariants} className="h-full">
-            <Card className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-5 text-white hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
-              <p className="text-blue-100 text-sm font-medium">Annual Recurring Revenue</p>
-              <p className="text-2xl font-bold mt-1">₹{(STATS.arr/1000000).toFixed(2)}M</p>
-              <p className="text-blue-100 text-xs mt-2">Projected for year</p>
+          <motion.div variants={itemVariants}>
+            <Card className="bg-gradient-to-br from-blue-600 to-cyan-700 p-6 text-white shadow-xl hover:scale-[1.02] transition-transform">
+              <p className="text-blue-100 text-[10px] font-black uppercase tracking-[0.2em] mb-2">Annual Projection</p>
+              <h4 className="text-3xl font-black tracking-tighter">₹{(STATS.arr/1000000).toFixed(2)}M</h4>
+              <div className="flex items-center gap-2 mt-4 text-[10px] font-black uppercase">
+                <Star size={14} /> Target: ₹10M
+              </div>
             </Card>
           </motion.div>
-          <motion.div variants={itemVariants} className="h-full">
-            <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
-              <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Active Subscriptions</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">156</p>
-              <p className="text-emerald-600 dark:text-emerald-400 text-xs mt-2 font-medium">142 paid, 14 trial</p>
+          <motion.div variants={itemVariants}>
+            <Card className="p-6 border-white/10 shadow-xl">
+              <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mb-2">Active Subscriptions</p>
+              <h4 className="text-3xl font-black tracking-tighter">156</h4>
+              <p className="text-emerald-500 text-[10px] font-black uppercase mt-4">142 PAID • 14 TRIAL</p>
             </Card>
           </motion.div>
-          <motion.div variants={itemVariants} className="h-full">
-            <Card className="p-5 flex flex-col justify-center hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
-              <p className="text-gray-500 dark:text-slate-400 text-sm font-medium">Expiring This Month</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{STATS.expiringSoon}</p>
-              <p className="text-orange-600 dark:text-orange-400 text-xs mt-2 font-medium">Needs attention</p>
+          <motion.div variants={itemVariants}>
+            <Card className="p-6 border-white/10 shadow-xl">
+              <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] mb-2">Pending Renewals</p>
+              <h4 className="text-3xl font-black tracking-tighter">{STATS.expiringSoon}</h4>
+              <p className="text-orange-500 text-[10px] font-black uppercase mt-4">Immediate Attention</p>
             </Card>
           </motion.div>
         </motion.div>
 
-        {/* Plan Management Component */}
         <PlanManagement plans={plans} onSave={handlePlanSave} />
       </div>
 
       {/* Footer */}
-      <div className="mt-8 text-center text-xs text-gray-400 dark:text-slate-500">
-        HotelHub Super Admin Dashboard • v2.0 • Last synced: {new Date().toLocaleTimeString()}
+      <div className="mt-12 text-center text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground pb-12">
+        HMS Cloud Intelligence Engine • v3.4.0 • Distributed via NP Digital
       </div>
 
       {/* Modals */}
