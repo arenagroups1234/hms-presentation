@@ -275,7 +275,7 @@ export default function Hotels() {
             <StatCard title="Total Properties" value={hotels.length} icon={<Building2 />} color="indigo" />
             <StatCard title="Active Units" value={hotels.filter(h => h.is_active !== false).length} icon={<ShieldCheck />} color="emerald" />
             <StatCard title="Global Inventory" value={hotels.reduce((acc, h) => acc + (h.total_rooms || 0), 0)} icon={<BedDouble />} color="blue" />
-            <StatCard title="Network Health" value="99.9%" icon={<Star />} color="amber" />
+            <StatCard title="Network Health" value="99.99%" icon={<Star />} color="amber" />
           </motion.div>
 
           <Card className="border-white/10 shadow-2xl rounded-[2rem] overflow-hidden bg-card">
