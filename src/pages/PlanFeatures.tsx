@@ -273,15 +273,15 @@ export default function PlanFeatures() {
                   "p-4 rounded-2xl cursor-pointer border flex items-center gap-3",
                   selectedPlan?.id === plan.id
                     ? "bg-primary border-primary text-white shadow-lg shadow-primary/20 dark:shadow-primary/10"
-                    : "bg-white border-slate-100 hover:border-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800 dark:hover:border-slate-700 dark:hover:bg-slate-800/50",
+                    : "bg-card border-slate-100 hover:border-border hover:bg-muted dark:bg-slate-900 dark:border-slate-800 dark:hover:border-slate-700 dark:hover:bg-slate-800/50",
                 )}
               >
                 <div
                   className={cn(
                     "p-2.5 rounded-xl transition-colors",
                     selectedPlan?.id === plan.id
-                      ? "bg-white/10"
-                      : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500",
+                      ? "bg-card/10"
+                      : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-muted-foreground",
                   )}
                 >
                   <Building2 className="h-4 w-4" />
@@ -289,14 +289,14 @@ export default function PlanFeatures() {
                 <div className="flex-1">
                   <p className={cn(
                     "font-bold text-sm leading-tight transition-colors",
-                    selectedPlan?.id === plan.id ? "text-white" : "text-slate-900 dark:text-slate-100"
+                    selectedPlan?.id === plan.id ? "text-white" : "text-foreground dark:text-slate-100"
                   )}>{plan.name}</p>
                   <p
                     className={cn(
                       "text-[10px] font-black uppercase mt-0.5 transition-colors",
                       selectedPlan?.id === plan.id
                         ? "text-white/80"
-                        : "text-slate-400 dark:text-slate-500",
+                        : "text-slate-400 dark:text-muted-foreground",
                     )}
                   >
                     {plan.plan_type}
@@ -352,11 +352,11 @@ export default function PlanFeatures() {
                 >
                   <Card
                     key={feature.feature_code}
-                    className="rounded-3xl border-slate-200 dark:border-slate-800 overflow-hidden group hover:shadow-lg transition-all bg-white dark:bg-slate-900"
+                    className="rounded-3xl border-border dark:border-slate-800 overflow-hidden group hover:shadow-lg transition-all bg-card dark:bg-slate-900"
                   >
-                    <CardHeader className="bg-slate-50/50 dark:bg-slate-950/50 border-b dark:border-slate-800 pb-4">
+                    <CardHeader className="bg-muted/50 dark:bg-slate-950/50 border-b dark:border-slate-800 pb-4">
                       <div className="flex justify-between items-start">
-                        <div className="p-2.5 rounded-2xl bg-white dark:bg-slate-900 shadow-sm border border-slate-100 dark:border-slate-800">
+                        <div className="p-2.5 rounded-2xl bg-card dark:bg-slate-900 shadow-sm border border-slate-100 dark:border-slate-800">
                           {feature.is_enabled ? (
                             <CheckCircle2 className="h-5 w-5 text-emerald-500" />
                           ) : (
@@ -382,17 +382,17 @@ export default function PlanFeatures() {
                           </Button>
                         </div>
                       </div>
-                      <CardTitle className="mt-4 text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                      <CardTitle className="mt-4 text-lg font-black text-foreground dark:text-slate-100 tracking-tight">
                         {feature.feature_name}
                       </CardTitle>
                       <CardDescription>
-                        <code className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded uppercase tracking-wider font-bold">
+                        <code className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-muted-foreground dark:text-slate-400 px-2 py-0.5 rounded uppercase tracking-wider font-bold">
                           {feature.feature_code}
                         </code>
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="pt-4 flex justify-between items-center">
-                      <span className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-widest">
+                      <span className="text-[10px] font-black uppercase text-slate-400 dark:text-muted-foreground tracking-widest">
                         Access Level
                       </span>
                       <Badge
@@ -400,7 +400,7 @@ export default function PlanFeatures() {
                           "rounded-lg px-3 py-1 text-[10px] font-black uppercase shadow-sm",
                           feature.is_enabled
                             ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-500/20"
-                            : "bg-slate-50 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-100 dark:border-slate-800",
+                            : "bg-muted dark:bg-slate-800 text-slate-400 dark:text-muted-foreground border border-slate-100 dark:border-slate-800",
                         )}
                         variant="outline"
                       >
@@ -413,20 +413,20 @@ export default function PlanFeatures() {
 
               {(!selectedPlan.features ||
                 selectedPlan.features.length === 0) && (
-                <div className="col-span-full py-24 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
-                  <div className="w-16 h-16 bg-white dark:bg-slate-900 rounded-2xl shadow-sm flex items-center justify-center mx-auto mb-6 border dark:border-slate-800">
+                <div className="col-span-full py-24 text-center bg-muted dark:bg-slate-900/50 rounded-[3rem] border-2 border-dashed border-border dark:border-slate-800">
+                  <div className="w-16 h-16 bg-card dark:bg-slate-900 rounded-2xl shadow-sm flex items-center justify-center mx-auto mb-6 border dark:border-slate-800">
                     <UploadCloud className="h-8 w-8 text-slate-300 dark:text-slate-700" />
                   </div>
-                  <h4 className="text-xl font-black text-slate-900 dark:text-slate-100 mb-2">
+                  <h4 className="text-xl font-black text-foreground dark:text-slate-100 mb-2">
                     Initialize Features
                   </h4>
-                  <p className="text-slate-400 dark:text-slate-500 font-medium max-w-xs mx-auto mb-8">
+                  <p className="text-slate-400 dark:text-muted-foreground font-medium max-w-xs mx-auto mb-8">
                     No features configured for this plan. Import global models
                     or add manually.
                   </p>
                   <Button
                     onClick={handleBulkImport}
-                    className="rounded-2xl h-14 px-8 font-black bg-slate-900 dark:bg-slate-100 dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-200 shadow-xl shadow-slate-200 dark:shadow-none"
+                    className="rounded-2xl h-14 px-8 font-black bg-slate-900 dark:bg-slate-100 dark:text-foreground hover:bg-slate-800 dark:hover:bg-slate-200 shadow-xl shadow-slate-200 dark:shadow-none"
                   >
                     Run Bulk Import
                   </Button>
@@ -434,14 +434,14 @@ export default function PlanFeatures() {
               )}
             </div>
           ) : (
-            <div className="h-full min-h-[500px] flex flex-col items-center justify-center text-center bg-slate-50/50 dark:bg-slate-900/50 rounded-[4rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
-              <div className="p-8 bg-white dark:bg-slate-900 rounded-[2rem] shadow-sm mb-6 border dark:border-slate-800">
+            <div className="h-full min-h-[500px] flex flex-col items-center justify-center text-center bg-muted/50 dark:bg-slate-900/50 rounded-[4rem] border-2 border-dashed border-border dark:border-slate-800">
+              <div className="p-8 bg-card dark:bg-slate-900 rounded-[2rem] shadow-sm mb-6 border dark:border-slate-800">
                 <Building2 className="h-12 w-12 text-slate-300 dark:text-slate-700" />
               </div>
-              <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight mb-2">
+              <h3 className="text-2xl font-black text-foreground dark:text-slate-100 tracking-tight mb-2">
                 Ecosystem Configuration
               </h3>
-              <p className="text-slate-500 dark:text-slate-400 max-w-sm font-medium">
+              <p className="text-muted-foreground dark:text-slate-400 max-w-sm font-medium">
                 Select a subscription plan from the left panel to manage its
                 localized feature matrix and service modules.
               </p>
@@ -482,10 +482,10 @@ export default function PlanFeatures() {
               className="h-12 rounded-xl font-mono uppercase text-xs"
             />
           </div>
-          <div className="flex items-center justify-between p-6 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between p-6 bg-muted dark:bg-slate-900/50 rounded-3xl border border-slate-100 dark:border-slate-800">
             <div className="space-y-1">
               <Label className="font-black">Enabled Status</Label>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+              <p className="text-xs text-muted-foreground dark:text-slate-400 font-medium">
                 Toggle visibility for organizations on this plan.
               </p>
             </div>

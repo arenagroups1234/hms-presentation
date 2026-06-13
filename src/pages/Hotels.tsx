@@ -1,56 +1,46 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
-import { DataTable, Column } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ModalForm } from '@/components/common/ModalForm';
-import { StatCard } from '@/components/common/StatCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { 
   Building2, 
-  Star, 
-  BedDouble, 
   Plus, 
-  ShieldCheck,
   Loader2,
   Pencil,
   Trash2,
   Mail,
   Phone,
   MapPin,
-  Calendar,
   Globe,
-  UserCog
+  Eye,
+  CreditCard,
+  LogIn,
+  Download,
+  Search
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { motion } from 'framer-motion';
 
-// Mock Hotel Type
+// Updated Hotel Type to match the new table layout requirements
 interface Hotel {
   id: string;
   name: string;
-  address: string;
+  code: string;
+  hotelsCount: number; // Mapped from "Teachers" in reference
+  staffCount: number;  // Mapped from "Students" in reference
   city: string;
   state: string;
   country: string;
-  pincode: string;
+  status: 'active' | 'inactive' | 'pending';
+  amount: number;
+  mobile?: string;
   email?: string;
-  phone_number?: string;
-  code?: string;
-  is_active?: boolean;
-  total_rooms?: number;
-  admins?: any[];
+  address?: string;
+  pincode?: string;
 }
 
 export default function Hotels() {
@@ -61,6 +51,18 @@ export default function Hotels() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingHotel, setEditingHotel] = useState<Hotel | null>(null);
+  const [isViewOnly, setIsViewOnly] = useState(false);
+
+  // New Modals State
+  const [isSubModalOpen, setIsSubModalOpen] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [hotelSubs, setHotelSubs] = useState<any[]>([]);
+  const [hotelLogins, setHotelLogins] = useState<any[]>([]);
+
+  // Search States
+  const [searchName, setSearchName] = useState('');
+  const [searchId, setSearchId] = useState('');
+  const [searchMobile, setSearchMobile] = useState('');
 
   const [formState, setFormState] = useState({
     name: '',
@@ -74,6 +76,63 @@ export default function Hotels() {
     code: ''
   });
 
+  const handleExport = () => {
+    if (hotels.length === 0) {
+      toast({ title: 'No data to export', variant: 'destructive' });
+      return;
+    }
+    const headers = ['ID', 'Hotel Name', 'Code', 'City', 'State', 'Status', 'Amount', 'Mobile'];
+    const csvContent = [
+      headers.join(','),
+      ...hotels.map(h => [h.id, h.name, h.code, h.city, h.state, h.status, h.amount, h.mobile || ''].join(','))
+    ].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Hotels_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Your data has been downloaded.' });
+  };
+
+  const handleView = (hotel: Hotel) => {
+    setIsViewOnly(true);
+    setEditingHotel(hotel);
+    setFormState({
+      name: hotel.name,
+      address: hotel.address || '',
+      city: hotel.city,
+      state: hotel.state,
+      country: hotel.country,
+      pincode: hotel.pincode || '',
+      email: hotel.email || '',
+      phone_number: hotel.mobile || '',
+      code: hotel.code || ''
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleSubscription = (hotel: Hotel) => {
+    setEditingHotel(hotel);
+    setHotelSubs([
+      { id: 'SUB-101', planName: 'Pro Plan', startDate: '2023-01-01', endDate: '2024-01-01', status: 'expired', amount: 9999 },
+      { id: 'SUB-205', planName: 'Growth Plan', startDate: '2024-01-02', endDate: '2025-01-02', status: 'active', amount: 14999 }
+    ]);
+    setIsSubModalOpen(true);
+  };
+
+  const handleLoginManage = (hotel: Hotel) => {
+    setEditingHotel(hotel);
+    setHotelLogins([
+      { id: 1, user: 'Admin 1', ip: '192.168.1.1', device: 'Chrome / Windows', time: '2024-06-12 10:30 AM', status: 'success' },
+      { id: 2, user: 'Admin 2', ip: '10.0.0.5', device: 'Safari / Mac', time: '2024-06-11 09:15 AM', status: 'success' },
+      { id: 3, user: 'Admin 1', ip: '192.168.1.1', device: 'Chrome / Windows', time: '2024-06-10 08:45 AM', status: 'failed' }
+    ]);
+    setIsLoginModalOpen(true);
+  };
+
   const fetchHotelsData = useCallback(async () => {
     try {
       setIsLoading(true);
@@ -81,11 +140,11 @@ export default function Hotels() {
       await new Promise(resolve => setTimeout(resolve, 800));
       
       const mockHotels: Hotel[] = [
-        { id: '1', name: 'Grand Plaza Hotel', code: 'GP-001', address: '123, Luxury Road', city: 'Mumbai', state: 'Maharashtra', country: 'India', pincode: '400001', email: 'contact@grandplaza.com', phone_number: '+91 9876543210', is_active: true, total_rooms: 120, admins: [{ name: 'John Doe', email: 'john@grandplaza.com', is_primary: true }] },
-        { id: '2', name: 'Seaside Resort', code: 'SR-002', address: 'Beach Front, 45', city: 'Goa', state: 'Goa', country: 'India', pincode: '403001', email: 'stay@seasideresort.com', phone_number: '+91 8765432109', is_active: true, total_rooms: 85, admins: [{ name: 'Sarah Smith', email: 'sarah@seasideresort.com', is_primary: true }] },
-        { id: '3', name: 'Mountain View Lodge', code: 'MV-003', address: 'Hill Top, Sector 5', city: 'Shimla', state: 'Himachal Pradesh', country: 'India', pincode: '171001', email: 'hello@mountainview.com', phone_number: '+91 7654321098', is_active: true, total_rooms: 45, admins: [{ name: 'Mike Ross', email: 'mike@mountainview.com', is_primary: true }] },
-        { id: '4', name: 'City Center Inn', code: 'CCI-004', address: 'Main Street, 89', city: 'Delhi', state: 'Delhi', country: 'India', pincode: '110001', email: 'info@citycenterinn.com', phone_number: '+91 6543210987', is_active: false, total_rooms: 60, admins: [{ name: 'Harvey Specter', email: 'harvey@cityinn.com', is_primary: true }] },
-        { id: '5', name: 'Royal Heritage Palace', code: 'RHP-005', address: 'Palace Road, 1', city: 'Jaipur', state: 'Rajasthan', country: 'India', pincode: '302001', email: 'booking@royalheritage.com', phone_number: '+91 5432109876', is_active: true, total_rooms: 150, admins: [{ name: 'Rachel Zane', email: 'rachel@royalpalace.com', is_primary: true }] },
+        { id: '1001', name: 'Grand Plaza Hotel', code: 'GP-001', hotelsCount: 5, staffCount: 45, city: 'Mumbai', state: 'Maharashtra', country: 'India', status: 'active', amount: 45000, mobile: '9876543210' },
+        { id: '1002', name: 'Seaside Resort', code: 'SR-002', hotelsCount: 3, staffCount: 28, city: 'Goa', state: 'Goa', country: 'India', status: 'active', amount: 32000, mobile: '8765432109' },
+        { id: '1003', name: 'Mountain View Lodge', code: 'MV-003', hotelsCount: 2, staffCount: 15, city: 'Shimla', state: 'Himachal Pradesh', country: 'India', status: 'active', amount: 18000, mobile: '7654321098' },
+        { id: '1004', name: 'City Center Inn', code: 'CCI-004', hotelsCount: 4, staffCount: 32, city: 'Delhi', state: 'Delhi', country: 'India', status: 'inactive', amount: 25000, mobile: '6543210987' },
+        { id: '1005', name: 'Royal Heritage Palace', code: 'RHP-005', hotelsCount: 6, staffCount: 85, city: 'Jaipur', state: 'Rajasthan', country: 'India', status: 'active', amount: 65000, mobile: '5432109876' },
       ];
       
       setHotels(mockHotels);
@@ -125,13 +184,13 @@ export default function Hotels() {
     setEditingHotel(hotel);
     setFormState({
       name: hotel.name,
-      address: hotel.address,
+      address: hotel.address || '',
       city: hotel.city,
       state: hotel.state,
       country: hotel.country,
-      pincode: hotel.pincode,
+      pincode: hotel.pincode || '',
       email: hotel.email || '',
-      phone_number: hotel.phone_number || '',
+      phone_number: hotel.mobile || '',
       code: hotel.code || ''
     });
     setIsModalOpen(true);
@@ -148,12 +207,14 @@ export default function Hotels() {
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     const newHotel: Hotel = {
-      id: editingHotel ? editingHotel.id : Math.random().toString(36).substr(2, 9),
+      id: editingHotel ? editingHotel.id : Math.floor(Math.random() * 9000 + 1000).toString(),
       ...formState,
-      is_active: editingHotel ? editingHotel.is_active : true,
-      total_rooms: editingHotel ? editingHotel.total_rooms : 50,
-      admins: editingHotel ? editingHotel.admins : []
-    };
+      status: 'active',
+      hotelsCount: editingHotel ? editingHotel.hotelsCount : 1,
+      staffCount: editingHotel ? editingHotel.staffCount : 0,
+      amount: editingHotel ? editingHotel.amount : 0,
+      mobile: formState.phone_number
+    } as Hotel;
 
     if (editingHotel) {
       setHotels(prev => prev.map(h => h.id === editingHotel.id ? newHotel : h));
@@ -167,147 +228,169 @@ export default function Hotels() {
     setIsModalOpen(false);
   };
 
-  const columns: Column[] = [
-    {
-      header: 'Hotel Identity',
-      key: 'name',
-      cell: (row: Hotel) => (
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center font-black text-primary">
-            <Building2 className="h-6 w-6" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-black text-foreground leading-none mb-1.5">{row.name}</span>
-            <div className="flex gap-2 items-center">
-              <Badge variant="outline" className="text-[10px] font-mono px-2 py-0 border-white/10 text-muted-foreground">{row.code}</Badge>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      header: 'Administrator',
-      key: 'admin',
-      cell: (row: any) => {
-        const primaryAdmin = row.admins?.find((a: any) => a.is_primary) || row.admins?.[0];
-        return (
-          <div className="flex items-center gap-3">
-             <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
-                <UserCog className="h-4 w-4 text-muted-foreground" />
-             </div>
-             <div className="flex flex-col">
-                <span className="text-sm font-bold text-foreground">{primaryAdmin?.name || 'Unassigned'}</span>
-                <span className="text-[10px] text-muted-foreground font-medium">{primaryAdmin?.email || 'N/A'}</span>
-             </div>
-          </div>
-        );
-      },
-    },
-    {
-      header: 'Primary Location',
-      key: 'city',
-      cell: (row: Hotel) => (
-        <div className="flex flex-col">
-          <span className="text-sm font-bold text-foreground">{row.city}</span>
-          <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-tight">{row.state}, {row.country}</span>
-        </div>
-      ),
-    },
-    {
-      header: 'Inventory',
-      key: 'rooms',
-      cell: (row: Hotel) => (
-        <div className="flex items-center gap-1.5 text-muted-foreground font-semibold">
-           <BedDouble className="h-3.5 w-3.5" />
-           <span className="text-sm">{row.total_rooms || 0} Rooms</span>
-        </div>
-      ),
-    },
-    {
-      header: 'Availability',
-      key: 'status',
-      cell: (row: Hotel) => (
-        <div className="flex items-center gap-2">
-          <div className={`h-2 w-2 rounded-full ${row.is_active !== false ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-400'}`} />
-          <span className={`text-[10px] font-black uppercase tracking-wider ${row.is_active !== false ? 'text-emerald-600' : 'text-rose-500'}`}>
-            {row.is_active !== false ? 'Active' : 'Offline'}
-          </span>
-        </div>
-      ),
-    },
-    {
-      header: 'Actions',
-      key: 'actions',
-      cell: (row: Hotel) => (
-        <div className="flex justify-end gap-2">
-           <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-primary/10 text-primary" onClick={() => handleEdit(row)}>
-             <Pencil className="h-4 w-4" />
-           </Button>
-           <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-rose-500/10 text-rose-500" onClick={() => handleDelete(row.id!)}>
-             <Trash2 className="h-4 w-4" />
-           </Button>
-        </div>
-      ),
-    },
-  ];
+  const filteredHotels = hotels.filter(hotel => {
+    return (
+      (searchName === '' || hotel.name.toLowerCase().includes(searchName.toLowerCase())) &&
+      (searchId === '' || hotel.id.includes(searchId)) &&
+      (searchMobile === '' || (hotel.mobile && hotel.mobile.includes(searchMobile)))
+    );
+  });
 
   return (
-    <div className="space-y-8 p-6 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-black tracking-tight text-foreground">Hotel Properties</h1>
-          <p className="text-muted-foreground font-medium text-lg">Manage your entire property portfolio and network connectivity.</p>
+    <div className="space-y-6 p-4">
+      {/* Top Bar with Search and Actions */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-card p-6 rounded-xl shadow-sm border border-slate-100">
+        <div className="flex flex-wrap items-center gap-4 flex-1">
+          <div className="relative min-w-[200px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Input 
+              placeholder="Search by Hotel Name" 
+              className="pl-10 h-10 bg-muted border-border rounded-lg focus:ring-primary/20"
+              value={searchName}
+              onChange={(e) => setSearchName(e.target.value)}
+            />
+          </div>
+          <div className="relative min-w-[150px]">
+            <Input 
+              placeholder="Search by Hotel ID" 
+              className="h-10 bg-muted border-border rounded-lg focus:ring-primary/20"
+              value={searchId}
+              onChange={(e) => setSearchId(e.target.value)}
+            />
+          </div>
+          <div className="relative min-w-[200px]">
+            <Input 
+              placeholder="Search by Mobile Number" 
+              className="h-10 bg-muted border-border rounded-lg focus:ring-primary/20"
+              value={searchMobile}
+              onChange={(e) => setSearchMobile(e.target.value)}
+            />
+          </div>
         </div>
-        <Button onClick={handleAdd} className="h-14 px-8 rounded-2xl font-black text-lg shadow-xl hover:scale-105 transition-all">
-          <Plus className="mr-2 h-6 w-6" />
-          Register New Hotel
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button onClick={handleExport} variant="outline" className="h-10 px-4 gap-2 border-border hover:bg-muted font-bold uppercase tracking-wider text-xs">
+            <Download className="h-4 w-4" />
+            Export
+          </Button>
+          <Button onClick={handleAdd} className="h-10 px-4 gap-2 font-bold uppercase tracking-wider text-xs">
+            <Plus className="h-4 w-4" />
+            Add Hotel
+          </Button>
+        </div>
       </div>
 
-      {isLoading ? (
-        <div className="flex flex-col items-center justify-center p-40 gap-4">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
-          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground animate-pulse">Syncing Property Database...</p>
+      {/* Classic Admin Table */}
+      <div className="bg-muted rounded-xl overflow-hidden border border-border shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full border-separate border-spacing-y-2 px-4 pb-4">
+            <thead>
+              <tr className="text-muted-foreground text-[11px] font-black uppercase tracking-widest text-left">
+                <th className="px-4 py-4 w-16">ID</th>
+                <th className="px-4 py-4">Hotel Name</th>
+                <th className="px-4 py-4 text-center">Hotels</th>
+                <th className="px-4 py-4 text-center">Staff</th>
+                <th className="px-4 py-4">City</th>
+                <th className="px-4 py-4 text-center">Status</th>
+                <th className="px-4 py-4 text-right">Amount</th>
+                <th className="px-4 py-4 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={8} className="py-20 text-center">
+                    <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
+                    <p className="mt-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Loading Records...</p>
+                  </td>
+                </tr>
+              ) : filteredHotels.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
+                    No hotel records found.
+                  </td>
+                </tr>
+              ) : (
+                filteredHotels.map((hotel) => (
+                  <tr key={hotel.id} className="group">
+                    <td className="bg-card border-y border-l border-slate-100 first:rounded-l-xl px-4 py-4 font-mono text-xs font-bold text-muted-foreground">
+                      {hotel.id}
+                    </td>
+                    <td className="bg-card border-y border-slate-100 px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary">
+                          <Building2 className="h-5 w-5" />
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="font-bold text-foreground text-sm leading-none mb-1">{hotel.name}</span>
+                          <span className="text-[10px] text-slate-400 font-bold uppercase">{hotel.code}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="bg-card border-y border-slate-100 px-4 py-4 text-sm font-bold text-slate-600 text-center">
+                      {hotel.hotelsCount}
+                    </td>
+                    <td className="bg-card border-y border-slate-100 px-4 py-4 text-sm font-bold text-slate-600 text-center">
+                      {hotel.staffCount}
+                    </td>
+                    <td className="bg-card border-y border-slate-100 px-4 py-4 text-sm font-bold text-slate-600">
+                      {hotel.city}
+                    </td>
+                    <td className="bg-card border-y border-slate-100 px-4 py-4 text-center">
+                      <StatusBadge status={hotel.status} />
+                    </td>
+                    <td className="bg-card border-y border-slate-100 px-4 py-4 text-right font-black text-foreground text-sm">
+                      ₹{hotel.amount.toLocaleString()}
+                    </td>
+                    <td className="bg-card border-y border-r border-slate-100 last:rounded-r-xl px-4 py-4">
+                      <div className="flex items-center justify-center gap-2">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-blue-50 text-blue-600" title="View" onClick={() => handleView(hotel)}>
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 text-amber-600" title="Edit" onClick={() => handleEdit(hotel)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 text-rose-600" title="Delete" onClick={() => handleDelete(hotel.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50 text-emerald-600" title="Subscription" onClick={() => handleSubscription(hotel)}>
+                          <CreditCard className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-indigo-50 text-indigo-600" title="Login Manage" onClick={() => handleLoginManage(hotel)}>
+                          <LogIn className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      ) : (
-        <>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard title="Total Properties" value={hotels.length} icon={<Building2 />} color="indigo" />
-            <StatCard title="Active Units" value={hotels.filter(h => h.is_active !== false).length} icon={<ShieldCheck />} color="emerald" />
-            <StatCard title="Global Inventory" value={hotels.reduce((acc, h) => acc + (h.total_rooms || 0), 0)} icon={<BedDouble />} color="blue" />
-            <StatCard title="Network Health" value="99.99%" icon={<Star />} color="amber" />
-          </motion.div>
-
-          <Card className="border-white/10 shadow-2xl rounded-[2rem] overflow-hidden bg-card">
-            <CardContent className="p-0">
-              <DataTable columns={columns} data={hotels} />
-            </CardContent>
-          </Card>
-        </>
-      )}
+      </div>
 
       <ModalForm
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
-        title={editingHotel ? "Update Property" : "Register Property"}
-        description="Add a new hotel branch to your organization's property network."
+        title={isViewOnly ? "Hotel Intelligence Report" : editingHotel ? "Update Property" : "Register Property"}
+        description={isViewOnly ? `Comprehensive data audit for ${editingHotel?.name}` : "Add a new hotel branch to your organization's property network."}
         onSubmit={handleSubmit}
+        submitLabel={isViewOnly ? "Close View" : editingHotel ? "Update" : "Create"}
         isLoading={isSubmitting}
       >
         <div className="space-y-8 py-4">
           <div className="space-y-6">
-             <div className="flex items-center gap-3 border-b border-white/5 pb-3">
+             <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-primary/10 text-primary font-black text-xs">01</span>
                 <h3 className="font-black text-foreground text-sm uppercase tracking-tight">Basic Profile</h3>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Hotel Name *</Label>
-                  <Input value={formState.name} onChange={(e) => handleChange('name', e.target.value)} className="h-12 rounded-xl bg-muted/50 border-white/5" placeholder="e.g. Royal Grand Hotel" />
+                  <Input readOnly={isViewOnly} value={formState.name} onChange={(e) => handleChange('name', e.target.value)} className="h-12 rounded-xl bg-muted border-slate-100" placeholder="e.g. Royal Grand Hotel" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Internal Code</Label>
-                  <Input value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-12 rounded-xl bg-muted/50 border-white/5" placeholder="HTL-001" />
+                  <Input readOnly={isViewOnly} value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-12 rounded-xl bg-muted border-slate-100" placeholder="HTL-001" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
@@ -315,21 +398,21 @@ export default function Hotels() {
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Official Email</Label>
                   <div className="relative">
                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input type="email" value={formState.email} onChange={(e) => handleChange('email', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 border-white/5" placeholder="hotel@org.com" />
+                    <Input readOnly={isViewOnly} type="email" value={formState.email} onChange={(e) => handleChange('email', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted border-slate-100" placeholder="hotel@org.com" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Phone Number</Label>
                   <div className="relative">
                     <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 border-white/5" placeholder="+91 00000 00000" />
+                    <Input readOnly={isViewOnly} value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted border-slate-100" placeholder="+91 00000 00000" />
                   </div>
                 </div>
              </div>
           </div>
 
           <div className="space-y-6">
-             <div className="flex items-center gap-3 border-b border-white/5 pb-3">
+             <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-500/10 text-emerald-500 font-black text-xs">02</span>
                 <h3 className="font-black text-foreground text-sm uppercase tracking-tight">Location Details</h3>
              </div>
@@ -337,33 +420,105 @@ export default function Hotels() {
                 <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Street Address *</Label>
                 <div className="relative">
                   <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input value={formState.address} onChange={(e) => handleChange('address', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 border-white/5" placeholder="123, Business Park" />
+                  <Input readOnly={isViewOnly} value={formState.address} onChange={(e) => handleChange('address', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted border-slate-100" placeholder="123, Business Park" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">City *</Label>
-                  <Input value={formState.city} onChange={(e) => handleChange('city', e.target.value)} className="h-12 rounded-xl bg-muted/50 border-white/5" />
+                  <Input readOnly={isViewOnly} value={formState.city} onChange={(e) => handleChange('city', e.target.value)} className="h-12 rounded-xl bg-muted border-slate-100" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">State *</Label>
-                  <Input value={formState.state} onChange={(e) => handleChange('state', e.target.value)} className="h-12 rounded-xl bg-muted/50 border-white/5" />
+                  <Input readOnly={isViewOnly} value={formState.state} onChange={(e) => handleChange('state', e.target.value)} className="h-12 rounded-xl bg-muted border-slate-100" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Pincode *</Label>
-                  <Input value={formState.pincode} onChange={(e) => handleChange('pincode', e.target.value)} className="h-12 rounded-xl bg-muted/50 border-white/5" />
+                  <Input readOnly={isViewOnly} value={formState.pincode} onChange={(e) => handleChange('pincode', e.target.value)} className="h-12 rounded-xl bg-muted border-slate-100" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Country</Label>
                   <div className="relative">
                     <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input value={formState.country} onChange={(e) => handleChange('country', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 border-white/5" />
+                    <Input readOnly={isViewOnly} value={formState.country} onChange={(e) => handleChange('country', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted border-slate-100" />
                   </div>
                 </div>
              </div>
           </div>
+        </div>
+      </ModalForm>
+
+      {/* Subscription Modal */}
+      <ModalForm
+        open={isSubModalOpen}
+        onOpenChange={setIsSubModalOpen}
+        title="Subscription History"
+        description={`Active and past subscriptions for ${editingHotel?.name}`}
+        onSubmit={() => setIsSubModalOpen(false)}
+        submitLabel="Close"
+      >
+        <div className="bg-muted rounded-xl overflow-hidden border border-border">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead className="bg-card border-b border-border">
+              <tr className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                <th className="p-4 border-r">Sub ID</th>
+                <th className="p-4 border-r">Plan</th>
+                <th className="p-4 border-r">Duration</th>
+                <th className="p-4 border-r">Amount</th>
+                <th className="p-4">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {hotelSubs.map(sub => (
+                <tr key={sub.id} className="hover:bg-slate-100/50">
+                  <td className="p-4 border-r font-mono text-xs">{sub.id}</td>
+                  <td className="p-4 border-r font-bold">{sub.planName}</td>
+                  <td className="p-4 border-r text-xs text-muted-foreground">{sub.startDate} to {sub.endDate}</td>
+                  <td className="p-4 border-r font-bold">₹{sub.amount}</td>
+                  <td className="p-4"><StatusBadge status={sub.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </ModalForm>
+
+      {/* Login History Modal */}
+      <ModalForm
+        open={isLoginModalOpen}
+        onOpenChange={setIsLoginModalOpen}
+        title="Login History"
+        description={`Recent authentication events for ${editingHotel?.name}`}
+        onSubmit={() => setIsLoginModalOpen(false)}
+        submitLabel="Close"
+      >
+        <div className="bg-muted rounded-xl overflow-hidden border border-border">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead className="bg-card border-b border-border">
+              <tr className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                <th className="p-4 border-r">Time</th>
+                <th className="p-4 border-r">User</th>
+                <th className="p-4 border-r">IP / Device</th>
+                <th className="p-4">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {hotelLogins.map(log => (
+                <tr key={log.id} className="hover:bg-slate-100/50">
+                  <td className="p-4 border-r text-xs text-muted-foreground">{log.time}</td>
+                  <td className="p-4 border-r font-bold">{log.user}</td>
+                  <td className="p-4 border-r text-xs text-muted-foreground">{log.ip} <br/> {log.device}</td>
+                  <td className="p-4">
+                    <Badge variant="outline" className={log.status === 'success' ? 'text-emerald-600 bg-emerald-50 border-emerald-200' : 'text-rose-600 bg-rose-50 border-rose-200'}>
+                      {log.status.toUpperCase()}
+                    </Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </ModalForm>
     </div>

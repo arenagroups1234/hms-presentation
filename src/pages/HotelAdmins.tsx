@@ -1,14 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
-import { PageHeader } from '@/components/common/PageHeader';
-import { DataTable, Column } from '@/components/common/DataTable';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ModalForm } from '@/components/common/ModalForm';
-import { StatCard } from '@/components/common/StatCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import {
   Select,
   SelectContent,
@@ -18,29 +13,33 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { 
-  Mail, 
-  Phone, 
-  Building2, 
-  UserCog, 
   Loader2, 
   Trash2, 
   Pencil, 
   Plus, 
-  Calendar, 
-  MapPin, 
-  ShieldCheck, 
-  Users 
+  Eye,
+  RefreshCw,
+  Search,
+  MapPin,
+  Mail,
+  Phone,
+  User as UserIcon,
+  Calendar,
+  ShieldCheck,
+  Download
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function HotelAdmins() {
   const [staff, setStaff] = useState<any[]>([]);
   const [hotels, setHotels] = useState<any[]>([]);
-  const [assignments, setAssignments] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any | null>(null);
+  const [viewingStaff, setViewingStaff] = useState<any | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
 
   const [formState, setFormState] = useState({
@@ -49,7 +48,11 @@ export default function HotelAdmins() {
     mobile: '',
     password: '',
     hotelId: '',
+    role: 'Staff',
+    city: '',
+    state: '',
     address: '',
+    status: 'Active',
     joiningDate: new Date().toISOString().split('T')[0],
   });
 
@@ -67,19 +70,18 @@ export default function HotelAdmins() {
       ];
 
       const mockAdmins = [
-        { id: 'a1', name: 'Amit Sharma', email: 'amit@grandplaza.com', mobile: '9876543210', staff_code: 'ADM-001', is_active: true, hotelId: '1' },
-        { id: 'a2', name: 'Suresh Raina', email: 'suresh@seasideresort.com', mobile: '8765432109', staff_code: 'ADM-002', is_active: true, hotelId: '2' },
-        { id: 'a3', name: 'Priya Singh', email: 'priya@mountainview.com', mobile: '7654321098', staff_code: 'ADM-003', is_active: true, hotelId: '3' },
-        { id: 'a4', name: 'Vikram Seth', email: 'vikram@cityinn.com', mobile: '6543210987', staff_code: 'ADM-004', is_active: false, hotelId: '4' },
-        { id: 'a5', name: 'Ananya Panday', email: 'ananya@royalpalace.com', mobile: '5432109876', staff_code: 'ADM-005', is_active: true, hotelId: '5' },
+        { id: 'ADM-101', name: 'Amit Sharma', email: 'amit@grandplaza.com', mobile: '9876543210', role: 'Admin', city: 'Mumbai', state: 'Maharashtra', status: 'Active', created_on: '2023-01-15', hotelId: '1' },
+        { id: 'ADM-102', name: 'Suresh Raina', email: 'suresh@seasideresort.com', mobile: '8765432109', role: 'Manager', city: 'Panaji', state: 'Goa', status: 'Active', created_on: '2023-03-20', hotelId: '2' },
+        { id: 'ADM-103', name: 'Priya Singh', email: 'priya@mountainview.com', mobile: '7654321098', role: 'Receptionist', city: 'Shimla', state: 'HP', status: 'Active', created_on: '2023-06-10', hotelId: '3' },
+        { id: 'ADM-104', name: 'Vikram Seth', email: 'vikram@cityinn.com', mobile: '6543210987', role: 'Staff', city: 'Delhi', state: 'Delhi', status: 'Inactive', created_on: '2024-01-05', hotelId: '4' },
+        { id: 'ADM-105', name: 'Ananya Panday', email: 'ananya@royalpalace.com', mobile: '5432109876', role: 'Admin', city: 'Jaipur', state: 'Rajasthan', status: 'Active', created_on: '2023-05-15', hotelId: '5' },
       ];
       
       setStaff(mockAdmins);
       setHotels(mockHotels);
-      setAssignments(mockAdmins.map(a => ({ staff: a.id, hotel: a.hotelId })));
     } catch (error) {
       console.error(error);
-      toast({ title: 'Error', description: 'Failed to fetch administrative data', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to fetch administrator data', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -89,84 +91,58 @@ export default function HotelAdmins() {
     fetchData();
   }, [fetchData]);
 
-  const columns: Column<any>[] = [
-    {
-      key: 'name',
-      header: 'Administrator',
-      cell: (admin) => (
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center font-black text-primary text-lg">
-            {(admin.name || 'U').charAt(0)}
-          </div>
-          <div>
-            <p className="font-black text-foreground leading-none mb-1.5">{admin.name}</p>
-            <Badge variant="outline" className="font-mono text-[10px] uppercase border-white/10 text-muted-foreground">
-              {admin.staff_code || 'PROVISIONAL'}
-            </Badge>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'contact',
-      header: 'Communication',
-      cell: (admin) => (
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Mail className="h-3.5 w-3.5 text-muted-foreground" /> {admin.email}
-          </div>
-          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Phone className="h-3.5 w-3.5 text-muted-foreground/50" /> {admin.mobile || 'N/A'}
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'hotel',
-      header: 'Assigned Property',
-      cell: (admin) => {
-        const hotel = hotels.find(h => h.id === admin.hotelId);
-        return (
-          <div className="flex items-center gap-2 text-primary font-bold bg-primary/5 px-3 py-1.5 rounded-xl border border-primary/10">
-            <Building2 className="h-4 w-4" />
-            <span className="text-sm">{hotel?.name || 'Unassigned'}</span>
-          </div>
-        );
-      },
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      cell: (admin) => (
-        <div className="flex items-center gap-2">
-          <div className={`h-2 w-2 rounded-full ${admin.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-400'}`} />
-          <span className={`text-[10px] font-black uppercase tracking-wider ${admin.is_active ? 'text-emerald-600' : 'text-rose-500'}`}>
-            {admin.is_active ? 'Active' : 'Inactive'}
-          </span>
-        </div>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Actions',
-      cell: (admin) => (
-        <div className="flex items-center justify-end gap-2">
-          <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-primary/10 text-primary" onClick={() => handleEdit(admin)}>
-            <Pencil className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-rose-500/10 text-rose-500" onClick={() => handleDelete(admin.id!)}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  const filteredStaff = useMemo(() => {
+    return staff.filter(s => 
+      s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      s.role.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [staff, searchTerm]);
+
+  const handleExport = () => {
+    if (filteredStaff.length === 0) {
+      toast({ title: 'Export Failed', description: 'No data available to export.', variant: 'destructive' });
+      return;
+    }
+
+    const headers = ['S.No', 'User ID', 'Name', 'Email', 'Role', 'City', 'State', 'Mobile', 'Status', 'Created On'];
+    const csvRows = filteredStaff.map((s, index) => [
+      index + 1,
+      s.id,
+      s.name,
+      s.email,
+      s.role,
+      s.city,
+      s.state,
+      s.mobile,
+      s.status,
+      s.created_on
+    ]);
+
+    const csvContent = [
+      headers.join(','),
+      ...csvRows.map(row => row.map(value => `"${value}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Hotel_Staff_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({ title: 'Export Successful', description: 'Staff directory has been downloaded as CSV.' });
+  };
 
   const handleAdd = () => {
     setEditingStaff(null);
     setFormState({ 
         name: '', email: '', mobile: '', password: '', 
-        hotelId: '', address: '', 
+        hotelId: '', role: 'Staff', city: '', state: '', 
+        address: '', status: 'Active',
         joiningDate: new Date().toISOString().split('T')[0] 
     });
     setIsModalOpen(true);
@@ -180,32 +156,53 @@ export default function HotelAdmins() {
       mobile: admin.mobile || '',
       password: '',
       hotelId: admin.hotelId || '',
+      role: admin.role || 'Staff',
+      city: admin.city || '',
+      state: admin.state || '',
       address: admin.address || '',
-      joiningDate: admin.joiningDate || new Date().toISOString().split('T')[0],
+      status: admin.status || 'Active',
+      joiningDate: admin.created_on || new Date().toISOString().split('T')[0],
     });
     setIsModalOpen(true);
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to revoke this administrator access?')) return;
+    if (!window.confirm('Are you sure you want to delete this user?')) return;
     setStaff(prev => prev.filter(s => s.id !== id));
-    toast({ title: 'Access Revoked', description: 'Administrator profile removed.' });
+    toast({ title: 'User Deleted', description: 'Administrator profile removed successfully.' });
+  };
+
+  const handleUpdateAction = (admin: any) => {
+    const newStatus = admin.status === 'Active' ? 'Inactive' : 'Active';
+    setStaff(prev => prev.map(s => s.id === admin.id ? { ...s, status: newStatus } : s));
+    toast({ title: 'Status Updated', description: `${admin.name} is now ${newStatus}.` });
+  };
+
+  const handleView = (admin: any) => {
+    setViewingStaff(admin);
+    setIsViewModalOpen(true);
   };
 
   const handleSubmit = async () => {
-    if (!formState.email || !formState.name || (!editingStaff && !formState.hotelId)) {
-      toast({ title: 'Missing Info', description: 'Please complete required fields (*)', variant: 'destructive' });
+    if (!formState.email || !formState.name) {
+      toast({ title: 'Missing Info', description: 'Please complete required fields.', variant: 'destructive' });
       return;
     }
 
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => setTimeout(resolve, 800));
 
     const newAdmin = {
-      id: editingStaff ? editingStaff.id : Math.random().toString(36).substr(2, 9),
-      ...formState,
-      is_active: editingStaff ? editingStaff.is_active : true,
-      staff_code: editingStaff ? editingStaff.staff_code : `ADM-${Math.floor(Math.random() * 900) + 100}`
+      id: editingStaff ? editingStaff.id : `ADM-${Math.floor(Math.random() * 900) + 100}`,
+      name: formState.name,
+      email: formState.email,
+      mobile: formState.mobile,
+      role: formState.role,
+      city: formState.city,
+      state: formState.state,
+      status: formState.status,
+      created_on: editingStaff ? editingStaff.created_on : new Date().toISOString().split('T')[0],
+      hotelId: formState.hotelId
     };
 
     if (editingStaff) {
@@ -213,7 +210,7 @@ export default function HotelAdmins() {
       toast({ title: 'Profile Updated' });
     } else {
       setStaff(prev => [newAdmin, ...prev]);
-      toast({ title: 'Onboarding Successful', description: 'Hotel Admin account and permissions created.' });
+      toast({ title: 'User Added Successfully' });
     }
 
     setIsSubmitting(false);
@@ -221,106 +218,272 @@ export default function HotelAdmins() {
   };
 
   return (
-    <div className="space-y-8 p-6 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-black tracking-tight text-foreground">Hotel Administrators</h1>
-          <p className="text-muted-foreground font-medium text-lg">Manage unified onboarding for your property network.</p>
+    <div className="min-h-screen bg-background p-3 sm:p-6">
+      {/* Top Header Section */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 bg-card p-4 rounded-xl shadow-sm border border-border">
+        <div className="relative w-full sm:w-96">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search..." 
+            className="pl-10 h-10 bg-muted border-border rounded-lg focus:ring-primary"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
-        <Button onClick={handleAdd} className="h-14 px-8 rounded-2xl font-black text-lg shadow-xl hover:scale-105 transition-all">
-          <Plus className="mr-2 h-6 w-6" />
-          Onboard New Admin
-        </Button>
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <Button variant="outline" onClick={handleExport} className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 border-border hover:bg-muted">
+            <Download className="h-4 w-4" />
+            Export
+          </Button>
+          <Button onClick={handleAdd} className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 shadow-sm">
+            <Plus className="h-4 w-4" />
+            Add User
+          </Button>
+        </div>
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard title="Total Network Admins" value={staff.length} icon={<UserCog />} color="indigo" />
-        <StatCard title="Active Assignments" value={staff.filter(s => s.is_active).length} icon={<ShieldCheck />} color="emerald" />
-        <StatCard title="Properties Covered" value={hotels.length} icon={<Building2 />} color="blue" />
-      </motion.div>
+      {/* Stacked Admin Management UI */}
+      <div className="space-y-3">
+        {/* Table Header (Hidden on Mobile, Visible on Desktop for alignment) */}
+        <div className="hidden lg:grid grid-cols-12 px-6 py-3 bg-muted border border-border rounded-t-xl text-[11px] font-black text-muted-foreground uppercase tracking-wider items-center">
+          <div className="col-span-1">S.No</div>
+          <div className="col-span-2">User Details</div>
+          <div className="col-span-3">Contact & Identification</div>
+          <div className="col-span-2">Role & Location</div>
+          <div className="col-span-1">Status</div>
+          <div className="col-span-1">Created</div>
+          <div className="col-span-2 text-right">Actions</div>
+        </div>
 
-      <Card className="border-white/10 shadow-2xl rounded-[2rem] overflow-hidden bg-card">
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center p-40 gap-4">
-              <Loader2 className="h-12 w-12 animate-spin text-primary" />
-              <p className="text-xs font-black uppercase tracking-widest text-muted-foreground animate-pulse">Syncing User Directory...</p>
+        {isLoading ? (
+          <div className="bg-card p-20 rounded-xl border border-border text-center">
+             <div className="flex flex-col items-center gap-2">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Synchronizing Directory...</span>
+              </div>
+          </div>
+        ) : filteredStaff.length === 0 ? (
+          <div className="bg-card p-20 rounded-xl border border-border text-center text-muted-foreground font-medium">
+            No users found matching your search.
+          </div>
+        ) : (
+          filteredStaff.map((admin, index) => (
+            <div key={admin.id} className="bg-card p-4 lg:p-6 rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/20 transition-all group animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <div className="lg:grid lg:grid-cols-12 flex flex-col gap-4 items-center">
+                
+                {/* S.No & ID */}
+                <div className="col-span-1 flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:gap-1 w-full lg:w-auto border-b lg:border-none pb-2 lg:pb-0 border-border">
+                  <span className="bg-muted text-muted-foreground text-[10px] font-black w-6 h-6 rounded-full flex items-center justify-center">{index + 1}</span>
+                  <span className="font-mono text-[10px] font-bold text-primary bg-primary/5 px-1.5 py-0.5 rounded">{admin.id}</span>
+                </div>
+
+                {/* Name & Email (Stacked) */}
+                <div className="col-span-2 flex flex-col w-full text-center lg:text-left">
+                  <span className="font-black text-foreground leading-tight truncate">{admin.name}</span>
+                  <span className="text-xs text-muted-foreground truncate mt-0.5">{admin.email}</span>
+                </div>
+
+                {/* Role & Mobile */}
+                <div className="col-span-3 flex flex-wrap lg:flex-nowrap items-center justify-center lg:justify-start gap-3 w-full">
+                  <Badge variant="outline" className="bg-primary/5 border-primary/10 text-primary font-black px-2 py-0.5 rounded text-[10px] uppercase">
+                    {admin.role}
+                  </Badge>
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <Phone className="h-3 w-3" />
+                    <span className="text-xs font-bold">{admin.mobile}</span>
+                  </div>
+                </div>
+
+                {/* Location (Stacked) */}
+                <div className="col-span-2 flex flex-col items-center lg:items-start w-full">
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <MapPin className="h-3 w-3 text-red-400" />
+                    <span className="text-xs font-bold">{admin.city}</span>
+                  </div>
+                  <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider ml-4">{admin.state}</span>
+                </div>
+
+                {/* Status */}
+                <div className="col-span-1 flex justify-center w-full">
+                  <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full ${admin.status === 'Active' ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-red-500/10 text-red-500 dark:text-red-400'}`}>
+                    <div className={`h-1.5 w-1.5 rounded-full ${admin.status === 'Active' ? 'bg-green-500' : 'bg-red-500'}`} />
+                    <span className="text-[10px] font-black uppercase">{admin.status}</span>
+                  </div>
+                </div>
+
+                {/* Date */}
+                <div className="col-span-1 flex flex-col items-center lg:items-start w-full">
+                  <span className="text-[10px] font-black text-muted-foreground uppercase">Created On</span>
+                  <span className="text-xs font-bold text-muted-foreground">{admin.created_on}</span>
+                </div>
+
+                {/* Actions (Consolidated) */}
+                <div className="col-span-2 flex justify-center lg:justify-end gap-1.5 w-full pt-3 lg:pt-0 border-t lg:border-none border-border">
+                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors" title="View Profile" onClick={() => handleView(admin)}>
+                    <Eye className="h-4.5 w-4.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg text-muted-foreground hover:text-blue-600 hover:bg-blue-500/10 transition-colors" title="Edit Data" onClick={() => handleEdit(admin)}>
+                    <Pencil className="h-4.5 w-4.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition-colors" title="Delete User" onClick={() => handleDelete(admin.id)}>
+                    <Trash2 className="h-4.5 w-4.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg text-muted-foreground hover:text-amber-600 hover:bg-amber-500/10 transition-colors" title="Update Status" onClick={() => handleUpdateAction(admin)}>
+                    <RefreshCw className="h-4.5 w-4.5" />
+                  </Button>
+                </div>
+
+              </div>
             </div>
-          ) : (
-            <DataTable data={staff} columns={columns} />
-          )}
-        </CardContent>
-      </Card>
+          ))
+        )}
+      </div>
 
+      {/* View Detail Modal */}
+      <ModalForm
+        open={isViewModalOpen}
+        onOpenChange={setIsViewModalOpen}
+        title="Administrative Profile"
+        description="Complete overview of system user."
+        onSubmit={() => setIsViewModalOpen(false)}
+        submitLabel="Close Overview"
+      >
+        {viewingStaff && (
+          <div className="space-y-6 py-4">
+            <div className="flex items-center gap-4 bg-muted p-6 rounded-2xl border border-border">
+              <div className="h-16 w-16 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground text-2xl font-black shadow-lg shadow-primary/20">
+                {viewingStaff.name.charAt(0)}
+              </div>
+              <div className="flex flex-col">
+                <h3 className="text-xl font-black text-foreground">{viewingStaff.name}</h3>
+                <Badge className="w-fit font-black mt-1">{viewingStaff.role}</Badge>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-blue-500/10 rounded-lg text-blue-500"><Mail className="h-4 w-4" /></div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black uppercase text-muted-foreground">Email Address</span>
+                    <span className="text-sm font-bold text-foreground">{viewingStaff.email}</span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-500"><Phone className="h-4 w-4" /></div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black uppercase text-muted-foreground">Mobile Connection</span>
+                    <span className="text-sm font-bold text-foreground">{viewingStaff.mobile}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-red-500/10 rounded-lg text-red-500"><MapPin className="h-4 w-4" /></div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black uppercase text-muted-foreground">Current Station</span>
+                    <span className="text-sm font-bold text-foreground">{viewingStaff.city}, {viewingStaff.state}</span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-amber-500/10 rounded-lg text-amber-500"><Calendar className="h-4 w-4" /></div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black uppercase text-muted-foreground">Registration Date</span>
+                    <span className="text-sm font-bold text-foreground">{viewingStaff.created_on}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 bg-muted rounded-xl border border-border flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-primary" />
+                <span className="text-sm font-bold text-foreground">Security Clearance</span>
+              </div>
+              <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-full">Authorized</span>
+            </div>
+          </div>
+        )}
+      </ModalForm>
+
+      {/* Modal Form for Add/Edit */}
       <ModalForm
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
-        title={editingStaff ? "Update Administrator" : "Unified Admin Onboarding"}
-        description="This atomic request creates a User Account, Staff Profile, and Branch Assignment."
+        title={editingStaff ? "Update User" : "Add New Hotel User"}
+        description="Fill in the staff details below."
         onSubmit={handleSubmit}
         isLoading={isSubmitting}
       >
-        <div className="space-y-8 py-4">
-          <div className="space-y-6">
-             <div className="flex items-center gap-3 border-b border-white/5 pb-3">
-                <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-primary/10 text-primary font-black text-xs">01</span>
-                <h3 className="font-black text-foreground text-sm uppercase tracking-tight">Account Credentials</h3>
-             </div>
-             <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Full Name *</Label>
-                  <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-white/5" placeholder="e.g. Suresh Raina" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Login Email *</Label>
-                  <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-white/5" placeholder="suresh.hotel@example.com" />
-                </div>
-             </div>
-             <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Mobile Number *</Label>
-                  <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-white/5" placeholder="9876543210" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Password</Label>
-                  <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-white/5" placeholder="Default: SecurePassword123" />
-                </div>
-             </div>
-          </div>
-
-          <div className="space-y-6">
-            <div className="flex items-center gap-3 border-b border-white/5 pb-3">
-              <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-500/10 text-emerald-500 font-black text-xs">02</span>
-              <h3 className="font-black text-foreground text-sm uppercase tracking-tight">Branch Assignment</h3>
+        <div className="space-y-4 py-2">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Full Name</Label>
+              <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} placeholder="e.g. John Doe" />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Select Hotel Branch *</Label>
-              <Select value={formState.hotelId} onValueChange={(val) => setFormState({...formState, hotelId: val})}>
-                <SelectTrigger className="h-12 rounded-xl bg-muted/50 border-white/5">
-                  <SelectValue placeholder="Search and choose branch" />
+              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Email Address</Label>
+              <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} placeholder="user@hotel.com" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Mobile Number</Label>
+              <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} placeholder="9876543210" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Password</Label>
+              <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} placeholder={editingStaff ? "Leave blank to keep same" : "Default: Hotel@123"} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Role</Label>
+              <Select value={formState.role} onValueChange={(val) => setFormState({...formState, role: val})}>
+                <SelectTrigger>
+                  <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-2xl shadow-2xl border-white/5">
-                  {hotels.map((h) => <SelectItem key={h.id} value={h.id} className="rounded-xl my-1">{h.name}</SelectItem>)}
+                <SelectContent>
+                  <SelectItem value="Admin">Admin</SelectItem>
+                  <SelectItem value="Manager">Manager</SelectItem>
+                  <SelectItem value="Receptionist">Receptionist</SelectItem>
+                  <SelectItem value="Staff">Staff</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Joining Date</Label>
-                <div className="relative">
-                  <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input type="date" value={formState.joiningDate} onChange={(e) => setFormState({...formState, joiningDate: e.target.value})} className="h-12 pl-12 rounded-xl bg-muted/50 border-white/5" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">On-site Address</Label>
-                <div className="relative">
-                  <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} className="h-12 pl-12 rounded-xl bg-muted/50 border-white/5" placeholder="e.g. Mumbai Main Branch" />
-                </div>
-              </div>
+            <div className="space-y-2">
+              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Assigned Hotel</Label>
+              <Select value={formState.hotelId} onValueChange={(val) => setFormState({...formState, hotelId: val})}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Hotel" />
+                </SelectTrigger>
+                <SelectContent>
+                  {hotels.map((h) => <SelectItem key={h.id} value={h.id}>{h.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">City</Label>
+              <Input value={formState.city} onChange={(e) => setFormState({...formState, city: e.target.value})} placeholder="City name" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">State</Label>
+              <Input value={formState.state} onChange={(e) => setFormState({...formState, state: e.target.value})} placeholder="State name" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Status</Label>
+            <Select value={formState.status} onValueChange={(val) => setFormState({...formState, status: val})}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </ModalForm>

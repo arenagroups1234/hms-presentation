@@ -13,9 +13,7 @@ import {
   ChevronDown,
   ChevronUp,
   LogOut, 
-  Building2,
-  Moon,
-  Sun,
+  BookOpen,
   X,
   User as UserIcon,
   Settings as SettingsIcon,
@@ -74,11 +72,8 @@ export function AppSidebar() {
         {/* Logo */}
         <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
           {(!sidebarCollapsed || isMobile) && (
-            <div className="flex items-center gap-1">
-              <div className="p-1.5 rounded-lg gradient-primary">
-                <Building2 className="h-5 w-5 text-sidebar-primary-foreground" />
-              </div>
-              <span className="font-bold text-[15px] text-sidebar-foreground ">HotelHub</span>
+            <div className="flex items-center gap-2">
+              <img src={logo} alt="Company Logo" className="h-8 w-auto object-contain" />
             </div>
           )}
           <Button
@@ -102,11 +97,6 @@ export function AppSidebar() {
           <nav className="space-y-6">
             {navigation.map((group, index) => (
               <div key={`${group.title}-${index}`}>
-                {(!sidebarCollapsed || isMobile) && group.title.trim() !== '' && (
-                  <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-muted">
-                    {group.title}
-                  </p>
-                )}
                 <ul className="space-y-1">
                   {group.items.map((item) => {
                     const hasChildren = item.children && item.children.length > 0;
@@ -181,26 +171,6 @@ export function AppSidebar() {
 
       {/* Footer */}
       <div className="p-3 border-t border-sidebar-border space-y-2">
-        {/* Theme Toggle */}
-        <Button
-          variant="ghost"
-          size={(sidebarCollapsed && !isMobile) ? 'icon' : 'default'}
-          onClick={toggleTheme}
-          className={cn(
-            'text-sidebar-foreground hover:bg-sidebar-accent',
-            (!sidebarCollapsed || isMobile) && 'w-full justify-start'
-          )}
-        >
-          {theme === 'dark' ? (
-            <Sun className="h-5 w-5" />
-          ) : (
-            <Moon className="h-5 w-5" />
-          )}
-          {(!sidebarCollapsed || isMobile) && (
-            <span className="ml-3">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
-          )}
-        </Button>
-
         {/* User Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

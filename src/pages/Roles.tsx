@@ -459,7 +459,7 @@ export default function Roles() {
             </Card>
           ) : (
             <>
-              <Card className="rounded-[2.5rem] border-0 shadow-xl overflow-hidden bg-white">
+              <Card className="rounded-[2.5rem] border-0 shadow-xl overflow-hidden bg-card">
                 <CardHeader className="bg-slate-900 text-white p-8">
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                     <div className="space-y-1">
@@ -469,7 +469,7 @@ export default function Roles() {
                     <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
                        
                       <div className="flex-1 md:w-64">
-                        <Label className="text-[10px] uppercase font-black tracking-widest text-slate-500 mb-1.5 block">Target Staff Role</Label>
+                        <Label className="text-[10px] uppercase font-black tracking-widest text-muted-foreground mb-1.5 block">Target Staff Role</Label>
                         <select 
                           value={selectedRoleId} 
                           onChange={(e) => setSelectedRoleId(e.target.value)}
@@ -496,7 +496,7 @@ export default function Roles() {
                   <div className="overflow-x-auto">
                     <Table>
                       <TableHeader>
-                        <TableRow className="bg-slate-50 border-0">
+                        <TableRow className="bg-muted border-0">
                           <TableHead className="w-[300px] px-8 py-6 font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">Delegated Modules</TableHead>
                           <TableHead className="text-center font-black text-slate-400 text-[10px] uppercase tracking-[0.2em]">
                             <Button 
@@ -518,22 +518,22 @@ export default function Roles() {
                           [...Array(5)].map((_, i) => (
                             <TableRow key={i}>
                               <TableCell className="px-8"><div className="h-5 bg-slate-100 rounded-md animate-pulse w-48" /></TableCell>
-                              <TableCell><div className="h-8 w-8 bg-slate-50 rounded-lg animate-pulse mx-auto" /></TableCell>
+                              <TableCell><div className="h-8 w-8 bg-muted rounded-lg animate-pulse mx-auto" /></TableCell>
                               {permissionTypes.map(t => (
-                                <TableCell key={t.id}><div className="h-8 w-8 bg-slate-50 rounded-lg animate-pulse mx-auto" /></TableCell>
+                                <TableCell key={t.id}><div className="h-8 w-8 bg-muted rounded-lg animate-pulse mx-auto" /></TableCell>
                               ))}
                             </TableRow>
                           ))
                         ) : (
                           appModels.map(m => (
-                            <TableRow key={m.id} className="hover:bg-slate-50/50 transition-colors group">
+                            <TableRow key={m.id} className="hover:bg-muted/50 transition-colors group">
                               <TableCell className="px-8 py-5">
                                 <div className="flex items-center gap-3">
                                   <div className="p-2 rounded-lg bg-slate-100 text-slate-400 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                                     <LayoutGrid className="h-4 w-4" />
                                   </div>
                                   <div className="flex flex-col">
-                                    <span className="font-bold text-slate-900">{m.model_name}</span>
+                                    <span className="font-bold text-foreground">{m.model_name}</span>
                                     <span className="text-[10px] text-slate-400 font-mono uppercase">{m.id.substring(0, 8)}</span>
                                   </div>
                                 </div>
@@ -559,7 +559,7 @@ export default function Roles() {
                                     "w-10 h-10 rounded-2xl border-2 flex items-center justify-center mx-auto cursor-pointer transition-all",
                                     (matrixState[m.id] || []).includes(t.id) 
                                       ? "bg-primary border-primary scale-110 shadow-lg shadow-primary/20" 
-                                      : "bg-white border-slate-100 hover:border-primary/40"
+                                      : "bg-card border-slate-100 hover:border-primary/40"
                                   )}>
                                     <Checkbox 
                                       className="sr-only" 
@@ -604,10 +604,10 @@ export default function Roles() {
           >
              {roles.map(role => (
                <motion.div variants={itemVariants} key={role.id}>
-                 <Card className="rounded-3xl border-slate-200 overflow-hidden hover:shadow-lg transition-all group h-full">
+                 <Card className="rounded-3xl border-border overflow-hidden hover:shadow-lg transition-all group h-full">
                    <div className="p-6 space-y-4">
                     <div className="flex justify-between items-start">
-                      <div className="p-3 rounded-2xl bg-slate-100 text-slate-500 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                      <div className="p-3 rounded-2xl bg-slate-100 text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                         <Shield className="h-6 w-6" />
                       </div>
                       <div className="flex gap-1">
@@ -630,11 +630,11 @@ export default function Roles() {
                       </div>
                     </div>
                     <div>
-                      <h4 className="text-xl font-black text-slate-900 tracking-tight">{role.name}</h4>
-                      <p className="text-sm text-slate-500 font-medium">{role.description}</p>
+                      <h4 className="text-xl font-black text-foreground tracking-tight">{role.name}</h4>
+                      <p className="text-sm text-muted-foreground font-medium">{role.description}</p>
                     </div>
                     <div className="flex items-center gap-2 pt-2">
-                       <Badge variant="outline" className="rounded-lg bg-slate-50 font-mono text-[10px] uppercase">{role.scope}</Badge>
+                       <Badge variant="outline" className="rounded-lg bg-muted font-mono text-[10px] uppercase">{role.scope}</Badge>
                        {role.system && <Badge className="rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-100 border-0 text-[10px] uppercase">Default Role</Badge>}
                     </div>
                  </div>
@@ -644,9 +644,9 @@ export default function Roles() {
              <motion.button 
                variants={itemVariants}
                onClick={() => { setEditingRole(null); setRoleForm({ name: '', code: '', description: '', active: true, organization: user?.organizationId || user?.organization_id || null }); setIsRoleModalOpen(true); }}
-               className="rounded-3xl border-2 border-dashed border-slate-200 p-8 flex flex-col items-center justify-center gap-3 text-slate-400 hover:border-primary/40 hover:text-primary transition-all group"
+               className="rounded-3xl border-2 border-dashed border-border p-8 flex flex-col items-center justify-center gap-3 text-slate-400 hover:border-primary/40 hover:text-primary transition-all group"
              >
-               <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+               <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center group-hover:bg-primary/10 transition-colors">
                  <Plus className="h-6 w-6" />
                </div>
                <span className="font-bold uppercase tracking-widest text-[10px]">Create New Role</span>
@@ -661,8 +661,8 @@ export default function Roles() {
                 <Key className="h-10 w-10" />
               </div>
               <div className="flex-1 space-y-2 text-center md:text-left">
-                <h3 className="text-2xl font-black text-slate-900 tracking-tight">Management Delegation</h3>
-                <p className="text-slate-500 font-medium">Grant Organizations rights to manage specific modules for their staff.</p>
+                <h3 className="text-2xl font-black text-foreground tracking-tight">Management Delegation</h3>
+                <p className="text-muted-foreground font-medium">Grant Organizations rights to manage specific modules for their staff.</p>
                 <div className="flex flex-col sm:flex-row gap-4 pt-4">
                   <div className="space-y-1 flex-1 max-w-sm">
                     <Label className="text-[10px] uppercase font-black tracking-widest text-slate-400">Target Organization</Label>
@@ -672,7 +672,7 @@ export default function Roles() {
                         setSelectedOrgId(e.target.value);
                         setDelegationState([]);
                       }}
-                      className="w-full bg-white border-primary/20 rounded-xl h-12 px-4 focus:ring-2 focus:ring-primary outline-none transition-all"
+                      className="w-full bg-card border-primary/20 rounded-xl h-12 px-4 focus:ring-2 focus:ring-primary outline-none transition-all"
                     >
                       <option value="" disabled>Select Organization</option>
                       {organizations.map(org => (
@@ -731,12 +731,12 @@ export default function Roles() {
                       <Checkbox 
                         checked={delegationState.includes(m.id)}
                         onCheckedChange={() => toggleDelegation(m.id)}
-                        className="rounded-lg h-6 w-6 border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary" 
+                        className="rounded-lg h-6 w-6 border-border data-[state=checked]:bg-primary data-[state=checked]:border-primary" 
                       />
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-900">{m.model_name}</h4>
-                      <p className="text-xs text-slate-500 font-medium leading-relaxed">Allow owner to assign/revoke roles for this module.</p>
+                      <h4 className="font-bold text-foreground">{m.model_name}</h4>
+                      <p className="text-xs text-muted-foreground font-medium leading-relaxed">Allow owner to assign/revoke roles for this module.</p>
                     </div>
                     {delegationState.includes(m.id) && (
                       <div className="flex items-center gap-1.5 text-primary">
