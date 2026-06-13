@@ -215,7 +215,7 @@ export default function RestaurantOrders() {
                    <Label className="text-xs text-muted-foreground mb-2 block">Order Items</Label>
                    <div className="space-y-2">
                       {selectedOrder.items?.map((item, idx) => (
-                        <div key={idx} className="flex justify-between items-center bg-slate-50 p-2 rounded-lg">
+                        <div key={idx} className="flex justify-between items-center bg-muted p-2 rounded-lg">
                            <span>{item.quantity}x Item ID: {item.menu_item}</span>
                            <span className="font-mono">₹{item.unit_price * item.quantity}</span>
                         </div>

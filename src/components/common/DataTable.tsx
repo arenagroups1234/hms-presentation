@@ -22,7 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export interface Column<T> {
   key: string;
   header: string;
-  cell: (item: T) => React.ReactNode;
+  cell: (item: T, index: number) => React.ReactNode;
   sortable?: boolean;
   className?: string;
 }
@@ -150,7 +150,7 @@ export function DataTable<T extends { id?: string | number }>({
                 >
                   {columns.map((column) => (
                     <TableCell key={column.key} className={column.className}>
-                      {column.cell(item)}
+                      {column.cell(item, index)}
                     </TableCell>
                   ))}
                 </TableRow>

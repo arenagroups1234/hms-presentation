@@ -191,14 +191,14 @@ export default function PlanLimits() {
                   "p-4 rounded-2xl cursor-pointer border flex items-center gap-3 group",
                   selectedPlan?.id === plan.id
                     ? "bg-primary border-primary text-white shadow-lg shadow-primary/20"
-                    : "border-slate-200   hover:border-primary/50 hover:bg-primary/10",
+                    : "border-border   hover:border-primary/50 hover:bg-primary/10",
                 )}
               >
                 <div
                   className={cn(
                     "p-2 rounded-xl",
                     selectedPlan?.id === plan.id
-                      ? "bg-white/20"
+                      ? "bg-card/20"
                       : "bg-slate-100",
                   )}
                 >
@@ -251,10 +251,10 @@ export default function PlanLimits() {
                     delay: index * 0.15, // stagger effect
                   }}
                 >
-                  <Card className="rounded-3xl border-slate-200 overflow-hidden group hover:shadow-lg transition-all">
-                    <CardHeader className="bg-slate-50/50 border-b pb-4">
+                  <Card className="rounded-3xl border-border overflow-hidden group hover:shadow-lg transition-all">
+                    <CardHeader className="bg-muted/50 border-b pb-4">
                       <div className="flex justify-between items-start">
-                        <div className="p-2 rounded-xl bg-white border shadow-sm">
+                        <div className="p-2 rounded-xl bg-card border shadow-sm">
                           <Gauge className="h-5 w-5 text-purple-500" />
                         </div>
                         <div className="flex gap-1">
@@ -286,10 +286,10 @@ export default function PlanLimits() {
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="pt-4 flex justify-between items-center">
-                      <span className="text-sm font-medium text-slate-500">
+                      <span className="text-sm font-medium text-muted-foreground">
                         Threshold
                       </span>
-                      <span className="text-lg font-black text-slate-900">
+                      <span className="text-lg font-black text-foreground">
                         {limit.limit_value === -1
                           ? "Unlimited"
                           : limit.limit_value}
@@ -300,9 +300,9 @@ export default function PlanLimits() {
               ))}
 
               {(!selectedPlan.limits || selectedPlan.limits.length === 0) && (
-                <div className="col-span-full py-20 text-center bg-slate-50 dark:bg-slate-400 rounded-[3rem] border-2 border-dashed">
+                <div className="col-span-full py-20 text-center bg-muted dark:bg-slate-400 rounded-[3rem] border-2 border-dashed">
                   <Gauge className="h-12 w-12 text-slate-300 dark:text-slate-600 mx-auto mb-4" />
-                  <p className="text-slate-500 dark:text-slate-700 font-medium">
+                  <p className="text-muted-foreground dark:text-slate-700 font-medium">
                     No limits configured for {selectedPlan.name}.
                   </p>
                   <Button
@@ -316,14 +316,14 @@ export default function PlanLimits() {
               )}
             </div>
           ) : (
-            <div className="h-full min-h-[400px] flex flex-col items-center justify-center text-center bg-slate-50/50 rounded-[3rem] border-2 border-dashed border-slate-200">
-              <div className="p-6 bg-white rounded-full shadow-sm mb-4">
+            <div className="h-full min-h-[400px] flex flex-col items-center justify-center text-center bg-muted/50 rounded-[3rem] border-2 border-dashed border-border">
+              <div className="p-6 bg-card rounded-full shadow-sm mb-4">
                 <Building2 className="h-10 w-10 text-slate-300" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">
+              <h3 className="text-xl font-bold text-foreground mb-2">
                 Select a Plan
               </h3>
-              <p className="text-slate-500 max-w-xs">
+              <p className="text-muted-foreground max-w-xs">
                 Select a subscription plan from the sidebar to manage its
                 resource limits.
               </p>

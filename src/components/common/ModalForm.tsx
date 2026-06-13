@@ -55,7 +55,7 @@ export function ModalForm({
           {children}
         </div>
 
-        <DialogFooter className="p-6 pt-4 border-t bg-slate-50/50">
+        <DialogFooter className="p-6 pt-4 border-t bg-muted/50">
           <Button
             type="button"
             variant="outline"

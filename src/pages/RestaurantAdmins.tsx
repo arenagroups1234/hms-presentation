@@ -106,8 +106,8 @@ export default function RestaurantAdmins() {
             {(admin.name || 'U').charAt(0)}
           </div>
           <div>
-            <p className="font-black text-slate-800 leading-none mb-1.5">{admin.name}</p>
-            <Badge variant="outline" className="font-mono text-[10px] uppercase border-slate-200 text-slate-400">
+            <p className="font-black text-foreground leading-none mb-1.5">{admin.name}</p>
+            <Badge variant="outline" className="font-mono text-[10px] uppercase border-border text-slate-400">
               {admin.staff_code || 'PROVISIONAL'}
             </Badge>
           </div>
@@ -277,8 +277,8 @@ export default function RestaurantAdmins() {
     <div className="space-y-8 p-3 lg:p-6 max-w-[1600px] mx-auto">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div className="space-y-2">
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 dark:text-slate-100">Restaurant Admins</h1>
-          <p className="text-slate-500 dark:text-slate-300 font-medium text-lg">Manage unified onboarding for your outlet network.</p>
+          <h1 className="text-4xl font-black tracking-tight text-foreground dark:text-slate-100">Restaurant Admins</h1>
+          <p className="text-muted-foreground dark:text-slate-300 font-medium text-lg">Manage unified onboarding for your outlet network.</p>
         </div>
         <Button
           onClick={handleAdd}
@@ -301,7 +301,7 @@ export default function RestaurantAdmins() {
         </motion.div>
       </motion.div>
 
-      <Card className="border-none shadow-md shadow-slate-200/50 rounded-[1rem] overflow-hidden bg-white">
+      <Card className="border-none shadow-md shadow-slate-200/50 rounded-[1rem] overflow-hidden bg-card">
         <CardContent className="p-0">
           {isLoading ? (
             <div className="flex justify-center p-20">
@@ -325,26 +325,26 @@ export default function RestaurantAdmins() {
           <div className="space-y-6">
              <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-pink-50 text-pink-600 font-black text-xs">01</span>
-                <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-tight">Account Credentials</h3>
+                <h3 className="font-black text-foreground dark:text-slate-100 text-sm uppercase tracking-tight">Account Credentials</h3>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Full Name *</Label>
-                  <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="e.g. Rahul Dravid" />
+                  <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="e.g. Rahul Dravid" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Login Email *</Label>
-                  <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="rahul.resto@example.com" />
+                  <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="rahul.resto@example.com" />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Mobile Number *</Label>
-                  <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="9988776655" />
+                  <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="9988776655" />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
-                  <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} className="h-12 rounded-xl bg-slate-50/50 border-slate-100" placeholder="Default: SecurePassword123" />
+                  <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-100" placeholder="Default: SecurePassword123" />
                 </div>
              </div>
              <div className="flex items-center gap-4 pt-2">
@@ -354,7 +354,7 @@ export default function RestaurantAdmins() {
                     type="checkbox" 
                     checked={formState.is_active} 
                     onChange={(e) => setFormState({...formState, is_active: e.target.checked})}
-                    className="h-4 w-4 rounded border-slate-300 text-pink-600 focus:ring-pink-600"
+                    className="h-4 w-4 rounded border-border text-pink-600 focus:ring-pink-600"
                   />
                   <span className="text-sm font-bold text-slate-700">{formState.is_active ? 'Active' : 'Inactive'}</span>
                 </div>
@@ -365,12 +365,12 @@ export default function RestaurantAdmins() {
             <div className="space-y-6">
               <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
                 <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 font-black text-xs">02</span>
-                <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm uppercase tracking-tight">Outlet Assignment</h3>
+                <h3 className="font-black text-foreground dark:text-slate-100 text-sm uppercase tracking-tight">Outlet Assignment</h3>
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Select Restaurant Outlet *</Label>
                 <Select value={formState.restaurantId} onValueChange={(val) => setFormState({...formState, restaurantId: val})}>
-                  <SelectTrigger className="h-12 rounded-xl bg-slate-50/50 border-slate-100">
+                  <SelectTrigger className="h-12 rounded-xl bg-muted/50 border-slate-100">
                     <SelectValue placeholder="Search and choose outlet" />
                   </SelectTrigger>
                   <SelectContent className="rounded-2xl shadow-2xl border-slate-100">
@@ -384,14 +384,14 @@ export default function RestaurantAdmins() {
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Joining Date</Label>
                   <div className="relative">
                     <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
-                    <Input type="date" value={formState.joiningDate} onChange={(e) => setFormState({...formState, joiningDate: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100" />
+                    <Input type="date" value={formState.joiningDate} onChange={(e) => setFormState({...formState, joiningDate: e.target.value})} className="h-12 pl-12 rounded-xl bg-muted/50 border-slate-100" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Outlet Area/Address</Label>
                   <div className="relative">
                     <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
-                    <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} className="h-12 pl-12 rounded-xl bg-slate-50/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="e.g. Food Court Area" />
+                    <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} className="h-12 pl-12 rounded-xl bg-muted/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="e.g. Food Court Area" />
                   </div>
                 </div>
               </div>

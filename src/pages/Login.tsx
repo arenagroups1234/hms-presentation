@@ -72,7 +72,7 @@
    };
 
    return (
-     <div className="min-h-screen bg-background text-slate-900 font-sans selection:bg-orange-100 blueprint-grid overflow-x-hidden relative">
+     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-orange-100 blueprint-grid overflow-x-hidden relative">
 
        {/* Global Background Glows */}
        <div className="fixed top-0 left-0 w-full h-full pointer-events-none z-0 overflow-hidden">
@@ -88,7 +88,7 @@
                <img src={logo} alt="NP Digital Solutions" className="w-full h-full object-contain p-1" />
              </div>
              <div className="flex flex-col leading-tight text-left">
-               <span className="font-bold text-sm sm:text-lg uppercase tracking-tight text-slate-900">NP Digital Solutions</span>
+               <span className="font-bold text-sm sm:text-lg uppercase tracking-tight text-foreground">NP Digital Solutions</span>
                <span className="text-[7px] sm:text-[8px] font-black text-orange-800/60 uppercase tracking-[0.3em]">Enterprise</span>
              </div>
            </Link>
@@ -107,7 +107,7 @@
 
            <div className="flex items-center gap-2 sm:gap-6">
              <button 
-               className="lg:hidden text-slate-900 p-1.5"
+               className="lg:hidden text-foreground p-1.5"
                onClick={() => setIsMenuOpen(!isMenuOpen)}
              >
                {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -120,40 +120,40 @@
        <div className="pt-32 pb-20 px-4 sm:px-6 flex items-center justify-center relative z-10 min-h-[calc(100vh-80px)]">
          <div className="w-full max-w-[420px] space-y-8">
            <div className="text-center space-y-6">
-             <div className="w-24 h-24 bg-white rounded-2xl flex items-center justify-center mx-auto shadow-xl border border-slate-300 overflow-hidden">
+             <div className="w-24 h-24 bg-card rounded-2xl flex items-center justify-center mx-auto shadow-xl border border-border overflow-hidden">
                <img src={logo} alt="NP Digital Solutions" className="w-full h-full object-contain p-3" />
              </div>
              <div className="space-y-2">
-               <h1 className="text-2xl font-bold tracking-tight text-slate-900 uppercase tracking-widest">Login Portal</h1>
-               <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em]">ENTERPRISE HOSPITALITY SYSTEM</p>
+               <h1 className="text-2xl font-bold tracking-tight text-foreground uppercase tracking-widest">Login Portal</h1>
+               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em]">ENTERPRISE HOSPITALITY SYSTEM</p>
              </div>
            </div>
 
-           <Card className="bg-card border-slate-300 rounded-sm shadow-2xl p-2 overflow-hidden relative">
+           <Card className="bg-card border-border rounded-sm shadow-2xl p-2 overflow-hidden relative">
              {/* Card Internal Watermark */}
              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 opacity-10 mix-blend-multiply overflow-hidden">
                 <img src={logo} alt="Watermark" className="w-[80%] max-w-[300px] object-contain blur-[1px] select-none" />
              </div>
 
              <CardHeader className="space-y-1 text-center border-b border-slate-50 pb-8 mb-6 relative z-10">
-               <CardTitle className="text-xl font-bold text-slate-900 tracking-tighter uppercase tracking-[0.1em]">Welcome Back</CardTitle>
-               <CardDescription className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Enter your credentials to access the HMS</CardDescription>
+               <CardTitle className="text-xl font-bold text-foreground tracking-tighter uppercase tracking-[0.1em]">Welcome Back</CardTitle>
+               <CardDescription className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Enter your credentials to access the HMS</CardDescription>
              </CardHeader>
 
              <CardContent className="pt-2 px-6 pb-8 relative z-10">
                <form onSubmit={handleSubmit} className="space-y-6">
                  <div className="space-y-2">
-                   <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest text-slate-900 ml-1">Email Address</Label>
+                   <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest text-foreground ml-1">Email Address</Label>
                    <Input
                      id="email" type="email" placeholder="ADMIN@NPDS.COM"
-                     className="bg-secondary border-slate-300 h-12 rounded-sm text-slate-900 placeholder:text-slate-300 focus:border-black transition-all text-xs font-bold uppercase tracking-widest"
+                     className="bg-secondary border-border h-12 rounded-sm text-foreground placeholder:text-slate-300 focus:border-black transition-all text-xs font-bold uppercase tracking-widest"
                      value={email} onChange={(e) => setEmail(e.target.value)} required 
                    />
                  </div>
 
                  <div className="space-y-2">
                   <div className="flex justify-between items-center ml-1">
-                    <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest text-slate-900">Password</Label>
+                    <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest text-foreground">Password</Label>
                     <button 
                       type="button"
                       onClick={() => handleWhatsAppRedirect('Password Reset')}
@@ -165,12 +165,12 @@
                   <div className="relative">
                     <Input
                       id="password" type={showPassword ? 'text' : 'password'} placeholder="••••••••"
-                      className="bg-secondary border-slate-300 h-12 rounded-sm text-slate-900 placeholder:text-slate-300 focus:border-black transition-all text-sm tracking-widest"
+                      className="bg-secondary border-border h-12 rounded-sm text-foreground placeholder:text-slate-300 focus:border-black transition-all text-sm tracking-widest"
                       value={password} onChange={(e) => setPassword(e.target.value)} required
                     />
                     <Button
                       type="button" variant="ghost" size="icon"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-black"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-black"
                       onClick={() => setShowPassword(!showPassword)}
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -192,7 +192,7 @@
            </Card>
 
            <div className="text-center">
-              <p className="text-[9px] text-slate-500 font-bold uppercase tracking-widest flex items-center justify-center gap-2">
+              <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest flex items-center justify-center gap-2">
                 <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
                 Enterprise Secure Protocol Active
               </p>
@@ -201,16 +201,16 @@
        </div>
 
        {/* Expanded Footer */}
-       <footer className="py-16 sm:py-32 px-4 sm:px-6 border-t border-slate-300 bg-card z-10 relative overflow-hidden">
+       <footer className="py-16 sm:py-32 px-4 sm:px-6 border-t border-border bg-card z-10 relative overflow-hidden">
          <div className="max-w-7xl mx-auto">
            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 sm:gap-16 mb-16 sm:mb-24 text-left">
              <div className="space-y-6">
                <div className="flex items-center gap-3">
-                 <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-lg border border-orange-50 overflow-hidden">
+                 <div className="w-10 h-10 bg-card rounded-full flex items-center justify-center shadow-lg border border-orange-50 overflow-hidden">
                    <img src={logo} alt="NP Digital Solutions" className="w-full h-full object-contain p-1.5" />
                  </div>
                  <div className="flex flex-col">
-                   <span className="font-bold text-sm uppercase tracking-tighter text-slate-900">NP Digital Solutions</span>
+                   <span className="font-bold text-sm uppercase tracking-tighter text-foreground">NP Digital Solutions</span>
                    <span className="text-[8px] font-black text-orange-800/60 uppercase tracking-[0.3em]">Strategic Hospitality Solutions</span>
                  </div>
                </div>
@@ -219,7 +219,7 @@
                </p>
                <div className="flex gap-4">
                  {[Facebook, Instagram, MessageCircle, Linkedin].map((Icon, i) => (
-                   <a key={i} href="#" className="w-8 h-8 rounded-full border border-slate-300 flex items-center justify-center text-slate-500 hover:text-black transition-all">
+                   <a key={i} href="#" className="w-8 h-8 rounded-full border border-border flex items-center justify-center text-muted-foreground hover:text-black transition-all">
                      <Icon size={14} />
                    </a>
                  ))}
@@ -227,7 +227,7 @@
              </div>
 
              <div>
-               <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-900 mb-8">Navigation</h4>
+               <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-foreground mb-8">Navigation</h4>
                <ul className="space-y-4">
                  {['Home', 'Features', 'Pricing', 'Contact'].map((link) => (
                    <li key={link}>
@@ -240,7 +240,7 @@
              </div>
 
              <div>
-               <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-900 mb-8">Contact Us</h4>
+               <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-foreground mb-8">Contact Us</h4>
                <div className="space-y-6">
                  <div className="flex items-center gap-4">
                    <Phone size={16} className="text-black" />
@@ -253,8 +253,8 @@
                </div>
              </div>
            </div>
-           <div className="pt-12 border-t border-slate-300 text-center">
-             <p className="text-[8px] text-slate-500 font-bold uppercase tracking-[0.4em]">
+           <div className="pt-12 border-t border-border text-center">
+             <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-[0.4em]">
                &copy; 2026 NP DIGITAL SOLUTIONS. ALL RIGHTS RESERVED.
              </p>
            </div>

@@ -99,7 +99,7 @@ export function StatCard({
           {icon && (
             <div className={cn(
               'p-3 rounded-xl',
-              isColored ? 'bg-white/20' : 'bg-primary/10'
+              isColored ? 'bg-card/20' : 'bg-primary/10'
             )}>
               {icon}
             </div>
