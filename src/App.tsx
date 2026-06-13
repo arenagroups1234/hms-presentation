@@ -61,6 +61,8 @@ import Terms from "./pages/Terms";
 import { ProtectedRoute } from "./components/common/ProtectedRoute";
  
 
+import SubscriptionPlans from "./pages/SubscriptionPlans";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -114,6 +116,7 @@ const App = () => (
           <Route path="/reports" element={<ProtectedRoute allowedRoles={['super_admin', 'hotel_admin', 'manager', 'hr']}><DashboardLayout><Reports /></DashboardLayout></ProtectedRoute>} />
           <Route path="/subscriptions" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Subscriptions /></DashboardLayout></ProtectedRoute>} />
           <Route path="/subscriptions/active" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><SubscriptionsList /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/subscription-plans" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><SubscriptionPlans /></DashboardLayout></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute allowedRoles={['super_admin', 'hotel_admin', 'restaurant_admin', 'manager', 'hr']}><DashboardLayout><Settings /></DashboardLayout></ProtectedRoute>} />
           <Route path="/purchase-orders" element={<ProtectedRoute allowedRoles={['hotel_admin', 'super_admin']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
           <Route path="/check-in" element={<ProtectedRoute allowedRoles={['receptionist', 'manager', 'super_admin']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />

@@ -82,6 +82,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       title: 'Management',
       items: [
         { title: 'Subscriptions', href: '/subscriptions', icon: Package },
+        { title: 'Subscription Plans', href: '/subscription-plans', icon: Layers },
         { title: 'Overview', href: '/reports', icon: BarChart3 },
       ],
     },

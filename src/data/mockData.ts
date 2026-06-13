@@ -306,9 +306,9 @@ export const mockRestaurantInventory: RestaurantInventoryItem[] = [
 
 // Subscription Plans
 export const mockSubscriptionPlans: SubscriptionPlan[] = [
-  { id: 'plan-1', name: 'Starter', price: 49, billingCycle: 'monthly', features: ['Up to 20 rooms', '2 users', 'Basic reports', 'Email support'], maxRooms: 20, maxUsers: 2, isActive: true },
-  { id: 'plan-2', name: 'Professional', price: 149, billingCycle: 'monthly', features: ['Up to 100 rooms', '10 users', 'Advanced reports', 'Priority support', 'POS integration'], maxRooms: 100, maxUsers: 10, isActive: true },
-  { id: 'plan-3', name: 'Enterprise', price: 399, billingCycle: 'monthly', features: ['Unlimited rooms', 'Unlimited users', 'Custom reports', '24/7 support', 'API access', 'White label'], maxRooms: -1, maxUsers: -1, isActive: true },
+  { id: 'plan-1', name: 'Starter', price: 4999, billingCycle: 'monthly', features: ['Up to 20 rooms', '2 users', 'Basic reports', 'Email support'], maxRooms: 20, maxUsers: 2, isActive: true },
+  { id: 'plan-2', name: 'Professional', price: 14999, billingCycle: 'monthly', features: ['Up to 100 rooms', '10 users', 'Advanced reports', 'Priority support', 'POS integration'], maxRooms: 100, maxUsers: 10, isActive: true },
+  { id: 'plan-3', name: 'Enterprise', price: 39999, billingCycle: 'monthly', features: ['Unlimited rooms', 'Unlimited users', 'Custom reports', '24/7 support', 'API access', 'White label'], maxRooms: -1, maxUsers: -1, isActive: true },
 ];
 
 // Chart Data

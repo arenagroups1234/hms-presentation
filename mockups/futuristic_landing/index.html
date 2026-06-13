@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -117,8 +118,13 @@
         }
 
         @keyframes move {
-            from { transform: translate(0, 0) scale(1); }
-            to { transform: translate(100px, 50px) scale(1.1); }
+            from {
+                transform: translate(0, 0) scale(1);
+            }
+
+            to {
+                transform: translate(100px, 50px) scale(1.1);
+            }
         }
 
         /* --- Layout --- */
@@ -185,7 +191,7 @@
             font-weight: 800;
             line-height: 1.1;
             margin-bottom: 1.5rem;
-            background: linear-gradient(to bottom, #fff, rgba(255,255,255,0.7));
+            background: linear-gradient(to bottom, #fff, rgba(255, 255, 255, 0.7));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -249,13 +255,20 @@
             border: 1px solid var(--glass-border);
             border-radius: 20px;
             padding: 1.5rem;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
             animation: float 6s infinite ease-in-out;
         }
 
         @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-20px); }
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
         }
 
         .card-main {
@@ -417,22 +430,27 @@
                 text-align: center;
                 padding-top: 8rem;
             }
+
             .hero-content p {
                 margin-left: auto;
                 margin-right: auto;
             }
+
             .cta-group {
                 justify-content: center;
             }
+
             .hero-visual {
                 height: 400px;
                 margin-top: 4rem;
             }
+
             .card-main {
                 width: 300px;
                 left: 50%;
                 transform: translateX(-50%);
             }
+
             .stats-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
@@ -442,9 +460,11 @@
             .hero-content h1 {
                 font-size: 2.5rem;
             }
+
             .stats-grid {
                 grid-template-columns: 1fr;
             }
+
             .logo-wall {
                 flex-wrap: wrap;
                 gap: 2rem;
@@ -452,6 +472,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="blob-container">
         <div class="blob blob-1"></div>
@@ -478,7 +499,8 @@
         <section class="hero container reveal">
             <div class="hero-content">
                 <h1>Smart Hotel Operations, Simplified</h1>
-                <p>Manage bookings, rooms, staff, restaurant operations, billing, inventory, and customer experiences from a single platform.</p>
+                <p>Manage bookings, rooms, staff, restaurant operations, billing, inventory, and customer experiences
+                    from a single platform.</p>
                 <div class="cta-group">
                     <a href="#" class="btn btn-primary">Start Free Trial <i data-lucide="arrow-right"></i></a>
                     <a href="#" class="btn btn-secondary">Watch Demo <i data-lucide="play"></i></a>
@@ -574,26 +596,42 @@
     </main>
 
     <footer style="padding: 5rem 0; border-top: 1px solid var(--glass-border); margin-top: 5rem;">
-        <div class="container" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 3rem;">
+        <div class="container"
+            style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 3rem;">
             <div style="max-width: 300px;">
                 <div class="logo" style="margin-bottom: 1.5rem;">HMS 2030</div>
-                <p style="color: var(--text-dim); font-size: 0.9rem;">The next generation of hospitality management. Built for the future of hotel operations.</p>
+                <p style="color: var(--text-dim); font-size: 0.9rem;">The next generation of hospitality management.
+                    Built for the future of hotel operations.</p>
             </div>
             <div style="display: flex; gap: 5rem; flex-wrap: wrap;">
                 <div>
-                    <h4 style="margin-bottom: 1.5rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Company</h4>
+                    <h4
+                        style="margin-bottom: 1.5rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">
+                        Company</h4>
                     <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.8rem;">
-                        <li><a href="#" style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">About</a></li>
-                        <li><a href="#" style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Careers</a></li>
-                        <li><a href="#" style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Blog</a></li>
+                        <li><a href="#"
+                                style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">About</a></li>
+                        <li><a href="#"
+                                style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Careers</a>
+                        </li>
+                        <li><a href="#"
+                                style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Blog</a></li>
                     </ul>
                 </div>
                 <div>
-                    <h4 style="margin-bottom: 1.5rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Product</h4>
+                    <h4
+                        style="margin-bottom: 1.5rem; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">
+                        Product</h4>
                     <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.8rem;">
-                        <li><a href="#" style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Features</a></li>
-                        <li><a href="#" style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Security</a></li>
-                        <li><a href="#" style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Enterprise</a></li>
+                        <li><a href="#"
+                                style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Features</a>
+                        </li>
+                        <li><a href="#"
+                                style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Security</a>
+                        </li>
+                        <li><a href="#"
+                                style="color: var(--text-dim); text-decoration: none; font-size: 0.9rem;">Enterprise</a>
+                        </li>
                     </ul>
                 </div>
             </div>
@@ -612,7 +650,7 @@
             const cards = document.querySelectorAll('.glass-card');
             const x = (window.innerWidth / 2 - e.pageX) / 50;
             const y = (window.innerHeight / 2 - e.pageY) / 50;
-            
+
             cards.forEach((card, index) => {
                 const speed = (index + 1) * 0.5;
                 card.style.transform = `translate(${x * speed}px, ${y * speed}px)`;
@@ -637,4 +675,5 @@
         reveal();
     </script>
 </body>
+
 </html>

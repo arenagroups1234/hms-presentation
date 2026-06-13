@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { UserRole } from '@/types';
-import logo from '@/assets/favicon1.png'
+import logo from '@/assets/logo.jpeg'
 import fullLogo from '@/assets/NP1full.png'
 
 export function AppSidebar() {
@@ -73,7 +73,7 @@ export function AppSidebar() {
         <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
           {(!sidebarCollapsed || isMobile) && (
             <div className="flex items-center gap-2">
-              <img src={logo} alt="Company Logo" className="h-8 w-auto object-contain" />
+              <img src={logo} alt="Company Logo" className="h-18 w-auto object-contain" />
             </div>
           )}
           <Button
@@ -94,7 +94,7 @@ export function AppSidebar() {
 
         {/* Navigation */}
         <ScrollArea className="flex-1 px-3 py-4">
-          <nav className="space-y-6">
+          <nav className="space-y-1">
             {navigation.map((group, index) => (
               <div key={`${group.title}-${index}`}>
                 <ul className="space-y-1">

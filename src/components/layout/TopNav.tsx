@@ -18,6 +18,8 @@ import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useNavigate } from 'react-router-dom';
 
+import logo from '@/assets/logo.jpeg';
+
 export function TopNav() {
   const { user } = useAuthStore();
   const { sidebarCollapsed, toggleSidebar, theme, toggleTheme } = useUIStore();
@@ -56,11 +58,20 @@ export function TopNav() {
               <Menu className="h-5 w-5" />
             </Button>
 
-            <div className="flex items-center gap-2 lg:hidden">
-              <div className="p-1.5 rounded-lg gradient-primary">
-                <Building2 className="h-4 w-4 text-sidebar-primary-foreground" />
+            <div className="flex items-center gap-2">
+              <div className={cn(
+                "w-10 h-10 bg-card rounded-full flex items-center justify-center shadow-sm border border-sidebar-border overflow-hidden transition-all",
+                (!sidebarCollapsed && !isMobile) ? "hidden" : "flex"
+              )}>
+                <img src={logo} alt="Logo" className="w-full h-full object-contain p-1" />
               </div>
-              <span className="font-bold text-foreground">HotelHub</span>
+              <div className={cn(
+                "flex flex-col leading-tight transition-all",
+                (!sidebarCollapsed && !isMobile) ? "hidden" : "flex"
+              )}>
+                <span className="font-bold text-xs uppercase tracking-tight text-foreground">NP Digital</span>
+                <span className="text-[6px] font-black text-primary uppercase tracking-[0.2em]">Enterprise</span>
+              </div>
             </div>
           </div>
         </div>

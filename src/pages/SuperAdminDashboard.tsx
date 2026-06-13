@@ -160,9 +160,6 @@ export default function SuperAdminDashboard() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      // Simulating network delay
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
       const mockData: DashboardData = {
         total_hotels: 156,
         total_hotel_admins: 168,
