@@ -26,7 +26,8 @@ import {
   User as UserIcon,
   Calendar,
   ShieldCheck,
-  Download
+  Download,
+  Building2
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -283,12 +284,18 @@ export default function HotelAdmins() {
                   <span className="text-xs text-muted-foreground truncate mt-0.5">{admin.email}</span>
                 </div>
 
-                {/* Role & Mobile */}
-                <div className="col-span-3 flex flex-wrap lg:flex-nowrap items-center justify-center lg:justify-start gap-3 w-full">
-                  <Badge variant="outline" className="bg-primary/5 border-primary/10 text-primary font-black px-2 py-0.5 rounded text-[10px] uppercase">
-                    {admin.role}
-                  </Badge>
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                {/* Role, Hotel & Mobile */}
+                <div className="col-span-3 flex flex-col w-full text-center lg:text-left gap-1">
+                  <div className="flex flex-wrap lg:flex-nowrap items-center justify-center lg:justify-start gap-2">
+                    <Badge variant="outline" className="bg-primary/5 border-primary/10 text-primary font-black px-2 py-0.5 rounded text-[10px] uppercase">
+                      {admin.role}
+                    </Badge>
+                    <span className="text-[10px] font-black text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100 flex items-center gap-1">
+                      <Building2 className="h-2.5 w-2.5" />
+                      {hotels.find(h => h.id === admin.hotelId)?.name || 'No Hotel'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-center lg:justify-start gap-1.5 text-muted-foreground mt-1">
                     <Phone className="h-3 w-3" />
                     <span className="text-xs font-bold">{admin.mobile}</span>
                   </div>
