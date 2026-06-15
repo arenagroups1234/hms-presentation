@@ -3,16 +3,16 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable, Column } from '@/components/common/DataTable';
 import { ModalForm } from '@/components/common/ModalForm';
 import { StatCard } from '@/components/common/StatCard';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { 
-  getInventory as getHotelInventory, 
+  getInventory, 
   getInventoryCategories,
   createInventoryItem,
   updateInventoryItem,
-  type InventoryItem,
-  type InventoryCategory 
+  deleteInventoryItem
 } from '@/services/inventoryService';
-import { getInventory as getRestaurantInventory } from '@/services/restaurantAdminInventoryService';
-import { useAuthStore } from '@/stores/authStore';
+import { InventoryItem, InventoryCategory } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,36 +23,77 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Pencil, Boxes, AlertTriangle, Package, TrendingDown, Loader2, Plus } from 'lucide-react';
+import { 
+  Pencil, 
+  Trash2, 
+  Package, 
+  AlertTriangle, 
+  Loader2, 
+  Plus, 
+  Boxes, 
+  TrendingDown, 
+  Eye, 
+  RefreshCw, 
+  Download, 
+  Upload, 
+  Printer, 
+  Search,
+  RotateCcw,
+  BadgeAlert,
+  BadgeCheck,
+  BadgeX,
+  DollarSign,
+  Tag,
+  Truck
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
+import { Card, CardContent } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function Inventory() {
-  const { user } = useAuthStore();
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [filteredInventory, setFilteredInventory] = useState<InventoryItem[]>([]);
   const [categories, setCategories] = useState<InventoryCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
+  const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const { toast } = useToast();
+
+  // Filters
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateRange, setDateRange] = useState({ from: '', to: '' });
 
   const [formData, setFormData] = useState({
     name: '',
+    sku: '',
     category: '',
-    current_stock_level: 0,
-    min_stock_level: 0,
-    unit: 'pcs'
+    supplier: '',
+    unit: 'pcs',
+    unitPrice: 0,
+    purchasePrice: 0,
+    sellingPrice: 0,
+    quantity: 0,
+    minStockLevel: 0,
+    warehouseLocation: '',
+    notes: '',
+    image: '',
+    status: 'in_stock' as 'in_stock' | 'low_stock' | 'out_of_stock'
   });
 
   const fetchData = async () => {
     try {
       setIsLoading(true);
       const [inventoryData, categoriesData] = await Promise.all([
-        user?.role === 'restaurant_admin' ? getRestaurantInventory() : getHotelInventory(),
+        getInventory(),
         getInventoryCategories()
       ]);
-      console.log('RAW INVENTORY DATA FROM API =>', inventoryData);
       setInventory(inventoryData);
+      setFilteredInventory(inventoryData);
       setCategories(categoriesData);
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -64,253 +105,469 @@ export default function Inventory() {
 
   useEffect(() => {
     fetchData();
-  }, [user?.role]);
+  }, []);
 
-  const lowStockItems = inventory.filter((i) => i.current_stock_level < i.min_stock_level);
-  const totalItemsCount = inventory.length;
+  useEffect(() => {
+    let result = inventory;
+    if (searchTerm) {
+      result = result.filter(item => 
+        item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+        item.sku.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    if (categoryFilter !== 'all') {
+      result = result.filter(item => item.category === categoryFilter);
+    }
+    if (statusFilter !== 'all') {
+      result = result.filter(item => item.status === statusFilter);
+    }
+    setFilteredInventory(result);
+  }, [searchTerm, categoryFilter, statusFilter, inventory]);
 
-  const columns: Column<InventoryItem>[] = [
-    {
-      key: 'name',
-      header: 'Item',
-      cell: (item) => (
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Package className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <p className="font-medium">{item.name}</p>
-            <p className="text-sm text-muted-foreground">
-              {categories.find(c => c.id === item.category || c.name === item.category)?.name || item.category}
-            </p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'quantity',
-      header: 'Stock Level',
-      cell: (item: any) => {
-        // Try all possible field names from various API versions
-        const current = item.current_stock_level ?? 
-                        item.current_stock ?? 
-                        item.quantity ?? 
-                        item.stock_level ?? 
-                        item.stock ?? 
-                        0;
-
-        const min = item.min_stock_level ?? 
-                    item.min_stock ?? 
-                    item.minimum_stock ?? 
-                    0;
-
-        const unit = item.unit || 'pcs';
-        const percentage = min > 0 ? (Number(current) / Number(min)) * 100 : 100;
-        const isLow = Number(current) < Number(min);
-        
-        return (
-          <div className="space-y-1 w-32">
-            <div className="flex items-center justify-between text-sm">
-              <span className={isLow ? 'text-destructive font-medium' : 'font-medium'}>
-                {current} {unit}
-              </span>
-              {isLow && <AlertTriangle className="h-4 w-4 text-destructive" />}
-            </div>
-            <Progress
-              value={Math.min(percentage, 100)}
-              className={isLow ? '[&>div]:bg-destructive' : ''}
-            />
-            <p className="text-[10px] text-muted-foreground flex justify-between">
-              <span>Min: {min}</span>
-              {(item.quantity !== undefined && item.current_stock_level !== undefined) && (
-                <span>Total: {item.quantity}</span>
-              )}
-            </p>
-          </div>
-        );
-      },
-    },
-    {
-      key: 'actions',
-      header: '',
-      cell: (item) => (
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => handleEdit(item)}
-        >
-          <Pencil className="h-4 w-4" />
-        </Button>
-      ),
-      className: 'w-16',
-    },
-  ];
+  const handleResetFilters = () => {
+    setSearchTerm('');
+    setCategoryFilter('all');
+    setStatusFilter('all');
+  };
 
   const handleAdd = () => {
     setSelectedItem(null);
     setFormData({
       name: '',
+      sku: `SKU-${Math.floor(1000 + Math.random() * 9000)}`,
       category: categories[0]?.id || '',
-      current_stock_level: 0,
-      min_stock_level: 0,
-      unit: 'pcs'
+      supplier: '',
+      unit: 'pcs',
+      unitPrice: 0,
+      purchasePrice: 0,
+      sellingPrice: 0,
+      quantity: 0,
+      minStockLevel: 5,
+      warehouseLocation: '',
+      notes: '',
+      image: '',
+      status: 'in_stock'
     });
     setIsModalOpen(true);
   };
 
   const handleEdit = (item: InventoryItem) => {
     setSelectedItem(item);
-    // Find matching category ID if item.category is a name
-    const categoryId = categories.find(c => c.name === item.category || c.id === item.category)?.id || item.category;
     setFormData({
       name: item.name,
-      category: categoryId,
-      current_stock_level: item.current_stock_level,
-      min_stock_level: item.min_stock_level,
-      unit: item.unit
+      sku: item.sku,
+      category: item.category,
+      supplier: item.supplier,
+      unit: item.unit,
+      unitPrice: item.unitPrice,
+      purchasePrice: item.purchasePrice,
+      sellingPrice: item.sellingPrice,
+      quantity: item.quantity,
+      minStockLevel: item.minStockLevel,
+      warehouseLocation: item.warehouseLocation || '',
+      notes: item.notes || '',
+      image: item.image || '',
+      status: item.status
     });
     setIsModalOpen(true);
   };
 
+  const handleDelete = (id: string) => {
+    setItemToDelete(id);
+    setIsDeleting(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!itemToDelete) return;
+    try {
+      await deleteInventoryItem(itemToDelete);
+      toast({ title: 'Success', description: 'Item deleted successfully' });
+      fetchData();
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to delete item', variant: 'destructive' });
+    } finally {
+      setIsDeleting(false);
+      setItemToDelete(null);
+    }
+  };
+
   const handleSubmit = async () => {
     try {
-      // Final safeguard: Ensure we are sending an ID, not a name
-      const categoryId = categories.find(c => c.id === formData.category || c.name === formData.category)?.id || formData.category;
-      const finalPayload = { ...formData, category: categoryId };
-      
-      console.log('SUBMITTING INVENTORY PAYLOAD =>', finalPayload);
       if (selectedItem?.id) {
-        await updateInventoryItem(selectedItem.id, finalPayload);
+        await updateInventoryItem(selectedItem.id, formData);
         toast({ title: 'Success', description: 'Item updated successfully' });
       } else {
-        await createInventoryItem(finalPayload);
+        await createInventoryItem(formData);
         toast({ title: 'Success', description: 'Item added successfully' });
       }
       setIsModalOpen(false);
       fetchData();
-    } catch (error: any) {
-      console.error('INVENTORY SAVE ERROR =>', error?.response?.data);
-      toast({ 
-        title: 'Error', 
-        description: error?.response?.data ? JSON.stringify(error.response.data) : 'Failed to save item', 
-        variant: 'destructive' 
-      });
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to save item', variant: 'destructive' });
     }
   };
 
+  const columns: Column<InventoryItem>[] = [
+    {
+      key: 'name',
+      header: 'Item Details',
+      cell: (item) => (
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 overflow-hidden">
+            {item.image ? (
+              <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+            ) : (
+              <Package className="h-6 w-6 text-primary/40" />
+            )}
+          </div>
+          <div>
+            <p className="font-bold text-foreground/90">{item.name}</p>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded font-mono uppercase text-muted-foreground">
+                {item.sku}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {categories.find(c => c.id === item.category)?.name || 'Uncategorized'}
+              </span>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'supplier',
+      header: 'Supplier',
+      cell: (item) => (
+        <div className="flex items-center gap-2">
+          <Truck className="h-3.5 w-3.5 text-muted-foreground" />
+          <span className="text-sm">{item.supplier || 'N/A'}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'quantity',
+      header: 'Stock Level',
+      cell: (item) => {
+        const percentage = item.minStockLevel > 0 ? (item.quantity / (item.minStockLevel * 3)) * 100 : 100;
+        const isLow = item.quantity <= item.minStockLevel;
+        const isOut = item.quantity === 0;
+        
+        return (
+          <div className="space-y-1.5 w-40">
+            <div className="flex items-center justify-between text-xs">
+              <span className={`font-bold ${isOut ? 'text-rose-500' : isLow ? 'text-amber-500' : 'text-emerald-500'}`}>
+                {item.quantity} {item.unit}
+              </span>
+              <span className="text-muted-foreground text-[10px]">Min: {item.minStockLevel}</span>
+            </div>
+            <Progress
+              value={Math.min(percentage, 100)}
+              className={`h-1.5 ${isOut ? '[&>div]:bg-rose-500' : isLow ? '[&>div]:bg-amber-500' : '[&>div]:bg-emerald-500'}`}
+            />
+          </div>
+        );
+      },
+    },
+    {
+      key: 'unitPrice',
+      header: 'Pricing',
+      cell: (item) => (
+        <div className="space-y-0.5">
+          <p className="text-sm font-semibold">${item.unitPrice.toFixed(2)}</p>
+          <p className="text-[10px] text-muted-foreground">Cost: ${item.purchasePrice.toFixed(2)}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (item) => {
+        const statusMap = {
+          in_stock: { label: 'In Stock', variant: 'success' as const, icon: <BadgeCheck className="h-3 w-3 mr-1" /> },
+          low_stock: { label: 'Low Stock', variant: 'warning' as const, icon: <BadgeAlert className="h-3 w-3 mr-1" /> },
+          out_of_stock: { label: 'Out of Stock', variant: 'destructive' as const, icon: <BadgeX className="h-3 w-3 mr-1" /> }
+        };
+        const config = statusMap[item.status] || statusMap.in_stock;
+        return (
+          <StatusBadge status={config.label} variant={config.variant} icon={config.icon} />
+        );
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      cell: (item) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10">
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10" onClick={() => handleEdit(item)}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => handleDelete(item.id)}>
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      ),
+      className: 'w-32',
+    },
+  ];
+
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex items-center justify-center h-[60vh]">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
       </div>
     );
   }
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Inventory"
-        description="Manage stock levels and supplies"
-        action={{ label: 'Add Item', onClick: handleAdd, icon: <Plus className="h-4 w-4" /> }}
-      />
+  const stats = {
+    totalItems: inventory.length,
+    inStock: inventory.filter(i => i.status === 'in_stock').length,
+    lowStock: inventory.filter(i => i.status === 'low_stock').length,
+    outOfStock: inventory.filter(i => i.status === 'out_of_stock').length,
+    totalValue: inventory.reduce((acc, curr) => acc + (curr.quantity * curr.unitPrice), 0)
+  };
 
-      {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+  return (
+    <div className="space-y-8 pb-10">
+      <PageHeader
+        title="Inventory Management"
+        description="Monitor and control hotel supplies and restaurant stock"
+        action={{ label: 'Add Item', onClick: handleAdd, icon: <Plus className="h-4 w-4 mr-2" /> }}
+      >
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="h-9 shadow-sm">
+            <Download className="h-4 w-4 mr-2" /> Export
+          </Button>
+          <Button variant="outline" size="sm" className="h-9 shadow-sm">
+            <Upload className="h-4 w-4 mr-2" /> Import
+          </Button>
+          <Button variant="outline" size="sm" className="h-9 shadow-sm">
+            <Printer className="h-4 w-4 mr-2" /> Print
+          </Button>
+        </div>
+      </PageHeader>
+
+      {/* Stats Cards */}
+      <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-5">
         <StatCard
           title="Total Items"
-          value={totalItemsCount}
-          icon={<Boxes className="h-5 w-5 text-primary" />}
+          value={stats.totalItems}
+          icon={<Boxes className="h-6 w-6 text-primary" />}
+          className="border-none shadow-md bg-white dark:bg-slate-950"
         />
         <StatCard
-          title="Low Stock Alerts"
-          value={lowStockItems.length}
-          icon={<TrendingDown className="h-5 w-5 text-destructive" />}
-          variant={lowStockItems.length > 0 ? 'warning' : 'default'}
+          title="In Stock"
+          value={stats.inStock}
+          icon={<BadgeCheck className="h-6 w-6 text-emerald-500" />}
+          className="border-none shadow-md bg-white dark:bg-slate-950"
         />
         <StatCard
-          title="Categories"
-          value={categories.length}
-          icon={<Boxes className="h-5 w-5 text-info" />}
+          title="Low Stock"
+          value={stats.lowStock}
+          icon={<TrendingDown className="h-6 w-6 text-amber-500" />}
+          variant="warning"
+          className="border-none shadow-md bg-white dark:bg-slate-950"
+        />
+        <StatCard
+          title="Out of Stock"
+          value={stats.outOfStock}
+          icon={<AlertTriangle className="h-6 w-6 text-rose-500" />}
+          variant="destructive"
+          className="border-none shadow-md bg-white dark:bg-slate-950"
+        />
+        <StatCard
+          title="Total Value"
+          value={`$${stats.totalValue.toLocaleString()}`}
+          icon={<DollarSign className="h-6 w-6 text-blue-500" />}
+          className="border-none shadow-md bg-white dark:bg-slate-950"
         />
       </div>
 
-      <DataTable
-        data={inventory}
-        columns={columns}
-        searchPlaceholder="Search inventory..."
-        searchKey="name"
-      />
+      {/* Advanced Filters */}
+      <Card className="border-none shadow-sm bg-card/50 backdrop-blur-md">
+        <CardContent className="p-6">
+          <div className="grid gap-4 md:grid-cols-5">
+            <div className="relative col-span-2">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search by Name or SKU..." 
+                className="pl-10 h-11 bg-background/50 border-muted-foreground/20"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <div>
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger className="h-11 bg-background/50 border-muted-foreground/20">
+                  <SelectValue placeholder="Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {categories.map(cat => (
+                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-11 bg-background/50 border-muted-foreground/20">
+                  <SelectValue placeholder="Stock Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="in_stock">In Stock</SelectItem>
+                  <SelectItem value="low_stock">Low Stock</SelectItem>
+                  <SelectItem value="out_of_stock">Out of Stock</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Input 
+                  type="date" 
+                  className="h-11 bg-background/50 border-muted-foreground/20 text-xs"
+                  value={dateRange.from}
+                  onChange={(e) => setDateRange({...dateRange, from: e.target.value})}
+                />
+              </div>
+              <div className="relative flex-1">
+                <Input 
+                  type="date" 
+                  className="h-11 bg-background/50 border-muted-foreground/20 text-xs"
+                  value={dateRange.to}
+                  onChange={(e) => setDateRange({...dateRange, to: e.target.value})}
+                />
+              </div>
+            </div>
+            <Button variant="outline" className="h-11 border-dashed" onClick={handleResetFilters}>
+              <RotateCcw className="h-4 w-4 mr-2" /> Reset Filters
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="bg-card rounded-2xl shadow-xl border-none overflow-hidden glassmorphism">
+        <DataTable
+          data={filteredInventory}
+          columns={columns}
+          className="border-none"
+        />
+      </div>
 
       <ModalForm
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
-        title={selectedItem ? 'Edit Item' : 'Add New Item'}
-        description="Manage inventory item details"
+        title={selectedItem ? 'Edit Inventory Item' : 'Add New Inventory Item'}
+        description="Enter the item details to update your stock records"
         onSubmit={handleSubmit}
-        submitLabel={selectedItem ? 'Update' : 'Add Item'}
+        submitLabel={selectedItem ? 'Update Item' : 'Add to Inventory'}
+        className="max-w-3xl"
       >
-        <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-6 py-4">
+          <div className="grid grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label>Item Name</Label>
-              <Input 
-                value={formData.name} 
-                onChange={e => setFormData({...formData, name: e.target.value})} 
-                placeholder="Item name" 
-              />
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Basic Information</Label>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="name">Item Name</Label>
+                  <Input id="name" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="e.g., King Size Bedsheet" className="h-10 bg-muted/30" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="sku">SKU Code</Label>
+                    <Input id="sku" value={formData.sku} onChange={e => setFormData({...formData, sku: e.target.value})} placeholder="SKU-001" className="h-10 bg-muted/30 font-mono" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="category">Category</Label>
+                    <Select value={formData.category} onValueChange={val => setFormData({...formData, category: val})}>
+                      <SelectTrigger className="h-10 bg-muted/30">
+                        <SelectValue placeholder="Select" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.map(cat => (
+                          <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="supplier">Supplier / Vendor</Label>
+                  <Input id="supplier" value={formData.supplier} onChange={e => setFormData({...formData, supplier: e.target.value})} placeholder="Company Name" className="h-10 bg-muted/30" />
+                </div>
+              </div>
             </div>
+
             <div className="space-y-2">
-              <Label>Category</Label>
-              <Select 
-                value={formData.category} 
-                onValueChange={val => setFormData({...formData, category: val})}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map(cat => (
-                    <SelectItem key={cat.id} value={cat.id!}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                  {categories.length === 0 && (
-                    <div className="p-2 text-sm text-muted-foreground text-center">
-                      No categories found.
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Stock & Pricing</Label>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="quantity">Available Quantity</Label>
+                    <Input type="number" id="quantity" value={formData.quantity} onChange={e => setFormData({...formData, quantity: Number(e.target.value)})} className="h-10 bg-muted/30" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="unit">Unit (e.g., pcs, kg)</Label>
+                    <Input id="unit" value={formData.unit} onChange={e => setFormData({...formData, unit: e.target.value})} className="h-10 bg-muted/30" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="pPrice">Purchase Price</Label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input type="number" id="pPrice" value={formData.purchasePrice} onChange={e => setFormData({...formData, purchasePrice: Number(e.target.value)})} className="h-10 pl-9 bg-muted/30" />
                     </div>
-                  )}
-                </SelectContent>
-              </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="sPrice">Selling Price</Label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input type="number" id="sPrice" value={formData.sellingPrice} onChange={e => setFormData({...formData, sellingPrice: Number(e.target.value)})} className="h-10 pl-9 bg-muted/30" />
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="minStock" className="flex items-center text-amber-600">
+                    <TrendingDown className="h-3 w-3 mr-1" /> Minimum Stock Alert Level
+                  </Label>
+                  <Input type="number" id="minStock" value={formData.minStockLevel} onChange={e => setFormData({...formData, minStockLevel: Number(e.target.value)})} className="h-10 bg-muted/30 border-amber-200 focus-visible:ring-amber-500" />
+                </div>
+              </div>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label>Quantity</Label>
-              <Input 
-                type="number" 
-                value={formData.current_stock_level} 
-                onChange={e => setFormData({...formData, current_stock_level: Number(e.target.value)})}
-              />
+
+          <div className="space-y-4 border-t pt-4">
+            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Additional Details</Label>
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-1.5">
+                <Label htmlFor="location">Warehouse Location</Label>
+                <Input id="location" value={formData.warehouseLocation} onChange={e => setFormData({...formData, warehouseLocation: e.target.value})} placeholder="Aisle 4, Shelf B" className="h-10 bg-muted/30" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="image">Item Image URL</Label>
+                <Input id="image" value={formData.image} onChange={e => setFormData({...formData, image: e.target.value})} placeholder="https://..." className="h-10 bg-muted/30" />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label>Min Stock</Label>
-              <Input 
-                type="number" 
-                value={formData.min_stock_level} 
-                onChange={e => setFormData({...formData, min_stock_level: Number(e.target.value)})}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Unit</Label>
-              <Input 
-                value={formData.unit} 
-                onChange={e => setFormData({...formData, unit: e.target.value})}
-                placeholder="pcs" 
-              />
+            <div className="space-y-1.5">
+              <Label htmlFor="notes">Internal Notes</Label>
+              <Textarea id="notes" value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})} placeholder="Any additional information..." className="bg-muted/30 resize-none h-20" />
             </div>
           </div>
         </div>
       </ModalForm>
+
+      <ConfirmDialog
+        open={isDeleting}
+        onOpenChange={setIsDeleting}
+        title="Delete Inventory Item"
+        description="Are you sure you want to remove this item from your records? This action will permanently delete the item and its history."
+        onConfirm={confirmDelete}
+        variant="destructive"
+      />
     </div>
   );
 }

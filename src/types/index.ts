@@ -136,16 +136,37 @@ export interface Guest {
 }
 
 // Inventory Types
+export interface InventoryCategory {
+  id: string;
+  name: string;
+  description?: string;
+  icon?: string;
+  image?: string;
+  parentCategoryId?: string;
+  status: 'active' | 'inactive';
+  displayOrder: number;
+  totalItems?: number;
+  hotelId: string;
+  createdAt: string;
+}
+
 export interface InventoryItem {
   id: string;
   name: string;
+  sku: string;
   category: string;
-  quantity: number;
-  minStock: number;
+  supplier: string;
   unit: string;
-  price: number;
-  vendorId: string;
-  vendorName: string;
+  unitPrice: number;
+  purchasePrice: number;
+  sellingPrice: number;
+  quantity: number;
+  minStockLevel: number;
+  currentStockLevel: number;
+  warehouseLocation?: string;
+  image?: string;
+  notes?: string;
+  status: 'in_stock' | 'low_stock' | 'out_of_stock';
   lastRestocked: string;
   hotelId: string;
 }
@@ -183,34 +204,108 @@ export interface PurchaseOrder {
 // Staff Types
 export interface Staff {
   id: string;
+  employeeId: string;
   name: string;
   email: string;
   phone: string;
-  role: string;
   department: string;
+  designation: string;
   shift: string;
+  status: 'active' | 'on_leave' | 'terminated' | 'probation';
+  joiningDate: string;
   salary: number;
-  joinDate: string;
-  status: 'active' | 'on_leave' | 'terminated';
+  avatar?: string;
+  gender?: string;
+  dob?: string;
+  address?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  bankName?: string;
+  accountNumber?: string;
+  ifscCode?: string;
+  idProofType?: string;
+  idProofNumber?: string;
+  hotelId: string;
+  user?: User;
+}
+
+// Attendance Types
+export interface Attendance {
+  id: string;
+  staffId: string;
+  staffName: string;
+  date: string;
+  checkIn?: string;
+  checkOut?: string;
+  workingHours?: number;
+  overtime?: number;
+  status: 'present' | 'absent' | 'late' | 'half_day' | 'on_leave';
+  department?: string;
+  shift?: string;
+  hotelId: string;
+}
+
+// Leave Types
+export interface LeaveRequest {
+  id: string;
+  staffId: string;
+  staffName: string;
+  leaveType: 'casual' | 'sick' | 'annual' | 'unpaid' | 'maternity' | 'paternity';
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  attachment?: string;
+  appliedDate: string;
+  approvedBy?: string;
+  rejectionReason?: string;
+  department?: string;
+  hotelId: string;
+}
+
+// Payroll Types
+export interface Payroll {
+  id: string;
+  staffId: string;
+  staffName: string;
+  month: string;
+  year: number;
+  basicSalary: number;
+  allowances: number;
+  bonus: number;
+  overtimePay: number;
+  deductions: number;
+  tax: number;
+  netSalary: number;
+  status: 'pending' | 'paid' | 'processing';
+  paymentDate?: string;
+  paymentMethod?: string;
+  department?: string;
   hotelId: string;
 }
 
 // Housekeeping Types
-export type TaskStatus = 'pending' | 'in_progress' | 'completed';
-export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
+export type HousekeepingStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
+export type CleaningType = 'routine' | 'deep' | 'checkout' | 'maintenance';
+export type HousekeepingPriority = 'low' | 'medium' | 'high' | 'urgent';
 
 export interface HousekeepingTask {
   id: string;
   roomId: string;
   roomNumber: string;
-  taskType: string;
+  floor?: string;
+  staffId?: string;
+  staffName?: string;
+  taskType: CleaningType;
   description: string;
-  assignedTo: string;
-  assignedToName: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  scheduledDate: string;
+  status: HousekeepingStatus;
+  priority: HousekeepingPriority;
+  scheduledTime: string;
+  startTime?: string;
   completedAt?: string;
+  lastCleaned?: string;
+  nextSchedule?: string;
   hotelId: string;
 }
 
@@ -334,18 +429,6 @@ export interface SubscriptionPlan {
   isActive: boolean;
 }
 
-// Attendance Types
-export interface Attendance {
-  id: string;
-  staffId: string;
-  staffName: string;
-  date: string;
-  checkIn: string;
-  checkOut?: string;
-  status: 'present' | 'absent' | 'late' | 'on_leave';
-  hotelId: string;
-}
-
 // Dashboard Stats
 export interface DashboardStats {
   totalBookings: number;
@@ -377,6 +460,60 @@ export interface SupportTicket {
   createdAt: string;
   lastReply?: string;
   message: string;
+}
+
+// Report Types
+export interface RevenueData {
+  label: string;
+  revenue: number;
+  bookings: number;
+}
+
+export interface OccupancyData {
+  label: string;
+  occupancy: number;
+}
+
+export interface ReportStats {
+  totalRevenue: number;
+  totalBookings: number;
+  occupancyRate: number;
+  restaurantSales: number;
+  inventoryCost: number;
+  staffExpenses: number;
+}
+
+// Settings Types
+export interface HotelSettings {
+  name: string;
+  logo?: string;
+  address: string;
+  phone: string;
+  email: string;
+  gstNumber?: string;
+  currency: string;
+  timezone: string;
+}
+
+export interface NotificationSettings {
+  emailNotifications: boolean;
+  smsNotifications: boolean;
+  pushNotifications: boolean;
+  whatsappNotifications: boolean;
+}
+
+export interface SecuritySettings {
+  twoFactorAuth: boolean;
+  sessionTimeout: number; // in minutes
+  passwordExpiry: number; // in days
+}
+
+export interface SystemPreferences {
+  language: string;
+  theme: 'light' | 'dark' | 'system';
+  dateFormat: string;
+  timeFormat: string;
+  defaultDashboard: string;
 }
 
 // Bulk Messaging Types
