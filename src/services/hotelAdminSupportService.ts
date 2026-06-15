@@ -16,6 +16,15 @@ export const createSupportTicket = async (data: Partial<SupportTicket>): Promise
   return Promise.resolve(newTicket as SupportTicket);
 };
 
+export const updateSupportTicket = async (id: string, data: Partial<SupportTicket>): Promise<SupportTicket> => {
+  const ticket = mockSupportTickets.find(t => t.id === id) || mockSupportTickets[0];
+  return Promise.resolve({ ...ticket, ...data });
+};
+
+export const deleteSupportTicket = async (id: string): Promise<void> => {
+  return Promise.resolve();
+};
+
 export const getSuperAdminContact = async () => {
   return Promise.resolve(superAdminContact);
 };

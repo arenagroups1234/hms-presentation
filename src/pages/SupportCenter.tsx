@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { 
   MessageSquare, Send, Paperclip, Phone, Mail, MapPin, 
-  MessageCircle, Send as Telegram, Clock, Shield 
+  MessageCircle, Send as Telegram, Clock, Shield,
+  History, CheckCircle2, AlertCircle, Users, Info,
+  Download, Edit2, Trash2, Eye, X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,9 +15,11 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
-import { getSupportTickets, createSupportTicket, getSuperAdminContact } from '@/services/hotelAdminSupportService';
+import { getSupportTickets, createSupportTicket, getSuperAdminContact, updateSupportTicket, deleteSupportTicket } from '@/services/hotelAdminSupportService';
 import { SupportTicket } from '@/types';
 import { useToast } from '@/hooks/use-toast';
+import { ModalForm } from '@/components/common/ModalForm';
+import { Label } from '@/components/ui/label';
 
 const SupportCenter = () => {
   const { toast } = useToast();
@@ -28,6 +32,15 @@ const SupportCenter = () => {
   const [subject, setSubject] = useState('');
   const [priority, setPriority] = useState('medium');
   const [message, setMessage] = useState('');
+  const [attachedFile, setAttachedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Filter & Export States
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  // Edit/View Modal States
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -42,6 +55,19 @@ const SupportCenter = () => {
     fetchData();
   }, []);
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setAttachedFile(e.target.files[0]);
+    }
+  };
+
+  const removeFile = () => {
+    setAttachedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject || !message) {
@@ -50,15 +76,74 @@ const SupportCenter = () => {
     }
     setIsSubmitting(true);
     try {
+      // In a real scenario, you would handle file upload here (e.g., via FormData)
       const newTkt = await createSupportTicket({ subject, priority: priority as any, message });
       setTickets(prev => [newTkt, ...prev]);
       setSubject('');
       setMessage('');
+      removeFile();
       toast({ title: "Success", description: "Support request sent successfully!" });
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const handleUpdate = async () => {
+    if (!selectedTicket) return;
+    setIsSubmitting(true);
+    try {
+      const updated = await updateSupportTicket(selectedTicket.id, selectedTicket);
+      setTickets(prev => prev.map(t => t.id === updated.id ? updated : t));
+      toast({ title: "Success", description: "Ticket updated successfully!" });
+      setIsModalOpen(false);
+    } catch(err) {
+      toast({ title: "Error", description: "Failed to update ticket", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (confirm("Are you sure you want to delete this ticket?")) {
+      try {
+        await deleteSupportTicket(id);
+        setTickets(prev => prev.filter(t => t.id !== id));
+        toast({ title: "Success", description: "Ticket deleted." });
+      } catch(err) {
+        toast({ title: "Error", description: "Failed to delete ticket", variant: "destructive" });
+      }
+    }
+  };
+
+  const handleExport = () => {
+    if (filteredTickets.length === 0) {
+      toast({ title: "Error", description: "No data to export", variant: "destructive" });
+      return;
+    }
+    const headers = ["Ticket ID", "Subject", "Priority", "Status", "Created At", "Last Reply"];
+    const csvData = filteredTickets.map(t => [
+      t.id, 
+      `"${t.subject}"`, 
+      t.priority, 
+      t.status, 
+      t.createdAt, 
+      `"${t.lastReply || 'Pending'}"`
+    ]);
+    const csvContent = [headers, ...csvData].map(row => row.join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Support_Tickets_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: "Exported", description: "Data exported successfully." });
+  };
+
+  const filteredTickets = useMemo(() => {
+    return tickets.filter(t => statusFilter === 'all' || t.status === statusFilter);
+  }, [tickets, statusFilter]);
 
   const columns = useMemo(() => [
     { key: 'id', header: 'Ticket ID', cell: (item: SupportTicket) => item.id },
@@ -91,7 +176,21 @@ const SupportCenter = () => {
       )
     },
     { key: 'createdAt', header: 'Created At', cell: (item: SupportTicket) => item.createdAt },
-    { key: 'lastReply', header: 'Last Reply', cell: (item: SupportTicket) => item.lastReply || 'Pending' }
+    { key: 'lastReply', header: 'Last Reply', cell: (item: SupportTicket) => item.lastReply || 'Pending' },
+    {
+      key: 'actions',
+      header: 'Actions',
+      cell: (item: SupportTicket) => (
+        <div className="flex gap-2">
+          <Button variant="ghost" size="icon" onClick={() => { setSelectedTicket({...item}); setIsModalOpen(true); }} className="h-8 w-8 text-blue-600">
+            <Edit2 className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)} className="h-8 w-8 text-red-600">
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      )
+    }
   ], []);
 
   if (loading) return <div className="p-6">Loading...</div>;
@@ -152,9 +251,30 @@ const SupportCenter = () => {
               </div>
 
               <div className="flex items-center justify-between pt-2">
-                <Button type="button" variant="outline" className="border-dashed border-slate-300">
-                  <Paperclip className="w-4 h-4 mr-2" /> Attach Files
-                </Button>
+                <div className="flex items-center gap-4">
+                  <Input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    className="hidden" 
+                    onChange={handleFileChange}
+                  />
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    className="border-dashed border-slate-300"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Paperclip className="w-4 h-4 mr-2" /> Attach Files
+                  </Button>
+                  {attachedFile && (
+                    <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg text-sm">
+                      <span className="truncate max-w-[150px]">{attachedFile.name}</span>
+                      <button type="button" onClick={removeFile} className="text-slate-500 hover:text-red-500 transition-colors">
+                        <X size={14} />
+                      </button>
+                    </div>
+                  )}
+                </div>
                 <Button 
                   type="submit" 
                   disabled={isSubmitting}
@@ -233,22 +353,87 @@ const SupportCenter = () => {
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Clock className="w-5 h-5 text-slate-600" /> Recent Support History
+              <History className="w-5 h-5 text-slate-600" /> Recent Support History
             </CardTitle>
             <CardDescription>Review the status and replies of your previous requests</CardDescription>
           </div>
-          <Badge variant="outline" className="px-3 py-1 bg-slate-50 text-slate-600">
-            Total {tickets.length} Requests
-          </Badge>
+          <div className="flex gap-2">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-32 bg-white/50 h-9">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="open">Open</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="resolved">Resolved</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline" size="sm" onClick={handleExport} className="bg-white/50 gap-2">
+              <Download className="w-4 h-4" /> Export
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           <DataTable 
             columns={columns}
-            data={tickets}
+            data={filteredTickets}
             searchPlaceholder="Search tickets by subject..."
+            searchKey="subject"
           />
         </CardContent>
       </Card>
+
+      <ModalForm
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        title="Update Support Ticket"
+        description="Modify ticket subject, priority, or status."
+        onSubmit={handleUpdate}
+        submitLabel="Save Changes"
+        isLoading={isSubmitting}
+      >
+        {selectedTicket && (
+          <div className="space-y-4 pt-2">
+            <div className="space-y-2">
+              <Label>Subject</Label>
+              <Input 
+                value={selectedTicket.subject} 
+                onChange={(e) => setSelectedTicket({ ...selectedTicket, subject: e.target.value })} 
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Priority</Label>
+              <Select 
+                value={selectedTicket.priority} 
+                onValueChange={(val: any) => setSelectedTicket({ ...selectedTicket, priority: val })}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Select 
+                value={selectedTicket.status} 
+                onValueChange={(val: any) => setSelectedTicket({ ...selectedTicket, status: val })}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="open">Open</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="resolved">Resolved</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
+      </ModalForm>
     </div>
   );
 };

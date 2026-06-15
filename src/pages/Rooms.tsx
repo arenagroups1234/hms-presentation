@@ -20,6 +20,9 @@ import { Room, RoomTypeDetail } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
+import { Label } from '@/components/ui/label';
+import { ModalForm } from '@/components/common/ModalForm';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 
 const RoomsPage = () => {
   const { toast } = useToast();
@@ -29,6 +32,391 @@ const RoomsPage = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+
+  // Modal States
+  const [isAddEditModalOpen, setIsAddEditModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Form State
+  const [formState, setFormState] = useState({
+    room_number: '',
+    floor: '1',
+    room_type: '',
+    status: 'available',
+    is_smoking: 'false',
+    is_active: 'true',
+    remarks: '',
+    price_per_night: '',
+  });
+
+  const handleAddOpen = () => {
+    setSelectedRoom(null);
+    setFormState({
+      room_number: '',
+      floor: '1',
+      room_type: roomTypes[0]?.id || '',
+      status: 'available',
+      is_smoking: 'false',
+      is_active: 'true',
+      remarks: '',
+      price_per_night: roomTypes[0]?.base_price || '0',
+    });
+    setIsAddEditModalOpen(true);
+  };
+
+  const handleEditOpen = (room: Room) => {
+    setSelectedRoom(room);
+    setFormState({
+      room_number: room.room_number,
+      floor: String(room.floor),
+      room_type: room.room_type,
+      status: room.status,
+      is_smoking: String(room.is_smoking),
+      is_active: String(room.is_active),
+      remarks: room.remarks || '',
+      price_per_night: String(room.price_per_night || room.room_type_detail?.base_price || '0'),
+    });
+    setIsAddEditModalOpen(true);
+  };
+
+  const handleViewOpen = (room: Room) => {
+    setSelectedRoom(room);
+    setIsViewModalOpen(true);
+  };
+
+  const handleChange = (key: string, value: any) => {
+    setFormState(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleExport = () => {
+    if (filteredRooms.length === 0) {
+      toast({ title: 'No data to export', variant: 'destructive' });
+      return;
+    }
+    const headers = ['Room ID', 'Room Number', 'Floor', 'Room Type', 'Price per Night', 'Status', 'Current Guest', 'Check-Out'];
+    const csvContent = [
+      headers.join(','),
+      ...filteredRooms.map(r => [
+        r.id, 
+        r.room_number, 
+        r.floor, 
+        r.room_type_detail?.name || r.room_type, 
+        r.price_per_night || r.room_type_detail?.base_price || 0,
+        r.status, 
+        r.current_guest || 'Vacant', 
+        r.check_out || 'N/A'
+      ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Rooms_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Your data has been downloaded as CSV.' });
+  };
+
+  const handlePrint = () => {
+    const roomsRows = filteredRooms.map(r => `
+      <tr>
+        <td>Room ${r.room_number}</td>
+        <td>${r.room_type_detail?.name || r.room_type}</td>
+        <td style="text-align: center;">Floor ${r.floor}</td>
+        <td style="text-align: right;">₹${(r.price_per_night || r.room_type_detail?.base_price || 0).toLocaleString()}</td>
+        <td style="text-align: center;">
+          <span class="status-badge ${r.status}">
+            ${r.status.toUpperCase()}
+          </span>
+        </td>
+        <td>${r.current_guest || 'Vacant'}</td>
+        <td style="text-align: center;">${r.is_smoking ? '🚬 Yes' : '🚭 No'}</td>
+      </tr>
+    `).join('');
+
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Room Inventory Status Report</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body {
+              font-family: 'Outfit', sans-serif;
+              color: #1e293b;
+              margin: 0;
+              padding: 40px;
+              background-color: #ffffff;
+            }
+            .report-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 2px solid #f1f5f9;
+              padding-bottom: 20px;
+              margin-bottom: 30px;
+            }
+            .logo-section h1 {
+              font-size: 22px;
+              font-weight: 900;
+              color: #0f172a;
+              margin: 0;
+              text-transform: uppercase;
+              letter-spacing: -0.5px;
+            }
+            .logo-section p {
+              font-size: 10px;
+              font-weight: 700;
+              color: #94a3b8;
+              margin: 5px 0 0 0;
+              text-transform: uppercase;
+              letter-spacing: 2px;
+            }
+            .report-title h2 {
+              font-size: 20px;
+              font-weight: 800;
+              color: #1e3a8a;
+              margin: 0;
+              text-transform: uppercase;
+              text-align: right;
+            }
+            .report-title p {
+              font-size: 11px;
+              font-weight: 600;
+              color: #64748b;
+              margin: 5px 0 0 0;
+              text-align: right;
+            }
+            .stats-grid {
+              display: grid;
+              grid-template-cols: repeat(4, 1fr);
+              gap: 20px;
+              margin-bottom: 30px;
+            }
+            .stat-card {
+              background-color: #f8fafc;
+              border: 1px solid #f1f5f9;
+              border-radius: 12px;
+              padding: 15px;
+              text-align: center;
+            }
+            .stat-card p {
+              font-size: 9px;
+              font-weight: 800;
+              color: #64748b;
+              margin: 0 0 5px 0;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+            }
+            .stat-card h3 {
+              font-size: 20px;
+              font-weight: 900;
+              color: #0f172a;
+              margin: 0;
+            }
+            .report-table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 30px;
+            }
+            .report-table th {
+              background-color: #f8fafc;
+              font-size: 10px;
+              font-weight: 800;
+              color: #64748b;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+              padding: 12px 14px;
+              text-align: left;
+              border-bottom: 2px solid #e2e8f0;
+            }
+            .report-table td {
+              padding: 14px;
+              font-size: 13px;
+              font-weight: 600;
+              border-bottom: 1px solid #f1f5f9;
+            }
+            .status-badge {
+              font-size: 9px;
+              font-weight: 900;
+              padding: 4px 10px;
+              border-radius: 9999px;
+              text-transform: uppercase;
+              display: inline-block;
+            }
+            .status-badge.available {
+              background-color: #d1fae5;
+              color: #065f46;
+            }
+            .status-badge.booked {
+              background-color: #dbeafe;
+              color: #1e40af;
+            }
+            .status-badge.cleaning {
+              background-color: #fef3c7;
+              color: #92400e;
+            }
+            .status-badge.maintenance {
+              background-color: #fee2e2;
+              color: #991b1b;
+            }
+            .status-badge.reserved {
+              background-color: #f3e8ff;
+              color: #6b21a8;
+            }
+            .footer {
+              text-align: center;
+              margin-top: 40px;
+              border-top: 1px solid #f1f5f9;
+              padding-top: 20px;
+              font-size: 11px;
+              color: #94a3b8;
+              font-weight: 600;
+            }
+            @media print {
+              body {
+                padding: 0;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="report-header">
+            <div class="logo-section">
+              <h1>NP Digital Solutions</h1>
+              <p>Hotel Management Systems</p>
+            </div>
+            <div class="report-title">
+              <h2>Room Inventory Status</h2>
+              <p>Printed on ${new Date().toLocaleString()}</p>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <p>Total Rooms</p>
+              <h3>${filteredRooms.length}</h3>
+            </div>
+            <div class="stat-card">
+              <p>Available</p>
+              <h3 style="color: #059669;">${filteredRooms.filter(r => r.status === 'available').length}</h3>
+            </div>
+            <div class="stat-card">
+              <p>Occupied</p>
+              <h3 style="color: #2563eb;">${filteredRooms.filter(r => r.status === 'booked').length}</h3>
+            </div>
+            <div class="stat-card">
+              <p>Maintenance</p>
+              <h3 style="color: #dc2626;">${filteredRooms.filter(r => r.status === 'maintenance').length}</h3>
+            </div>
+          </div>
+
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Room #</th>
+                <th>Category</th>
+                <th style="text-align: center;">Floor</th>
+                <th style="text-align: right;">Price/Night</th>
+                <th style="text-align: center;">Status</th>
+                <th>Guest Info</th>
+                <th style="text-align: center;">Smoking</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${roomsRows}
+            </tbody>
+          </table>
+
+          <div class="footer">
+            <p>NP Digital Solutions • Rooms Inventory Status Confidential Report</p>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+
+      setTimeout(() => {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        }
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+        }, 500);
+      }, 500);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!formState.room_number.trim()) {
+      toast({ title: 'Validation Error', description: 'Room number is required.', variant: 'destructive' });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const selectedType = roomTypes.find(t => t.id === formState.room_type) || roomTypes[0];
+      const parsedPrice = parseFloat(formState.price_per_night) || parseFloat(selectedType?.base_price) || 0;
+      
+      const statusMap: Record<string, string> = {
+        available: 'Available',
+        booked: 'Occupied',
+        cleaning: 'Cleaning',
+        maintenance: 'Maintenance',
+        reserved: 'Reserved',
+      };
+
+      const roomPayload: Partial<Room> = {
+        room_number: formState.room_number.trim(),
+        floor: parseInt(formState.floor) || 1,
+        room_type: formState.room_type,
+        status: formState.status as Room['status'],
+        calculated_status: statusMap[formState.status] || 'Available',
+        is_smoking: formState.is_smoking === 'true',
+        is_active: formState.is_active === 'true',
+        remarks: formState.remarks,
+        price_per_night: parsedPrice,
+        room_type_detail: selectedType,
+        amenities: selectedType?.amenities?.map(a => a.name) || [],
+      };
+
+      if (selectedRoom) {
+        // Edit Mode
+        const updated = await updateRoom(selectedRoom.id, roomPayload);
+        setRooms(prev => prev.map(r => r.id === selectedRoom.id ? { ...r, ...updated, room_type_detail: selectedType } as Room : r));
+        toast({ title: 'Room Updated', description: `Room ${roomPayload.room_number} has been updated.` });
+      } else {
+        // Create Mode
+        const created = await createRoom(roomPayload);
+        setRooms(prev => [created as Room, ...prev]);
+        toast({ title: 'Room Created', description: `Room ${roomPayload.room_number} has been added.` });
+      }
+      setIsAddEditModalOpen(false);
+    } catch (error) {
+      console.error(error);
+      toast({ title: 'Operation Failed', description: 'Something went wrong.', variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -135,8 +523,8 @@ const RoomsPage = () => {
       header: 'Control',
       cell: (item: Room) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 rounded-xl transition-all hover:scale-110"><Eye className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110"><Edit2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
         </div>
       )
@@ -162,10 +550,10 @@ const RoomsPage = () => {
           className="p-0 border-none bg-transparent"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]">
+          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddOpen}>
             <Plus className="w-6 h-6 mr-2" /> Add Room
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all">
+          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
         </div>
@@ -246,7 +634,7 @@ const RoomsPage = () => {
                     ))}
                   </SelectContent>
                </Select>
-               <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl"><Printer className="w-5 h-5" /></Button>
+               <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl" onClick={handlePrint}><Printer className="w-5 h-5" /></Button>
             </div>
          </div>
 
@@ -313,6 +701,245 @@ const RoomsPage = () => {
             </CardContent>
          </Card>
       </div>
+
+      {/* Add / Edit Room Modal */}
+      <ModalForm
+        open={isAddEditModalOpen}
+        onOpenChange={setIsAddEditModalOpen}
+        title={selectedRoom ? `Edit Room ${selectedRoom.room_number}` : 'Add New Room'}
+        description={selectedRoom ? 'Update room information, status, and pricing.' : 'Create a new room in the hotel inventory.'}
+        onSubmit={handleSubmit}
+        submitLabel={selectedRoom ? 'Update Room' : 'Create Room'}
+        isLoading={isSubmitting}
+        size="md"
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="room_number">Room Number</Label>
+              <Input
+                id="room_number"
+                value={formState.room_number}
+                onChange={(e) => handleChange('room_number', e.target.value)}
+                placeholder="e.g. 101"
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="floor">Floor</Label>
+              <Input
+                id="floor"
+                type="number"
+                value={formState.floor}
+                onChange={(e) => handleChange('floor', e.target.value)}
+                placeholder="e.g. 1"
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="room_type">Room Type</Label>
+              <Select
+                value={formState.room_type}
+                onValueChange={(val) => {
+                  handleChange('room_type', val);
+                  const selectedType = roomTypes.find(t => t.id === val);
+                  if (selectedType) {
+                    handleChange('price_per_night', selectedType.base_price);
+                  }
+                }}
+              >
+                <SelectTrigger id="room_type" className="rounded-xl border-slate-200">
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  {roomTypes.map((type) => (
+                    <SelectItem key={type.id} value={type.id}>
+                      {type.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="price_per_night">Price per Night (₹)</Label>
+              <Input
+                id="price_per_night"
+                type="number"
+                value={formState.price_per_night}
+                onChange={(e) => handleChange('price_per_night', e.target.value)}
+                placeholder="e.g. 4500"
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div className="space-y-2 col-span-1">
+              <Label htmlFor="status">Live Status</Label>
+              <Select
+                value={formState.status}
+                onValueChange={(val) => handleChange('status', val)}
+              >
+                <SelectTrigger id="status" className="rounded-xl border-slate-200">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  <SelectItem value="available">Available</SelectItem>
+                  <SelectItem value="booked">Occupied</SelectItem>
+                  <SelectItem value="cleaning">Cleaning</SelectItem>
+                  <SelectItem value="maintenance">Repair</SelectItem>
+                  <SelectItem value="reserved">Reserved</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2 col-span-1">
+              <Label htmlFor="is_smoking">Smoking Allowed</Label>
+              <Select
+                value={formState.is_smoking}
+                onValueChange={(val) => handleChange('is_smoking', val)}
+              >
+                <SelectTrigger id="is_smoking" className="rounded-xl border-slate-200">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  <SelectItem value="false">No (Non-Smoking)</SelectItem>
+                  <SelectItem value="true">Yes (Smoking)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2 col-span-1">
+              <Label htmlFor="is_active">Operational Status</Label>
+              <Select
+                value={formState.is_active}
+                onValueChange={(val) => handleChange('is_active', val)}
+              >
+                <SelectTrigger id="is_active" className="rounded-xl border-slate-200">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  <SelectItem value="true">Active</SelectItem>
+                  <SelectItem value="false">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="remarks">Internal Remarks</Label>
+            <Textarea
+              id="remarks"
+              value={formState.remarks}
+              onChange={(e) => handleChange('remarks', e.target.value)}
+              placeholder="e.g. AC remote needs batteries, ocean view suite, etc."
+              className="rounded-xl border-slate-200 min-h-[80px]"
+            />
+          </div>
+        </div>
+      </ModalForm>
+
+      {/* View Room Modal */}
+      <Dialog open={isViewModalOpen} onOpenChange={setIsViewModalOpen}>
+        <DialogContent className="w-full max-w-lg rounded-[2rem] border-none shadow-2xl overflow-hidden p-0">
+          <DialogHeader className="p-6 pb-4 border-b bg-slate-50/50">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-lg shadow-inner">
+                {selectedRoom?.room_number}
+              </div>
+              <div>
+                <DialogTitle className="font-extrabold text-slate-800 text-lg">Room Details</DialogTitle>
+                <DialogDescription className="text-xs text-slate-400 font-medium">Floor {selectedRoom?.floor} • Room {selectedRoom?.room_number}</DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+            {/* Status & Pricing */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-between">
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Live Status</span>
+                <div>
+                  {selectedRoom && getStatusBadge(selectedRoom.status)}
+                </div>
+              </div>
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-between">
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Pricing / Night</span>
+                <span className="text-lg font-black text-slate-900">₹{selectedRoom?.price_per_night || selectedRoom?.room_type_detail?.base_price}</span>
+              </div>
+            </div>
+
+            {/* Room Specifications */}
+            <div className="space-y-3">
+              <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Specifications</h5>
+              <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-slate-600">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-slate-400" />
+                  <span>Capacity: {selectedRoom?.room_type_detail?.capacity} Pax</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-slate-400" />
+                  <span>Size: {selectedRoom?.room_type_detail?.room_size || '350 sqft'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <BedDouble className="w-4 h-4 text-slate-400" />
+                  <span>Type: {selectedRoom?.room_type_detail?.name} ({selectedRoom?.room_type_detail?.code})</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Info className="w-4 h-4 text-slate-400" />
+                  <span>Smoking: {selectedRoom?.is_smoking ? 'Allowed' : 'Prohibited'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Guest Info if Occupied */}
+            {selectedRoom?.current_guest && (
+              <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100/50 space-y-2">
+                <h5 className="font-extrabold text-[10px] text-blue-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5" /> Guest Information
+                </h5>
+                <div className="text-sm font-bold text-slate-700">
+                  <div className="font-extrabold text-blue-900">{selectedRoom.current_guest}</div>
+                  <div className="text-xs text-slate-500 mt-1">Expected Check-Out: {selectedRoom.check_out}</div>
+                </div>
+              </div>
+            )}
+
+            {/* Remarks */}
+            {selectedRoom?.remarks && (
+              <div className="space-y-2">
+                <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Internal Remarks</h5>
+                <p className="text-sm text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-100 font-medium">{selectedRoom.remarks}</p>
+              </div>
+            )}
+
+            {/* Amenities */}
+            {selectedRoom?.room_type_detail?.amenities && selectedRoom.room_type_detail.amenities.length > 0 && (
+              <div className="space-y-3">
+                <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Room Amenities</h5>
+                <div className="flex flex-wrap gap-2">
+                  {selectedRoom.room_type_detail.amenities.map(a => (
+                    <Badge key={a.id} variant="secondary" className="px-2.5 py-1 text-slate-600 font-semibold rounded-lg bg-slate-100 border-none hover:bg-slate-200 transition-colors">
+                      {a.name}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="p-6 pt-4 border-t bg-slate-50/30">
+            <Button
+              type="button"
+              onClick={() => setIsViewModalOpen(false)}
+              className="rounded-xl px-6 w-full md:w-auto"
+            >
+              Close Details
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
