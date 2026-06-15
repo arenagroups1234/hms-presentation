@@ -125,7 +125,7 @@
              </div>
              <div className="space-y-2">
                <h1 className="text-2xl font-bold tracking-tight text-foreground uppercase tracking-widest">Login Portal</h1>
-               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em]">ENTERPRISE HOSPITALITY SYSTEM</p>
+               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em]">STRATEGIC HOSPITALITY SOLUTIONS</p>
              </div>
            </div>
 
@@ -145,8 +145,8 @@
                  <div className="space-y-2">
                    <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest text-foreground ml-1">Email Address</Label>
                    <Input
-                     id="email" type="email" placeholder="ADMIN@NPDS.COM"
-                     className="bg-secondary border-border h-12 rounded-sm text-foreground placeholder:text-slate-300 focus:border-black transition-all text-xs font-bold uppercase tracking-widest"
+                     id="email" type="email" placeholder="admin@npds.com"
+                     className="bg-secondary border-border h-12 rounded-sm text-foreground placeholder:text-slate-300 focus:border-black transition-all text-xs font-bold tracking-widest"
                      value={email} onChange={(e) => setEmail(e.target.value)} required 
                    />
                  </div>
