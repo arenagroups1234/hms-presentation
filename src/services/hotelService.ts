@@ -1,4 +1,4 @@
-import apiClient from '@/api/client';
+import { mockHotels } from '@/data/mockData';
 
 export interface Hotel {
   id?: string;
@@ -17,30 +17,59 @@ export interface Hotel {
 }
 
 export const getHotels = async (): Promise<Hotel[]> => {
-  const response = await apiClient.get('/owner/hotels/');
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+  return mockHotels.map(h => ({
+    id: h.id,
+    name: h.name,
+    email: h.email,
+    phone_number: h.phone,
+    address: h.address,
+    city: h.city,
+    state: '',
+    country: h.country,
+    pincode: '',
+    code: h.id.toUpperCase(),
+    organization: 'org-1',
+    is_active: h.status === 'active',
+    total_rooms: h.totalRooms,
+  }));
 };
 
 export const getHotelById = async (id: string): Promise<Hotel> => {
-  const response = await apiClient.get(`/owner/hotels/${id}/`);
-  return response.data;
+  const h = mockHotels.find(h => h.id === id);
+  if (!h) throw new Error('Hotel not found');
+  return {
+    id: h.id,
+    name: h.name,
+    email: h.email,
+    phone_number: h.phone,
+    address: h.address,
+    city: h.city,
+    state: '',
+    country: h.country,
+    pincode: '',
+    code: h.id.toUpperCase(),
+    organization: 'org-1',
+    is_active: h.status === 'active',
+    total_rooms: h.totalRooms,
+  };
 };
 
 export const createHotel = async (data: Partial<Hotel>): Promise<Hotel> => {
-  const response = await apiClient.post('/owner/hotels/', data);
-  return response.data;
+  return {
+    ...data,
+    id: `hotel-${Math.random().toString(36).substr(2, 9)}`,
+  } as Hotel;
 };
 
 export const updateHotel = async (id: string, data: Partial<Hotel>): Promise<Hotel> => {
-  const response = await apiClient.put(`/owner/hotels/${id}/`, data);
-  return response.data;
+  return { ...data, id } as Hotel;
 };
 
 export const partialUpdateHotel = async (id: string, data: Partial<Hotel>): Promise<Hotel> => {
-  const response = await apiClient.patch(`/owner/hotels/${id}/`, data);
-  return response.data;
+  const hotel = await getHotelById(id);
+  return { ...hotel, ...data, id };
 };
 
 export const deleteHotel = async (id: string): Promise<void> => {
-  await apiClient.delete(`/owner/hotels/${id}/`);
+  return Promise.resolve();
 };

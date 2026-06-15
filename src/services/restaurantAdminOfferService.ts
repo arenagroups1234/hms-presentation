@@ -1,43 +1,32 @@
-import apiClient from '@/api/client';
+import { RestaurantOffer as Offer } from '@/types';
+import { mockRestaurantOffers } from '@/data/mockData';
 
-export interface RestaurantOffer {
-  id?: string;
-  title: string;
-  description?: string;
-  code?: string;
-  type: 'COUPON' | 'HAPPY_HOUR' | 'COMBO';
-  discount_type: 'PERCENTAGE' | 'FIXED';
-  discount_value: number;
-  start_date: string;
-  end_date: string;
-  is_active: boolean;
-}
+export type RestaurantOffer = Offer;
 
-export const getOffers = async (params?: any): Promise<RestaurantOffer[]> => {
-  const response = await apiClient.get('/restaurant-admin/offers/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+export const getOffers = async (): Promise<Offer[]> => {
+  return Promise.resolve(mockRestaurantOffers);
 };
 
-export const createOffer = async (data: Partial<RestaurantOffer>): Promise<RestaurantOffer> => {
-  const response = await apiClient.post('/restaurant-admin/offers/', data);
-  return response.data;
+export const createOffer = async (data: Partial<Offer>): Promise<Offer> => {
+  const newOffer = { ...mockRestaurantOffers[0], ...data, id: `off-${Math.random().toString(36).substr(2, 9)}` };
+  return Promise.resolve(newOffer as Offer);
 };
 
-export const getOfferById = async (id: string): Promise<RestaurantOffer> => {
-  const response = await apiClient.get(`/restaurant-admin/offers/${id}/`);
-  return response.data;
+export const updateOffer = async (id: string, data: Partial<Offer>): Promise<Offer> => {
+  const offer = mockRestaurantOffers.find(o => o.id === id) || mockRestaurantOffers[0];
+  return Promise.resolve({ ...offer, ...data });
 };
 
-export const updateOffer = async (id: string, data: Partial<RestaurantOffer>): Promise<RestaurantOffer> => {
-  const response = await apiClient.put(`/restaurant-admin/offers/${id}/`, data);
-  return response.data;
-};
-
-export const partialUpdateOffer = async (id: string, data: Partial<RestaurantOffer>): Promise<RestaurantOffer> => {
-  const response = await apiClient.patch(`/restaurant-admin/offers/${id}/`, data);
-  return response.data;
+export const partialUpdateOffer = async (id: string, data: Partial<Offer>): Promise<Offer> => {
+  const offer = mockRestaurantOffers.find(o => o.id === id) || mockRestaurantOffers[0];
+  return Promise.resolve({ ...offer, ...data });
 };
 
 export const deleteOffer = async (id: string): Promise<void> => {
-  await apiClient.delete(`/restaurant-admin/offers/${id}/`);
+  return Promise.resolve();
+};
+
+export const toggleOfferStatus = async (id: string): Promise<Offer> => {
+  const offer = mockRestaurantOffers.find(o => o.id === id) || mockRestaurantOffers[0];
+  return Promise.resolve({ ...offer, isActive: !offer.isActive });
 };

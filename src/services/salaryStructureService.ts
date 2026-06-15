@@ -1,39 +1,18 @@
-import apiClient from '@/api/client';
+import { mockSalaryStructures } from '@/data/mockData';
 
-export interface SalaryStructure {
-  id?: string;
-  staff: string;
-  basic_salary: number;
-  allowances: number;
-  deductions: number;
-  effective_from: string;
-}
-
-export const getSalaryStructures = async (params?: any): Promise<SalaryStructure[]> => {
-  const response = await apiClient.get('/hotel-admin/salary-structures/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+export const getSalaryStructures = async () => {
+  return Promise.resolve(mockSalaryStructures);
 };
 
-export const createSalaryStructure = async (data: Partial<SalaryStructure>): Promise<SalaryStructure> => {
-  const response = await apiClient.post('/hotel-admin/salary-structures/', data);
-  return response.data;
+export const getSalaryStructureByStaff = async (staffId: string) => {
+  const structure = mockSalaryStructures.find(s => s.staff === staffId) || mockSalaryStructures[0];
+  return Promise.resolve(structure);
 };
 
-export const getSalaryStructureById = async (id: string): Promise<SalaryStructure> => {
-  const response = await apiClient.get(`/hotel-admin/salary-structures/${id}/`);
-  return response.data;
+export const createSalaryStructure = async (data: any) => {
+  return Promise.resolve({ ...mockSalaryStructures[0], ...data });
 };
 
-export const updateSalaryStructure = async (id: string, data: Partial<SalaryStructure>): Promise<SalaryStructure> => {
-  const response = await apiClient.put(`/hotel-admin/salary-structures/${id}/`, data);
-  return response.data;
-};
-
-export const partialUpdateSalaryStructure = async (id: string, data: Partial<SalaryStructure>): Promise<SalaryStructure> => {
-  const response = await apiClient.patch(`/hotel-admin/salary-structures/${id}/`, data);
-  return response.data;
-};
-
-export const deleteSalaryStructure = async (id: string): Promise<void> => {
-  await apiClient.delete(`/hotel-admin/salary-structures/${id}/`);
+export const updateSalaryStructure = async (id: string, data: any) => {
+  return Promise.resolve({ ...mockSalaryStructures[0], ...data, id });
 };

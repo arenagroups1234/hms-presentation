@@ -1,4 +1,4 @@
-import apiClient from '@/api/client';
+import { mockPayroll } from '@/data/mockData';
 
 export interface Payroll {
   id?: string;
@@ -13,40 +13,60 @@ export interface Payroll {
 }
 
 export const getPayroll = async (params?: any): Promise<Payroll[]> => {
-  const response = await apiClient.get('/hotel-admin/payroll/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+  return mockPayroll.map(p => ({
+    id: p.id,
+    staff: p.staff,
+    month: p.month,
+    year: p.year,
+    basic_salary: p.basic_salary,
+    allowances: p.total_allowances,
+    deductions: p.total_deductions,
+    net_salary: p.net_salary,
+    status: p.status as any,
+  }));
 };
 
 export const createPayroll = async (data: Partial<Payroll>): Promise<Payroll> => {
-  const response = await apiClient.post('/hotel-admin/payroll/', data);
-  return response.data;
+  return {
+    ...data,
+    id: `pay-${Math.random().toString(36).substr(2, 9)}`,
+  } as Payroll;
 };
 
 export const getPayrollById = async (id: string): Promise<Payroll> => {
-  const response = await apiClient.get(`/hotel-admin/payroll/${id}/`);
-  return response.data;
+  const p = mockPayroll.find(p => p.id === id);
+  if (!p) throw new Error('Payroll record not found');
+  return {
+    id: p.id,
+    staff: p.staff,
+    month: p.month,
+    year: p.year,
+    basic_salary: p.basic_salary,
+    allowances: p.total_allowances,
+    deductions: p.total_deductions,
+    net_salary: p.net_salary,
+    status: p.status as any,
+  };
 };
 
 export const updatePayroll = async (id: string, data: Partial<Payroll>): Promise<Payroll> => {
-  const response = await apiClient.put(`/hotel-admin/payroll/${id}/`, data);
-  return response.data;
+  return { ...data, id } as Payroll;
 };
 
 export const partialUpdatePayroll = async (id: string, data: Partial<Payroll>): Promise<Payroll> => {
-  const response = await apiClient.patch(`/hotel-admin/payroll/${id}/`, data);
-  return response.data;
+  const payroll = await getPayrollById(id);
+  return { ...payroll, ...data, id };
 };
 
 export const deletePayroll = async (id: string): Promise<void> => {
-  await apiClient.delete(`/hotel-admin/payroll/${id}/`);
+  return Promise.resolve();
 };
 
 export const calculatePayroll = async (id: string): Promise<Payroll> => {
-  const response = await apiClient.post(`/hotel-admin/payroll/${id}/calculate/`);
-  return response.data;
+  const payroll = await getPayrollById(id);
+  return payroll;
 };
 
 export const bulkGeneratePayroll = async (data: { month: number; year: number }): Promise<any> => {
-  const response = await apiClient.post('/hotel-admin/payroll/bulk_generate/', data);
-  return response.data;
+  return { message: 'Payroll generated successfully' };
 };

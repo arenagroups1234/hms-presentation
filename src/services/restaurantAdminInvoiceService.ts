@@ -1,4 +1,4 @@
-import apiClient from '@/api/client';
+import { mockOrders } from '@/data/mockData';
 
 export interface RestaurantInvoice {
   id?: string;
@@ -11,22 +11,34 @@ export interface RestaurantInvoice {
   created_at?: string;
 }
 
+const mapMockOrderToInvoice = (order: any): RestaurantInvoice => ({
+  id: `inv-${order.id}`,
+  order: order.id,
+  total_amount: order.totalAmount,
+  tax_amount: order.totalAmount * 0.18,
+  net_amount: order.totalAmount * 1.18,
+  payment_status: order.paymentStatus === 'paid' ? 'PAID' : 'UNPAID',
+  payment_method: order.paymentMethod?.toUpperCase() as any || 'CASH',
+  created_at: order.createdAt,
+});
+
 export const getInvoices = async (params?: any): Promise<RestaurantInvoice[]> => {
-  const response = await apiClient.get('/restaurant-admin/invoices/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+  return Promise.resolve(mockOrders.map(mapMockOrderToInvoice));
 };
 
 export const createInvoice = async (data: Partial<RestaurantInvoice>): Promise<RestaurantInvoice> => {
-  const response = await apiClient.post('/restaurant-admin/invoices/', data);
-  return response.data;
+  const newInvoice = { ...mapMockOrderToInvoice(mockOrders[0]), ...data, id: `inv-${Date.now()}` };
+  return Promise.resolve(newInvoice);
 };
 
 export const getInvoiceById = async (id: string): Promise<RestaurantInvoice> => {
-  const response = await apiClient.get(`/restaurant-admin/invoices/${id}/`);
-  return response.data;
+  const orderId = id.replace('inv-', '');
+  const order = mockOrders.find(o => o.id === orderId) || mockOrders[0];
+  return Promise.resolve(mapMockOrderToInvoice(order));
 };
 
 export const addPayment = async (id: string, paymentData: any): Promise<any> => {
-  const response = await apiClient.post(`/restaurant-admin/invoices/${id}/add_payment/`, paymentData);
-  return response.data;
+  const orderId = id.replace('inv-', '');
+  const order = mockOrders.find(o => o.id === orderId) || mockOrders[0];
+  return Promise.resolve({ ...mapMockOrderToInvoice(order), payment_status: 'PAID' });
 };

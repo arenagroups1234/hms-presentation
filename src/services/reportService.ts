@@ -1,33 +1,22 @@
-import apiClient from '@/api/client';
+import { revenueChartData, occupancyChartData, roomTypeDistribution } from '@/data/mockData';
 
-export interface OwnerDashboardData {
-  overview: {
-    total_hotels: number;
-    total_restaurants: number;
-    total_staff: number;
-    total_admins: number;
-  };
-  activities: {
-    active_bookings: number;
-    pending_restaurant_orders: number;
-  };
-  revenue: {
-    total_revenue: number;
-    pending_revenue: number;
-    issued_invoices_count: number;
-  };
-  approvals_needed: {
-    pending_leaves: number;
-    pending_tasks: number;
-  };
-}
-
-export const getOwnerDashboard = async (): Promise<OwnerDashboardData> => {
-  const response = await apiClient.get('/owner/dashboard/');
-  return response.data;
+export const getRevenueReport = async () => {
+  return Promise.resolve(revenueChartData);
 };
 
-export const getAvailableOptions = async () => {
-  const response = await apiClient.get('/superadmin/available-options/');
-  return response.data;
+export const getOccupancyReport = async () => {
+  return Promise.resolve(occupancyChartData);
+};
+
+export const getRoomTypeDistributionReport = async () => {
+  return Promise.resolve(roomTypeDistribution);
+};
+
+export const getMonthlyPerformance = async () => {
+  return Promise.resolve({
+    totalRevenue: 458200,
+    totalBookings: 2840,
+    avgOccupancy: 82.4,
+    topRoomType: 'Deluxe'
+  });
 };

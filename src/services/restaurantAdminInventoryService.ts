@@ -1,40 +1,31 @@
-import apiClient from '@/api/client';
+import { RestaurantInventoryItem } from '@/types';
+import { mockRestaurantInventory } from '@/data/mockData';
 
-export interface InventoryItem {
-  id?: string;
-  name: string;
-  category: string;
-  quantity: number;
-  unit: string;
-  min_stock_level: number;
-  current_stock_level: number;
-}
-
-export const getInventory = async (params?: any): Promise<InventoryItem[]> => {
-  const response = await apiClient.get('/restaurant-admin/inventory/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+export const getInventory = async (): Promise<RestaurantInventoryItem[]> => {
+  return Promise.resolve(mockRestaurantInventory);
 };
 
-export const createInventoryItem = async (data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  const response = await apiClient.post('/restaurant-admin/inventory/', data);
-  return response.data;
+export const createRestaurantInventoryItem = async (data: Partial<RestaurantInventoryItem>): Promise<RestaurantInventoryItem> => {
+  const newItem = { ...mockRestaurantInventory[0], ...data, id: `r-inv-${Math.random().toString(36).substr(2, 9)}` };
+  return Promise.resolve(newItem as RestaurantInventoryItem);
 };
 
-export const getInventoryItemById = async (id: string): Promise<InventoryItem> => {
-  const response = await apiClient.get(`/restaurant-admin/inventory/${id}/`);
-  return response.data;
+export const updateRestaurantInventoryItem = async (id: string, data: Partial<RestaurantInventoryItem>): Promise<RestaurantInventoryItem> => {
+  const item = mockRestaurantInventory.find(i => i.id === id) || mockRestaurantInventory[0];
+  return Promise.resolve({ ...item, ...data });
 };
 
-export const updateInventoryItem = async (id: string, data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  const response = await apiClient.put(`/restaurant-admin/inventory/${id}/`, data);
-  return response.data;
+export const deleteRestaurantInventoryItem = async (id: string): Promise<void> => {
+  return Promise.resolve();
 };
 
-export const partialUpdateInventoryItem = async (id: string, data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  const response = await apiClient.patch(`/restaurant-admin/inventory/${id}/`, data);
-  return response.data;
-};
-
-export const deleteInventoryItem = async (id: string): Promise<void> => {
-  await apiClient.delete(`/restaurant-admin/inventory/${id}/`);
+export const addStock = async (id: string, quantity: number, price: number): Promise<RestaurantInventoryItem> => {
+  const item = mockRestaurantInventory.find(i => i.id === id) || mockRestaurantInventory[0];
+  const newHistory = [...item.purchaseHistory, { date: new Date().toISOString().split('T')[0], quantity, price }];
+  return Promise.resolve({ 
+    ...item, 
+    quantity: item.quantity + quantity,
+    purchaseHistory: newHistory,
+    lastRestocked: new Date().toISOString().split('T')[0]
+  });
 };

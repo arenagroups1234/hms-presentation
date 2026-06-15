@@ -1,4 +1,4 @@
-import apiClient from '@/api/client';
+import { mockPayroll } from '@/data/mockData';
 
 export interface Payroll {
   id?: string;
@@ -12,41 +12,51 @@ export interface Payroll {
   status: 'PENDING' | 'PAID';
 }
 
+const mapMockPayroll = (p: any): Payroll => ({
+  id: p.id,
+  staff: p.staff,
+  month: p.month,
+  year: p.year,
+  basic_salary: p.basic_salary,
+  allowances: p.total_allowances,
+  deductions: p.total_deductions,
+  net_salary: p.net_salary,
+  status: p.status as any,
+});
+
 export const getPayroll = async (params?: any): Promise<Payroll[]> => {
-  const response = await apiClient.get('/restaurant-admin/payroll/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+  return Promise.resolve(mockPayroll.map(mapMockPayroll));
 };
 
 export const createPayroll = async (data: Partial<Payroll>): Promise<Payroll> => {
-  const response = await apiClient.post('/restaurant-admin/payroll/', data);
-  return response.data;
+  const newPayroll = { ...mapMockPayroll(mockPayroll[0]), ...data, id: `pay-${Date.now()}` };
+  return Promise.resolve(newPayroll);
 };
 
 export const getPayrollById = async (id: string): Promise<Payroll> => {
-  const response = await apiClient.get(`/restaurant-admin/payroll/${id}/`);
-  return response.data;
+  const p = mockPayroll.find(item => item.id === id) || mockPayroll[0];
+  return Promise.resolve(mapMockPayroll(p));
 };
 
 export const updatePayroll = async (id: string, data: Partial<Payroll>): Promise<Payroll> => {
-  const response = await apiClient.put(`/restaurant-admin/payroll/${id}/`, data);
-  return response.data;
+  const p = mockPayroll.find(item => item.id === id) || mockPayroll[0];
+  return Promise.resolve({ ...mapMockPayroll(p), ...data });
 };
 
 export const partialUpdatePayroll = async (id: string, data: Partial<Payroll>): Promise<Payroll> => {
-  const response = await apiClient.patch(`/restaurant-admin/payroll/${id}/`, data);
-  return response.data;
+  const p = mockPayroll.find(item => item.id === id) || mockPayroll[0];
+  return Promise.resolve({ ...mapMockPayroll(p), ...data });
 };
 
 export const deletePayroll = async (id: string): Promise<void> => {
-  await apiClient.delete(`/restaurant-admin/payroll/${id}/`);
+  return Promise.resolve();
 };
 
 export const calculatePayroll = async (id: string): Promise<Payroll> => {
-  const response = await apiClient.post(`/restaurant-admin/payroll/${id}/calculate/`);
-  return response.data;
+  const p = mockPayroll.find(item => item.id === id) || mockPayroll[0];
+  return Promise.resolve(mapMockPayroll(p));
 };
 
 export const bulkGeneratePayroll = async (data: { month: number; year: number }): Promise<any> => {
-  const response = await apiClient.post('/restaurant-admin/payroll/bulk_generate/', data);
-  return response.data;
+  return Promise.resolve({ message: 'Success', count: mockPayroll.length });
 };

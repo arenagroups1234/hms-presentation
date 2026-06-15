@@ -1,4 +1,4 @@
-import apiClient from '@/api/client';
+import { mockSalaryStructures } from '@/data/mockData';
 
 export interface SalaryStructure {
   id?: string;
@@ -9,31 +9,39 @@ export interface SalaryStructure {
   effective_from: string;
 }
 
+const mapMockSalary = (s: any): SalaryStructure => ({
+  id: s.id,
+  staff: s.staff,
+  basic_salary: s.basic_salary,
+  allowances: s.house_rent_allowance + s.conveyance_allowance + s.medical_allowance + s.other_allowances,
+  deductions: s.provident_fund + s.professional_tax + s.other_deductions,
+  effective_from: '2024-01-01',
+});
+
 export const getSalaryStructures = async (params?: any): Promise<SalaryStructure[]> => {
-  const response = await apiClient.get('/restaurant-admin/salary-structures/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+  return Promise.resolve(mockSalaryStructures.map(mapMockSalary));
 };
 
 export const createSalaryStructure = async (data: Partial<SalaryStructure>): Promise<SalaryStructure> => {
-  const response = await apiClient.post('/restaurant-admin/salary-structures/', data);
-  return response.data;
+  const newSalary = { ...mapMockSalary(mockSalaryStructures[0]), ...data, id: `sal-${Date.now()}` };
+  return Promise.resolve(newSalary);
 };
 
 export const getSalaryStructureById = async (id: string): Promise<SalaryStructure> => {
-  const response = await apiClient.get(`/restaurant-admin/salary-structures/${id}/`);
-  return response.data;
+  const s = mockSalaryStructures.find(item => item.id === id) || mockSalaryStructures[0];
+  return Promise.resolve(mapMockSalary(s));
 };
 
 export const updateSalaryStructure = async (id: string, data: Partial<SalaryStructure>): Promise<SalaryStructure> => {
-  const response = await apiClient.put(`/restaurant-admin/salary-structures/${id}/`, data);
-  return response.data;
+  const s = mockSalaryStructures.find(item => item.id === id) || mockSalaryStructures[0];
+  return Promise.resolve({ ...mapMockSalary(s), ...data });
 };
 
 export const partialUpdateSalaryStructure = async (id: string, data: Partial<SalaryStructure>): Promise<SalaryStructure> => {
-  const response = await apiClient.patch(`/restaurant-admin/salary-structures/${id}/`, data);
-  return response.data;
+  const s = mockSalaryStructures.find(item => item.id === id) || mockSalaryStructures[0];
+  return Promise.resolve({ ...mapMockSalary(s), ...data });
 };
 
 export const deleteSalaryStructure = async (id: string): Promise<void> => {
-  await apiClient.delete(`/restaurant-admin/salary-structures/${id}/`);
+  return Promise.resolve();
 };
