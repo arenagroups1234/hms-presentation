@@ -113,22 +113,24 @@ export default function HotelAdminDashboard() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Bookings (MTD)"
-          value={metrics.total_bookings_mtd}
+          value={metrics.total_bookings_mtd }
           icon={<Calendar className="h-5 w-5 text-primary" />}
         />
-        <StatCard
+        <StatCard className=" text-primary"
           title="Today's Check-ins"
-          value={metrics.today_check_ins}
+          value={metrics.today_check_ins }
           icon={<LogIn className="h-5 w-5 text-success" />}
           variant="success"
         />
         <StatCard
+          className=" text-primary"
           title="Occupancy Rate"
           value={`${metrics.occupancy_rate}%`}
           icon={<BedDouble className="h-5 w-5 text-info" />}
           variant="info"
         />
         <StatCard
+          className=" text-primary"
           title="Revenue (MTD)"
           value={`₹${metrics.revenue_mtd?.toLocaleString()}`}
           icon={<IndianRupee className="h-5 w-5 text-primary" />}
@@ -154,6 +156,7 @@ export default function HotelAdminDashboard() {
           icon={<AlertCircle className="h-5 w-5 text-destructive" />}
         />
         <StatCard
+          className=" text-primary"
           title="Active Maintenance"
           value={metrics.active_maintenance}
           icon={<Sparkles className="h-5 w-5 text-warning" />}

@@ -1,52 +1,68 @@
-import { mockLeaves } from '@/data/mockData';
+import { LeaveRequest } from '@/types';
 
-export interface LeaveRequest {
-  id?: string;
-  staff: string;
-  leave_type: string;
-  start_date: string;
-  end_date: string;
-  reason: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-}
+export const mockLeaves: LeaveRequest[] = [
+  {
+    id: '1',
+    staffId: 'EMP-001',
+    staffName: 'John Doe',
+    leaveType: 'sick',
+    startDate: '2024-06-10',
+    endDate: '2024-06-12',
+    days: 3,
+    reason: 'Severe flu and fever',
+    status: 'pending',
+    appliedDate: '2024-06-08',
+    department: 'Front Office',
+    hotelId: 'hotel-1'
+  },
+  {
+    id: '2',
+    staffId: 'EMP-002',
+    staffName: 'Sarah Smith',
+    leaveType: 'casual',
+    startDate: '2024-06-15',
+    endDate: '2024-06-15',
+    days: 1,
+    reason: 'Family function',
+    status: 'approved',
+    appliedDate: '2024-06-01',
+    department: 'Housekeeping',
+    hotelId: 'hotel-1',
+    approvedBy: 'Admin'
+  },
+  {
+    id: '3',
+    staffId: 'EMP-003',
+    staffName: 'Mike Johnson',
+    leaveType: 'annual',
+    startDate: '2024-07-01',
+    endDate: '2024-07-10',
+    days: 10,
+    reason: 'Summer vacation',
+    status: 'pending',
+    appliedDate: '2024-06-05',
+    department: 'Kitchen',
+    hotelId: 'hotel-1'
+  }
+];
 
-export const getLeaves = async (params?: any): Promise<LeaveRequest[]> => {
-  return [...mockLeaves] as LeaveRequest[];
+export const getLeaves = async (): Promise<LeaveRequest[]> => {
+  return mockLeaves;
 };
 
-export const createLeaveRequest = async (data: Partial<LeaveRequest>): Promise<LeaveRequest> => {
+export const applyLeave = async (data: Partial<LeaveRequest>): Promise<LeaveRequest> => {
   return {
     ...data,
-    id: `leave-${Math.random().toString(36).substr(2, 9)}`,
-    status: 'PENDING',
+    id: Math.random().toString(36).substr(2, 9),
+    status: 'pending',
+    appliedDate: new Date().toISOString().split('T')[0]
   } as LeaveRequest;
 };
 
-export const getLeaveById = async (id: string): Promise<LeaveRequest> => {
-  const leave = mockLeaves.find(l => l.id === id);
-  if (!leave) throw new Error('Leave request not found');
-  return leave as LeaveRequest;
-};
-
-export const updateLeave = async (id: string, data: Partial<LeaveRequest>): Promise<LeaveRequest> => {
-  return { ...data, id } as LeaveRequest;
-};
-
-export const partialUpdateLeave = async (id: string, data: Partial<LeaveRequest>): Promise<LeaveRequest> => {
-  const leave = await getLeaveById(id);
-  return { ...leave, ...data, id };
-};
-
-export const deleteLeave = async (id: string): Promise<void> => {
+export const approveLeave = async (id: string): Promise<void> => {
   return Promise.resolve();
 };
 
-export const approveLeave = async (id: string): Promise<LeaveRequest> => {
-  const leave = await getLeaveById(id);
-  return { ...leave, status: 'APPROVED' };
-};
-
-export const rejectLeave = async (id: string, reason?: string): Promise<LeaveRequest> => {
-  const leave = await getLeaveById(id);
-  return { ...leave, status: 'REJECTED' };
+export const rejectLeave = async (id: string, reason: string): Promise<void> => {
+  return Promise.resolve();
 };

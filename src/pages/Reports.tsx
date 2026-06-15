@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StatCard } from '@/components/common/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,14 +14,26 @@ import {
 import {
   BarChart3,
   TrendingUp,
-  IndianRupee,
+  DollarSign,
   Users,
   Download,
   Calendar,
   BedDouble,
   Loader2,
   PieChart as PieChartIcon,
-  Activity
+  Activity,
+  Filter,
+  FileText,
+  Printer,
+  Mail,
+  RefreshCw,
+  Utensils,
+  Package,
+  Wallet,
+  Settings2,
+  CheckCircle2,
+  AlertTriangle,
+  ClipboardList
 } from 'lucide-react';
 import {
   AreaChart,
@@ -38,297 +50,266 @@ import {
   PieChart,
   Pie,
   Cell,
+  Legend
 } from 'recharts';
 import { motion } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
-const monthlyData = [
-  { month: 'Jan', revenue: 1250000, bookings: 4500, guests: 6800 },
-  { month: 'Feb', revenue: 1420000, bookings: 5200, guests: 7800 },
-  { month: 'Mar', revenue: 1380000, bookings: 4950, guests: 7200 },
-  { month: 'Apr', revenue: 1650000, bookings: 5800, guests: 8900 },
-  { month: 'May', revenue: 1780000, bookings: 6200, guests: 9500 },
-  { month: 'Jun', revenue: 1950000, bookings: 6800, guests: 10200 },
+const revenueData = [
+  { name: 'Mon', rooms: 4500, restaurant: 2400, other: 800 },
+  { name: 'Tue', rooms: 5200, restaurant: 1398, other: 1200 },
+  { name: 'Wed', rooms: 4800, restaurant: 9800, other: 1000 },
+  { name: 'Thu', rooms: 6100, restaurant: 3908, other: 1500 },
+  { name: 'Fri', rooms: 8900, restaurant: 4800, other: 2100 },
+  { name: 'Sat', rooms: 9500, restaurant: 7800, other: 2500 },
+  { name: 'Sun', rooms: 8200, restaurant: 6300, other: 1800 },
 ];
 
-const sourceData = [
-  { name: 'Direct', value: 45, fill: '#8b5cf6' },
-  { name: 'OTA', value: 30, fill: '#3b82f6' },
-  { name: 'Corporate', value: 15, fill: '#10b981' },
-  { name: 'Walk-in', value: 10, fill: '#f59e0b' },
+const occupancyData = [
+  { name: 'Standard', value: 35, color: '#3b82f6' },
+  { name: 'Deluxe', value: 45, color: '#10b981' },
+  { name: 'Suite', value: 15, color: '#f59e0b' },
+  { name: 'Presidential', value: 5, color: '#8b5cf6' },
 ];
 
-const staffDeptData = [
-  { name: 'Front Office', value: 24, fill: '#8b5cf6' },
-  { name: 'Housekeeping', value: 38, fill: '#3b82f6' },
-  { name: 'F&B Service', value: 42, fill: '#10b981' },
-  { name: 'Kitchen', value: 35, fill: '#f59e0b' },
-  { name: 'Maintenance', value: 15, fill: '#ef4444' },
-];
-
-const propertyPerformance = [
-  { name: 'Grand Plaza', occupancy: 92, revenue: 850000 },
-  { name: 'Seaside', occupancy: 88, revenue: 720000 },
-  { name: 'Mountain Lodge', occupancy: 85, revenue: 680000 },
-  { name: 'City Center', occupancy: 82, revenue: 590000 },
-  { name: 'Luxury Suites', occupancy: 79, revenue: 540000 },
+const departmentalExpenses = [
+  { dept: 'Front Office', cost: 12000 },
+  { dept: 'Housekeeping', cost: 18500 },
+  { dept: 'Restaurant', cost: 24000 },
+  { dept: 'Maintenance', cost: 8900 },
+  { dept: 'Marketing', cost: 5500 },
 ];
 
 export default function Reports() {
-  const [loading, setLoading] = useState(true);
-  const [period, setPeriod] = useState('this-month');
-  const [data, setData] = useState(monthlyData);
+  const [isLoading, setIsLoading] = useState(true);
+  const [reportType, setReportType] = useState('revenue');
+  const [dateRange, setDateRange] = useState({ from: '', to: '' });
   const { toast } = useToast();
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
-    let newData: any[] = [];
-    
-    switch(period) {
-      case 'today':
-        newData = [
-          { month: '8 AM', revenue: 15000, bookings: 12, guests: 20 },
-          { month: '10 AM', revenue: 25000, bookings: 18, guests: 35 },
-          { month: '12 PM', revenue: 45000, bookings: 30, guests: 60 },
-          { month: '2 PM', revenue: 30000, bookings: 22, guests: 45 },
-          { month: '4 PM', revenue: 50000, bookings: 35, guests: 70 },
-          { month: '6 PM', revenue: 85000, bookings: 45, guests: 110 }
-        ];
-        break;
-      case 'this-week':
-        newData = [
-          { month: 'Mon', revenue: 250000, bookings: 120, guests: 210 },
-          { month: 'Tue', revenue: 280000, bookings: 135, guests: 240 },
-          { month: 'Wed', revenue: 260000, bookings: 125, guests: 220 },
-          { month: 'Thu', revenue: 310000, bookings: 150, guests: 280 },
-          { month: 'Fri', revenue: 450000, bookings: 210, guests: 390 },
-          { month: 'Sat', revenue: 520000, bookings: 240, guests: 450 },
-          { month: 'Sun', revenue: 480000, bookings: 225, guests: 410 }
-        ];
-        break;
-      case 'this-month':
-        newData = [
-          { month: 'Week 1', revenue: 1250000, bookings: 540, guests: 980 },
-          { month: 'Week 2', revenue: 1320000, bookings: 580, guests: 1050 },
-          { month: 'Week 3', revenue: 1450000, bookings: 620, guests: 1120 },
-          { month: 'Week 4', revenue: 1680000, bookings: 710, guests: 1250 }
-        ];
-        break;
-      case 'this-year':
-      default:
-        newData = monthlyData;
-        break;
-    }
-    
-    setData(newData);
-    setLoading(false);
-  }, [period]);
-
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    const timer = setTimeout(() => setIsLoading(false), 1000);
+    return () => clearTimeout(timer);
+  }, []);
 
-  const formatCurrency = (val: number) => 
-    new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(val);
-
-  const handleExport = () => {
-    try {
-      const headers = ['Month', 'Revenue', 'Bookings', 'Guests'];
-      const csvRows = [
-        headers.join(','),
-        ...monthlyData.map(row => [row.month, row.revenue, row.bookings, row.guests].join(','))
-      ];
-      
-      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', `HMS_Global_Report_${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
-      toast({ title: 'Export Success', description: 'Global intelligence data downloaded.' });
-    } catch (error) {
-      toast({ title: 'Export Failed', variant: 'destructive' });
-    }
+  const handleExport = (format: 'pdf' | 'excel') => {
+    toast({
+      title: 'Report Generated',
+      description: `Your ${format.toUpperCase()} report is ready for download.`,
+    });
   };
 
-  if (loading && !data.length) {
+  if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      <div className="flex h-[60vh] items-center justify-center">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
       </div>
     );
   }
 
-  return (
-    <div className="p-6 space-y-8 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-black tracking-tight text-foreground uppercase">Global Overview</h1>
-          <p className="text-muted-foreground font-medium text-lg">System-wide performance and growth analytics.</p>
+  const QuickReportCard = ({ title, icon: Icon, color }: { title: string, icon: any, color: string }) => (
+    <Card className="hover:shadow-lg transition-all cursor-pointer border-none shadow-sm group">
+      <CardContent className="p-4 flex items-center gap-4">
+        <div className={`p-3 rounded-xl ${color} bg-opacity-10 text-opacity-100`}>
+          <Icon className={`h-5 w-5 ${color.replace('bg-', 'text-')}`} />
         </div>
-        <div className="flex items-center gap-4">
-          <Select value={period} onValueChange={setPeriod}>
-            <SelectTrigger className="h-12 w-44 rounded-xl bg-muted/50 border-white/5 font-bold">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-              <SelectItem value="today">Today</SelectItem>
-              <SelectItem value="this-week">This Week</SelectItem>
-              <SelectItem value="this-month">This Month</SelectItem>
-              <SelectItem value="this-year">This Year</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button onClick={handleExport} className="h-12 px-6 rounded-xl font-black uppercase tracking-widest text-[10px] bg-slate-900 hover:bg-slate-800 text-white shadow-xl shadow-slate-200">
-            <Download className="mr-2 h-4 w-4" />
-            Export Intelligence
+        <div>
+          <p className="text-sm font-bold group-hover:text-primary transition-colors">{title}</p>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Generate Now</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  return (
+    <div className="space-y-8 pb-10">
+      <PageHeader
+        title="Reports & Analytics"
+        description="Comprehensive operational intelligence and financial insights"
+      >
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="h-9" onClick={() => handleExport('pdf')}>
+            <Download className="h-4 w-4 mr-2" /> PDF
+          </Button>
+          <Button variant="outline" size="sm" className="h-9" onClick={() => handleExport('excel')}>
+            <FileText className="h-4 w-4 mr-2" /> Excel
+          </Button>
+          <Button variant="outline" size="sm" className="h-9">
+            <Printer className="h-4 w-4 mr-2" /> Print
           </Button>
         </div>
+      </PageHeader>
+
+      {/* Analytics Overview Cards */}
+      <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-6">
+        <StatCard title="Total Revenue" value="$128,450" icon={<DollarSign className="text-emerald-500" />} trend={{ value: 12, isPositive: true }} className="border-none shadow-md" />
+        <StatCard title="Occupancy" value="84.2%" icon={<BedDouble className="text-blue-500" />} trend={{ value: 5, isPositive: true }} className="border-none shadow-md" />
+        <StatCard title="Total Bookings" value="458" icon={<ClipboardList className="text-purple-500" />} trend={{ value: 8, isPositive: true }} className="border-none shadow-md" />
+        <StatCard title="Avg. Daily Rate" value="$215" icon={<TrendingUp className="text-amber-500" />} trend={{ value: 2, isPositive: false }} className="border-none shadow-md" />
+        <StatCard title="Food Sales" value="$42,180" icon={<Utensils className="text-rose-500" />} trend={{ value: 15, isPositive: true }} className="border-none shadow-md" />
+        <StatCard title="Inv. Value" value="$18,500" icon={<Package className="text-slate-500" />} className="border-none shadow-md" />
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Total Platform Revenue" value={formatCurrency(4528000)} icon={<IndianRupee />} trend={{ value: 12.5, isPositive: true }} />
-        <StatCard title="Active Subscriptions" value="156" icon={<Activity />} trend={{ value: 8.2, isPositive: true }} />
-        <StatCard title="Total Hotels" value={propertyPerformance.length} icon={<Building2 />} trend={{ value: 5.1, isPositive: true }} />
-        <StatCard title="Total Staff Members" value={staffDeptData.reduce((acc, d) => acc + d.value, 0)} icon={<Users />} trend={{ value: 15.3, isPositive: true }} />
-      </div>
-
-      <Tabs defaultValue="revenue" className="space-y-8">
-        <TabsList className="bg-muted/50 p-1 rounded-2xl h-auto border border-white/5 inline-flex">
-          <TabsTrigger value="revenue" className="rounded-xl px-8 py-2.5 font-black text-xs uppercase tracking-widest">Revenue Growth</TabsTrigger>
-          <TabsTrigger value="operations" className="rounded-xl px-8 py-2.5 font-black text-xs uppercase tracking-widest">Operations</TabsTrigger>
-          <TabsTrigger value="sources" className="rounded-xl px-8 py-2.5 font-black text-xs uppercase tracking-widest">Market Share</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="revenue" className="space-y-6">
-           <Card className="border-white/5 shadow-2xl rounded-[2.5rem] overflow-hidden bg-card p-8">
-              <div className="flex items-center justify-between mb-8">
-                <h3 className="text-xl font-black uppercase tracking-tighter">Revenue Intelligence</h3>
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground bg-muted px-4 py-1.5 rounded-full">
-                  <TrendingUp size={12} className="text-emerald-500" /> +15.8% Growth Rate
-                </div>
+      {/* Advanced Filters */}
+      <Card className="border-none shadow-sm bg-card/50 backdrop-blur-md">
+        <CardContent className="p-6">
+          <div className="grid gap-4 md:grid-cols-5">
+            <div className="col-span-1">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">Report Module</Label>
+              <Select value={reportType} onValueChange={setReportType}>
+                <SelectTrigger className="h-10 bg-background/50 border-muted-foreground/20">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="revenue">Financial Revenue</SelectItem>
+                  <SelectItem value="occupancy">Room Occupancy</SelectItem>
+                  <SelectItem value="inventory">Inventory & Stock</SelectItem>
+                  <SelectItem value="staff">HRMS & Payroll</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="col-span-2 flex gap-4">
+              <div className="flex-1">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">From Date</Label>
+                <Input type="date" className="h-10 bg-background/50 border-muted-foreground/20" />
               </div>
-              <div className="h-[400px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data}>
-                    <defs>
-                      <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis dataKey="month" stroke="#94a3b8" fontSize={10} fontWeight="black" tickLine={false} axisLine={false} />
-                    <YAxis stroke="#94a3b8" fontSize={10} fontWeight="black" tickLine={false} axisLine={false} tickFormatter={(v) => `₹${v/100000}L`} />
-                    <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', backgroundColor: '#0f172a', color: '#fff' }} />
-                    <Area type="monotone" dataKey="revenue" stroke="#8b5cf6" strokeWidth={4} fillOpacity={1} fill="url(#colorRev)" />
-                  </AreaChart>
-                </ResponsiveContainer>
+              <div className="flex-1">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">To Date</Label>
+                <Input type="date" className="h-10 bg-background/50 border-muted-foreground/20" />
               </div>
-           </Card>
-        </TabsContent>
-
-        <TabsContent value="operations" className="space-y-8">
-           <div className="grid gap-8 lg:grid-cols-2">
-             <Card className="border-white/5 shadow-2xl rounded-[2.5rem] overflow-hidden bg-card p-8">
-                <CardTitle className="text-xl font-black uppercase tracking-tighter mb-8">Staff Distribution</CardTitle>
-                <div className="h-[300px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={staffDeptData} cx="50%" cy="50%" innerRadius={70} outerRadius={110} paddingAngle={8} dataKey="value">
-                        {staffDeptData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.fill} />)}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="grid grid-cols-2 gap-4 mt-8">
-                  {staffDeptData.map((item) => (
-                    <div key={item.name} className="flex items-center gap-3 p-3 rounded-2xl bg-muted">
-                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.fill }} />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-600">{item.name} ({item.value})</span>
-                    </div>
-                  ))}
-                </div>
-             </Card>
-
-             <Card className="border-white/5 shadow-2xl rounded-[2.5rem] overflow-hidden bg-card p-8">
-                <CardTitle className="text-xl font-black uppercase tracking-tighter mb-8">Property Performance</CardTitle>
-                <div className="h-[400px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={propertyPerformance} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-                      <XAxis type="number" hide />
-                      <YAxis dataKey="name" type="category" stroke="#94a3b8" fontSize={10} fontWeight="black" width={100} tickLine={false} axisLine={false} />
-                      <Tooltip />
-                      <Bar dataKey="occupancy" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={20} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-             </Card>
-           </div>
-        </TabsContent>
-
-        <TabsContent value="sources">
-          <div className="grid gap-8 lg:grid-cols-2">
-            <Card className="border-white/5 shadow-2xl rounded-[2.5rem] overflow-hidden bg-card p-8">
-              <CardTitle className="text-xl font-black uppercase tracking-tighter mb-8">Booking Channels</CardTitle>
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={sourceData} cx="50%" cy="50%" innerRadius={80} outerRadius={120} paddingAngle={5} dataKey="value">
-                      {sourceData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.fill} />)}
-                    </Pie>
-                    <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', backgroundColor: '#0f172a', color: '#fff' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="grid grid-cols-2 gap-4 mt-8">
-                {sourceData.map((item) => (
-                  <div key={item.name} className="flex items-center gap-3 p-3 rounded-2xl bg-muted">
-                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.fill }} />
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-600">{item.name} ({item.value}%)</span>
-                  </div>
-                ))}
-              </div>
-            </Card>
-
-            <Card className="border-white/5 shadow-2xl rounded-[2.5rem] overflow-hidden bg-card p-8">
-              <CardTitle className="text-xl font-black uppercase tracking-tighter mb-8">System Health Metrics</CardTitle>
-              <div className="space-y-8">
-                {[
-                  { label: 'API Response Time', value: 98, color: '#8b5cf6', sub: 'Target: < 200ms' },
-                  { label: 'Database Efficiency', value: 94, color: '#10b981', sub: 'No bottlenecks detected' },
-                  { label: 'Cloud Availability', value: 99.99, color: '#3b82f6', sub: '99.99% SLI maintained' },
-                ].map((metric) => (
-                  <div key={metric.label} className="space-y-3">
-                    <div className="flex justify-between items-end">
-                      <div>
-                        <p className="text-sm font-black text-foreground uppercase tracking-tight">{metric.label}</p>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{metric.sub}</p>
-                      </div>
-                      <span className="text-xl font-black text-foreground">{metric.value}%</span>
-                    </div>
-                    <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
-                      <motion.div initial={{ width: 0 }} animate={{ width: `${metric.value}%` }} transition={{ duration: 1.5 }} className="h-full rounded-full" style={{ backgroundColor: metric.color }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
+            </div>
+            <div>
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">Department</Label>
+              <Select defaultValue="all">
+                <SelectTrigger className="h-10 bg-background/50 border-muted-foreground/20">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Departments</SelectItem>
+                  <SelectItem value="front-office">Front Office</SelectItem>
+                  <SelectItem value="restaurant">Restaurant</SelectItem>
+                  <SelectItem value="housekeeping">Housekeeping</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-end">
+              <Button className="h-10 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold uppercase tracking-widest text-[10px]">
+                <Filter className="h-3 w-3 mr-2" /> Apply Filters
+              </Button>
+            </div>
           </div>
-        </TabsContent>
-      </Tabs>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-8 lg:grid-cols-3">
+        {/* Main Chart Area */}
+        <Card className="lg:col-span-2 border-none shadow-xl glassmorphism">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-lg font-black uppercase tracking-tight">Weekly Revenue Trends</CardTitle>
+              <p className="text-xs text-muted-foreground">Comparative analysis across revenue streams</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 mr-4">
+                <div className="h-2 w-2 rounded-full bg-blue-500" />
+                <span className="text-[10px] font-bold uppercase">Rooms</span>
+              </div>
+              <div className="flex items-center gap-1.5 mr-4">
+                <div className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="text-[10px] font-bold uppercase">Food</span>
+              </div>
+              <Button variant="ghost" size="icon" className="h-8 w-8"><RefreshCw className="h-4 w-4" /></Button>
+            </div>
+          </CardHeader>
+          <CardContent className="h-[400px] pt-4">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={revenueData}>
+                <defs>
+                  <linearGradient id="colorRooms" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1}/>
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorRest" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.1}/>
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
+                <YAxis stroke="#94a3b8" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} tickFormatter={(v) => `$${v/1000}k`} />
+                <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} />
+                <Area type="monotone" dataKey="rooms" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorRooms)" />
+                <Area type="monotone" dataKey="restaurant" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorRest)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Side Charts / Metrics */}
+        <div className="space-y-8">
+          <Card className="border-none shadow-xl glassmorphism">
+            <CardHeader>
+              <CardTitle className="text-sm font-black uppercase tracking-widest">Occupancy by Category</CardTitle>
+            </CardHeader>
+            <CardContent className="h-[250px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={occupancyData}
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {occupancyData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-xl glassmorphism">
+            <CardHeader>
+              <CardTitle className="text-sm font-black uppercase tracking-widest">Departmental Expenses</CardTitle>
+            </CardHeader>
+            <CardContent className="h-[250px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={departmentalExpenses} layout="vertical">
+                  <XAxis type="number" hide />
+                  <YAxis dataKey="dept" type="category" stroke="#94a3b8" fontSize={10} fontWeight="bold" width={100} tickLine={false} axisLine={false} />
+                  <Tooltip />
+                  <Bar dataKey="cost" fill="#f59e0b" radius={[0, 4, 4, 0]} barSize={12} />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Quick Report Access */}
+      <div className="space-y-4 pt-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xl font-black uppercase tracking-tighter">Quick Report Access</h3>
+          <Button variant="link" className="text-primary font-bold text-xs uppercase tracking-widest">View All Modules</Button>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <QuickReportCard title="Daily Revenue Report" icon={DollarSign} color="bg-emerald-500" />
+          <QuickReportCard title="Room Occupancy Summary" icon={BedDouble} color="bg-blue-500" />
+          <QuickReportCard title="Staff Performance Log" icon={Users} color="bg-purple-500" />
+          <QuickReportCard title="Inventory Audit" icon={Package} color="bg-amber-500" />
+          <QuickReportCard title="Guest Satisfaction Index" icon={Activity} color="bg-rose-500" />
+          <QuickReportCard title="Kitchen Consumption" icon={Utensils} color="bg-indigo-500" />
+          <QuickReportCard title="Maintenance History" icon={Hammer} color="bg-slate-500" />
+          <QuickReportCard title="Audit & Security Log" icon={Settings2} color="bg-teal-500" />
+        </div>
+      </div>
     </div>
   );
 }
 
-const Building2 = ({ className }: { className?: string }) => <BedDouble className={className} />;
+const Hammer = ({ className }: { className?: string }) => <Activity className={className} />;

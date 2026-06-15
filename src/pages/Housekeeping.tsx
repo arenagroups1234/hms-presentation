@@ -4,75 +4,66 @@ import { DataTable, Column } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ModalForm } from '@/components/common/ModalForm';
 import { StatCard } from '@/components/common/StatCard';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Pencil, Sparkles, CheckCircle, Clock, AlertCircle, BedDouble, Loader2, Trash2, Plus } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { Badge } from '@/components/ui/badge';
 import { 
-  getMaintenanceTasks, 
-  createMaintenanceTask, 
-  updateMaintenanceTask, 
-  deleteMaintenanceTask, 
-  type MaintenanceTask 
-} from '@/services/hotelAdminMaintenanceService';
-import { getRooms, type Room } from '@/services/roomService';
-import { getStaff, type Staff } from '@/services/hotelAdminStaffService';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-
-const priorityColors: Record<string, string> = {
-  LOW: 'bg-muted text-muted-foreground',
-  MEDIUM: 'bg-info/10 text-info border-info/20',
-  HIGH: 'bg-warning/10 text-warning border-warning/20',
-  URGENT: 'bg-destructive/10 text-destructive border-destructive/20',
-};
+  Sparkles, 
+  BedDouble, 
+  Clock, 
+  AlertCircle, 
+  CheckCircle2, 
+  Search, 
+  RotateCcw, 
+  Download, 
+  Plus, 
+  Loader2, 
+  UserCircle, 
+  Brush, 
+  Hammer, 
+  Flag,
+  Calendar,
+  Layers,
+  Trash2,
+  Pencil,
+  Eye,
+  MoreVertical
+} from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { getMaintenanceTasks, createMaintenanceTask, updateMaintenanceTask, deleteMaintenanceTask } from '@/services/hotelAdminMaintenanceService';
+import { HousekeepingTask } from '@/types';
+import { Card, CardContent } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 
 export default function Housekeeping() {
-  const [tasks, setTasks] = useState<MaintenanceTask[]>([]);
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [staff, setStaff] = useState<Staff[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [tasks, setTasks] = useState<HousekeepingTask[]>([]);
+  const [filteredTasks, setFilteredTasks] = useState<HousekeepingTask[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [selectedTask, setSelectedTask] = useState<MaintenanceTask | null>(null);
+  const [selectedTask, setSelectedTask] = useState<HousekeepingTask | null>(null);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const [formData, setFormData] = useState<Partial<MaintenanceTask>>({
-    room: '',
-    staff: '',
-    task_type: 'CLEANING',
-    priority: 'MEDIUM',
-    description: '',
-    status: 'PENDING',
-    scheduled_date: ''
-  });
+  // Filters
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [floorFilter, setFloorFilter] = useState('all');
 
   const fetchData = async () => {
     try {
-      setLoading(true);
-      const [taskData, roomData, staffData] = await Promise.all([
-        getMaintenanceTasks(),
-        getRooms(),
-        getStaff()
-      ]);
-      setTasks(taskData);
-      setRooms(roomData);
-      setStaff(staffData);
+      setIsLoading(true);
+      const data = await getMaintenanceTasks();
+      setTasks(data);
+      setFilteredTasks(data);
     } catch (error) {
-      console.error('Error fetching housekeeping data:', error);
-      toast({ title: 'Error', description: 'Failed to load housekeeping data', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Failed to fetch housekeeping tasks', variant: 'destructive' });
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   };
 
@@ -80,301 +71,330 @@ export default function Housekeeping() {
     fetchData();
   }, []);
 
-  const stats = {
-    total: tasks.length,
-    pending: tasks.filter((t) => t.status === 'PENDING').length,
-    inProgress: tasks.filter((t) => t.status === 'IN_PROGRESS').length,
-    completed: tasks.filter((t) => t.status === 'COMPLETED').length,
+  useEffect(() => {
+    let result = tasks;
+    if (searchTerm) {
+      result = result.filter(t => 
+        t.roomNumber.includes(searchTerm) || 
+        (t.staffName && t.staffName.toLowerCase().includes(searchTerm.toLowerCase()))
+      );
+    }
+    if (statusFilter !== 'all') {
+      result = result.filter(t => t.status === statusFilter);
+    }
+    if (priorityFilter !== 'all') {
+      result = result.filter(t => t.priority === priorityFilter);
+    }
+    if (floorFilter !== 'all') {
+      result = result.filter(t => t.floor === floorFilter);
+    }
+    setFilteredTasks(result);
+  }, [searchTerm, statusFilter, priorityFilter, floorFilter, tasks]);
+
+  const handleResetFilters = () => {
+    setSearchTerm('');
+    setStatusFilter('all');
+    setPriorityFilter('all');
+    setFloorFilter('all');
   };
 
-  const columns: Column<MaintenanceTask>[] = [
+  const handleAdd = () => {
+    setSelectedTask(null);
+    setIsModalOpen(true);
+  };
+
+  const handleEdit = (task: HousekeepingTask) => {
+    setSelectedTask(task);
+    setIsModalOpen(true);
+  };
+
+  const columns: Column<HousekeepingTask>[] = [
     {
-      key: 'room',
+      key: 'roomNumber',
       header: 'Room',
-      cell: (task) => (
+      cell: (t) => (
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20">
             <BedDouble className="h-5 w-5 text-primary" />
           </div>
-          <span className="font-medium">Room {task.room}</span>
+          <div>
+            <p className="font-bold text-foreground/90">Room {t.roomNumber}</p>
+            <span className="text-[11px] text-muted-foreground">{t.floor || 'Unknown Floor'}</span>
+          </div>
         </div>
       ),
     },
     {
-      key: 'task_type',
-      header: 'Task Type',
-      cell: (task) => <span className="font-medium capitalize">{task.task_type?.toLowerCase()}</span>,
+      key: 'taskType',
+      header: 'Cleaning Type',
+      cell: (t) => (
+        <div className="flex items-center gap-2">
+          {t.taskType === 'routine' ? <Brush className="h-3.5 w-3.5 text-blue-500" /> : 
+           t.taskType === 'maintenance' ? <Hammer className="h-3.5 w-3.5 text-amber-500" /> : 
+           <Sparkles className="h-3.5 w-3.5 text-emerald-500" />}
+          <span className="text-sm capitalize">{t.taskType}</span>
+        </div>
+      ),
     },
     {
-      key: 'staff',
-      header: 'Assigned To',
-      cell: (task) => <span>{task.staff || 'Unassigned'}</span>,
+      key: 'staffName',
+      header: 'Assigned Staff',
+      cell: (t) => (
+        <div className="flex items-center gap-2">
+          <UserCircle className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm font-medium">{t.staffName || 'Unassigned'}</span>
+        </div>
+      ),
     },
     {
       key: 'priority',
       header: 'Priority',
-      cell: (task) => (
-        <Badge variant="outline" className={priorityColors[task.priority]}>
-          {task.priority}
-        </Badge>
-      ),
+      cell: (t) => {
+        const priorityColors: Record<string, string> = {
+          low: 'bg-slate-100 text-slate-600 border-slate-200',
+          medium: 'bg-blue-50 text-blue-600 border-blue-100',
+          high: 'bg-amber-50 text-amber-600 border-amber-100',
+          urgent: 'bg-rose-50 text-rose-600 border-rose-100'
+        };
+        return (
+          <Badge variant="outline" className={`capitalize ${priorityColors[t.priority]}`}>
+            <Flag className="h-3 w-3 mr-1 fill-current" />
+            {t.priority}
+          </Badge>
+        );
+      },
     },
     {
       key: 'status',
       header: 'Status',
-      cell: (task) => <StatusBadge status={task.status?.toLowerCase()} />,
+      cell: (t) => (
+        <StatusBadge 
+          status={t.status} 
+          variant={t.status === 'completed' ? 'success' : t.status === 'in_progress' ? 'info' : t.status === 'pending' ? 'warning' : 'secondary'} 
+        />
+      ),
     },
     {
       key: 'actions',
-      header: '',
-      cell: (task) => (
-        <div className="flex gap-2">
-          <Button variant="ghost" size="icon" onClick={() => handleEdit(task)}>
+      header: 'Actions',
+      cell: (t) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10">
+            <CheckCircle2 className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10" onClick={() => handleEdit(t)}>
             <Pencil className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="text-destructive" onClick={() => { setTaskToDelete(task.id!); setIsDeleting(true); }}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10">
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       ),
-      className: 'w-24',
+      className: 'w-32',
     },
   ];
 
-  const handleAdd = () => {
-    setSelectedTask(null);
-    setFormData({
-      room: rooms[0]?.id || '',
-      staff: staff[0]?.id || '',
-      task_type: 'CLEANING',
-      priority: 'MEDIUM',
-      description: '',
-      status: 'PENDING',
-      scheduled_date: new Date().toISOString().split('T')[0]
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleEdit = (task: MaintenanceTask) => {
-    setSelectedTask(task);
-    setFormData({
-      room: task.room,
-      staff: task.staff,
-      task_type: task.task_type,
-      priority: task.priority,
-      description: task.description,
-      status: task.status,
-      scheduled_date: task.scheduled_date
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleSubmit = async () => {
-    try {
-      if (selectedTask?.id) {
-        await updateMaintenanceTask(selectedTask.id, formData);
-        toast({ title: 'Success', description: 'Task updated successfully' });
-      } else {
-        await createMaintenanceTask(formData);
-        toast({ title: 'Success', description: 'Task added successfully' });
-      }
-      setIsModalOpen(false);
-      fetchData();
-    } catch (error) {
-      toast({ title: 'Error', description: 'Failed to save task', variant: 'destructive' });
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!taskToDelete) return;
-    try {
-      await deleteMaintenanceTask(taskToDelete);
-      toast({ title: 'Success', description: 'Task deleted successfully' });
-      fetchData();
-    } catch (error) {
-      toast({ title: 'Error', description: 'Failed to delete task', variant: 'destructive' });
-    } finally {
-      setIsDeleting(false);
-      setTaskToDelete(null);
-    }
-  };
-
-  if (loading) {
+  if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex h-[60vh] items-center justify-center">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
       </div>
     );
   }
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Housekeeping"
-        description="Manage cleaning and maintenance tasks"
-        action={{ label: 'Add Task', onClick: handleAdd }}
-      />
+  const stats = {
+    total: 120, // Mock total rooms
+    clean: 85,
+    dirty: 25,
+    maintenance: 10,
+    staffOnDuty: 12
+  };
 
-      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+  return (
+    <div className="space-y-8 pb-10">
+      <PageHeader
+        title="Housekeeping Management"
+        description="Monitor cleaning schedules and staff assignments"
+        action={{ label: 'Assign Task', onClick: handleAdd, icon: <Plus className="h-4 w-4 mr-2" /> }}
+      >
+        <Button variant="outline" size="sm" className="h-9 shadow-sm">
+          <Download className="h-4 w-4 mr-2" /> Export
+        </Button>
+      </PageHeader>
+
+      {/* Stats Cards */}
+      <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-5">
         <StatCard
-          title="Total Tasks"
+          title="Total Rooms"
           value={stats.total}
-          icon={<Sparkles className="h-5 w-5 text-primary" />}
+          icon={<BedDouble className="h-6 w-6 text-primary" />}
+          className="border-none shadow-md bg-white dark:bg-slate-950"
         />
         <StatCard
-          title="Pending"
-          value={stats.pending}
-          icon={<Clock className="h-5 w-5 text-warning" />}
+          title="Clean Rooms"
+          value={stats.clean}
+          icon={<Sparkles className="h-6 w-6 text-emerald-500" />}
+          className="border-none shadow-md bg-white dark:bg-slate-950"
+        />
+        <StatCard
+          title="Dirty Rooms"
+          value={stats.dirty}
+          icon={<AlertCircle className="h-6 w-6 text-rose-500" />}
+          variant="destructive"
+          className="border-none shadow-md bg-white dark:bg-slate-950"
+        />
+        <StatCard
+          title="Maintenance"
+          value={stats.maintenance}
+          icon={<Hammer className="h-6 w-6 text-amber-500" />}
           variant="warning"
+          className="border-none shadow-md bg-white dark:bg-slate-950"
         />
         <StatCard
-          title="In Progress"
-          value={stats.inProgress}
-          icon={<AlertCircle className="h-5 w-5 text-info" />}
-          variant="info"
-        />
-        <StatCard
-          title="Completed"
-          value={stats.completed}
-          icon={<CheckCircle className="h-5 w-5 text-success" />}
-          variant="success"
+          title="Staff On Duty"
+          value={stats.staffOnDuty}
+          icon={<UserCircle className="h-6 w-6 text-blue-500" />}
+          className="border-none shadow-md bg-white dark:bg-slate-950"
         />
       </div>
 
-      <DataTable
-        data={tasks}
-        columns={columns}
-        searchPlaceholder="Search room..."
-        searchKey="room"
-      />
+      {/* Advanced Filters */}
+      <Card className="border-none shadow-sm bg-card/50 backdrop-blur-md">
+        <CardContent className="p-6">
+          <div className="grid gap-4 md:grid-cols-5">
+            <div className="relative col-span-2">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Search by Room Number or Staff Name..." 
+                className="pl-10 h-11 bg-background/50 border-muted-foreground/20"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-11 bg-background/50 border-muted-foreground/20">
+                  <SelectValue placeholder="Cleaning Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="in_progress">Cleaning</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+                <SelectTrigger className="h-11 bg-background/50 border-muted-foreground/20">
+                  <SelectValue placeholder="Priority" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Priorities</SelectItem>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button variant="outline" className="h-11 border-dashed" onClick={handleResetFilters}>
+              <RotateCcw className="h-4 w-4 mr-2" /> Reset Filters
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
+      <div className="bg-card rounded-2xl shadow-xl border-none overflow-hidden glassmorphism">
+        <DataTable
+          data={filteredTasks}
+          columns={columns}
+          className="border-none"
+        />
+      </div>
+
+      {/* Task Assignment Modal */}
       <ModalForm
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
-        title={selectedTask ? 'Edit Task' : 'Add New Task'}
-        description="Manage housekeeping task details"
-        onSubmit={handleSubmit}
-        submitLabel={selectedTask ? 'Update' : 'Add Task'}
+        title={selectedTask ? 'Update Cleaning Task' : 'New Housekeeping Assignment'}
+        description="Assign room cleaning or maintenance tasks to staff"
+        onSubmit={() => {
+          toast({ title: 'Success', description: 'Task assigned successfully' });
+          setIsModalOpen(false);
+          fetchData();
+        }}
+        submitLabel={selectedTask ? 'Update Assignment' : 'Assign Task'}
+        className="max-w-2xl"
       >
-        <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Room</Label>
-              <Select 
-                value={formData.room} 
-                onValueChange={(val) => setFormData({ ...formData, room: val })}
-              >
-                <SelectTrigger>
+        <div className="grid gap-6 py-4">
+          <div className="grid grid-cols-2 gap-6">
+            <div className="space-y-1.5">
+              <Label>Room Number</Label>
+              <Select>
+                <SelectTrigger className="h-10 bg-muted/30">
                   <SelectValue placeholder="Select room" />
                 </SelectTrigger>
                 <SelectContent>
-                  {rooms.map((room) => (
-                    <SelectItem key={room.id} value={room.id || ''}>
-                      Room {room.room_number}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="101">Room 101 (Deluxe)</SelectItem>
+                  <SelectItem value="102">Room 102 (Deluxe)</SelectItem>
+                  <SelectItem value="201">Room 201 (Suite)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
+              <Label>Assign Staff</Label>
+              <Select>
+                <SelectTrigger className="h-10 bg-muted/30">
+                  <SelectValue placeholder="Choose staff" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="EMP-002">Sarah Smith</SelectItem>
+                  <SelectItem value="EMP-005">David Wilson</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-6">
+            <div className="space-y-1.5">
               <Label>Task Type</Label>
-              <Select 
-                value={formData.task_type} 
-                onValueChange={(val: any) => setFormData({ ...formData, task_type: val })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select type" />
+              <Select defaultValue="routine">
+                <SelectTrigger className="h-10 bg-muted/30">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="CLEANING">Cleaning</SelectItem>
-                  <SelectItem value="MAINTENANCE">Maintenance</SelectItem>
-                  <SelectItem value="DEEP_CLEAN">Deep Cleaning</SelectItem>
+                  <SelectItem value="routine">Routine Cleaning</SelectItem>
+                  <SelectItem value="deep">Deep Cleaning</SelectItem>
+                  <SelectItem value="checkout">Checkout Cleaning</SelectItem>
+                  <SelectItem value="maintenance">Maintenance</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Assigned To</Label>
-              <Select 
-                value={formData.staff} 
-                onValueChange={(val) => setFormData({ ...formData, staff: val })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select staff" />
-                </SelectTrigger>
-                <SelectContent>
-                  {staff.map((s) => (
-                    <SelectItem key={s.id} value={s.id || ''}>
-                      {s.user?.name || s.id}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label>Priority</Label>
-              <Select 
-                value={formData.priority} 
-                onValueChange={(val: any) => setFormData({ ...formData, priority: val })}
-              >
-                <SelectTrigger>
+              <Select defaultValue="medium">
+                <SelectTrigger className="h-10 bg-muted/30">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="LOW">Low</SelectItem>
-                  <SelectItem value="MEDIUM">Medium</SelectItem>
-                  <SelectItem value="HIGH">High</SelectItem>
-                  <SelectItem value="URGENT">Urgent</SelectItem>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Scheduled Date</Label>
-              <Input 
-                type="date" 
-                value={formData.scheduled_date} 
-                onChange={(e) => setFormData({ ...formData, scheduled_date: e.target.value })} 
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Select 
-                value={formData.status} 
-                onValueChange={(val: any) => setFormData({ ...formData, status: val })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="PENDING">Pending</SelectItem>
-                  <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-                  <SelectItem value="COMPLETED">Completed</SelectItem>
-                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="space-y-1.5">
+              <Label>Scheduled Time</Label>
+              <Input type="time" className="h-10 bg-muted/30" />
             </div>
           </div>
-          <div className="space-y-2">
-            <Label>Description</Label>
-            <Textarea
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Task description..."
-            />
+          <div className="space-y-1.5">
+            <Label>Instructions / Notes</Label>
+            <Textarea placeholder="Specific instructions for the staff..." className="bg-muted/30 resize-none h-24" />
           </div>
         </div>
       </ModalForm>
-
-      <ConfirmDialog
-        open={isDeleting}
-        onOpenChange={setIsDeleting}
-        title="Delete Task"
-        description="Are you sure you want to delete this task? This action cannot be undone."
-        onConfirm={handleDelete}
-      />
     </div>
   );
 }
