@@ -41,7 +41,11 @@ export interface Amenity {
   id: string;
   name: string;
   icon: string;
+  category: 'basic' | 'luxury' | 'business' | 'bathroom' | 'outdoor';
   description: string;
+  status: 'active' | 'inactive';
+  displayOrder: number;
+  createdAt: string;
 }
 
 export interface RoomImage {
@@ -60,10 +64,13 @@ export interface RoomTypeDetail {
   base_price: string;
   extra_bed_allowed: boolean;
   extra_bed_price: string;
+  room_size?: string;
   is_active: boolean;
   amenities: Amenity[];
   images: RoomImage[];
   hotel: string;
+  total_rooms?: number;
+  available_rooms?: number;
 }
 
 export interface Room {
@@ -78,6 +85,13 @@ export interface Room {
   room_type: string;
   room_type_detail: RoomTypeDetail;
   hotel: string;
+  price_per_night?: number;
+  current_guest?: string;
+  check_in?: string;
+  check_out?: string;
+  amenities?: string[];
+  description?: string;
+  capacity?: number;
   created_at: string;
   updated_at: string;
 }
@@ -204,13 +218,17 @@ export interface HousekeepingTask {
 export interface MenuItem {
   id: string;
   name: string;
-  category: string;
+  category: 'starter' | 'main_course' | 'fast_food' | 'dessert' | 'beverage' | 'combo_meal';
+  foodType: 'veg' | 'non_veg' | 'vegan' | 'jain';
   price: number;
+  discountPrice?: number;
   description: string;
   available: boolean;
-  preparationTime: number;
+  preparationTime: number; // in minutes
   image?: string;
-  discount?: number;
+  spiceLevel: 'none' | 'mild' | 'medium' | 'hot' | 'extra_hot';
+  isFeatured: boolean;
+  popularity: number; // 1-5 or number of orders
   hotelId: string;
 }
 
@@ -220,13 +238,15 @@ export interface Order {
   customerName?: string;
   tableNumber?: string;
   roomNumber?: string;
-  items: { menuItemId: string; name: string; quantity: number; price: number }[];
+  kotNumber: string;
+  items: { menuItemId: string; name: string; quantity: number; price: number; notes?: string }[];
   totalAmount: number;
   status: 'pending' | 'preparing' | 'ready' | 'served' | 'completed' | 'cancelled';
   type: 'dine_in' | 'room_service' | 'takeaway' | 'online';
   source?: 'zomato' | 'swiggy' | 'direct';
   paymentMethod?: 'cash' | 'card' | 'upi' | 'room_charge';
   paymentStatus: PaymentStatus;
+  estimatedTime?: number; // in minutes
   createdAt: string;
   hotelId: string;
 }
@@ -234,8 +254,13 @@ export interface Order {
 export interface RestaurantTable {
   id: string;
   number: string;
+  name?: string;
   capacity: number;
-  status: 'available' | 'occupied' | 'reserved';
+  type: 'indoor' | 'outdoor' | 'vip' | 'family' | 'private_dining';
+  floorZone: string;
+  status: 'available' | 'occupied' | 'reserved' | 'maintenance';
+  image?: string;
+  notes?: string;
   position?: { x: number; y: number }; // For visual layout
   hotelId: string;
 }
@@ -331,4 +356,50 @@ export interface DashboardStats {
   pendingPayments: number;
   availableRooms: number;
   occupiedRooms: number;
+}
+
+// Subscription & Billing History
+export interface SubscriptionHistory {
+  id: string;
+  planName: string;
+  amount: number;
+  date: string;
+  status: 'paid' | 'failed' | 'pending';
+  invoiceUrl?: string;
+}
+
+// Support Ticket Types
+export interface SupportTicket {
+  id: string;
+  subject: string;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  status: 'open' | 'in_progress' | 'resolved';
+  createdAt: string;
+  lastReply?: string;
+  message: string;
+}
+
+// Bulk Messaging Types
+export interface BulkMessage {
+  id: string;
+  subject: string;
+  message: string;
+  sendTo: string[]; // e.g. ['Students', 'Teachers', 'Staff', 'Parents'] or ['Guests', 'Staff']
+  status: 'sent' | 'pending' | 'failed';
+  deliveryCount: number;
+  createdAt: string;
+  scheduledFor?: string;
+}
+
+// Event Management Types
+export interface HotelEvent {
+  id: string;
+  title: string;
+  banner?: string;
+  description: string;
+  audience: string[]; // e.g. ['All', 'Guests', 'Staff']
+  dateTime: string;
+  location: string;
+  status: 'upcoming' | 'ongoing' | 'completed';
+  createdAt: string;
 }

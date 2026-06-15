@@ -1,77 +1,36 @@
-import apiClient from '@/api/client';
+import { MenuItem } from '@/types';
+import { mockMenuItems } from '@/data/mockData';
 
-export interface MenuCategory {
-  id?: string;
-  name: string;
-  description?: string;
-}
-
-export interface MenuItem {
-  id?: string;
-  name: string;
-  description?: string;
-  category: string;
-  price: number;
-  preparation_time?: number;
-  is_available?: boolean;
-}
-
-// Categories
-export const getMenuCategories = async (params?: any): Promise<MenuCategory[]> => {
-  const response = await apiClient.get('/restaurant-admin/menu-categories/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+export const getMenuItems = async (): Promise<MenuItem[]> => {
+  return Promise.resolve(mockMenuItems);
 };
 
-export const createMenuCategory = async (data: Partial<MenuCategory>): Promise<MenuCategory> => {
-  const response = await apiClient.post('/restaurant-admin/menu-categories/', data);
-  return response.data;
-};
-
-export const getMenuCategoryById = async (id: string): Promise<MenuCategory> => {
-  const response = await apiClient.get(`/restaurant-admin/menu-categories/${id}/`);
-  return response.data;
-};
-
-export const updateMenuCategory = async (id: string, data: Partial<MenuCategory>): Promise<MenuCategory> => {
-  const response = await apiClient.put(`/restaurant-admin/menu-categories/${id}/`, data);
-  return response.data;
-};
-
-export const partialUpdateMenuCategory = async (id: string, data: Partial<MenuCategory>): Promise<MenuCategory> => {
-  const response = await apiClient.patch(`/restaurant-admin/menu-categories/${id}/`, data);
-  return response.data;
-};
-
-export const deleteMenuCategory = async (id: string): Promise<void> => {
-  await apiClient.delete(`/restaurant-admin/menu-categories/${id}/`);
-};
-
-// Items
-export const getMenuItems = async (params?: any): Promise<MenuItem[]> => {
-  const response = await apiClient.get('/restaurant-admin/menu-items/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+export const getMenuCategories = async (): Promise<string[]> => {
+  const categories = Array.from(new Set(mockMenuItems.map(item => item.category)));
+  return Promise.resolve(categories);
 };
 
 export const createMenuItem = async (data: Partial<MenuItem>): Promise<MenuItem> => {
-  const response = await apiClient.post('/restaurant-admin/menu-items/', data);
-  return response.data;
-};
-
-export const getMenuItemById = async (id: string): Promise<MenuItem> => {
-  const response = await apiClient.get(`/restaurant-admin/menu-items/${id}/`);
-  return response.data;
+  const newItem = { 
+    ...mockMenuItems[0], 
+    ...data, 
+    id: `menu-${Math.random().toString(36).substr(2, 9)}`,
+    popularity: 0,
+    available: data.available ?? true
+  };
+  return Promise.resolve(newItem as MenuItem);
 };
 
 export const updateMenuItem = async (id: string, data: Partial<MenuItem>): Promise<MenuItem> => {
-  const response = await apiClient.put(`/restaurant-admin/menu-items/${id}/`, data);
-  return response.data;
-};
-
-export const partialUpdateMenuItem = async (id: string, data: Partial<MenuItem>): Promise<MenuItem> => {
-  const response = await apiClient.patch(`/restaurant-admin/menu-items/${id}/`, data);
-  return response.data;
+  const item = mockMenuItems.find(m => m.id === id) || mockMenuItems[0];
+  return Promise.resolve({ ...item, ...data });
 };
 
 export const deleteMenuItem = async (id: string): Promise<void> => {
-  await apiClient.delete(`/restaurant-admin/menu-items/${id}/`);
+  return Promise.resolve();
+};
+
+export const toggleMenuItemAvailability = async (id: string): Promise<MenuItem> => {
+  const item = mockMenuItems.find(m => m.id === id) || mockMenuItems[0];
+  return Promise.resolve({ ...item, available: !item.available });
 };

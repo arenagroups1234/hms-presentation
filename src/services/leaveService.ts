@@ -1,4 +1,4 @@
-import apiClient from '@/api/client';
+import { mockLeaves } from '@/data/mockData';
 
 export interface LeaveRequest {
   id?: string;
@@ -11,40 +11,42 @@ export interface LeaveRequest {
 }
 
 export const getLeaves = async (params?: any): Promise<LeaveRequest[]> => {
-  const response = await apiClient.get('/hotel-admin/leaves/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+  return [...mockLeaves] as LeaveRequest[];
 };
 
 export const createLeaveRequest = async (data: Partial<LeaveRequest>): Promise<LeaveRequest> => {
-  const response = await apiClient.post('/hotel-admin/leaves/', data);
-  return response.data;
+  return {
+    ...data,
+    id: `leave-${Math.random().toString(36).substr(2, 9)}`,
+    status: 'PENDING',
+  } as LeaveRequest;
 };
 
 export const getLeaveById = async (id: string): Promise<LeaveRequest> => {
-  const response = await apiClient.get(`/hotel-admin/leaves/${id}/`);
-  return response.data;
+  const leave = mockLeaves.find(l => l.id === id);
+  if (!leave) throw new Error('Leave request not found');
+  return leave as LeaveRequest;
 };
 
 export const updateLeave = async (id: string, data: Partial<LeaveRequest>): Promise<LeaveRequest> => {
-  const response = await apiClient.put(`/hotel-admin/leaves/${id}/`, data);
-  return response.data;
+  return { ...data, id } as LeaveRequest;
 };
 
 export const partialUpdateLeave = async (id: string, data: Partial<LeaveRequest>): Promise<LeaveRequest> => {
-  const response = await apiClient.patch(`/hotel-admin/leaves/${id}/`, data);
-  return response.data;
+  const leave = await getLeaveById(id);
+  return { ...leave, ...data, id };
 };
 
 export const deleteLeave = async (id: string): Promise<void> => {
-  await apiClient.delete(`/hotel-admin/leaves/${id}/`);
+  return Promise.resolve();
 };
 
 export const approveLeave = async (id: string): Promise<LeaveRequest> => {
-  const response = await apiClient.post(`/hotel-admin/leaves/${id}/approve/`);
-  return response.data;
+  const leave = await getLeaveById(id);
+  return { ...leave, status: 'APPROVED' };
 };
 
 export const rejectLeave = async (id: string, reason?: string): Promise<LeaveRequest> => {
-  const response = await apiClient.post(`/hotel-admin/leaves/${id}/reject/`, { reason });
-  return response.data;
+  const leave = await getLeaveById(id);
+  return { ...leave, status: 'REJECTED' };
 };

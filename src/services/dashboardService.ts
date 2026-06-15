@@ -1,32 +1,32 @@
-import apiClient from '@/api/client';
+import { mockDashboardStats, revenueChartData, occupancyChartData, roomTypeDistribution } from '@/data/mockData';
 
-// 🔥 API CALL
 export const getSuperAdminDashboard = async () => {
-  try {
-    const response = await apiClient.get('/superadmin/dashboard/');
-    return response.data;
-  } catch (error) {
-    console.error('Error fetching superadmin dashboard data:', error);
-    throw error;
-  }
+  return {
+    stats: mockDashboardStats,
+    revenueChart: revenueChartData,
+    occupancyChart: occupancyChartData,
+    roomDistribution: roomTypeDistribution,
+    recentBookings: [],
+    recentActivities: []
+  };
 };
 
 export const getHotelAdminDashboard = async () => {
-  try {
-    const response = await apiClient.get('/hotel-admin/dashboard/');
-    return response.data;
-  } catch (error) {
-    console.error('Error fetching hotel admin dashboard data:', error);
-    throw error;
-  }
+  return {
+    stats: mockDashboardStats,
+    revenueChart: revenueChartData,
+    occupancyChart: occupancyChartData,
+    roomDistribution: roomTypeDistribution,
+    recentBookings: [],
+    recentActivities: []
+  };
 };
 
 export const getRestaurantAdminDashboard = async () => {
-  try {
-    const response = await apiClient.get('/restaurant-admin/dashboard/');
-    return response.data;
-  } catch (error) {
-    console.error('Error fetching restaurant admin dashboard data:', error);
-    throw error;
-  }
+  return {
+    stats: mockDashboardStats,
+    revenueChart: revenueChartData,
+    recentOrders: [],
+    topSellingItems: []
+  };
 };

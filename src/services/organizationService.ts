@@ -1,67 +1,31 @@
-import apiClient from '@/api/client';
+import { mockOrganizations } from '@/data/mockData';
 import { Organization, CreateOrganizationDTO, UpdateOrganizationDTO } from '@/types/organization';
 
-// Get all organizations
 export const getOrganizations = async (): Promise<Organization[]> => {
-  try {
-    const response = await apiClient.get('/superadmin/organizations/');
-    const data = response.data;
-    // Handle both direct array and paginated results
-    return Array.isArray(data) ? data : (data.results || []);
-  } catch (error) {
-    console.error('Error fetching organizations:', error);
-    throw error;
-  }
+  return [...mockOrganizations] as Organization[];
 };
 
-// Get organization by ID
 export const getOrganizationById = async (id: string): Promise<Organization> => {
-  try {
-    const response = await apiClient.get(`/superadmin/organizations/${id}/`);
-    return response.data;
-  } catch (error) {
-    console.error('Error fetching organization:', error);
-    throw error;
-  }
+  const org = mockOrganizations.find(o => o.id === id);
+  if (!org) throw new Error('Organization not found');
+  return org as Organization;
 };
 
-// Create organization
-export const createOrganization = async (
-  data: CreateOrganizationDTO
-): Promise<Organization> => {
-  try {
-    const response = await apiClient.post('/superadmin/organizations/', data);
-    return response.data;
-  } catch (error: any) {
-    if (error.response) {
-      console.error('Organization creation failed:', error.response.data);
-      throw new Error(JSON.stringify(error.response.data) || 'Failed to create organization');
-    }
-    console.error('Error creating organization:', error);
-    throw error;
-  }
+export const createOrganization = async (data: CreateOrganizationDTO): Promise<Organization> => {
+  return {
+    ...data,
+    id: `org-${Math.random().toString(36).substr(2, 9)}`,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  } as Organization;
 };
 
-// Update organization
-export const updateOrganization = async (
-  data: UpdateOrganizationDTO
-): Promise<Organization> => {
-  try {
-    const { id, ...updateData } = data;
-    const response = await apiClient.put(`/superadmin/organizations/${id}/`, updateData);
-    return response.data;
-  } catch (error) {
-    console.error('Error updating organization:', error);
-    throw error;
-  }
+export const updateOrganization = async (data: UpdateOrganizationDTO): Promise<Organization> => {
+  const { id, ...updateData } = data;
+  const org = await getOrganizationById(id);
+  return { ...org, ...updateData, id, updated_at: new Date().toISOString() } as Organization;
 };
 
-// Delete organization
 export const deleteOrganization = async (id: string): Promise<void> => {
-  try {
-    await apiClient.delete(`/superadmin/organizations/${id}/`);
-  } catch (error) {
-    console.error('Error deleting organization:', error);
-    throw error;
-  }
+  return Promise.resolve();
 };

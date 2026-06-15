@@ -1,277 +1,419 @@
-import { useMemo, useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
-import { DataTable, Column } from '@/components/common/DataTable';
-import { StatCard } from '@/components/common/StatCard';
-import { ModalForm } from '@/components/common/ModalForm';
-import { StatusBadge } from '@/components/common/StatusBadge';
+import { 
+  Utensils, Plus, Layout, List, Eye, Edit2, Trash2, 
+  Users, MapPin, CheckCircle2, Clock, AlertCircle, 
+  Image as ImageIcon, Info, Search, Filter, Layers
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue 
 } from '@/components/ui/select';
-import { Plus, CalendarCheck, Edit3 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { DataTable } from '@/components/common/DataTable';
+import { getTables, createTable, deleteTable } from '@/services/restaurantAdminTableService';
+import { RestaurantTable } from '@/types';
+import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-type ReservationStatus = 'booked' | 'completed' | 'cancelled';
-
-interface Reservation {
-  id: string;
-  customer: string;
-  dateTime: string;
-  guests: number;
-  tableNo: string;
-  status: ReservationStatus;
-}
-
-const defaultReservation: Partial<Reservation> = {
-  customer: '',
-  dateTime: '',
-  guests: 2,
-  tableNo: '',
-  status: 'booked',
-};
-
-export default function TableReservations() {
+const TableReservations = () => {
+  const { toast } = useToast();
+  const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isAdding, setIsAdding] = useState(false);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | ReservationStatus>('all');
-  const [reservations, setReservations] = useState<Reservation[]>([
-    {
-      id: 'RES-001',
-      customer: 'Ayesha Khan',
-      dateTime: '2024-04-09 19:00',
-      guests: 4,
-      tableNo: '18',
-      status: 'booked',
-    },
-    {
-      id: 'RES-002',
-      customer: 'Sunil Nair',
-      dateTime: '2024-04-09 20:30',
-      guests: 2,
-      tableNo: '4',
-      status: 'completed',
-    },
-    {
-      id: 'RES-003',
-      customer: 'Priya Rao',
-      dateTime: '2024-04-10 18:45',
-      guests: 3,
-      tableNo: '7',
-      status: 'cancelled',
-    },
-  ]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
-  const [reservationForm, setReservationForm] = useState<Partial<Reservation>>(defaultReservation);
+  const [activeTab, setActiveTab] = useState('list');
 
-  const filteredReservations = useMemo(
-    () => reservations.filter((reservation) => {
-      const matchesSearch = reservation.customer.toLowerCase().includes(search.toLowerCase()) ||
-        reservation.id.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || reservation.status === statusFilter;
-      return matchesSearch && matchesStatus;
-    }),
-    [reservations, search, statusFilter]
-  );
+  // Form State
+  const [number, setNumber] = useState('');
+  const [name, setName] = useState('');
+  const [capacity, setCapacity] = useState('2');
+  const [type, setType] = useState('indoor');
+  const [floorZone, setFloorZone] = useState('Ground Floor');
+  const [status, setStatus] = useState('available');
+  const [notes, setNotes] = useState('');
 
-  const totalReservations = reservations.length;
-  const bookedCount = reservations.filter((reservation) => reservation.status === 'booked').length;
-  const completedCount = reservations.filter((reservation) => reservation.status === 'completed').length;
-  const cancelledCount = reservations.filter((reservation) => reservation.status === 'cancelled').length;
+  useEffect(() => {
+    const fetchTables = async () => {
+      const data = await getTables();
+      setTables(data);
+      setLoading(false);
+    };
+    fetchTables();
+  }, []);
 
-  const columns: Column<Reservation>[] = [
-    {
-      key: 'customer',
-      header: 'Customer Name',
-      cell: (reservation) => <span>{reservation.customer}</span>,
+  const handleAddTable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!number || !name) {
+      toast({ title: "Validation Error", description: "Table number and name are required", variant: "destructive" });
+      return;
+    }
+    setIsAdding(true);
+    try {
+      const newTable = await createTable({ 
+        number, 
+        name, 
+        capacity: parseInt(capacity), 
+        type: type as any, 
+        floorZone, 
+        status: status as any, 
+        notes,
+        position: { x: (tables.length % 5) * 120 + 50, y: Math.floor(tables.length / 5) * 120 + 50 }
+      });
+      setTables(prev => [newTable, ...prev]);
+      setNumber('');
+      setName('');
+      setNotes('');
+      toast({ title: "Table Added!", description: `Table ${number} has been registered successfully.` });
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const handleSaveConfig = () => {
+    toast({ title: "Configuration Saved", description: "All table positions and settings have been committed." });
+  };
+
+  const filteredTables = useMemo(() => {
+    return tables.filter(t => 
+      t.number.toLowerCase().includes(search.toLowerCase()) || 
+      t.name?.toLowerCase().includes(search.toLowerCase()) ||
+      t.floorZone.toLowerCase().includes(search.toLowerCase())
+    );
+  }, [tables, search]);
+
+  const handleDelete = async (id: string) => {
+    await deleteTable(id);
+    setTables(tables.filter(t => t.id !== id));
+    toast({ title: "Deleted", description: "Table has been removed from management." });
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'available': return <Badge className="bg-emerald-500 hover:bg-emerald-600 border-none px-3 py-1 shadow-sm shadow-emerald-100"><CheckCircle2 className="w-3 h-3 mr-1" /> Available</Badge>;
+      case 'occupied': return <Badge className="bg-red-500 hover:bg-red-600 border-none px-3 py-1 shadow-sm shadow-red-100"><Users className="w-3 h-3 mr-1" /> Occupied</Badge>;
+      case 'reserved': return <Badge className="bg-blue-500 hover:bg-blue-600 border-none px-3 py-1 shadow-sm shadow-blue-100"><Clock className="w-3 h-3 mr-1" /> Reserved</Badge>;
+      case 'maintenance': return <Badge className="bg-orange-500 hover:bg-orange-600 border-none px-3 py-1 shadow-sm shadow-orange-100"><AlertCircle className="w-3 h-3 mr-1" /> Maintenance</Badge>;
+      default: return <Badge>{status}</Badge>;
+    }
+  };
+
+  const columns = useMemo(() => [
+    { key: 'number', header: 'Table #', cell: (item: RestaurantTable) => <span className="font-bold text-slate-700">{item.number}</span> },
+    { key: 'name', header: 'Display Name', cell: (item: RestaurantTable) => item.name },
+    { 
+      key: 'capacity', 
+      header: 'Capacity', 
+      cell: (item: RestaurantTable) => (
+        <div className="flex items-center gap-1 text-slate-600">
+          <Users className="w-4 h-4" /> {item.capacity} Persons
+        </div>
+      )
     },
-    {
-      key: 'dateTime',
-      header: 'Date & Time',
-      cell: (reservation) => <span>{reservation.dateTime}</span>,
+    { 
+      key: 'type', 
+      header: 'Type', 
+      cell: (item: RestaurantTable) => (
+        <span className="capitalize text-slate-500 font-medium">{item.type?.replace('_', ' ') || 'Indoor'}</span>
+      )
     },
-    {
-      key: 'guests',
-      header: 'Guests',
-      cell: (reservation) => <span>{reservation.guests}</span>,
-    },
-    {
-      key: 'tableNo',
-      header: 'Table No',
-      cell: (reservation) => <span>{reservation.tableNo}</span>,
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      cell: (reservation) => <StatusBadge status={reservation.status} />,
+    { key: 'floorZone', header: 'Floor / Zone', cell: (item: RestaurantTable) => item.floorZone },
+    { 
+      key: 'status', 
+      header: 'Live Status', 
+      cell: (item: RestaurantTable) => getStatusBadge(item.status)
     },
     {
       key: 'actions',
       header: 'Actions',
-      cell: (reservation) => (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setSelectedReservation(reservation);
-            setReservationForm(reservation);
-            setIsModalOpen(true);
-          }}
-        >
-          <Edit3 className="mr-2 h-4 w-4" />
-          Manage
-        </Button>
-      ),
-      className: 'w-40',
-    },
-  ];
-
-  const openAddReservation = () => {
-    setSelectedReservation(null);
-    setReservationForm({ ...defaultReservation, dateTime: new Date().toISOString().slice(0, 16) });
-    setIsModalOpen(true);
-  };
-
-  const handleSubmitReservation = () => {
-    if (!reservationForm.customer || !reservationForm.dateTime || !reservationForm.tableNo) {
-      return;
+      cell: (item: RestaurantTable) => (
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50">
+            <Eye className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50">
+            <Edit2 className="w-4 h-4" />
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+            onClick={() => handleDelete(item.id)}
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      )
     }
+  ], [tables]);
 
-    if (selectedReservation) {
-      setReservations((prev) => prev.map((reservation) =>
-        reservation.id === selectedReservation.id
-          ? { ...reservation, ...(reservationForm as Reservation) }
-          : reservation
-      ));
-    } else {
-      const nextId = `RES-${Math.max(...reservations.map((reservation) => Number(reservation.id.replace('RES-', ''))), 0) + 1}`;
-      setReservations((prev) => [
-        {
-          id: nextId,
-          customer: reservationForm.customer || '',
-          dateTime: reservationForm.dateTime || '',
-          guests: reservationForm.guests || 2,
-          tableNo: reservationForm.tableNo || '',
-          status: reservationForm.status || 'booked',
-        },
-        ...prev,
-      ]);
-    }
-
-    setIsModalOpen(false);
-  };
+  if (loading) return <div className="p-6">Loading table configuration...</div>;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Table Reservations"
-        description="Manage restaurant reservations and seating with a clear overview."
-        action={{ label: 'Add Reservation', onClick: openAddReservation, icon: <Plus className="h-4 w-4" /> }}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-        <StatCard title="Total Reservations" value={totalReservations} variant="default" />
-        <StatCard title="Booked" value={bookedCount} variant="info" />
-        <StatCard title="Completed" value={completedCount} variant="success" />
-        <StatCard title="Cancelled" value={cancelledCount} variant="warning" />
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3 items-end">
-        <div className="md:col-span-2">
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search reservations by customer or id..."
-            className="w-full"
-          />
-        </div>
-        <div>
-          <Label>Status Filter</Label>
-          <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as 'all' | ReservationStatus)}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="All Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All</SelectItem>
-              <SelectItem value="booked">Booked</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="cancelled">Cancelled</SelectItem>
-            </SelectContent>
-          </Select>
+    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2rem] border border-white shadow-xl backdrop-blur-md">
+        <PageHeader 
+          title="Restaurant Table Management" 
+          description="Add, organize, and monitor restaurant tables to ensure smooth reservation and seating operations."
+          icon={Utensils}
+          className="p-0 border-none bg-transparent"
+        />
+        <div className="flex flex-wrap gap-4">
+          <Button 
+            onClick={() => {}} // Scroll to form or open modal
+            className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]"
+          >
+            <Plus className="w-6 h-6 mr-2" /> Add New Table
+          </Button>
+          <Button 
+            variant="outline"
+            className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all"
+          >
+            <div className="mr-2">💾</div> Save Table Configuration
+          </Button>
         </div>
       </div>
 
-      <DataTable
-        data={filteredReservations}
-        columns={columns}
-        // searchPlaceholder="Search reservations..."
-        // searchKey="customer"
-      />
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+        {/* Left Column: Add Table Form */}
+        <Card className="xl:col-span-4 border-none shadow-2xl bg-white/80 backdrop-blur-lg overflow-hidden h-fit sticky top-6">
+          <div className="h-2 bg-gradient-to-r from-blue-600 to-emerald-500" />
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <Plus className="w-6 h-6 text-blue-600" /> Register New Table
+            </CardTitle>
+            <CardDescription>Enter the specifications to add a new table to your floor plan.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleAddTable} className="space-y-5">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700">Table Number</label>
+                  <Input 
+                    placeholder="e.g., 101" 
+                    value={number}
+                    onChange={(e) => setNumber(e.target.value)}
+                    className="bg-white/50 border-slate-200 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700">Table Name</label>
+                  <Input 
+                    placeholder="e.g., Garden View" 
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="bg-white/50 border-slate-200 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </div>
 
-      <ModalForm
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        title={selectedReservation ? 'Update Reservation' : 'Add Reservation'}
-        description={selectedReservation ? 'Update reservation details.' : 'Create a new table reservation.'}
-        onSubmit={handleSubmitReservation}
-        submitLabel={selectedReservation ? 'Save Changes' : 'Create Reservation'}
-      >
-        <div className="grid gap-4">
-          <div className="space-y-2">
-            <Label>Customer Name</Label>
-            <Input
-              value={reservationForm.customer || ''}
-              onChange={(e) => setReservationForm({ ...reservationForm, customer: e.target.value })}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Date & Time</Label>
-            <Input
-              type="datetime-local"
-              value={reservationForm.dateTime || ''}
-              onChange={(e) => setReservationForm({ ...reservationForm, dateTime: e.target.value })}
-            />
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="space-y-2">
-              <Label>Guests</Label>
-              <Input
-                type="number"
-                min={1}
-                value={reservationForm.guests || 2}
-                onChange={(e) => setReservationForm({ ...reservationForm, guests: Number(e.target.value) })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Table No</Label>
-              <Input
-                value={reservationForm.tableNo || ''}
-                onChange={(e) => setReservationForm({ ...reservationForm, tableNo: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Select
-                value={reservationForm.status || 'booked'}
-                onValueChange={(value) => setReservationForm({ ...reservationForm, status: value as ReservationStatus })}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700">Capacity</label>
+                  <Select value={capacity} onValueChange={setCapacity}>
+                    <SelectTrigger className="bg-white/50 border-slate-200">
+                      <SelectValue placeholder="Seats" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2">2 Persons</SelectItem>
+                      <SelectItem value="4">4 Persons</SelectItem>
+                      <SelectItem value="6">6 Persons</SelectItem>
+                      <SelectItem value="8">8 Persons</SelectItem>
+                      <SelectItem value="10">10+ Persons</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-700">Table Type</label>
+                  <Select value={type} onValueChange={setType}>
+                    <SelectTrigger className="bg-white/50 border-slate-200">
+                      <SelectValue placeholder="Type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="indoor">Indoor</SelectItem>
+                      <SelectItem value="outdoor">Outdoor / Terrace</SelectItem>
+                      <SelectItem value="vip">VIP Lounge</SelectItem>
+                      <SelectItem value="family">Family Section</SelectItem>
+                      <SelectItem value="private_dining">Private Dining</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">Floor / Zone</label>
+                <Select value={floorZone} onValueChange={setFloorZone}>
+                  <SelectTrigger className="bg-white/50 border-slate-200">
+                    <SelectValue placeholder="Select Area" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Ground Floor">Ground Floor - Main Hall</SelectItem>
+                    <SelectItem value="Mezzanine">Mezzanine - Quiet Zone</SelectItem>
+                    <SelectItem value="Rooftop">Rooftop - Garden</SelectItem>
+                    <SelectItem value="Outdoor">Outdoor Deck</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">Table Status</label>
+                <Select value={status} onValueChange={setStatus}>
+                  <SelectTrigger className="bg-white/50 border-slate-200">
+                    <SelectValue placeholder="Initial Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="available">Available</SelectItem>
+                    <SelectItem value="maintenance">Maintenance</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">Table Image (Optional)</label>
+                <div className="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center hover:border-blue-400 hover:bg-blue-50/30 transition-all cursor-pointer group">
+                  <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-3 group-hover:bg-blue-100">
+                    <ImageIcon className="w-6 h-6 text-slate-400 group-hover:text-blue-600" />
+                  </div>
+                  <p className="text-sm font-medium text-slate-600">Click to upload photo</p>
+                  <p className="text-xs text-slate-400 mt-1">PNG, JPG up to 5MB</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">Special Notes</label>
+                <Textarea 
+                  placeholder="e.g., Near window, needs extra chair access..." 
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={3}
+                  className="bg-white/50 border-slate-200 resize-none"
+                />
+              </div>
+
+              <Button 
+                type="submit" 
+                disabled={isAdding}
+                className="w-full h-12 bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-700 hover:to-emerald-600 text-lg shadow-xl shadow-blue-200 transition-all active:scale-[0.98]"
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="booked">Booked</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+                {isAdding ? 'Processing...' : 'Add Table to System'}
+                {!isAdding && <Plus className="w-5 h-5 ml-2" />}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Right Column: List & Floor Layout */}
+        <div className="xl:col-span-8 space-y-6">
+          <Tabs defaultValue="list" className="w-full">
+            <div className="flex items-center justify-between mb-4">
+              <TabsList className="bg-white/50 backdrop-blur-md border p-1 rounded-xl h-12">
+                <TabsTrigger value="list" className="rounded-lg px-8 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                  <List className="w-4 h-4 mr-2" /> Management List
+                </TabsTrigger>
+                <TabsTrigger value="layout" className="rounded-lg px-8 data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                  <Layout className="w-4 h-4 mr-2" /> Floor Visualizer
+                </TabsTrigger>
+              </TabsList>
+
+              <div className="flex gap-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <Input placeholder="Search tables..." className="pl-9 h-10 w-48 bg-white border-slate-200 rounded-lg shadow-sm" />
+                </div>
+                <Button variant="outline" className="h-10 bg-white border-slate-200 rounded-lg">
+                  <Filter className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
-          </div>
+
+            <TabsContent value="list" className="mt-0">
+              <Card className="border-none shadow-2xl bg-white/70 backdrop-blur-md overflow-hidden">
+                <CardContent className="p-0">
+                  <DataTable 
+                    columns={columns}
+                    data={tables}
+                    searchPlaceholder="Search by number or name..."
+                  />
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="layout" className="mt-0">
+              <Card className="border-none shadow-2xl bg-white/70 backdrop-blur-md overflow-hidden min-h-[650px] relative">
+                <CardHeader className="border-b bg-slate-50/40">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-lg font-bold text-slate-800">Live Floor Layout</CardTitle>
+                      <CardDescription>Visual representation of table positions and real-time status</CardDescription>
+                    </div>
+                    <div className="flex gap-4">
+                      <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-200" /> <span className="text-[10px] font-bold text-slate-500 uppercase">Available</span></div>
+                      <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-red-500 shadow-sm shadow-red-200" /> <span className="text-[10px] font-bold text-slate-500 uppercase">Occupied</span></div>
+                      <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-blue-500 shadow-sm shadow-blue-200" /> <span className="text-[10px] font-bold text-slate-500 uppercase">Reserved</span></div>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-12 min-h-[500px] bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:24px_24px]">
+                  {/* Visual Table Grid */}
+                  <div className="relative w-full h-[500px]">
+                    {tables.map((table) => (
+                      <div 
+                        key={table.id}
+                        style={{ 
+                          left: table.position?.x || 50, 
+                          top: table.position?.y || 50,
+                        }}
+                        className={`absolute group cursor-pointer w-28 h-28 rounded-3xl flex flex-col items-center justify-center border-4 transition-all duration-300 hover:scale-110 hover:shadow-2xl z-10 shadow-lg
+                          ${table.status === 'available' ? 'bg-emerald-50/80 border-emerald-200 text-emerald-700' : ''}
+                          ${table.status === 'occupied' ? 'bg-red-50/80 border-red-200 text-red-700' : ''}
+                          ${table.status === 'reserved' ? 'bg-blue-50/80 border-blue-200 text-blue-700' : ''}
+                          ${table.status === 'maintenance' ? 'bg-orange-50/80 border-orange-200 text-orange-700' : ''}
+                        `}
+                      >
+                        <div className={`absolute -top-3 -right-3 w-8 h-8 rounded-full border-4 border-white flex items-center justify-center text-xs font-black shadow-md
+                          ${table.status === 'available' ? 'bg-emerald-500 text-white' : ''}
+                          ${table.status === 'occupied' ? 'bg-red-500 text-white' : ''}
+                          ${table.status === 'reserved' ? 'bg-blue-500 text-white' : ''}
+                          ${table.status === 'maintenance' ? 'bg-orange-500 text-white' : ''}
+                        `}>
+                          {table.capacity}
+                        </div>
+                        <Utensils className="w-8 h-8 mb-1 opacity-20 group-hover:opacity-100 transition-opacity" />
+                        <span className="text-sm font-black tracking-tighter uppercase">{table.number}</span>
+                        <span className="text-[9px] font-bold opacity-60 truncate px-2 w-full text-center">{table.name}</span>
+                        
+                        {/* Hover Overlay */}
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-white/95 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all duration-300 pointer-events-none">
+                           <div className="flex gap-2">
+                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-blue-50 text-blue-600"><Edit2 className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-emerald-50 text-emerald-600"><Info className="w-4 h-4" /></Button>
+                           </div>
+                           <span className="text-[10px] font-bold text-slate-500 uppercase">{table.type}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Floor Plan Labels */}
+                  <div className="absolute top-6 left-6 p-3 bg-slate-900/5 backdrop-blur-md rounded-2xl border border-slate-200/50 flex items-center gap-3">
+                    <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                    <span className="text-xs font-black text-slate-500 uppercase tracking-widest">Main Dining Hall</span>
+                  </div>
+                  <div className="absolute bottom-6 right-6 p-3 bg-slate-900/5 backdrop-blur-md rounded-2xl border border-slate-200/50 flex items-center gap-3">
+                    <Layers className="w-4 h-4 text-slate-400" />
+                    <span className="text-xs font-black text-slate-500 uppercase tracking-widest">Service Station</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </div>
-      </ModalForm>
+      </div>
     </div>
   );
-}
+};
+
+export default TableReservations;
