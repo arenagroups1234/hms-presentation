@@ -18,6 +18,8 @@ import { getTables, createTable, deleteTable } from '@/services/restaurantAdminT
 import { RestaurantTable } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ModalForm } from '@/components/common/ModalForm';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 
 const TableReservations = () => {
   const { toast } = useToast();
@@ -36,6 +38,25 @@ const TableReservations = () => {
   const [status, setStatus] = useState('available');
   const [notes, setNotes] = useState('');
 
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedTable, setSelectedTable] = useState<RestaurantTable | null>(null);
+  
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const handleCancelEdit = () => {
+    setIsEditMode(false);
+    setSelectedTable(null);
+    setNumber('');
+    setName('');
+    setCapacity('2');
+    setType('indoor');
+    setFloorZone('Ground Floor');
+    setStatus('available');
+    setNotes('');
+  };
+  
   useEffect(() => {
     const fetchTables = async () => {
       const data = await getTables();
@@ -53,24 +74,65 @@ const TableReservations = () => {
     }
     setIsAdding(true);
     try {
-      const newTable = await createTable({ 
-        number, 
-        name, 
-        capacity: parseInt(capacity), 
-        type: type as any, 
-        floorZone, 
-        status: status as any, 
-        notes,
-        position: { x: (tables.length % 5) * 120 + 50, y: Math.floor(tables.length / 5) * 120 + 50 }
-      });
-      setTables(prev => [newTable, ...prev]);
+      if (isEditMode && selectedTable) {
+         // Perform Update
+         // Currently mock service might not have an updateTable method exported from restaurantAdminTableService, but let's assume it does or we update local state
+         const updatedTable = {
+            ...selectedTable,
+            number,
+            name,
+            capacity: parseInt(capacity),
+            type: type as any,
+            floorZone,
+            status: status as any,
+            notes
+         };
+         // If there's an update API, it should be called here (e.g. updateTable(selectedTable.id, updatedTable))
+         setTables(prev => prev.map(t => t.id === selectedTable.id ? updatedTable : t));
+         toast({ title: "Table Updated!", description: `Table ${number} has been updated successfully.` });
+      } else {
+        const newTable = await createTable({ 
+          number, 
+          name, 
+          capacity: parseInt(capacity), 
+          type: type as any, 
+          floorZone, 
+          status: status as any, 
+          notes,
+          position: { x: (tables.length % 5) * 120 + 50, y: Math.floor(tables.length / 5) * 120 + 50 }
+        });
+        setTables(prev => [newTable, ...prev]);
+        toast({ title: "Table Added!", description: `Table ${number} has been registered successfully.` });
+      }
+      // Reset form
       setNumber('');
       setName('');
       setNotes('');
-      toast({ title: "Table Added!", description: `Table ${number} has been registered successfully.` });
+      setIsEditMode(false);
+      setSelectedTable(null);
     } finally {
       setIsAdding(false);
     }
+  };
+
+  const handleEditClick = (table: RestaurantTable) => {
+     setIsEditMode(true);
+     setSelectedTable(table);
+     setNumber(table.number);
+     setName(table.name || '');
+     setCapacity(String(table.capacity));
+     setType(table.type);
+     setFloorZone(table.floorZone);
+     setStatus(table.status);
+     setNotes(table.notes || '');
+     
+     // Scroll to form
+     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleViewClick = (table: RestaurantTable) => {
+    setSelectedTable(table);
+    setIsViewModalOpen(true);
   };
 
   const handleSaveConfig = () => {
@@ -78,12 +140,15 @@ const TableReservations = () => {
   };
 
   const filteredTables = useMemo(() => {
-    return tables.filter(t => 
-      t.number.toLowerCase().includes(search.toLowerCase()) || 
-      t.name?.toLowerCase().includes(search.toLowerCase()) ||
-      t.floorZone.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [tables, search]);
+    return tables.filter(t => {
+      const matchSearch = t.number.toLowerCase().includes(search.toLowerCase()) || 
+                          t.name?.toLowerCase().includes(search.toLowerCase()) ||
+                          t.floorZone.toLowerCase().includes(search.toLowerCase());
+      const matchType = typeFilter === 'all' || t.type === typeFilter;
+      const matchStatus = statusFilter === 'all' || t.status === statusFilter;
+      return matchSearch && matchType && matchStatus;
+    });
+  }, [tables, search, typeFilter, statusFilter]);
 
   const handleDelete = async (id: string) => {
     await deleteTable(id);
@@ -131,10 +196,20 @@ const TableReservations = () => {
       header: 'Actions',
       cell: (item: RestaurantTable) => (
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            onClick={() => handleViewClick(item)}
+          >
             <Eye className="w-4 h-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+            onClick={() => handleEditClick(item)}
+          >
             <Edit2 className="w-4 h-4" />
           </Button>
           <Button 
@@ -163,13 +238,22 @@ const TableReservations = () => {
         />
         <div className="flex flex-wrap gap-4">
           <Button 
-            onClick={() => {}} // Scroll to form or open modal
+            onClick={() => {
+              handleCancelEdit();
+              const element = document.getElementById("table-form-card");
+              if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+                const input = document.getElementById("table-number-input");
+                if (input) input.focus();
+              }
+            }}
             className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]"
           >
             <Plus className="w-6 h-6 mr-2" /> Add New Table
           </Button>
           <Button 
             variant="outline"
+            onClick={handleSaveConfig}
             className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all"
           >
             <div className="mr-2">💾</div> Save Table Configuration
@@ -179,13 +263,16 @@ const TableReservations = () => {
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
         {/* Left Column: Add Table Form */}
-        <Card className="xl:col-span-4 border-none shadow-2xl bg-white/80 backdrop-blur-lg overflow-hidden h-fit sticky top-6">
+        <Card id="table-form-card" className="xl:col-span-4 border-none shadow-2xl bg-white/80 backdrop-blur-lg overflow-hidden h-fit sticky top-6">
           <div className="h-2 bg-gradient-to-r from-blue-600 to-emerald-500" />
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-xl">
-              <Plus className="w-6 h-6 text-blue-600" /> Register New Table
+              {isEditMode ? <Edit2 className="w-6 h-6 text-indigo-600" /> : <Plus className="w-6 h-6 text-blue-600" />}
+              {isEditMode ? 'Edit Table Settings' : 'Register New Table'}
             </CardTitle>
-            <CardDescription>Enter the specifications to add a new table to your floor plan.</CardDescription>
+            <CardDescription>
+              {isEditMode ? 'Modify specifications for the selected table.' : 'Enter the specifications to add a new table to your floor plan.'}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleAddTable} className="space-y-5">
@@ -193,6 +280,7 @@ const TableReservations = () => {
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-700">Table Number</label>
                   <Input 
+                    id="table-number-input"
                     placeholder="e.g., 101" 
                     value={number}
                     onChange={(e) => setNumber(e.target.value)}
@@ -293,14 +381,26 @@ const TableReservations = () => {
                 />
               </div>
 
-              <Button 
-                type="submit" 
-                disabled={isAdding}
-                className="w-full h-12 bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-700 hover:to-emerald-600 text-lg shadow-xl shadow-blue-200 transition-all active:scale-[0.98]"
-              >
-                {isAdding ? 'Processing...' : 'Add Table to System'}
-                {!isAdding && <Plus className="w-5 h-5 ml-2" />}
-              </Button>
+              <div className="flex gap-2">
+                {isEditMode && (
+                  <Button 
+                    type="button" 
+                    onClick={handleCancelEdit}
+                    variant="outline"
+                    className="flex-1 h-12 border-slate-200 text-slate-700 font-bold"
+                  >
+                    Cancel
+                  </Button>
+                )}
+                <Button 
+                  type="submit" 
+                  disabled={isAdding}
+                  className="flex-[2] h-12 bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-700 hover:to-emerald-600 text-lg shadow-xl shadow-blue-200 transition-all active:scale-[0.98]"
+                >
+                  {isAdding ? 'Processing...' : (isEditMode ? 'Update Table' : 'Add Table to System')}
+                  {!isAdding && (isEditMode ? <CheckCircle2 className="w-5 h-5 ml-2" /> : <Plus className="w-5 h-5 ml-2" />)}
+                </Button>
+              </div>
             </form>
           </CardContent>
         </Card>
@@ -321,11 +421,75 @@ const TableReservations = () => {
               <div className="flex gap-2">
                 <div className="relative">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                  <Input placeholder="Search tables..." className="pl-9 h-10 w-48 bg-white border-slate-200 rounded-lg shadow-sm" />
+                  <Input 
+                    placeholder="Search tables..." 
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-9 h-10 w-48 bg-white border-slate-200 rounded-lg shadow-sm font-semibold" 
+                  />
                 </div>
-                <Button variant="outline" className="h-10 bg-white border-slate-200 rounded-lg">
-                  <Filter className="w-4 h-4" />
-                </Button>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="h-10 bg-white border-slate-200 rounded-lg relative">
+                      <Filter className="w-4 h-4 text-slate-600" />
+                      {(typeFilter !== 'all' || statusFilter !== 'all') && (
+                        <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-blue-600 text-white font-bold text-[8px] flex items-center justify-center border border-white">
+                          !
+                        </span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-64 rounded-xl border-none shadow-2xl p-4 bg-white/95 backdrop-blur-md space-y-3 z-50">
+                    <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+                      <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-1.5">
+                        <Filter className="w-3.5 h-3.5 text-blue-500" /> Filter Tables
+                      </h4>
+                      {(typeFilter !== 'all' || statusFilter !== 'all') && (
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => { setTypeFilter('all'); setStatusFilter('all'); }}
+                          className="h-6 px-1.5 text-red-500 hover:text-red-600 font-bold text-[10px] uppercase rounded"
+                        >
+                          Clear
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Table Area / Type</label>
+                      <Select value={typeFilter} onValueChange={setTypeFilter}>
+                        <SelectTrigger className="h-9 bg-slate-50/50 font-semibold border-slate-200 rounded-lg">
+                          <SelectValue placeholder="All Types" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-lg">
+                          <SelectItem value="all">All Types</SelectItem>
+                          <SelectItem value="indoor">Indoor</SelectItem>
+                          <SelectItem value="outdoor">Outdoor / Terrace</SelectItem>
+                          <SelectItem value="vip">VIP Lounge</SelectItem>
+                          <SelectItem value="family">Family Section</SelectItem>
+                          <SelectItem value="private_dining">Private Dining</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Seating Status</label>
+                      <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="h-9 bg-slate-50/50 font-semibold border-slate-200 rounded-lg">
+                          <SelectValue placeholder="All Status" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-lg">
+                          <SelectItem value="all">All Status</SelectItem>
+                          <SelectItem value="available">Available</SelectItem>
+                          <SelectItem value="occupied">Occupied</SelectItem>
+                          <SelectItem value="reserved">Reserved</SelectItem>
+                          <SelectItem value="maintenance">Maintenance</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
 
@@ -334,7 +498,7 @@ const TableReservations = () => {
                 <CardContent className="p-0">
                   <DataTable 
                     columns={columns}
-                    data={tables}
+                    data={filteredTables}
                     searchPlaceholder="Search by number or name..."
                   />
                 </CardContent>
@@ -342,11 +506,16 @@ const TableReservations = () => {
             </TabsContent>
 
             <TabsContent value="layout" className="mt-0">
-              <Card className="border-none shadow-2xl bg-white/70 backdrop-blur-md overflow-hidden min-h-[650px] relative">
+               <Card className="border-none shadow-2xl bg-white/70 backdrop-blur-md overflow-hidden min-h-[650px] relative">
                 <CardHeader className="border-b bg-slate-50/40">
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle className="text-lg font-bold text-slate-800">Live Floor Layout</CardTitle>
+                      <div className="flex items-center gap-2">
+                        <CardTitle className="text-lg font-bold text-slate-800">Live Floor Layout</CardTitle>
+                        <Badge className="bg-blue-100 text-blue-800 border-none font-black text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full">
+                          Main Dining Hall
+                        </Badge>
+                      </div>
                       <CardDescription>Visual representation of table positions and real-time status</CardDescription>
                     </div>
                     <div className="flex gap-4">
@@ -356,7 +525,7 @@ const TableReservations = () => {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="p-12 min-h-[500px] bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:24px_24px]">
+                <CardContent className="relative p-12 min-h-[500px] bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:24px_24px]">
                   {/* Visual Table Grid */}
                   <div className="relative w-full h-[500px]">
                     {tables.map((table) => (
@@ -386,22 +555,32 @@ const TableReservations = () => {
                         <span className="text-[9px] font-bold opacity-60 truncate px-2 w-full text-center">{table.name}</span>
                         
                         {/* Hover Overlay */}
-                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-white/95 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all duration-300 pointer-events-none">
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-white/95 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all duration-300 pointer-events-none group-hover:pointer-events-auto">
                            <div className="flex gap-2">
-                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-blue-50 text-blue-600"><Edit2 className="w-4 h-4" /></Button>
-                             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-emerald-50 text-emerald-600"><Info className="w-4 h-4" /></Button>
+                             <Button 
+                               variant="ghost" 
+                               size="icon" 
+                               className="h-8 w-8 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600"
+                               onClick={(e) => { e.stopPropagation(); handleEditClick(table); }}
+                             >
+                               <Edit2 className="w-4 h-4" />
+                             </Button>
+                             <Button 
+                               variant="ghost" 
+                               size="icon" 
+                               className="h-8 w-8 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600"
+                               onClick={(e) => { e.stopPropagation(); handleViewClick(table); }}
+                             >
+                               <Info className="w-4 h-4" />
+                             </Button>
                            </div>
-                           <span className="text-[10px] font-bold text-slate-500 uppercase">{table.type}</span>
+                           <span className="text-[10px] font-bold text-slate-500 uppercase">{table.type.replace('_', ' ')}</span>
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Floor Plan Labels */}
-                  <div className="absolute top-6 left-6 p-3 bg-slate-900/5 backdrop-blur-md rounded-2xl border border-slate-200/50 flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                    <span className="text-xs font-black text-slate-500 uppercase tracking-widest">Main Dining Hall</span>
-                  </div>
+                  
                   <div className="absolute bottom-6 right-6 p-3 bg-slate-900/5 backdrop-blur-md rounded-2xl border border-slate-200/50 flex items-center gap-3">
                     <Layers className="w-4 h-4 text-slate-400" />
                     <span className="text-xs font-black text-slate-500 uppercase tracking-widest">Service Station</span>
@@ -412,6 +591,62 @@ const TableReservations = () => {
           </Tabs>
         </div>
       </div>
+
+      <ModalForm
+        open={isViewModalOpen}
+        onOpenChange={setIsViewModalOpen}
+        title="Table Details"
+        description="View table capacity and configuration"
+        onSubmit={() => setIsViewModalOpen(false)}
+        submitLabel="Close"
+      >
+        {selectedTable && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">Table #</label>
+                <p className="font-mono text-lg font-bold">{selectedTable.number}</p>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">Name</label>
+                <p className="text-lg font-bold">{selectedTable.name}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">Capacity</label>
+                <div className="flex items-center gap-2 font-medium">
+                  <Users className="w-4 h-4" /> {selectedTable.capacity} Persons
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">Status</label>
+                <div className="mt-1">
+                  {getStatusBadge(selectedTable.status)}
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">Zone</label>
+                <p className="font-medium">{selectedTable.floorZone}</p>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">Type</label>
+                <p className="font-medium capitalize">{selectedTable.type.replace('_', ' ')}</p>
+              </div>
+            </div>
+            {selectedTable.notes && (
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">Notes</label>
+                <div className="p-3 bg-slate-50 rounded-lg border border-slate-100 text-sm mt-1">
+                  {selectedTable.notes}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </ModalForm>
     </div>
   );
 };

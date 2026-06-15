@@ -15,11 +15,15 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
-import { getGuests, deleteGuest } from '@/services/hotelAdminGuestService';
+import { getGuests, deleteGuest, createGuest, updateGuest } from '@/services/hotelAdminGuestService';
 import { Guest } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Label } from '@/components/ui/label';
+import { ModalForm } from '@/components/common/ModalForm';
 
 const GuestsPage = () => {
   const { toast } = useToast();
@@ -27,6 +31,34 @@ const GuestsPage = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+
+  // Modal / Form States
+  const [isAddEditModalOpen, setIsAddEditModalOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [selectedGuest, setSelectedGuest] = useState<Guest | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Form State
+  const [formState, setFormState] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    idType: 'Passport',
+    idNumber: '',
+    nationality: 'USA',
+    address: '',
+    vipStatus: false,
+    totalBookings: '1',
+    totalSpent: '0',
+  });
+
+  // Advanced Filters State
+  const [filters, setFilters] = useState({
+    nationality: 'all',
+    idType: 'all',
+    minSpent: '',
+    maxSpent: '',
+  });
 
   useEffect(() => {
     const fetchGuests = async () => {
@@ -47,13 +79,659 @@ const GuestsPage = () => {
         guest.name.toLowerCase().includes(search.toLowerCase()) || 
         guest.email.toLowerCase().includes(search.toLowerCase()) ||
         guest.phone.includes(search);
+      if (!matchesSearch) return false;
       
       const matchesType = typeFilter === 'all' || 
                          (typeFilter === 'vip' ? guest.vipStatus : !guest.vipStatus);
+      if (!matchesType) return false;
       
-      return matchesSearch && matchesType;
+      if (filters.nationality !== 'all' && guest.nationality !== filters.nationality) {
+        return false;
+      }
+      
+      if (filters.idType !== 'all' && guest.idType !== filters.idType) {
+        return false;
+      }
+      
+      if (filters.minSpent !== '') {
+        const min = parseFloat(filters.minSpent);
+        if (!isNaN(min) && guest.totalSpent < min) return false;
+      }
+      
+      if (filters.maxSpent !== '') {
+        const max = parseFloat(filters.maxSpent);
+        if (!isNaN(max) && guest.totalSpent > max) return false;
+      }
+      
+      return true;
     });
-  }, [guests, search, typeFilter]);
+  }, [guests, search, typeFilter, filters]);
+
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (filters.nationality !== 'all') count++;
+    if (filters.idType !== 'all') count++;
+    if (filters.minSpent !== '') count++;
+    if (filters.maxSpent !== '') count++;
+    return count;
+  }, [filters]);
+
+  const handleResetFilters = () => {
+    setFilters({
+      nationality: 'all',
+      idType: 'all',
+      minSpent: '',
+      maxSpent: '',
+    });
+  };
+
+  const nationalities = useMemo(() => {
+    const list = guests.map(g => g.nationality);
+    return Array.from(new Set(list)).filter(Boolean);
+  }, [guests]);
+
+  const idTypes = useMemo(() => {
+    const list = guests.map(g => g.idType || 'Passport');
+    return Array.from(new Set(list)).filter(Boolean);
+  }, [guests]);
+
+  const handleAddOpen = () => {
+    setSelectedGuest(null);
+    setFormState({
+      name: '',
+      email: '',
+      phone: '',
+      idType: 'Passport',
+      idNumber: '',
+      nationality: 'USA',
+      address: '',
+      vipStatus: false,
+      totalBookings: '1',
+      totalSpent: '0',
+    });
+    setIsAddEditModalOpen(true);
+  };
+
+  const handleEditOpen = (guest: Guest) => {
+    setSelectedGuest(guest);
+    setFormState({
+      name: guest.name,
+      email: guest.email,
+      phone: guest.phone,
+      idType: guest.idType || 'Passport',
+      idNumber: guest.idNumber || '',
+      nationality: guest.nationality || 'USA',
+      address: guest.address || '',
+      vipStatus: guest.vipStatus,
+      totalBookings: String(guest.totalBookings || 1),
+      totalSpent: String(guest.totalSpent || 0),
+    });
+    setIsAddEditModalOpen(true);
+  };
+
+  const handleViewOpen = (guest: Guest) => {
+    setSelectedGuest(guest);
+    setIsViewOpen(true);
+  };
+
+  const [isViewOpen, setIsViewOpen] = useState(false);
+
+  const handleChange = (key: string, value: any) => {
+    setFormState(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleSubmit = async () => {
+    if (!formState.name.trim() || !formState.email.trim() || !formState.phone.trim()) {
+      toast({ title: 'Validation Error', description: 'Name, Email, and Phone are required.', variant: 'destructive' });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const payload: Partial<Guest> = {
+        name: formState.name.trim(),
+        email: formState.email.trim(),
+        phone: formState.phone.trim(),
+        idType: formState.idType,
+        idNumber: formState.idNumber.trim(),
+        nationality: formState.nationality.trim(),
+        address: formState.address.trim(),
+        vipStatus: formState.vipStatus,
+        totalBookings: parseInt(formState.totalBookings) || 1,
+        totalSpent: parseFloat(formState.totalSpent) || 0,
+      };
+
+      if (selectedGuest) {
+        // Edit Mode
+        const updated = await updateGuest(selectedGuest.id, payload);
+        setGuests(prev => prev.map(g => g.id === selectedGuest.id ? { ...g, ...updated } : g));
+        toast({ title: 'Guest Profile Updated', description: `Profile for ${payload.name} has been updated.` });
+      } else {
+        // Create Mode
+        const created = await createGuest(payload);
+        setGuests(prev => [created, ...prev]);
+        toast({ title: 'Guest Profile Created', description: `Profile for ${payload.name} has been registered.` });
+      }
+      setIsAddEditModalOpen(false);
+    } catch (error) {
+      console.error(error);
+      toast({ title: 'Operation Failed', description: 'Something went wrong.', variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleExport = () => {
+    if (filteredGuests.length === 0) {
+      toast({ title: 'No data to export', variant: 'destructive' });
+      return;
+    }
+    const headers = ['Guest ID', 'Name', 'Email', 'Phone', 'ID Type', 'ID Number', 'Nationality', 'Address', 'Stays/Bookings', 'Total Spent (₹)', 'VIP Status'];
+    const csvContent = [
+      headers.join(','),
+      ...filteredGuests.map(g => [
+        g.id,
+        g.name,
+        g.email,
+        g.phone,
+        g.idType || 'N/A',
+        g.idNumber || 'N/A',
+        g.nationality || 'N/A',
+        g.address || 'N/A',
+        g.totalBookings || 0,
+        g.totalSpent || 0,
+        g.vipStatus ? 'VIP' : 'Regular'
+      ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Guests_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Guest directory exported as CSV.' });
+  };
+
+  const handlePrintGuest = (guest: Guest) => {
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Guest Portfolio - #${guest.id.toUpperCase()}</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body {
+              font-family: 'Outfit', sans-serif;
+              color: #1e293b;
+              margin: 0;
+              padding: 40px;
+              background-color: #ffffff;
+            }
+            .portfolio-container {
+              max-width: 800px;
+              margin: 0 auto;
+              border: 1px solid #e2e8f0;
+              border-radius: 24px;
+              padding: 40px;
+              box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            }
+            .header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 2px solid #f1f5f9;
+              padding-bottom: 30px;
+              margin-bottom: 30px;
+            }
+            .logo-section h1 {
+              font-size: 24px;
+              font-weight: 900;
+              color: #1e3a8a;
+              margin: 0;
+              text-transform: uppercase;
+              letter-spacing: -1px;
+            }
+            .logo-section p {
+              font-size: 10px;
+              font-weight: 700;
+              color: #94a3b8;
+              margin: 5px 0 0 0;
+              text-transform: uppercase;
+              letter-spacing: 2px;
+            }
+            .title-section {
+              text-align: right;
+            }
+            .title-section h2 {
+              font-size: 24px;
+              font-weight: 900;
+              color: #0f172a;
+              margin: 0;
+              text-transform: uppercase;
+              letter-spacing: -1px;
+            }
+            .title-section p {
+              font-size: 11px;
+              font-weight: 700;
+              color: #eab308;
+              margin: 5px 0 0 0;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+            }
+            .profile-grid {
+              display: grid;
+              grid-template-cols: 1fr 1fr;
+              gap: 30px;
+              margin-bottom: 40px;
+            }
+            .profile-card {
+              background-color: #f8fafc;
+              border: 1px solid #f1f5f9;
+              border-radius: 16px;
+              padding: 20px;
+            }
+            .profile-card h3 {
+              font-size: 11px;
+              font-weight: 800;
+              color: #64748b;
+              margin: 0 0 15px 0;
+              text-transform: uppercase;
+              letter-spacing: 1.5px;
+              border-bottom: 1px dashed #e2e8f0;
+              padding-bottom: 8px;
+            }
+            .profile-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 10px;
+              font-size: 13px;
+              font-weight: 600;
+            }
+            .profile-row span:first-child {
+              color: #64748b;
+            }
+            .profile-row span:last-child {
+              color: #0f172a;
+              font-weight: 700;
+            }
+            .stat-container {
+              display: grid;
+              grid-template-cols: 1fr 1fr;
+              gap: 20px;
+              margin-top: 20px;
+            }
+            .stat-box {
+              background: #f0fdf4;
+              border: 1px solid #dcfce7;
+              border-radius: 12px;
+              padding: 15px;
+              text-align: center;
+            }
+            .stat-box.stays {
+              background: #eff6ff;
+              border: 1px solid #dbeafe;
+            }
+            .stat-box p {
+              margin: 0;
+              font-size: 9px;
+              font-weight: 800;
+              color: #64748b;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+            }
+            .stat-box h4 {
+              margin: 5px 0 0 0;
+              font-size: 20px;
+              font-weight: 900;
+              color: #1e3a8a;
+            }
+            .footer {
+              text-align: center;
+              margin-top: 50px;
+              border-top: 2px dashed #f1f5f9;
+              padding-top: 30px;
+              font-size: 12px;
+              color: #94a3b8;
+              font-weight: 600;
+            }
+            @media print {
+              body {
+                padding: 0;
+              }
+              .portfolio-container {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="portfolio-container">
+            <div class="header">
+              <div class="logo-section" style="flex: 1;">
+                <h1>NP Digital Solutions</h1>
+                <p>Hotel Management Systems</p>
+              </div>
+              <div class="title-section">
+                <h2>Guest Portfolio</h2>
+                <p>${guest.vipStatus ? '★ Premium VIP Guest' : 'Regular Guest Member'}</p>
+              </div>
+            </div>
+
+            <div class="profile-grid">
+              <div class="profile-card">
+                <h3>Personal Credentials</h3>
+                <div class="profile-row">
+                  <span>Full Name</span>
+                  <span>${guest.name}</span>
+                </div>
+                <div class="profile-row">
+                  <span>Nationality</span>
+                  <span>${guest.nationality || 'N/A'}</span>
+                </div>
+                <div class="profile-row">
+                  <span>Identity Proof</span>
+                  <span>${guest.idType || 'Passport'} (${guest.idNumber || 'N/A'})</span>
+                </div>
+                <div class="profile-row">
+                  <span>Registered Address</span>
+                  <span style="max-width: 180px; text-align: right; word-wrap: break-word;">${guest.address || 'N/A'}</span>
+                </div>
+              </div>
+
+              <div class="profile-card">
+                <h3>Contact & Loyalty</h3>
+                <div class="profile-row">
+                  <span>Mobile Phone</span>
+                  <span>${guest.phone}</span>
+                </div>
+                <div class="profile-row">
+                  <span>Email Address</span>
+                  <span>${guest.email}</span>
+                </div>
+                <div class="profile-row">
+                  <span>Member Since</span>
+                  <span>${new Date(guest.createdAt || Date.now()).toLocaleDateString()}</span>
+                </div>
+                
+                <div class="stat-container">
+                  <div class="stat-box stays">
+                    <p>Total Stays</p>
+                    <h4>${guest.totalBookings || 0}</h4>
+                  </div>
+                  <div class="stat-box">
+                    <p>Total Revenue</p>
+                    <h4 style="color: #16a34a;">₹${(guest.totalSpent || 0).toLocaleString()}</h4>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="footer">
+              <p>Generated on ${new Date().toLocaleString()} • Systems Powered by Antigravity</p>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+
+      setTimeout(() => {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        }
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+        }, 500);
+      }, 500);
+    }
+  };
+
+  const handlePrintAll = () => {
+    const guestsRows = filteredGuests.map(g => `
+      <tr>
+        <td>${g.name} ${g.vipStatus ? '★' : ''}</td>
+        <td>${g.phone}</td>
+        <td>${g.email}</td>
+        <td>${g.nationality || 'N/A'}</td>
+        <td style="text-align: center;">${g.totalBookings || 0}</td>
+        <td style="text-align: right;">₹${(g.totalSpent || 0).toLocaleString()}</td>
+        <td style="text-align: center;">
+          <span class="status-badge ${g.vipStatus ? 'vip' : 'regular'}">
+            ${g.vipStatus ? 'VIP' : 'REGULAR'}
+          </span>
+        </td>
+      </tr>
+    `).join('');
+
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Guest Directory Report</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body {
+              font-family: 'Outfit', sans-serif;
+              color: #1e293b;
+              margin: 0;
+              padding: 40px;
+              background-color: #ffffff;
+            }
+            .report-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 2px solid #f1f5f9;
+              padding-bottom: 20px;
+              margin-bottom: 30px;
+            }
+            .logo-section h1 {
+              font-size: 22px;
+              font-weight: 900;
+              color: #0f172a;
+              margin: 0;
+              text-transform: uppercase;
+              letter-spacing: -0.5px;
+            }
+            .logo-section p {
+              font-size: 10px;
+              font-weight: 700;
+              color: #94a3b8;
+              margin: 5px 0 0 0;
+              text-transform: uppercase;
+              letter-spacing: 2px;
+            }
+            .report-title h2 {
+              font-size: 20px;
+              font-weight: 800;
+              color: #1e3a8a;
+              margin: 0;
+              text-transform: uppercase;
+              text-align: right;
+            }
+            .report-title p {
+              font-size: 11px;
+              font-weight: 600;
+              color: #64748b;
+              margin: 5px 0 0 0;
+              text-align: right;
+            }
+            .stats-grid {
+              display: grid;
+              grid-template-cols: repeat(3, 1fr);
+              gap: 20px;
+              margin-bottom: 30px;
+            }
+            .stat-card {
+              background-color: #f8fafc;
+              border: 1px solid #f1f5f9;
+              border-radius: 12px;
+              padding: 15px;
+              text-align: center;
+            }
+            .stat-card p {
+              font-size: 9px;
+              font-weight: 800;
+              color: #64748b;
+              margin: 0 0 5px 0;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+            }
+            .stat-card h3 {
+              font-size: 20px;
+              font-weight: 900;
+              color: #0f172a;
+              margin: 0;
+            }
+            .report-table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 30px;
+            }
+            .report-table th {
+              background-color: #f8fafc;
+              font-size: 10px;
+              font-weight: 800;
+              color: #64748b;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+              padding: 12px 14px;
+              text-align: left;
+              border-bottom: 2px solid #e2e8f0;
+            }
+            .report-table td {
+              padding: 14px;
+              font-size: 13px;
+              font-weight: 600;
+              border-bottom: 1px solid #f1f5f9;
+            }
+            .status-badge {
+              font-size: 9px;
+              font-weight: 900;
+              padding: 4px 10px;
+              border-radius: 9999px;
+              text-transform: uppercase;
+              display: inline-block;
+            }
+            .status-badge.vip {
+              background-color: #fef3c7;
+              color: #92400e;
+            }
+            .status-badge.regular {
+              background-color: #f1f5f9;
+              color: #64748b;
+            }
+            .footer {
+              text-align: center;
+              margin-top: 40px;
+              border-top: 1px solid #f1f5f9;
+              padding-top: 20px;
+              font-size: 11px;
+              color: #94a3b8;
+              font-weight: 600;
+            }
+            @media print {
+              body {
+                padding: 0;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="report-header">
+            <div class="logo-section">
+              <h1>NP Digital Solutions</h1>
+              <p>Hotel Management Systems</p>
+            </div>
+            <div class="report-title">
+              <h2>Guest Directory Status</h2>
+              <p>Printed on ${new Date().toLocaleString()}</p>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <p>Total Profiles</p>
+              <h3>${filteredGuests.length}</h3>
+            </div>
+            <div class="stat-card">
+              <p>VIP Members</p>
+              <h3 style="color: #ca8a04;">${filteredGuests.filter(g => g.vipStatus).length}</h3>
+            </div>
+            <div class="stat-card">
+              <p>Regular Members</p>
+              <h3 style="color: #475569;">${filteredGuests.filter(g => !g.vipStatus).length}</h3>
+            </div>
+          </div>
+
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Guest Profile</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Nationality</th>
+                <th style="text-align: center;">Stays</th>
+                <th style="text-align: right;">Total Revenue</th>
+                <th style="text-align: center;">Loyalty</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${guestsRows}
+            </tbody>
+          </table>
+
+          <div class="footer">
+            <p>NP Digital Solutions • Guest Directory Confidential Report</p>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+
+      setTimeout(() => {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        }
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+        }, 500);
+      }, 500);
+    }
+  };
 
   const columns = useMemo(() => [
     { 
@@ -122,9 +800,9 @@ const GuestsPage = () => {
       header: 'Control Console',
       cell: (item: Guest) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 rounded-xl transition-all hover:scale-110"><Eye className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110"><Edit2 className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-600 hover:bg-slate-50 rounded-xl transition-all hover:scale-110"><Printer className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-600 hover:bg-slate-50 rounded-xl transition-all hover:scale-110" onClick={() => handlePrintGuest(item)}><Printer className="w-4 h-4" /></Button>
           <Button 
             variant="ghost" 
             size="icon" 
@@ -156,10 +834,10 @@ const GuestsPage = () => {
           className="p-0 border-none bg-transparent"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]">
+          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddOpen}>
             <Plus className="w-6 h-6 mr-2" /> Add Guest
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-blue-500 hover:text-blue-600 text-lg font-black shadow-lg rounded-2xl transition-all">
+          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-blue-500 hover:text-blue-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
         </div>
@@ -184,7 +862,7 @@ const GuestsPage = () => {
                    <h3 className="text-2xl font-black mt-1 text-slate-800">{stat.value}</h3>
                    <span className="text-[10px] font-black text-slate-300">ACT.</span>
                 </div>
-                <Progress value={(stat.value / (guests.length * 2)) * 100} className="h-1 mt-3" />
+                <Progress value={(stat.value / (guests.length || 1)) * 100} className="h-1 mt-3" />
              </CardContent>
           </Card>
         ))}
@@ -226,8 +904,96 @@ const GuestsPage = () => {
                     className="pl-12 h-12 w-80 bg-white border-2 border-white rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold" 
                   />
                </div>
-               <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl"><Filter className="w-5 h-5" /></Button>
-               <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl"><Printer className="w-5 h-5" /></Button>
+               
+               <Popover>
+                  <PopoverTrigger asChild>
+                     <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl relative flex items-center justify-center transition-all hover:scale-105 active:scale-95">
+                        <Filter className="w-5 h-5 text-slate-600" />
+                        {activeFiltersCount > 0 && (
+                          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white">
+                            {activeFiltersCount}
+                          </span>
+                        )}
+                     </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80 rounded-2xl border-none shadow-2xl p-5 bg-white/95 backdrop-blur-md space-y-4">
+                     <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+                        <h4 className="font-black text-slate-800 uppercase tracking-wider text-xs flex items-center gap-2">
+                           <Filter className="w-4 h-4 text-blue-500" /> Filter Profiles
+                        </h4>
+                        {activeFiltersCount > 0 && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={handleResetFilters}
+                            className="h-8 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 font-black text-[10px] uppercase tracking-wider rounded-lg"
+                          >
+                            Reset
+                          </Button>
+                        )}
+                     </div>
+
+                     {/* Nationality */}
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Nationality</label>
+                        <Select 
+                          value={filters.nationality}
+                          onValueChange={(val) => setFilters(prev => ({ ...prev, nationality: val }))}
+                        >
+                          <SelectTrigger className="h-10 bg-slate-50/50 font-bold border-slate-200 rounded-xl">
+                            <SelectValue placeholder="All Nationalities" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl border-none shadow-2xl">
+                            <SelectItem value="all">All Nationalities</SelectItem>
+                            {nationalities.map(n => (
+                              <SelectItem key={n} value={n}>{n}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                     </div>
+
+                     {/* ID Type */}
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">ID Card Type</label>
+                        <Select 
+                          value={filters.idType}
+                          onValueChange={(val) => setFilters(prev => ({ ...prev, idType: val }))}
+                        >
+                          <SelectTrigger className="h-10 bg-slate-50/50 font-bold border-slate-200 rounded-xl">
+                            <SelectValue placeholder="All ID Types" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl border-none shadow-2xl">
+                            <SelectItem value="all">All ID Types</SelectItem>
+                            {idTypes.map(t => (
+                              <SelectItem key={t} value={t}>{t}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                     </div>
+
+                     {/* Total Spent Min/Max */}
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Total Spent (₹)</label>
+                        <div className="grid grid-cols-2 gap-2">
+                           <Input 
+                             type="number" 
+                             placeholder="Min" 
+                             value={filters.minSpent}
+                             onChange={(e) => setFilters(prev => ({ ...prev, minSpent: e.target.value }))}
+                             className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                           />
+                           <Input 
+                             type="number" 
+                             placeholder="Max" 
+                             value={filters.maxSpent}
+                             onChange={(e) => setFilters(prev => ({ ...prev, maxSpent: e.target.value }))}
+                             className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                           />
+                        </div>
+                     </div>
+                  </PopoverContent>
+               </Popover>
+               <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl" onClick={handlePrintAll}><Printer className="w-5 h-5" /></Button>
             </div>
          </div>
 
@@ -264,7 +1030,7 @@ const GuestsPage = () => {
                      </div>
                      <div className="text-right">
                         <span className="text-xs font-black text-slate-400 block uppercase mb-1">Active VIPs</span>
-                        <span className="text-xl font-bold">128 Profiles</span>
+                        <span className="text-xl font-bold">{guests.filter(g => g.vipStatus).length} Profiles</span>
                      </div>
                   </div>
                </div>
@@ -294,6 +1060,246 @@ const GuestsPage = () => {
             </CardContent>
          </Card>
       </div>
+
+      {/* Add / Edit Guest Modal */}
+      <ModalForm
+        open={isAddEditModalOpen}
+        onOpenChange={setIsAddEditModalOpen}
+        title={selectedGuest ? `Edit Profile - ${selectedGuest.name}` : 'Add New Guest Profile'}
+        description={selectedGuest ? 'Update guest profile contact parameters, nationality and VIP loyalty tier.' : 'Register a new guest profile details in the CRM loyalty databases.'}
+        onSubmit={handleSubmit}
+        submitLabel={selectedGuest ? 'Update Profile' : 'Register Guest'}
+        isLoading={isSubmitting}
+        size="md"
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Full Name</Label>
+              <Input
+                id="name"
+                value={formState.name}
+                onChange={(e) => handleChange('name', e.target.value)}
+                placeholder="e.g. John Doe"
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="nationality">Nationality</Label>
+              <Input
+                id="nationality"
+                value={formState.nationality}
+                onChange={(e) => handleChange('nationality', e.target.value)}
+                placeholder="e.g. USA"
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email Address</Label>
+              <Input
+                id="email"
+                type="email"
+                value={formState.email}
+                onChange={(e) => handleChange('email', e.target.value)}
+                placeholder="e.g. john.doe@email.com"
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input
+                id="phone"
+                value={formState.phone}
+                onChange={(e) => handleChange('phone', e.target.value)}
+                placeholder="e.g. +1 555-0101"
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="idType">Identity Proof Card</Label>
+              <Select
+                value={formState.idType}
+                onValueChange={(val) => handleChange('idType', val)}
+              >
+                <SelectTrigger id="idType" className="rounded-xl border-slate-200">
+                  <SelectValue placeholder="Select ID Type" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  <SelectItem value="Passport">Passport</SelectItem>
+                  <SelectItem value="Aadhaar Card">Aadhaar Card</SelectItem>
+                  <SelectItem value="Driving License">Driving License</SelectItem>
+                  <SelectItem value="National ID">National ID Card</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="idNumber">Identity Number</Label>
+              <Input
+                id="idNumber"
+                value={formState.idNumber}
+                onChange={(e) => handleChange('idNumber', e.target.value)}
+                placeholder="e.g. N98765432"
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div className="space-y-2 col-span-1">
+              <Label htmlFor="totalBookings">Stays (Bookings)</Label>
+              <Input
+                id="totalBookings"
+                type="number"
+                value={formState.totalBookings}
+                onChange={(e) => handleChange('totalBookings', e.target.value)}
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+            <div className="space-y-2 col-span-1">
+              <Label htmlFor="totalSpent">Total Spent (₹)</Label>
+              <Input
+                id="totalSpent"
+                type="number"
+                value={formState.totalSpent}
+                onChange={(e) => handleChange('totalSpent', e.target.value)}
+                className="rounded-xl border-slate-200"
+              />
+            </div>
+            <div className="space-y-2 col-span-1">
+              <Label htmlFor="vipStatus">VIP Loyalty Tier</Label>
+              <Select
+                value={String(formState.vipStatus)}
+                onValueChange={(val) => handleChange('vipStatus', val === 'true')}
+              >
+                <SelectTrigger id="vipStatus" className="rounded-xl border-slate-200">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  <SelectItem value="false">Regular Member</SelectItem>
+                  <SelectItem value="true">Premium VIP</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="address">Registered Home Address</Label>
+            <Input
+              id="address"
+              value={formState.address}
+              onChange={(e) => handleChange('address', e.target.value)}
+              placeholder="e.g. 123 Luxury Ave, Beverly Hills, CA"
+              className="rounded-xl border-slate-200"
+            />
+          </div>
+        </div>
+      </ModalForm>
+
+      {/* View Guest Dialog */}
+      <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
+        <DialogContent className="w-full max-w-lg rounded-[2rem] border-none shadow-2xl overflow-hidden p-0">
+          <DialogHeader className="p-6 pb-4 border-b bg-slate-50/50">
+            <div className="flex items-center gap-4">
+              <Avatar className="w-16 h-16 border-2 border-white shadow-xl">
+                <AvatarImage src={`https://i.pravatar.cc/150?u=${selectedGuest?.id}`} />
+                <AvatarFallback className="bg-blue-100 text-blue-600 font-extrabold text-xl">
+                  {selectedGuest?.name.charAt(0)}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <DialogTitle className="font-extrabold text-slate-800 text-lg flex items-center gap-1.5 uppercase">
+                  {selectedGuest?.name}
+                  {selectedGuest?.vipStatus && <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-400 font-medium">Guest Portfolio • ID: #{selectedGuest?.id.toUpperCase()}</DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+            {/* Loyalty Details */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-between">
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Loyalty Level</span>
+                <div>
+                   <Badge variant="outline" className={`text-[10px] font-black border-none p-0 ${selectedGuest?.vipStatus ? 'text-yellow-600' : 'text-slate-400'}`}>
+                      {selectedGuest?.vipStatus ? 'PREMIUM VIP' : 'REGULAR MEMBER'}
+                   </Badge>
+                </div>
+              </div>
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-between">
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Revenue (LTV)</span>
+                <span className="text-lg font-black text-slate-900">₹{selectedGuest?.totalSpent.toLocaleString()}</span>
+              </div>
+            </div>
+
+            {/* Stay Stats */}
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+                <History className="w-4 h-4 text-slate-400" />
+                <span>Historical Visits Stays</span>
+              </div>
+              <span className="text-lg font-black text-slate-800">{selectedGuest?.totalBookings} visit(s)</span>
+            </div>
+
+            {/* Personal Details */}
+            <div className="space-y-3">
+              <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Credentials & Profile</h5>
+              <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-slate-600">
+                <div className="flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-slate-400" />
+                  <span>Nationality: {selectedGuest?.nationality || 'N/A'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-slate-400" />
+                  <span>ID Card: {selectedGuest?.idType || 'Passport'}</span>
+                </div>
+                <div className="flex items-center gap-2 col-span-2">
+                  <ShieldCheck className="w-4 h-4 text-slate-400" />
+                  <span>ID Proof Number: {selectedGuest?.idNumber || 'N/A'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Contact Details */}
+            <div className="space-y-3">
+              <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Contact Communication</h5>
+              <div className="grid grid-cols-1 gap-2.5 text-sm font-semibold text-slate-600">
+                <div className="flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-slate-400" />
+                  <span>Phone: {selectedGuest?.phone}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-slate-400" />
+                  <span>Email: {selectedGuest?.email}</span>
+                </div>
+                {selectedGuest?.address && (
+                  <div className="flex items-start gap-2 col-span-1">
+                    <MapPin className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                    <span>Address: {selectedGuest.address}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="p-6 pt-4 border-t bg-slate-50/30">
+            <Button
+              type="button"
+              onClick={() => setIsViewOpen(false)}
+              className="rounded-xl px-6 w-full md:w-auto"
+            >
+              Close Portfolio
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

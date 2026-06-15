@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
-import { getAmenities, createAmenity, deleteAmenity } from '@/services/amenityService';
+import { getAmenities, createAmenity, deleteAmenity, updateAmenity } from '@/services/amenityService';
 import { Amenity } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 
@@ -26,6 +26,149 @@ const AmenitiesPage = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('priority-asc');
+
+  // Form State
+  const [editingAmenity, setEditingAmenity] = useState<Amenity | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formState, setFormState] = useState({
+    name: '',
+    icon: 'Wifi',
+    category: 'basic',
+    displayOrder: '1',
+    status: 'active',
+    description: '',
+  });
+
+  const handleFormChange = (key: string, value: any) => {
+    setFormState(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleCancelEdit = () => {
+    setEditingAmenity(null);
+    setFormState({
+      name: '',
+      icon: 'Wifi',
+      category: 'basic',
+      displayOrder: '1',
+      status: 'active',
+      description: '',
+    });
+  };
+
+  const handleAddClick = () => {
+    setEditingAmenity(null);
+    setFormState({
+      name: '',
+      icon: 'Wifi',
+      category: 'basic',
+      displayOrder: '1',
+      status: 'active',
+      description: '',
+    });
+    // Focus the name input
+    const input = document.getElementById('amenity_name');
+    if (input) {
+      input.focus();
+      input.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleEditClick = (item: Amenity) => {
+    setEditingAmenity(item);
+    setFormState({
+      name: item.name,
+      icon: item.icon || 'Wifi',
+      category: item.category || 'basic',
+      displayOrder: String(item.displayOrder || 1),
+      status: item.status || 'active',
+      description: item.description || '',
+    });
+    // Scroll form into view
+    const formContainer = document.getElementById('amenity_form');
+    if (formContainer) {
+      formContainer.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formState.name.trim()) {
+      toast({ title: 'Validation Error', description: 'Amenity service name is required.', variant: 'destructive' });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        name: formState.name.trim(),
+        icon: formState.icon,
+        category: formState.category as any,
+        displayOrder: parseInt(formState.displayOrder) || 1,
+        status: formState.status as any,
+        description: formState.description.trim(),
+        createdAt: new Date().toISOString(),
+      };
+
+      if (editingAmenity) {
+        // Update
+        const updated = await updateAmenity(editingAmenity.id!, payload);
+        setAmenities(prev => prev.map(a => a.id === editingAmenity.id ? { ...a, ...updated } : a));
+        toast({ title: 'Service Updated', description: `Amenity ${payload.name} has been updated successfully.` });
+        setEditingAmenity(null);
+      } else {
+        // Create
+        const created = await createAmenity(payload);
+        setAmenities(prev => [...prev, created]);
+        toast({ title: 'Service Created', description: `Amenity ${payload.name} has been registered successfully.` });
+      }
+
+      // Reset
+      setFormState({
+        name: '',
+        icon: 'Wifi',
+        category: 'basic',
+        displayOrder: '1',
+        status: 'active',
+        description: '',
+      });
+    } catch (error) {
+      console.error(error);
+      toast({ title: 'Error', description: 'Operation failed.', variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleExport = () => {
+    if (sortedAmenities.length === 0) {
+      toast({ title: 'No data to export', variant: 'destructive' });
+      return;
+    }
+    const headers = ['Amenity ID', 'Service Name', 'Classification', 'Icon Identity', 'Status', 'Priority', 'Description'];
+    const csvContent = [
+      headers.join(','),
+      ...sortedAmenities.map(a => [
+        a.id,
+        a.name,
+        a.category,
+        a.icon,
+        a.status,
+        a.displayOrder,
+        a.description || '',
+      ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Amenities_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Amenities exported successfully.' });
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -47,6 +190,20 @@ const AmenitiesPage = () => {
       return matchesSearch && matchesCategory;
     });
   }, [amenities, search, categoryFilter]);
+
+  const sortedAmenities = useMemo(() => {
+    const sorted = [...filteredAmenities];
+    if (sortBy === 'priority-asc') {
+      sorted.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+    } else if (sortBy === 'priority-desc') {
+      sorted.sort((a, b) => (b.displayOrder || 0) - (a.displayOrder || 0));
+    } else if (sortBy === 'name-asc') {
+      sorted.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy === 'name-desc') {
+      sorted.sort((a, b) => b.name.localeCompare(a.name));
+    }
+    return sorted;
+  }, [filteredAmenities, sortBy]);
 
   const getAmenityIcon = (iconName: string) => {
     const icons: any = { Wifi, Waves, Dumbbell, Coffee, Tv, Car, Shield, Sparkles, Clock, Zap, Heart };
@@ -103,7 +260,7 @@ const AmenitiesPage = () => {
       header: 'Control',
       cell: (item: Amenity) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110"><Edit2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditClick(item)}><Edit2 className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
         </div>
       )
@@ -128,10 +285,10 @@ const AmenitiesPage = () => {
           className="p-0 border-none bg-transparent"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-14 px-8 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-lg font-black shadow-xl shadow-amber-200 rounded-2xl transition-all active:scale-[0.98]">
+          <Button className="h-14 px-8 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-lg font-black shadow-xl shadow-amber-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddClick}>
             <Plus className="w-6 h-6 mr-2" /> Add Amenity
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all">
+          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
         </div>
@@ -178,47 +335,66 @@ const AmenitiesPage = () => {
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">
         {/* Registration Module */}
-        <Card className="xl:col-span-4 border-none shadow-2xl bg-white/90 backdrop-blur-2xl overflow-hidden h-fit sticky top-6 border-t-8 border-amber-500">
+        <Card id="amenity_form" className="xl:col-span-4 border-none shadow-2xl bg-white/90 backdrop-blur-2xl overflow-hidden h-fit sticky top-6 border-t-8 border-amber-500">
           <CardHeader className="pb-4">
             <CardTitle className="flex items-center gap-3 text-2xl font-black text-slate-800">
-              <Plus className="w-8 h-8 p-1.5 bg-amber-500 text-white rounded-xl shadow-lg shadow-amber-200" /> New Amenity
+              <Plus className="w-8 h-8 p-1.5 bg-amber-500 text-white rounded-xl shadow-lg shadow-amber-200" /> 
+              {editingAmenity ? 'Edit Amenity' : 'New Amenity'}
             </CardTitle>
             <CardDescription className="text-xs font-bold text-slate-400 uppercase tracking-widest">Service definition console</CardDescription>
           </CardHeader>
           <CardContent>
-            <form className="space-y-5">
+            <form onSubmit={handleFormSubmit} className="space-y-5">
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Service Name</label>
-                <Input placeholder="e.g., High-Speed Fiber WiFi" className="h-12 bg-white border-slate-200 font-bold" />
+                <Input 
+                  id="amenity_name"
+                  placeholder="e.g., High-Speed Fiber WiFi" 
+                  value={formState.name}
+                  onChange={(e) => handleFormChange('name', e.target.value)}
+                  className="h-12 bg-white border-slate-200 font-bold" 
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Icon Identity</label>
-                  <Select defaultValue="Wifi">
+                  <Select 
+                    value={formState.icon}
+                    onValueChange={(val) => handleFormChange('icon', val)}
+                  >
                     <SelectTrigger className="h-12 bg-white rounded-xl font-bold border-slate-200">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
                       <SelectItem value="Wifi">WiFi Signal</SelectItem>
                       <SelectItem value="Waves">Pool / Water</SelectItem>
                       <SelectItem value="Dumbbell">Fitness / Gym</SelectItem>
                       <SelectItem value="Tv">Entertainment</SelectItem>
                       <SelectItem value="Coffee">F&B Service</SelectItem>
                       <SelectItem value="Shield">Security</SelectItem>
+                      <SelectItem value="Car">Car/Parking</SelectItem>
+                      <SelectItem value="Clock">Clock/24h</SelectItem>
+                      <SelectItem value="Zap">Zap/Power</SelectItem>
+                      <SelectItem value="Heart">Heart/Wellness</SelectItem>
+                      <SelectItem value="Sparkles">Sparkles/Special</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Category</label>
-                  <Select defaultValue="basic">
+                  <Select 
+                    value={formState.category}
+                    onValueChange={(val) => handleFormChange('category', val)}
+                  >
                     <SelectTrigger className="h-12 bg-white font-bold border-slate-200">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
                       <SelectItem value="basic">Basic Standard</SelectItem>
                       <SelectItem value="luxury">Luxury Tier</SelectItem>
                       <SelectItem value="business">Business Class</SelectItem>
+                      <SelectItem value="bathroom">Bathroom</SelectItem>
                       <SelectItem value="outdoor">Outdoor/Rec</SelectItem>
                     </SelectContent>
                   </Select>
@@ -228,15 +404,24 @@ const AmenitiesPage = () => {
               <div className="grid grid-cols-2 gap-4">
                  <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Display Order</label>
-                    <Input type="number" placeholder="1" className="h-12 bg-white border-slate-200 font-black" />
+                    <Input 
+                      type="number" 
+                      placeholder="1" 
+                      value={formState.displayOrder}
+                      onChange={(e) => handleFormChange('displayOrder', e.target.value)}
+                      className="h-12 bg-white border-slate-200 font-black" 
+                    />
                  </div>
                  <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Initial Status</label>
-                    <Select defaultValue="active">
+                    <Select 
+                      value={formState.status}
+                      onValueChange={(val) => handleFormChange('status', val)}
+                    >
                       <SelectTrigger className="h-12 bg-white font-bold border-slate-200">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="rounded-xl border-none shadow-2xl">
                         <SelectItem value="active">Active Service</SelectItem>
                         <SelectItem value="inactive">Disabled</SelectItem>
                       </SelectContent>
@@ -249,14 +434,38 @@ const AmenitiesPage = () => {
                 <Textarea 
                   placeholder="Detail the technical specs or value proposition of this service..." 
                   rows={4}
+                  value={formState.description}
+                  onChange={(e) => handleFormChange('description', e.target.value)}
                   className="bg-white border-slate-200 rounded-2xl font-medium text-slate-600 p-4 resize-none"
                 />
               </div>
 
-              <Button className="w-full h-14 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-lg font-black tracking-widest shadow-2xl shadow-amber-200 transition-all active:scale-[0.98] rounded-2xl uppercase">
-                REGISTER SERVICE
-                <ChevronRight className="w-6 h-6 ml-2" />
-              </Button>
+              <div className="space-y-3 pt-2">
+                <Button 
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full h-14 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-lg font-black tracking-widest shadow-2xl shadow-amber-200 transition-all active:scale-[0.98] rounded-2xl uppercase"
+                >
+                  {isSubmitting ? (
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white mx-auto" />
+                  ) : (
+                    <>
+                      {editingAmenity ? 'UPDATE SERVICE' : 'REGISTER SERVICE'}
+                      <ChevronRight className="w-6 h-6 ml-2" />
+                    </>
+                  )}
+                </Button>
+                {editingAmenity && (
+                  <Button 
+                    type="button" 
+                    variant="outline"
+                    onClick={handleCancelEdit}
+                    className="w-full h-12 border-2 border-slate-200 hover:bg-slate-50 text-slate-600 font-bold rounded-2xl transition-all"
+                  >
+                    CANCEL EDIT
+                  </Button>
+                )}
+              </div>
             </form>
           </CardContent>
         </Card>
@@ -292,7 +501,18 @@ const AmenitiesPage = () => {
                  </Select>
               </div>
               <div className="flex gap-2">
-                 <Button variant="ghost" className="h-12 rounded-xl font-black text-xs uppercase text-slate-500"><Layers className="w-4 h-4 mr-2" /> Sorting Mode</Button>
+                 <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger className="h-12 border-none bg-transparent hover:bg-slate-100 rounded-xl font-black text-xs uppercase text-slate-500 flex items-center gap-2 focus:ring-0 focus:ring-offset-0 px-4">
+                       <Layers className="w-4 h-4 text-slate-400" />
+                       <SelectValue placeholder="Sorting Mode" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-2xl border-none shadow-2xl bg-white">
+                       <SelectItem value="priority-asc">Priority: Low to High</SelectItem>
+                       <SelectItem value="priority-desc">Priority: High to Low</SelectItem>
+                       <SelectItem value="name-asc">Alphabetical: A to Z</SelectItem>
+                       <SelectItem value="name-desc">Alphabetical: Z to A</SelectItem>
+                    </SelectContent>
+                 </Select>
               </div>
            </div>
 
@@ -300,7 +520,7 @@ const AmenitiesPage = () => {
               <CardContent className="p-0">
                   <DataTable 
                     columns={columns}
-                    data={filteredAmenities}
+                    data={sortedAmenities}
                     searchPlaceholder="Quick service lookup..."
                   />
               </CardContent>

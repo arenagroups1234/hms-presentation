@@ -16,3 +16,12 @@ export const sendMessage = async (data: Partial<BulkMessage>): Promise<BulkMessa
   };
   return Promise.resolve(newMessage as BulkMessage);
 };
+
+export const updateMessage = async (id: string, data: Partial<BulkMessage>): Promise<BulkMessage> => {
+  const message = mockMessageHistory.find(m => m.id === id) || mockMessageHistory[0];
+  return Promise.resolve({ ...message, ...data } as BulkMessage);
+};
+
+export const deleteMessage = async (id: string): Promise<void> => {
+  return Promise.resolve();
+};
