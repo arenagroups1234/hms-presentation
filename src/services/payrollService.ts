@@ -1,72 +1,77 @@
-import { mockPayroll } from '@/data/mockData';
+import { Payroll } from '@/types';
 
-export interface Payroll {
-  id?: string;
-  staff: string;
-  month: number;
-  year: number;
-  basic_salary: number;
-  allowances: number;
-  deductions: number;
-  net_salary: number;
-  status: 'PENDING' | 'PAID';
-}
+export const mockPayroll: Payroll[] = [
+  {
+    id: '1',
+    staffId: 'EMP-001',
+    staffName: 'John Doe',
+    month: 'June',
+    year: 2024,
+    basicSalary: 2500,
+    allowances: 300,
+    bonus: 200,
+    overtimePay: 150,
+    deductions: 100,
+    tax: 250,
+    netSalary: 2800,
+    status: 'paid',
+    paymentDate: '2024-06-01',
+    paymentMethod: 'Bank Transfer',
+    department: 'Front Office',
+    hotelId: 'hotel-1'
+  },
+  {
+    id: '2',
+    staffId: 'EMP-002',
+    staffName: 'Sarah Smith',
+    month: 'June',
+    year: 2024,
+    basicSalary: 2000,
+    allowances: 200,
+    bonus: 0,
+    overtimePay: 0,
+    deductions: 50,
+    tax: 150,
+    netSalary: 2000,
+    status: 'pending',
+    department: 'Housekeeping',
+    hotelId: 'hotel-1'
+  },
+  {
+    id: '3',
+    staffId: 'EMP-003',
+    staffName: 'Mike Johnson',
+    month: 'June',
+    year: 2024,
+    basicSalary: 4500,
+    allowances: 500,
+    bonus: 500,
+    overtimePay: 300,
+    deductions: 200,
+    tax: 600,
+    netSalary: 5000,
+    status: 'processing',
+    department: 'Kitchen',
+    hotelId: 'hotel-1'
+  }
+];
 
-export const getPayroll = async (params?: any): Promise<Payroll[]> => {
-  return mockPayroll.map(p => ({
-    id: p.id,
-    staff: p.staff,
-    month: p.month,
-    year: p.year,
-    basic_salary: p.basic_salary,
-    allowances: p.total_allowances,
-    deductions: p.total_deductions,
-    net_salary: p.net_salary,
-    status: p.status as any,
-  }));
+export const getPayroll = async (): Promise<Payroll[]> => {
+  return mockPayroll;
 };
 
-export const createPayroll = async (data: Partial<Payroll>): Promise<Payroll> => {
-  return {
-    ...data,
-    id: `pay-${Math.random().toString(36).substr(2, 9)}`,
-  } as Payroll;
+export const generatePayroll = async (data: any): Promise<void> => {
+  return Promise.resolve();
 };
 
-export const getPayrollById = async (id: string): Promise<Payroll> => {
-  const p = mockPayroll.find(p => p.id === id);
-  if (!p) throw new Error('Payroll record not found');
-  return {
-    id: p.id,
-    staff: p.staff,
-    month: p.month,
-    year: p.year,
-    basic_salary: p.basic_salary,
-    allowances: p.total_allowances,
-    deductions: p.total_deductions,
-    net_salary: p.net_salary,
-    status: p.status as any,
-  };
-};
-
-export const updatePayroll = async (id: string, data: Partial<Payroll>): Promise<Payroll> => {
-  return { ...data, id } as Payroll;
-};
-
-export const partialUpdatePayroll = async (id: string, data: Partial<Payroll>): Promise<Payroll> => {
-  const payroll = await getPayrollById(id);
-  return { ...payroll, ...data, id };
-};
-
-export const deletePayroll = async (id: string): Promise<void> => {
+export const paySalary = async (id: string): Promise<void> => {
   return Promise.resolve();
 };
 
 export const calculatePayroll = async (id: string): Promise<Payroll> => {
-  const payroll = await getPayrollById(id);
-  return payroll;
+  return mockPayroll[0];
 };
 
-export const bulkGeneratePayroll = async (data: { month: number; year: number }): Promise<any> => {
-  return { message: 'Payroll generated successfully' };
+export const bulkGeneratePayroll = async (data: any): Promise<void> => {
+  return Promise.resolve();
 };

@@ -1,71 +1,151 @@
-import { mockInventory } from '@/data/mockData';
+import { InventoryItem, InventoryCategory } from '@/types';
 
-export interface InventoryItem {
-  id?: string;
-  name: string;
-  category: string;
-  quantity: number;
-  unit: string;
-  min_stock_level: number;
-  current_stock_level: number;
-  hotel?: string;
-}
+// Mock Data for Categories
+export const mockCategories: InventoryCategory[] = [
+  {
+    id: 'cat-1',
+    name: 'Housekeeping',
+    description: 'Cleaning supplies, linens, and toiletries',
+    icon: 'Home',
+    status: 'active',
+    displayOrder: 1,
+    totalItems: 45,
+    hotelId: 'hotel-1',
+    createdAt: '2023-01-15T10:00:00Z'
+  },
+  {
+    id: 'cat-2',
+    name: 'Kitchen',
+    description: 'Food items, spices, and kitchen equipment',
+    icon: 'Utensils',
+    status: 'active',
+    displayOrder: 2,
+    totalItems: 120,
+    hotelId: 'hotel-1',
+    createdAt: '2023-01-20T11:30:00Z'
+  },
+  {
+    id: 'cat-3',
+    name: 'Office Stationery',
+    description: 'Paper, pens, and other office supplies',
+    icon: 'PenTool',
+    status: 'active',
+    displayOrder: 3,
+    totalItems: 28,
+    hotelId: 'hotel-1',
+    createdAt: '2023-02-05T09:15:00Z'
+  },
+  {
+    id: 'cat-4',
+    name: 'Maintenance',
+    description: 'Electrical and plumbing supplies',
+    icon: 'Settings',
+    status: 'inactive',
+    displayOrder: 4,
+    totalItems: 12,
+    hotelId: 'hotel-1',
+    createdAt: '2023-03-10T14:45:00Z'
+  }
+];
 
-export interface InventoryCategory {
-  id?: string;
-  name: string;
-  description?: string;
-  hotel?: string;
-  created_at?: string;
-}
+// Mock Data for Inventory Items
+export const mockInventoryItems: InventoryItem[] = [
+  {
+    id: 'inv-1',
+    name: 'Cotton Bedsheet - King Size',
+    sku: 'HSK-BS-001',
+    category: 'cat-1',
+    supplier: 'Luxury Linens Ltd',
+    unit: 'pcs',
+    unitPrice: 25.00,
+    purchasePrice: 18.50,
+    sellingPrice: 0,
+    quantity: 150,
+    minStockLevel: 50,
+    currentStockLevel: 150,
+    warehouseLocation: 'Section A, Shelf 3',
+    status: 'in_stock',
+    lastRestocked: '2024-05-20',
+    hotelId: 'hotel-1',
+  },
+  {
+    id: 'inv-2',
+    name: 'Organic Green Tea Bags',
+    sku: 'KTN-TEA-042',
+    category: 'cat-2',
+    supplier: 'Fresh Brews Co',
+    unit: 'box',
+    unitPrice: 12.00,
+    purchasePrice: 8.00,
+    sellingPrice: 15.00,
+    quantity: 15,
+    minStockLevel: 30,
+    currentStockLevel: 15,
+    warehouseLocation: 'Kitchen Pantry, Shelf 2',
+    status: 'low_stock',
+    lastRestocked: '2024-04-15',
+    hotelId: 'hotel-1',
+  },
+  {
+    id: 'inv-3',
+    name: 'Bath Towels - Premium White',
+    sku: 'HSK-TW-005',
+    category: 'cat-1',
+    supplier: 'Luxury Linens Ltd',
+    unit: 'pcs',
+    unitPrice: 15.00,
+    purchasePrice: 10.00,
+    sellingPrice: 0,
+    quantity: 0,
+    minStockLevel: 40,
+    currentStockLevel: 0,
+    warehouseLocation: 'Section A, Shelf 1',
+    status: 'out_of_stock',
+    lastRestocked: '2024-03-10',
+    hotelId: 'hotel-1',
+  },
+  {
+    id: 'inv-4',
+    name: 'Printing Paper - A4',
+    sku: 'OFF-PAP-001',
+    category: 'cat-3',
+    supplier: 'Office Depot',
+    unit: 'ream',
+    unitPrice: 5.50,
+    purchasePrice: 4.20,
+    sellingPrice: 0,
+    quantity: 45,
+    minStockLevel: 10,
+    currentStockLevel: 45,
+    warehouseLocation: 'Admin Office, Cabinet 1',
+    status: 'in_stock',
+    lastRestocked: '2024-06-01',
+    hotelId: 'hotel-1',
+  }
+];
 
 export const getInventory = async (params?: any): Promise<InventoryItem[]> => {
-  return mockInventory.map(i => ({
-    id: i.id,
-    name: i.name,
-    category: i.category,
-    quantity: i.quantity,
-    unit: i.unit,
-    min_stock_level: i.minStock,
-    current_stock_level: i.quantity,
-    hotel: i.hotelId
-  }));
+  return mockInventoryItems;
 };
 
 export const getInventoryCategories = async (params?: any): Promise<InventoryCategory[]> => {
-  const categories = Array.from(new Set(mockInventory.map(i => i.category)));
-  return categories.map((c, idx) => ({
-    id: `cat-${idx + 1}`,
-    name: c,
-    description: `Category for ${c}`,
-    hotel: 'hotel-1',
-    created_at: '2023-01-01'
-  }));
+  return mockCategories;
 };
 
 export const createInventoryCategory = async (data: Partial<InventoryCategory>): Promise<InventoryCategory> => {
   return {
     ...data,
     id: `cat-${Math.random().toString(36).substr(2, 9)}`,
+    createdAt: new Date().toISOString(),
+    hotelId: 'hotel-1',
+    status: data.status || 'active',
+    displayOrder: data.displayOrder || 0,
   } as InventoryCategory;
 };
 
-export const getInventoryCategoryById = async (id: string): Promise<InventoryCategory> => {
-  return {
-    id,
-    name: 'Linens',
-    description: 'Category for Linens',
-    hotel: 'hotel-1',
-    created_at: '2023-01-01'
-  };
-};
-
 export const updateInventoryCategory = async (id: string, data: Partial<InventoryCategory>): Promise<InventoryCategory> => {
-  return { ...data, id } as InventoryCategory;
-};
-
-export const partialUpdateInventoryCategory = async (id: string, data: Partial<InventoryCategory>): Promise<InventoryCategory> => {
-  return { ...data, id } as InventoryCategory;
+  const category = mockCategories.find(c => c.id === id);
+  return { ...category, ...data, id } as InventoryCategory;
 };
 
 export const deleteInventoryCategory = async (id: string): Promise<void> => {
@@ -76,31 +156,14 @@ export const createInventoryItem = async (data: Partial<InventoryItem>): Promise
   return {
     ...data,
     id: `inv-${Math.random().toString(36).substr(2, 9)}`,
+    hotelId: 'hotel-1',
+    lastRestocked: new Date().toISOString().split('T')[0],
   } as InventoryItem;
 };
 
-export const getInventoryItemById = async (id: string): Promise<InventoryItem> => {
-  const i = mockInventory.find(item => item.id === id);
-  if (!i) throw new Error('Inventory item not found');
-  return {
-    id: i.id,
-    name: i.name,
-    category: i.category,
-    quantity: i.quantity,
-    unit: i.unit,
-    min_stock_level: i.minStock,
-    current_stock_level: i.quantity,
-    hotel: i.hotelId
-  };
-};
-
 export const updateInventoryItem = async (id: string, data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  return { ...data, id } as InventoryItem;
-};
-
-export const partialUpdateInventoryItem = async (id: string, data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  const item = await getInventoryItemById(id);
-  return { ...item, ...data, id };
+  const item = mockInventoryItems.find(i => i.id === id);
+  return { ...item, ...data, id } as InventoryItem;
 };
 
 export const deleteInventoryItem = async (id: string): Promise<void> => {

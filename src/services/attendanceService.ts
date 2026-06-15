@@ -1,68 +1,71 @@
-import { mockAttendance } from '@/data/mockData';
+import { Attendance } from '@/types';
 
-export interface AttendanceRecord {
-  id?: string;
-  staff: string;
-  date: string;
-  check_in?: string;
-  check_out?: string;
-  status: 'PRESENT' | 'ABSENT' | 'LATE' | 'ON_LEAVE';
-  hotel?: string;
-}
+export const mockAttendance: Attendance[] = [
+  {
+    id: '1',
+    staffId: 'EMP-001',
+    staffName: 'John Doe',
+    date: new Date().toISOString().split('T')[0],
+    checkIn: '09:00 AM',
+    checkOut: '05:00 PM',
+    workingHours: 8,
+    overtime: 0,
+    status: 'present',
+    department: 'Front Office',
+    shift: 'Morning',
+    hotelId: 'hotel-1'
+  },
+  {
+    id: '2',
+    staffId: 'EMP-002',
+    staffName: 'Sarah Smith',
+    date: new Date().toISOString().split('T')[0],
+    checkIn: '10:15 AM',
+    checkOut: '06:15 PM',
+    workingHours: 8,
+    overtime: 0,
+    status: 'late',
+    department: 'Housekeeping',
+    shift: 'Evening',
+    hotelId: 'hotel-1'
+  },
+  {
+    id: '3',
+    staffId: 'EMP-003',
+    staffName: 'Mike Johnson',
+    date: new Date().toISOString().split('T')[0],
+    status: 'absent',
+    department: 'Kitchen',
+    shift: 'Night',
+    hotelId: 'hotel-1'
+  },
+  {
+    id: '4',
+    staffId: 'EMP-004',
+    staffName: 'Emily Davis',
+    date: new Date().toISOString().split('T')[0],
+    checkIn: '08:45 AM',
+    checkOut: '01:45 PM',
+    workingHours: 5,
+    overtime: 0,
+    status: 'half_day',
+    department: 'Management',
+    shift: 'General',
+    hotelId: 'hotel-1'
+  }
+];
 
-export const getAttendance = async (params?: any): Promise<AttendanceRecord[]> => {
-  // Map mockAttendance to AttendanceRecord
-  return mockAttendance.map(a => ({
-    id: a.id,
-    staff: a.staffId,
-    date: a.date,
-    check_in: a.checkIn,
-    check_out: a.checkOut,
-    status: a.status.toUpperCase() as any,
-    hotel: a.hotelId
-  }));
+export const getAttendance = async (): Promise<Attendance[]> => {
+  return mockAttendance;
 };
 
-export const createAttendance = async (data: Partial<AttendanceRecord>): Promise<AttendanceRecord> => {
+export const markAttendance = async (data: Partial<Attendance>): Promise<Attendance> => {
   return {
     ...data,
-    id: `att-${Math.random().toString(36).substr(2, 9)}`,
-  } as AttendanceRecord;
+    id: Math.random().toString(36).substr(2, 9),
+  } as Attendance;
 };
 
-export const getAttendanceById = async (id: string): Promise<AttendanceRecord> => {
-  const record = mockAttendance.find(a => a.id === id);
-  if (!record) throw new Error('Attendance record not found');
-  return {
-    id: record.id,
-    staff: record.staffId,
-    date: record.date,
-    check_in: record.checkIn,
-    check_out: record.checkOut,
-    status: record.status.toUpperCase() as any,
-    hotel: record.hotelId
-  };
-};
-
-export const updateAttendance = async (id: string, data: Partial<AttendanceRecord>): Promise<AttendanceRecord> => {
-  return { ...data, id } as AttendanceRecord;
-};
-
-export const partialUpdateAttendance = async (id: string, data: Partial<AttendanceRecord>): Promise<AttendanceRecord> => {
-  const record = await getAttendanceById(id);
-  return { ...record, ...data, id };
-};
-
-export const deleteAttendance = async (id: string): Promise<void> => {
-  return Promise.resolve();
-};
-
-export const checkIn = async (id: string): Promise<AttendanceRecord> => {
-  const record = await getAttendanceById(id);
-  return { ...record, check_in: new Date().toLocaleTimeString(), status: 'PRESENT' };
-};
-
-export const checkOut = async (id: string): Promise<AttendanceRecord> => {
-  const record = await getAttendanceById(id);
-  return { ...record, check_out: new Date().toLocaleTimeString() };
+export const updateAttendance = async (id: string, data: Partial<Attendance>): Promise<Attendance> => {
+  return { ...data, id } as Attendance;
 };
