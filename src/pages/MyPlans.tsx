@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
-import { CreditCard, CheckCircle2, Clock, Calendar, Download, Zap, FileText } from 'lucide-react';
+import { CreditCard, CheckCircle2, Clock, Calendar, Download, Zap, FileText, Printer } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -10,6 +10,7 @@ import { getActiveSubscription, getSubscriptionHistory, getSubscriptionPlans } f
 import { SubscriptionHistory } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { ModalForm } from '@/components/common/ModalForm';
+import { cn, exportToCSV } from '@/lib/utils';
 
 const MyPlans = () => {
   const [activeSub, setActiveSub] = useState<any>(null);
@@ -117,31 +118,101 @@ const MyPlans = () => {
   };
 
   const handleExport = () => {
+    const exportData = history.map(item => ({
+      'Invoice ID': item.id,
+      'Plan Name': item.planName,
+      'Amount (₹)': item.amount,
+      'Disbursement Date': item.date,
+      'Status': item.status
+    }));
+    exportToCSV(exportData, 'Subscription_History');
+    toast({ title: 'Success', description: 'History exported as CSV' });
+  };
+
+  const handlePrintReport = () => {
     if (history.length === 0) {
-      toast({ title: 'No data to export', variant: 'destructive' });
+      toast({ title: 'No data to print', variant: 'destructive' });
       return;
     }
-    const headers = ['Invoice ID', 'Plan Name', 'Amount', 'Date', 'Status'];
-    const csvContent = [
-      headers.join(','),
-      ...history.map(item => [
-        item.id,
-        item.planName,
-        item.amount,
-        item.date,
-        item.status
-      ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
-    ].join('\n');
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `Subscription_History_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Your data has been downloaded as CSV.' });
+    const historyRows = history.map(item => `
+      <tr>
+        <td style="font-mono; font-size: 10px; font-weight: 700; color: #94a3b8;">#${item.id}</td>
+        <td style="font-weight: 800; color: #0f172a; text-transform: uppercase; font-size: 11px;">${item.planName}</td>
+        <td style="font-weight: 700; color: #475569; font-size: 11px;">${item.date}</td>
+        <td style="text-align: center;">
+          <span style="font-size: 9px; font-weight: 900; padding: 4px 8px; border-radius: 99px; text-transform: uppercase; 
+            ${item.status === 'paid' ? 'background: #d1fae5; color: #065f46;' : 'background: #fee2e2; color: #991b1b;'}">
+            ${item.status}
+          </span>
+        </td>
+        <td style="text-align: right; font-weight: 800; color: #0f172a;">₹${item.amount.toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Subscription Fiscal Statement</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body { font-family: 'Outfit', sans-serif; color: #1e293b; margin: 0; padding: 40px; }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 30px; }
+            .logo h1 { font-size: 22px; font-weight: 900; color: #1e3a8a; margin: 0; text-transform: uppercase; letter-spacing: -0.5px; }
+            .logo p { font-size: 10px; font-weight: 700; color: #94a3b8; margin: 5px 0 0 0; text-transform: uppercase; letter-spacing: 2px; }
+            .title h2 { font-size: 18px; font-weight: 800; color: #2563eb; margin: 0; text-transform: uppercase; text-align: right; }
+            .stats { display: grid; grid-template-cols: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+            .stat-card { background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 12px; padding: 15px; text-align: center; }
+            .stat-card p { font-size: 9px; font-weight: 800; color: #64748b; margin: 0 0 5px 0; text-transform: uppercase; }
+            .stat-card h3 { font-size: 18px; font-weight: 900; color: #0f172a; margin: 0; }
+            table { width: 100%; border-collapse: collapse; }
+            th { background: #f8fafc; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+            td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+            .footer { text-align: center; margin-top: 40px; border-top: 1px solid #f1f5f9; padding-top: 20px; font-size: 10px; color: #94a3b8; font-weight: 600; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="logo"><h1>NP Digital Solutions</h1><p>Enterprise Subscription Matrix</p></div>
+            <div class="title"><h2>Global Billing Report</h2><p>${new Date().toLocaleDateString()}</p></div>
+          </div>
+          <div class="stats">
+            <div class="stat-card"><p>Active Plan</p><h3>${activeSub?.plan?.name}</h3></div>
+            <div class="stat-card"><p>Days Left</p><h3 style="color: #2563eb">${activeSub?.daysRemaining}</h3></div>
+            <div class="stat-card"><p>Total Invoices</p><h3>${history.length}</h3></div>
+            <div class="stat-card"><p>LTV</p><h3>₹${history.reduce((acc, curr) => acc + curr.amount, 0).toLocaleString()}</h3></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Invoice ID</th>
+                <th>Service Plan</th>
+                <th>Disbursement Date</th>
+                <th style="text-align: center;">Payment Status</th>
+                <th style="text-align: right;">Amount Paid</th>
+              </tr>
+            </thead>
+            <tbody>${historyRows}</tbody>
+          </table>
+          <div class="footer">NP Digital Solutions • Subscription Account Audit • Generated by HMS AI</div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        document.body.removeChild(iframe);
+      }, 500);
+    }
   };
 
   const columns = useMemo(() => [
@@ -180,14 +251,20 @@ const MyPlans = () => {
     <div className="p-6 space-y-6 bg-slate-50/50 min-h-screen">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <PageHeader 
-          title="My Subscription" 
-          description="Manage your enterprise plan and billing history"
+          title="Account Intelligence & Subscriptions" 
+          description="Comprehensive audit of current service tier and fiscal disbursement history."
           icon={CreditCard}
         />
-        <Button onClick={handleExport} variant="outline" className="h-10 rounded-xl bg-card border-border font-bold uppercase tracking-widest text-[10px] gap-2 shadow-sm">
-          <FileText className="w-4 h-4" />
-          Export CSV
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={handleExport} variant="outline" className="h-10 rounded-xl bg-card border-border font-bold uppercase tracking-widest text-[10px] gap-2 shadow-sm text-emerald-600 border-emerald-200 bg-emerald-50/50">
+            <Download className="w-4 h-4" />
+            Export CSV
+          </Button>
+          <Button onClick={handlePrintReport} variant="outline" className="h-10 rounded-xl bg-card border-border font-bold uppercase tracking-widest text-[10px] gap-2 shadow-sm text-primary border-primary/20 bg-primary/5">
+            <Printer className="w-4 h-4" />
+            Print History
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
