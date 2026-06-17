@@ -30,6 +30,12 @@ import {
   IndianRupee,
   CheckCircle2,
   AlertCircle,
+  History,
+  Activity,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight
   Printer,
   Filter
 } from 'lucide-react';
@@ -45,6 +51,7 @@ interface Hotel {
   code: string;
   hotelsCount: number; 
   staffCount: number;  
+  roomsCount?: number;
   city: string;
   state: string;
   country: string;
@@ -58,6 +65,7 @@ interface Hotel {
   pincode?: string;
   plan?: string;
   joinedDate?: string;
+  endDate?: string;
 }
 
 export default function Hotels() {
@@ -75,6 +83,7 @@ export default function Hotels() {
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [isAssignPlanModalOpen, setIsAssignPlanModalOpen] = useState(false);
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
 
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -84,6 +93,8 @@ export default function Hotels() {
   // Search States
   const [searchName, setSearchName] = useState('');
   const [searchId, setSearchId] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
   const [searchMobile, setSearchMobile] = useState('');
 
   const [formState, setFormState] = useState({
@@ -97,6 +108,80 @@ export default function Hotels() {
     phone_number: '',
     code: '',
     adminName: '',
+    password: '',
+    roomsCount: '50'
+  });
+
+  const handleExport = () => {
+    if (hotels.length === 0) {
+      toast({ title: 'No data to export', variant: 'destructive' });
+      return;
+    }
+    const headers = ['ID', 'Hotel Name', 'Code', 'City', 'State', 'Status', 'Amount', 'Mobile'];
+    const csvContent = [
+      headers.join(','),
+      ...hotels.map(h => [h.id, h.name, h.code, h.city, h.state, h.status, h.amount, h.mobile || ''].join(','))
+    ].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Hotels_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Your data has been downloaded.' });
+  };
+
+  const handleViewDetails = (hotel: Hotel) => {
+    setSelectedHotel(hotel);
+    setIsDetailsModalOpen(true);
+  };
+
+  const handleOpenAssignPlan = (hotel: Hotel) => {
+    setSelectedHotel(hotel);
+    setSelectedPlan(hotel.plan || 'Growth');
+    setIsAssignPlanModalOpen(true);
+  };
+
+  const handleSubscription = (hotel: Hotel) => {
+    setEditingHotel(hotel);
+    const planName = hotel.plan || 'Growth';
+    const amountVal = hotel.amount || 25000;
+    const joined = hotel.joinedDate || '2023-08-15';
+    const expiry = hotel.endDate || '2024-08-15';
+    setHotelSubs([
+      { 
+        id: `SUB-${100 + parseInt(hotel.id || '1')}`, 
+        planName: `${planName} Plan`, 
+        startDate: joined, 
+        endDate: expiry, 
+        status: hotel.status === 'active' ? 'active' : 'expired', 
+        amount: amountVal 
+      },
+      { 
+        id: `SUB-${200 + parseInt(hotel.id || '1')}`, 
+        planName: 'Basic Trial Plan', 
+        startDate: new Date(new Date(joined).getTime() - 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], 
+        endDate: joined, 
+        status: 'expired', 
+        amount: 0 
+      }
+    ]);
+    setIsSubModalOpen(true);
+  };
+
+  const handleLoginManage = (hotel: Hotel) => {
+    setEditingHotel(hotel);
+    const ownerName = hotel.adminName || 'Admin';
+    setHotelLogins([
+      { id: 1, user: `${ownerName} (Owner)`, ip: '192.168.1.25', device: 'Chrome / Windows 11', time: `${new Date().toISOString().split('T')[0]} 10:30 AM`, status: 'success' },
+      { id: 2, user: 'Staff Member', ip: '192.168.1.42', device: 'Safari / iPhone 15', time: `${new Date(Date.now() - 86400000).toISOString().split('T')[0]} 03:15 PM`, status: 'success' },
+      { id: 3, user: `${ownerName} (Owner)`, ip: '103.45.12.8', device: 'Firefox / Linux', time: `${new Date(Date.now() - 172800000).toISOString().split('T')[0]} 11:45 PM`, status: 'failed' }
+    ]);
+    setIsLoginModalOpen(true);
+  };
+
     password: ''
   });
 
@@ -105,11 +190,11 @@ export default function Hotels() {
       setIsLoading(true);
       // No delay for faster feel
       const mockHotels: Hotel[] = [
-        { id: '1001', name: 'Grand Plaza Hotel', code: 'GP-001', hotelsCount: 5, staffCount: 45, city: 'Mumbai', state: 'Maharashtra', country: 'India', status: 'active', amount: 45000, mobile: '9876543210', plan: 'Enterprise', joinedDate: '2023-05-12', adminName: 'Amit Sharma', adminEmail: 'amit@grandplaza.com' },
-        { id: '1002', name: 'Seaside Resort', code: 'SR-002', hotelsCount: 3, staffCount: 28, city: 'Goa', state: 'Goa', country: 'India', status: 'active', amount: 32000, mobile: '8765432109', plan: 'Growth', joinedDate: '2024-01-10', adminName: 'Suresh Raina', adminEmail: 'suresh@seasideresort.com' },
-        { id: '1003', name: 'Mountain View Lodge', code: 'MV-003', hotelsCount: 2, staffCount: 15, city: 'Shimla', state: 'Himachal Pradesh', country: 'India', status: 'active', amount: 18000, mobile: '7654321098', plan: 'Starter', joinedDate: '2024-03-22', adminName: 'Priya Singh', adminEmail: 'priya@mountainview.com' },
-        { id: '1004', name: 'City Center Inn', code: 'CCI-004', hotelsCount: 4, staffCount: 32, city: 'Delhi', state: 'Delhi', country: 'India', status: 'inactive', amount: 25000, mobile: '6543210987', plan: 'Growth', joinedDate: '2023-11-05', adminName: 'Vikram Seth', adminEmail: 'vikram@cityinn.com' },
-        { id: '1005', name: 'Royal Heritage Palace', code: 'RHP-005', hotelsCount: 6, staffCount: 85, city: 'Jaipur', state: 'Rajasthan', country: 'India', status: 'active', amount: 65000, mobile: '5432109876', plan: 'Enterprise', joinedDate: '2023-08-15', adminName: 'Ananya Panday', adminEmail: 'ananya@royalpalace.com' },
+        { id: '1', name: 'Grand Plaza Hotel', code: 'GP-001', hotelsCount: 5, staffCount: 45, roomsCount: 150, city: 'Mumbai', state: 'Maharashtra', country: 'India', status: 'active', amount: 45000, mobile: '9876543210', email: 'amit@grandplaza.com', plan: 'Enterprise', joinedDate: '2023-05-12', endDate: '2024-05-12', adminName: 'Amit Sharma', adminEmail: 'amit@grandplaza.com' },
+        { id: '2', name: 'Seaside Resort', code: 'SR-002', hotelsCount: 3, staffCount: 28, roomsCount: 90, city: 'Goa', state: 'Goa', country: 'India', status: 'active', amount: 32000, mobile: '8765432109', email: 'suresh@seasideresort.com', plan: 'Growth', joinedDate: '2024-01-10', endDate: '2025-01-10', adminName: 'Suresh Raina', adminEmail: 'suresh@seasideresort.com' },
+        { id: '3', name: 'Mountain View Lodge', code: 'MV-003', hotelsCount: 2, staffCount: 15, roomsCount: 45, city: 'Shimla', state: 'Himachal Pradesh', country: 'India', status: 'active', amount: 18000, mobile: '7654321098', email: 'priya@mountainview.com', plan: 'Starter', joinedDate: '2024-03-22', endDate: '2025-03-22', adminName: 'Priya Singh', adminEmail: 'priya@mountainview.com' },
+        { id: '4', name: 'City Center Inn', code: 'CCI-004', hotelsCount: 4, staffCount: 32, roomsCount: 80, city: 'Delhi', state: 'Delhi', country: 'India', status: 'inactive', amount: 25000, mobile: '6543210987', email: 'vikram@cityinn.com', plan: 'Growth', joinedDate: '2023-11-05', endDate: '2024-11-05', adminName: 'Vikram Seth', adminEmail: 'vikram@cityinn.com' },
+        { id: '5', name: 'Royal Heritage Palace', code: 'RHP-005', hotelsCount: 6, staffCount: 85, roomsCount: 200, city: 'Jaipur', state: 'Rajasthan', country: 'India', status: 'active', amount: 65000, mobile: '5432109876', email: 'ananya@royalpalace.com', plan: 'Enterprise', joinedDate: '2023-08-15', endDate: '2024-08-15', adminName: 'Ananya Panday', adminEmail: 'ananya@royalpalace.com' },
       ];
       
       setHotels(mockHotels);
@@ -142,7 +227,8 @@ export default function Hotels() {
       phone_number: '',
       code: '',
       adminName: '',
-      password: ''
+      password: '',
+      roomsCount: '50'
     });
     setIsModalOpen(true);
   };
@@ -160,7 +246,8 @@ export default function Hotels() {
       phone_number: hotel.mobile || '',
       code: hotel.code || '',
       adminName: hotel.adminName || '',
-      password: ''
+      password: '',
+      roomsCount: hotel.roomsCount?.toString() || '50'
     });
     setIsModalOpen(true);
   };
@@ -191,23 +278,39 @@ export default function Hotels() {
     setIsSubmitting(true);
     await new Promise(resolve => setTimeout(resolve, 500)); // Reduced delay
     
+    const nextId = editingHotel 
+      ? editingHotel.id 
+      : (hotels.length > 0 ? (Math.max(...hotels.map(h => parseInt(h.id) || 0)) + 1).toString() : '1');
+
     const newHotel: Hotel = {
-      id: editingHotel ? editingHotel.id : Math.floor(Math.random() * 9000 + 1000).toString(),
-      ...formState,
-      status: 'active',
+      ...editingHotel,
+      id: nextId,
+      name: formState.name,
+      address: formState.address,
+      city: formState.city,
+      state: formState.state,
+      country: formState.country,
+      pincode: formState.pincode,
+      code: formState.code,
+      status: editingHotel ? editingHotel.status : 'active',
       hotelsCount: editingHotel ? editingHotel.hotelsCount : 1,
       staffCount: editingHotel ? editingHotel.staffCount : 0,
+      roomsCount: parseInt(formState.roomsCount) || 50,
       amount: editingHotel ? editingHotel.amount : 0,
       mobile: formState.phone_number,
       adminEmail: formState.email,
-      adminName: formState.adminName
+      email: formState.email,
+      adminName: formState.adminName,
+      plan: editingHotel ? editingHotel.plan : 'Growth',
+      joinedDate: editingHotel ? editingHotel.joinedDate : new Date().toISOString().split('T')[0],
+      endDate: editingHotel ? editingHotel.endDate : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     } as Hotel;
 
     if (editingHotel) {
       setHotels(prev => prev.map(h => h.id === editingHotel.id ? newHotel : h));
       toast({ title: "Success", description: "Property details updated." });
     } else {
-      setHotels(prev => [newHotel, ...prev]);
+      setHotels(prev => [...prev, newHotel]);
       toast({ title: "Success", description: "New property registered." });
     }
     
@@ -363,6 +466,14 @@ export default function Hotels() {
     );
   });
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchName, searchId, searchMobile]);
+
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = Math.min(startIndex + rowsPerPage, filteredHotels.length);
+  const paginatedHotels = filteredHotels.slice(startIndex, endIndex);
+
   return (
     <div className="space-y-6 p-4 lg:p-8 animate-fade-in">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-card p-6 rounded-2xl shadow-sm border border-slate-100">
@@ -414,87 +525,105 @@ export default function Hotels() {
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-muted/30 text-muted-foreground text-[10px] font-black uppercase tracking-widest text-left border-b border-border">
-                <th className="px-6 py-5 w-16">ID</th>
-                <th className="px-6 py-5">Hotel Details</th>
-                <th className="px-6 py-5">Admin Contact</th>
-                <th className="px-6 py-5 text-center">Assets</th>
-                <th className="px-6 py-5">Location</th>
-                <th className="px-6 py-5 text-center">Status</th>
-                <th className="px-6 py-5 text-right">Revenue</th>
-                <th className="px-6 py-5 text-center">Actions</th>
+                <th className="px-2 py-4 w-12 text-center">ID</th>
+                <th className="px-3 py-4 min-w-[150px]">Name</th>
+                <th className="px-2 py-4 text-center">Branches</th>
+                <th className="px-2 py-4 text-center">Staff</th>
+                <th className="px-2 py-4 text-center">Rooms</th>
+                <th className="px-3 py-4">Owner</th>
+                <th className="px-2 py-4">City</th>
+                <th className="px-3 py-4">End Date</th>
+                <th className="px-3 py-4 text-right">Amount</th>
+                <th className="px-2 py-4 text-center">Status</th>
+                <th className="px-3 py-4">Created On</th>
+                <th className="px-2 py-4 text-center min-w-[245px]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
               {isLoading ? (
                 <tr>
-                  <td colSpan={8} className="py-20 text-center">
+                  <td colSpan={12} className="py-20 text-center">
                     <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
                     <p className="mt-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Retrieving Property Data...</p>
                   </td>
                 </tr>
-              ) : filteredHotels.length === 0 ? (
+              ) : paginatedHotels.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
+                  <td colSpan={12} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
                     No records matched your search.
                   </td>
                 </tr>
               ) : (
-                filteredHotels.map((hotel) => (
+                paginatedHotels.map((hotel) => (
                   <tr key={hotel.id} className="group hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-4 font-mono text-[11px] font-bold text-muted-foreground">
-                      #{hotel.id}
+                    <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
+                      {hotel.id}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="h-11 w-11 rounded-xl bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                          <Building2 className="h-5 w-5" />
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="font-black text-foreground text-sm leading-none mb-1 group-hover:text-primary transition-colors">{hotel.name}</span>
-                          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">{hotel.code}</span>
-                        </div>
+                    <td className="px-3 py-3">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-amber-500 font-extrabold animate-pulse" title="Premium Network Node">⚡</span>
+                        <span className="font-extrabold text-slate-800 hover:text-primary transition-colors cursor-pointer text-sm" onClick={() => handleViewDetails(hotel)}>
+                          {hotel.name}
+                        </span>
+                        <span className="text-emerald-500 font-black text-xs" title="Verified Property">✔</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col">
-                        <span className="text-xs font-black text-slate-700">{hotel.adminName || 'N/A'}</span>
-                        <span className="text-[10px] font-bold text-slate-400">{hotel.adminEmail || 'N/A'}</span>
-                      </div>
+                    <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
+                      {hotel.hotelsCount}
                     </td>
-                    <td className="px-6 py-4 text-center">
-                      <div className="flex flex-col">
-                        <span className="text-xs font-black text-slate-700">{hotel.hotelsCount} <span className="text-[9px] text-slate-400 uppercase">Branches</span></span>
-                        <span className="text-[10px] font-bold text-slate-400">{hotel.staffCount} Staff</span>
-                      </div>
+                    <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
+                      {hotel.staffCount}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col">
-                        <span className="text-xs font-bold text-slate-600">{hotel.city}</span>
-                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-tight">{hotel.state}</span>
-                      </div>
+                    <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
+                      {hotel.roomsCount || 50}
                     </td>
-                    <td className="px-6 py-4 text-center">
-                      <StatusBadge status={hotel.status} />
+                    <td className="px-3 py-3 font-bold text-slate-700 text-sm">
+                      {hotel.adminName || 'N/A'}
                     </td>
-                    <td className="px-6 py-4 text-right font-black text-foreground text-sm">
-                      ₹{hotel.amount.toLocaleString()}
+                    <td className="px-2 py-3 font-bold text-slate-600 text-sm">
+                      {hotel.city}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-center gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-blue-50 text-blue-600 border border-transparent hover:border-blue-100" title="View Intelligence" onClick={() => handleViewDetails(hotel)}>
-                          <Eye className="h-4 w-4" />
+                    <td className="px-3 py-3 text-slate-500 font-bold text-xs">
+                      {hotel.endDate ? new Date(hotel.endDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'N/A'}
+                    </td>
+                    <td className="px-3 py-3 text-right font-black text-slate-800 text-sm">
+                      INR. {hotel.amount.toLocaleString()}
+                    </td>
+                    <td className="px-2 py-3 text-center">
+                      <span className={cn(
+                        "px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider",
+                        hotel.status === 'active' 
+                          ? "bg-blue-500/10 text-blue-500 border border-blue-500/20" 
+                          : "bg-rose-500/10 text-rose-500 border border-rose-500/20"
+                      )}>
+                        {hotel.status === 'active' ? 'paid' : 'expired'}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-slate-500 font-bold text-xs">
+                      {hotel.joinedDate ? new Date(hotel.joinedDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : 'N/A'}
+                    </td>
+                    <td className="px-2 py-3">
+                      <div className="flex items-center justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-blue-50 text-blue-600 border border-transparent hover:border-blue-100" title="View Intelligence" onClick={() => handleViewDetails(hotel)}>
+                          <Eye className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-amber-50 text-amber-600 border border-transparent hover:border-amber-100" title="Update Profile" onClick={() => handleEdit(hotel)}>
-                          <Pencil className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 text-amber-600 border border-transparent hover:border-amber-100" title="Update Profile" onClick={() => handleEdit(hotel)}>
+                          <Pencil className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-emerald-50 text-emerald-600 border border-transparent hover:border-emerald-100" title="Assign Plan" onClick={() => handleOpenAssignPlan(hotel)}>
-                          <CreditCard className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50 text-emerald-600 border border-transparent hover:border-emerald-100" title="Assign Plan" onClick={() => handleOpenAssignPlan(hotel)}>
+                          <CreditCard className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-indigo-50 text-indigo-600 border border-transparent hover:border-indigo-100" title="Login as Admin" onClick={() => handleImpersonateLogin(hotel)}>
-                          <LogIn className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-purple-50 text-purple-600 border border-transparent hover:border-purple-100" title="Subscription History" onClick={() => handleSubscription(hotel)}>
+                          <History className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-rose-50 text-rose-600 border border-transparent hover:border-rose-100" title="Revoke Property" onClick={() => handleDelete(hotel.id)}>
-                          <Trash2 className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-teal-50 text-teal-600 border border-transparent hover:border-teal-100" title="Login Logs" onClick={() => handleLoginManage(hotel)}>
+                          <Activity className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-indigo-50 text-indigo-600 border border-transparent hover:border-indigo-100" title="Login as Admin" onClick={() => handleImpersonateLogin(hotel)}>
+                          <LogIn className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 text-rose-600 border border-transparent hover:border-rose-100" title="Revoke Property" onClick={() => handleDelete(hotel.id)}>
+                          <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     </td>
@@ -503,6 +632,75 @@ export default function Hotels() {
               )}
             </tbody>
           </table>
+        </div>
+        {/* Pagination bar */}
+        <div className="flex items-center justify-between py-3 px-6 border-t border-slate-100 bg-white">
+          {/* Left: rows per page selection */}
+          <div className="flex items-center gap-2 text-slate-500 text-xs">
+            <span>Rows per page:</span>
+            <select 
+              value={rowsPerPage} 
+              onChange={(e) => {
+                setRowsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="h-7 w-12 border border-slate-200 rounded bg-white text-xs font-semibold text-slate-700 px-1 focus:outline-none"
+            >
+              <option value={5}>5</option>
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+              <option value={50}>50</option>
+            </select>
+          </div>
+          
+          {/* Right: record counts and nav buttons */}
+          <div className="flex items-center gap-4 text-slate-500 text-xs font-medium">
+            <span>
+              {filteredHotels.length === 0 ? "0-0 of 0" : `${startIndex + 1}-${endIndex} of ${filteredHotels.length}`}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40 bg-white"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(1)}
+                title="First Page"
+              >
+                <ChevronsLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40 bg-white"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(currentPage - 1)}
+                title="Previous Page"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40 bg-white"
+                disabled={endIndex >= filteredHotels.length}
+                onClick={() => setCurrentPage(currentPage + 1)}
+                title="Next Page"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40 bg-white"
+                disabled={endIndex >= filteredHotels.length}
+                onClick={() => setCurrentPage(Math.ceil(filteredHotels.length / rowsPerPage))}
+                title="Last Page"
+              >
+                <ChevronsRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -528,9 +726,15 @@ export default function Hotels() {
                     <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Legal Designation *</Label>
                     <Input value={formState.name} onChange={(e) => handleChange('name', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100 focus:bg-card transition-all" placeholder="e.g. Neo Tokyo Grand" />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Internal Protocol Code</Label>
-                    <Input value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100 focus:bg-card transition-all" placeholder="NT-00X" />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Internal Code</Label>
+                      <Input value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100 focus:bg-card transition-all" placeholder="NT-00X" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Total Rooms *</Label>
+                      <Input type="number" value={formState.roomsCount} onChange={(e) => handleChange('roomsCount', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100 focus:bg-card transition-all" placeholder="50" />
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 gap-4">
                     <div className="space-y-2">
@@ -619,7 +823,7 @@ export default function Hotels() {
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
                     <span className="flex items-center gap-1.5 text-xs font-bold"><MapPin className="h-3 w-3" /> {selectedHotel.city}, {selectedHotel.state}</span>
-                    <span className="flex items-center gap-1.5 text-xs font-bold"><Mail className="h-3 w-3" /> {selectedHotel.email || 'N/A'}</span>
+                    <span className="flex items-center gap-1.5 text-xs font-bold"><Mail className="h-3 w-3" /> {selectedHotel.email || selectedHotel.adminEmail || 'N/A'}</span>
                     <span className="flex items-center gap-1.5 text-xs font-bold"><Phone className="h-3 w-3" /> {selectedHotel.mobile || 'N/A'}</span>
                   </div>
                </div>
@@ -698,7 +902,27 @@ export default function Hotels() {
         title="Protocol Assignment"
         description="Select and authorize a new service tier for this node."
         onSubmit={() => {
-          toast({ title: 'Plan Assigned', description: 'The new tier has been successfully authorized.' });
+          if (selectedHotel) {
+            const planOptions = [
+              { id: 'Starter', priceVal: 19990, name: 'Starter Node' },
+              { id: 'Growth', priceVal: 49990, name: 'Growth Engine' },
+              { id: 'Enterprise', priceVal: 99990, name: 'Enterprise Core' },
+            ];
+            const chosenOption = planOptions.find(p => p.id === selectedPlan);
+            setHotels(prev => prev.map(h => 
+              h.id === selectedHotel.id 
+                ? { 
+                    ...h, 
+                    plan: selectedPlan, 
+                    amount: chosenOption ? chosenOption.priceVal : h.amount 
+                  } 
+                : h
+            ));
+            toast({ 
+              title: 'Plan Assigned', 
+              description: `Successfully assigned ${chosenOption?.name || selectedPlan} tier to ${selectedHotel.name}.` 
+            });
+          }
           setIsAssignPlanModalOpen(false);
         }}
         submitLabel="Confirm Tier"
@@ -718,35 +942,47 @@ export default function Hotels() {
 
             <div className="grid grid-cols-1 gap-3">
                {[
-                 { name: 'Starter Node', price: '₹ 19,990/yr', features: ['Max 10 branches', 'Basic support', 'Core API'], color: 'from-slate-50 to-slate-100' },
-                 { name: 'Growth Engine', price: '₹ 49,990/yr', features: ['Max 50 branches', 'Priority 24/7', 'Advanced Analytics'], color: 'from-orange-50 to-orange-100/50', popular: true },
-                 { name: 'Enterprise Core', price: '₹ 99,990/yr', features: ['Unlimited everything', 'White-labeling', 'Dedicated Architect'], color: 'from-primary/10 to-primary/5' },
-               ].map((plan, i) => (
-                 <div key={i} className={cn(
-                    "p-5 rounded-[1.5rem] border transition-all cursor-pointer group relative",
-                    "hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 bg-gradient-to-br",
-                    plan.color,
-                    i === 1 ? "border-orange-200" : "border-slate-100"
-                 )}>
-                    <div className="flex justify-between items-start mb-3">
-                       <div>
-                          <h4 className="font-black text-sm text-foreground">{plan.name}</h4>
-                          <p className="text-[11px] font-black text-primary">{plan.price}</p>
-                       </div>
-                       {plan.popular && <Badge className="bg-orange-500 text-white text-[8px] font-black px-2 py-0.5 rounded-full">RECOMMENDED</Badge>}
-                       <div className="h-5 w-5 rounded-full border-2 border-slate-200 group-hover:border-primary flex items-center justify-center bg-card">
-                          <div className="h-2 w-2 rounded-full bg-primary scale-0 group-hover:scale-100 transition-transform" />
-                       </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                       {plan.features.map((f, fi) => (
-                         <span key={fi} className="text-[9px] font-bold text-slate-500 bg-card/80 px-2 py-0.5 rounded-lg flex items-center gap-1">
-                            <CheckCircle2 className="h-2 w-2 text-primary" /> {f}
-                         </span>
-                       ))}
-                    </div>
-                 </div>
-               ))}
+                 { id: 'Starter', name: 'Starter Node', price: '₹ 19,990/yr', features: ['Max 10 branches', 'Basic support', 'Core API'], color: 'from-slate-50 to-slate-100' },
+                 { id: 'Growth', name: 'Growth Engine', price: '₹ 49,990/yr', features: ['Max 50 branches', 'Priority 24/7', 'Advanced Analytics'], color: 'from-orange-50 to-orange-100/50', popular: true },
+                 { id: 'Enterprise', name: 'Enterprise Core', price: '₹ 99,990/yr', features: ['Unlimited everything', 'White-labeling', 'Dedicated Architect'], color: 'from-primary/10 to-primary/5' },
+               ].map((plan, i) => {
+                 const isSelected = selectedPlan === plan.id;
+                 return (
+                   <div 
+                     key={i} 
+                     onClick={() => setSelectedPlan(plan.id)}
+                     className={cn(
+                       "p-5 rounded-[1.5rem] border transition-all cursor-pointer group relative",
+                       isSelected ? "border-primary bg-primary/5 shadow-md" : "border-slate-100 hover:border-slate-300 bg-gradient-to-br",
+                       plan.color
+                     )}
+                   >
+                     <div className="flex justify-between items-start mb-3">
+                        <div>
+                           <h4 className="font-black text-sm text-foreground">{plan.name}</h4>
+                           <p className="text-[11px] font-black text-primary">{plan.price}</p>
+                        </div>
+                        {plan.popular && <Badge className="bg-orange-500 text-white text-[8px] font-black px-2 py-0.5 rounded-full">RECOMMENDED</Badge>}
+                        <div className={cn(
+                          "h-5 w-5 rounded-full border-2 flex items-center justify-center bg-card",
+                          isSelected ? "border-primary" : "border-slate-200 group-hover:border-primary"
+                        )}>
+                           <div className={cn(
+                             "h-2 w-2 rounded-full bg-primary transition-transform",
+                             isSelected ? "scale-100" : "scale-0"
+                           )} />
+                        </div>
+                     </div>
+                     <div className="flex flex-wrap gap-2">
+                        {plan.features.map((f, fi) => (
+                          <span key={fi} className="text-[9px] font-bold text-slate-500 bg-card/80 px-2 py-0.5 rounded-lg flex items-center gap-1">
+                             <CheckCircle2 className="h-2 w-2 text-primary" /> {f}
+                          </span>
+                        ))}
+                     </div>
+                   </div>
+                 );
+               })}
             </div>
           </div>
         )}

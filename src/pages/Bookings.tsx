@@ -675,12 +675,12 @@ const BookingsPage = () => {
       header: 'Reservation', 
       cell: (item: Booking) => (
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center font-black text-slate-500 text-[10px] shadow-inner">
+          <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-slate-500 dark:text-slate-400 text-[10px] shadow-inner">
             #{item.id.slice(-4).toUpperCase()}
           </div>
           <div>
-            <div className="font-extrabold text-slate-800 text-sm uppercase">{item.guestName}</div>
-            <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+            <div className="font-extrabold text-slate-800 dark:text-slate-200 text-sm uppercase">{item.guestName}</div>
+            <div className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-1">
                <Globe className="w-2.5 h-2.5" /> Direct Booking
             </div>
           </div>
@@ -692,8 +692,8 @@ const BookingsPage = () => {
       header: 'Stay Details', 
       cell: (item: Booking) => (
         <div className="flex flex-col">
-          <span className="font-bold text-slate-700 text-xs">Room {item.roomNumber}</span>
-          <span className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">
+          <span className="font-bold text-slate-700 dark:text-slate-300 text-xs">Room {item.roomNumber}</span>
+          <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-tighter">
             {new Date(item.checkIn).toLocaleDateString()} - {new Date(item.checkOut).toLocaleDateString()}
           </span>
         </div>
@@ -704,8 +704,8 @@ const BookingsPage = () => {
       header: 'Financials', 
       cell: (item: Booking) => (
         <div className="flex flex-col">
-          <span className="font-black text-slate-900">₹{item.totalAmount.toLocaleString()}</span>
-          <Badge variant="outline" className={`text-[8px] h-4 font-black border-none p-0 ${item.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-orange-500'}`}>
+          <span className="font-black text-slate-900 dark:text-slate-100">₹{item.totalAmount.toLocaleString()}</span>
+          <Badge variant="outline" className={`text-[8px] h-4 font-black border-none p-0 ${item.paymentStatus === 'paid' ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-500'}`}>
             {item.paymentStatus.toUpperCase()}
           </Badge>
         </div>
@@ -721,13 +721,13 @@ const BookingsPage = () => {
       header: 'Control',
       cell: (item: Booking) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewBookingClick(item)}><Eye className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-600 hover:bg-slate-50 rounded-xl transition-all hover:scale-110" onClick={() => handlePrint(item)}><Printer className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-xl transition-all hover:scale-110" onClick={() => handleViewBookingClick(item)}><Eye className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all hover:scale-110" onClick={() => handlePrint(item)}><Printer className="w-4 h-4" /></Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 hover:bg-slate-50 rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
+              <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl">
+            <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
               {item.status === 'confirmed' && <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'checked_in')} className="font-bold text-xs"><LogIn className="w-4 h-4 mr-2 text-blue-600" /> Check-In</DropdownMenuItem>}
               {item.status === 'checked_in' && <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'checked_out')} className="font-bold text-xs"><LogOut className="w-4 h-4 mr-2 text-orange-600" /> Check-Out</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => handleEditBookingClick(item)} className="font-bold text-xs"><Edit2 className="w-4 h-4 mr-2" /> Edit Stay</DropdownMenuItem>
@@ -743,18 +743,20 @@ const BookingsPage = () => {
   if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600" /></div>;
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
+    <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[2.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
         <PageHeader 
           title="Booking Management" 
           description="Manage hotel reservations, check-ins, check-outs, and booking status with a modern dashboard."
           icon={Calendar}
-          className="p-0 border-none bg-transparent"
+          className="p-0 border-none bg-transparent dark:text-slate-100"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleNewBookingClick}>
+          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 dark:shadow-blue-950/20 rounded-2xl transition-all active:scale-[0.98]" onClick={handleNewBookingClick}>
             <Plus className="w-6 h-6 mr-2" /> New Booking
           </Button>
+          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-600 dark:text-slate-200 dark:hover:text-emerald-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
+            <Download className="w-5 h-5 mr-2" /> Export Data
           <Button variant="outline" className="h-14 px-6 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
@@ -774,13 +776,13 @@ const BookingsPage = () => {
           { label: 'Pending', value: bookings.filter(b => b.status === 'pending').length, icon: Clock, color: 'amber' },
           { label: 'Cancelled', value: bookings.filter(b => b.status === 'cancelled').length, icon: XCircle, color: 'red' },
         ].map((stat) => (
-          <Card key={stat.label} className="border-none shadow-xl bg-white/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
+          <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
              <CardContent className="p-5">
-                <div className={`p-2 w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
-                   <stat.icon className={`w-5 h-5 text-slate-600`} />
+                <div className={`p-2 w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
+                   <stat.icon className={`w-5 h-5 text-slate-600 dark:text-slate-400`} />
                 </div>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</p>
-                <h3 className="text-xl font-black mt-1 text-slate-800">{stat.value}</h3>
+                <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{stat.label}</p>
+                <h3 className="text-xl font-black mt-1 text-slate-800 dark:text-slate-200">{stat.value}</h3>
                 <Progress value={(stat.value / bookings.length) * 100} className="h-1 mt-3" />
              </CardContent>
           </Card>
@@ -789,11 +791,11 @@ const BookingsPage = () => {
 
       <div className="space-y-6">
          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 bg-white/80 backdrop-blur-md border-2 border-white p-1.5 rounded-2xl shadow-xl overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-2 border-white dark:border-slate-800 p-1.5 rounded-2xl shadow-xl overflow-x-auto no-scrollbar">
               <Button 
                 variant={statusFilter === 'all' ? 'default' : 'ghost'} 
                 onClick={() => setStatusFilter('all')}
-                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${statusFilter === 'all' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
+                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${statusFilter === 'all' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
               >
                 All Bookings
               </Button>
@@ -802,7 +804,7 @@ const BookingsPage = () => {
                   key={status}
                   variant={statusFilter === status ? 'default' : 'ghost'} 
                   onClick={() => setStatusFilter(status)}
-                  className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 capitalize ${statusFilter === status ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
+                  className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 capitalize ${statusFilter === status ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
                 >
                   {status.replace('_', ' ')}
                 </Button>
@@ -816,13 +818,13 @@ const BookingsPage = () => {
                     placeholder="Search by ID, Guest or Room..." 
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="pl-12 h-12 w-80 bg-white border-2 border-white rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold" 
+                    className="pl-12 h-12 w-80 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold dark:text-white" 
                   />
                </div>
                <Popover>
                   <PopoverTrigger asChild>
-                     <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl relative flex items-center justify-center transition-all hover:scale-105 active:scale-95">
-                        <Filter className="w-5 h-5 text-slate-600" />
+                     <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl relative flex items-center justify-center transition-all hover:scale-105 active:scale-95">
+                        <Filter className="w-5 h-5 text-slate-600 dark:text-slate-400" />
                         {activeFiltersCount > 0 && (
                           <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white animate-scale-in">
                             {activeFiltersCount}
@@ -830,9 +832,9 @@ const BookingsPage = () => {
                         )}
                      </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-80 rounded-2xl border-none shadow-2xl p-5 bg-white/95 backdrop-blur-md space-y-4">
-                     <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                        <h4 className="font-black text-slate-800 uppercase tracking-wider text-xs flex items-center gap-2">
+                  <PopoverContent className="w-80 rounded-2xl border-none shadow-2xl p-5 bg-white/95 dark:bg-slate-900/95 dark:text-white backdrop-blur-md space-y-4">
+                     <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
+                        <h4 className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider text-xs flex items-center gap-2">
                            <Filter className="w-4 h-4 text-blue-500" /> Filter Bookings
                         </h4>
                         {activeFiltersCount > 0 && (
@@ -840,7 +842,7 @@ const BookingsPage = () => {
                             variant="ghost" 
                             size="sm" 
                             onClick={handleResetFilters}
-                            className="h-8 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 font-black text-[10px] uppercase tracking-wider rounded-lg"
+                            className="h-8 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 font-black text-[10px] uppercase tracking-wider rounded-lg"
                           >
                             Reset All
                           </Button>
@@ -851,18 +853,18 @@ const BookingsPage = () => {
                      <div className="space-y-1.5">
                         <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Room Type</label>
                         <Select 
-                          value={filters.roomType}
-                          onValueChange={(val) => setFilters(prev => ({ ...prev, roomType: val }))}
+                           value={filters.roomType}
+                           onValueChange={(val) => setFilters(prev => ({ ...prev, roomType: val }))}
                         >
-                          <SelectTrigger className="h-10 bg-slate-50/50 font-bold border-slate-200 rounded-xl">
-                            <SelectValue placeholder="All Categories" />
-                          </SelectTrigger>
-                          <SelectContent className="rounded-xl border-none shadow-2xl">
-                            <SelectItem value="all">All Room Types</SelectItem>
-                            {roomTypes.map(t => (
-                              <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                            ))}
-                          </SelectContent>
+                           <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
+                             <SelectValue placeholder="All Categories" />
+                           </SelectTrigger>
+                           <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+                             <SelectItem value="all">All Room Types</SelectItem>
+                             {roomTypes.map(t => (
+                               <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                             ))}
+                           </SelectContent>
                         </Select>
                      </div>
 
@@ -870,18 +872,18 @@ const BookingsPage = () => {
                      <div className="space-y-1.5">
                         <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Payment Status</label>
                         <Select 
-                          value={filters.paymentStatus}
-                          onValueChange={(val) => setFilters(prev => ({ ...prev, paymentStatus: val }))}
+                           value={filters.paymentStatus}
+                           onValueChange={(val) => setFilters(prev => ({ ...prev, paymentStatus: val }))}
                         >
-                          <SelectTrigger className="h-10 bg-slate-50/50 font-bold border-slate-200 rounded-xl">
-                            <SelectValue placeholder="All Statuses" />
-                          </SelectTrigger>
-                          <SelectContent className="rounded-xl border-none shadow-2xl">
-                            <SelectItem value="all">All Payment Statuses</SelectItem>
-                            <SelectItem value="paid">Paid</SelectItem>
-                            <SelectItem value="partial">Partial</SelectItem>
-                            <SelectItem value="pending">Pending</SelectItem>
-                          </SelectContent>
+                           <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
+                             <SelectValue placeholder="All Statuses" />
+                           </SelectTrigger>
+                           <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+                             <SelectItem value="all">All Payment Statuses</SelectItem>
+                             <SelectItem value="paid">Paid</SelectItem>
+                             <SelectItem value="partial">Partial</SelectItem>
+                             <SelectItem value="pending">Pending</SelectItem>
+                           </SelectContent>
                         </Select>
                      </div>
 
@@ -894,14 +896,14 @@ const BookingsPage = () => {
                              placeholder="Min"
                              value={filters.minAmount}
                              onChange={(e) => setFilters(prev => ({ ...prev, minAmount: e.target.value }))}
-                             className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                             className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
                            />
                            <Input 
                              type="number"
                              placeholder="Max"
                              value={filters.maxAmount}
                              onChange={(e) => setFilters(prev => ({ ...prev, maxAmount: e.target.value }))}
-                             className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                             className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
                            />
                         </div>
                      </div>
@@ -910,7 +912,7 @@ const BookingsPage = () => {
             </div>
          </div>
 
-         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
+         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
             <CardContent className="p-0">
                 <DataTable 
                   columns={columns}
@@ -923,13 +925,13 @@ const BookingsPage = () => {
 
       {/* Add/Edit Booking Modal */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="w-full max-w-lg rounded-[2rem] border-none shadow-2xl p-6 bg-white overflow-hidden">
-          <DialogHeader className="pb-4 border-b">
-            <DialogTitle className="text-xl font-black text-slate-800 flex items-center gap-3">
-              <Calendar className="w-6 h-6 text-blue-600" />
+        <DialogContent className="w-full max-w-lg rounded-[2rem] border-none shadow-2xl p-6 bg-white dark:bg-slate-900 overflow-hidden">
+          <DialogHeader className="pb-4 border-b dark:border-slate-800">
+            <DialogTitle className="text-xl font-black text-slate-800 dark:text-slate-100 flex items-center gap-3">
+              <Calendar className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               {editingBooking ? 'Edit Reservation' : 'New Reservation'}
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-400 font-bold uppercase tracking-widest">
+            <DialogDescription className="text-xs text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest">
               Provide guest details and room allocation parameters
             </DialogDescription>
           </DialogHeader>
@@ -937,19 +939,19 @@ const BookingsPage = () => {
           <form onSubmit={handleFormSubmit} className="space-y-4 pt-4">
             {/* Guest Name */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Guest Name</label>
+              <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Guest Name</label>
               <Input 
                 value={formState.guestName}
                 onChange={(e) => handleFormChange('guestName', e.target.value)}
                 placeholder="e.g., Jane Doe"
-                className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                className="h-11 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               {/* Room Type */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Room Type</label>
+                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Room Type</label>
                 <Select 
                   value={formState.roomType}
                   onValueChange={(val) => {
@@ -960,10 +962,10 @@ const BookingsPage = () => {
                     }
                   }}
                 >
-                  <SelectTrigger className="h-11 bg-slate-50/50 font-bold border-slate-200 rounded-xl">
+                  <SelectTrigger className="h-11 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
                     <SelectValue placeholder="Select Type" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                  <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
                     {roomTypes.map(t => (
                       <SelectItem key={t.id} value={t.id}>{t.name} (₹{t.base_price})</SelectItem>
                     ))}
@@ -973,15 +975,15 @@ const BookingsPage = () => {
 
               {/* Room Number */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Room Number</label>
+                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Room Number</label>
                 <Select 
                   value={formState.roomNumber}
                   onValueChange={(val) => handleFormChange('roomNumber', val)}
                 >
-                  <SelectTrigger className="h-11 bg-slate-50/50 font-bold border-slate-200 rounded-xl">
+                  <SelectTrigger className="h-11 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
                     <SelectValue placeholder="Select Room" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-none shadow-2xl flex flex-col">
+                  <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800 flex flex-col">
                     {rooms
                       .filter(r => !formState.roomType || r.room_type === formState.roomType)
                       .map(r => (
@@ -996,23 +998,23 @@ const BookingsPage = () => {
             <div className="grid grid-cols-2 gap-4">
               {/* Check-In */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Check-In Date</label>
+                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Check-In Date</label>
                 <Input 
                   type="date"
                   value={formState.checkIn}
                   onChange={(e) => handleFormChange('checkIn', e.target.value)}
-                  className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                  className="h-11 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
                 />
               </div>
 
               {/* Check-Out */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Check-Out Date</label>
+                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Check-Out Date</label>
                 <Input 
                   type="date"
                   value={formState.checkOut}
                   onChange={(e) => handleFormChange('checkOut', e.target.value)}
-                  className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                  className="h-11 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
                 />
               </div>
             </div>
@@ -1020,37 +1022,37 @@ const BookingsPage = () => {
             <div className="grid grid-cols-3 gap-3">
               {/* Adults */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Adults</label>
+                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Adults</label>
                 <Input 
                   type="number"
                   value={formState.adults}
                   onChange={(e) => handleFormChange('adults', e.target.value)}
-                  className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                  className="h-11 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
                 />
               </div>
 
               {/* Children */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Children</label>
+                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Children</label>
                 <Input 
                   type="number"
                   value={formState.children}
                   onChange={(e) => handleFormChange('children', e.target.value)}
-                  className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                  className="h-11 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
                 />
               </div>
 
               {/* Payment Status */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Payment</label>
+                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Payment</label>
                 <Select 
                   value={formState.paymentStatus}
                   onValueChange={(val) => handleFormChange('paymentStatus', val)}
                 >
-                  <SelectTrigger className="h-11 bg-slate-50/50 font-bold border-slate-200 rounded-xl">
+                  <SelectTrigger className="h-11 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                  <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
                     <SelectItem value="paid">Paid</SelectItem>
                     <SelectItem value="partial">Partial</SelectItem>
                     <SelectItem value="pending">Pending</SelectItem>
@@ -1062,40 +1064,40 @@ const BookingsPage = () => {
             <div className="grid grid-cols-2 gap-4">
               {/* Total Amount */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Total Amount (₹)</label>
+                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Total Amount (₹)</label>
                 <Input 
                   type="number"
                   value={formState.totalAmount}
                   onChange={(e) => handleFormChange('totalAmount', e.target.value)}
-                  className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-black"
+                  className="h-11 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-black dark:text-white"
                 />
               </div>
 
               {/* Paid Amount */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Paid Amount (₹)</label>
+                <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Paid Amount (₹)</label>
                 <Input 
                   type="number"
                   value={formState.paidAmount}
                   onChange={(e) => handleFormChange('paidAmount', e.target.value)}
-                  className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-black"
+                  className="h-11 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-black dark:text-white"
                 />
               </div>
             </div>
 
-            <DialogFooter className="pt-4 border-t gap-2 sm:gap-0">
+            <DialogFooter className="pt-4 border-t dark:border-slate-800 gap-2 sm:gap-0">
               <Button 
                 type="button" 
                 variant="outline" 
                 onClick={() => setIsFormOpen(false)}
-                className="rounded-xl font-bold"
+                className="rounded-xl font-bold dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Cancel
               </Button>
               <Button 
                 type="submit" 
                 disabled={isSubmitting}
-                className="bg-blue-600 hover:bg-blue-700 rounded-xl font-bold"
+                className="bg-blue-600 hover:bg-blue-700 rounded-xl font-bold text-white"
               >
                 {isSubmitting ? 'Saving...' : (editingBooking ? 'Save Changes' : 'Confirm Booking')}
               </Button>
@@ -1106,12 +1108,12 @@ const BookingsPage = () => {
 
       {/* View Booking Details Modal */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="w-full max-w-md rounded-[2.5rem] border-none shadow-2xl p-6 bg-white overflow-hidden">
-          <DialogHeader className="pb-4 border-b">
+        <DialogContent className="w-full max-w-md rounded-[2.5rem] border-none shadow-2xl p-6 bg-white dark:bg-slate-900 overflow-hidden">
+          <DialogHeader className="pb-4 border-b dark:border-slate-800">
             <div className="flex justify-between items-start">
               <div>
-                <DialogTitle className="text-xl font-black text-slate-800 uppercase">{selectedBooking?.guestName}</DialogTitle>
-                <DialogDescription className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-1">
+                <DialogTitle className="text-xl font-black text-slate-800 dark:text-slate-100 uppercase">{selectedBooking?.guestName}</DialogTitle>
+                <DialogDescription className="text-xs text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mt-1">
                   Booking Reference: #{selectedBooking?.id.slice(-6).toUpperCase()}
                 </DialogDescription>
               </div>
@@ -1123,51 +1125,51 @@ const BookingsPage = () => {
 
           <div className="py-4 space-y-4 text-sm">
             {/* Stay Information */}
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-2.5">
-              <h5 className="font-extrabold text-[10px] text-slate-400 uppercase tracking-widest">Stay Specifications</h5>
-              <div className="grid grid-cols-2 gap-3 text-slate-600 font-medium">
+            <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-2.5">
+              <h5 className="font-extrabold text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-widest">Stay Specifications</h5>
+              <div className="grid grid-cols-2 gap-3 text-slate-600 dark:text-slate-400 font-medium">
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-bold">ROOM NUMBER</span>
-                  <span className="font-bold text-slate-800">Room {selectedBooking?.roomNumber}</span>
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold">ROOM NUMBER</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">Room {selectedBooking?.roomNumber}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-bold">TOTAL OCCUPANCY</span>
-                  <span className="font-bold text-slate-800">{selectedBooking?.adults} Adults {selectedBooking?.children ? `, ${selectedBooking.children} Kids` : ''}</span>
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold">TOTAL OCCUPANCY</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">{selectedBooking?.adults} Adults {selectedBooking?.children ? `, ${selectedBooking.children} Kids` : ''}</span>
                 </div>
-                <div className="col-span-2 border-t pt-2 mt-2 flex justify-between">
+                <div className="col-span-2 border-t pt-2 mt-2 dark:border-slate-800 flex justify-between">
                   <div>
-                    <span className="text-[10px] text-slate-400 block font-bold">CHECK-IN</span>
-                    <span className="font-bold text-slate-800">{selectedBooking && new Date(selectedBooking.checkIn).toLocaleDateString()}</span>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold">CHECK-IN</span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">{selectedBooking && new Date(selectedBooking.checkIn).toLocaleDateString()}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-slate-400 block font-bold">CHECK-OUT</span>
-                    <span className="font-bold text-slate-800">{selectedBooking && new Date(selectedBooking.checkOut).toLocaleDateString()}</span>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold">CHECK-OUT</span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">{selectedBooking && new Date(selectedBooking.checkOut).toLocaleDateString()}</span>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Financial Ledger */}
-            <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100/30 space-y-2.5">
-              <h5 className="font-extrabold text-[10px] text-blue-700/70 uppercase tracking-widest">Financial Summary</h5>
+            <div className="p-4 bg-blue-50/50 dark:bg-blue-950/20 rounded-2xl border border-blue-100/30 dark:border-blue-900/30 space-y-2.5">
+              <h5 className="font-extrabold text-[10px] text-blue-700/70 dark:text-blue-400/70 uppercase tracking-widest">Financial Summary</h5>
               <div className="flex justify-between items-center">
                 <div>
-                  <span className="text-[10px] text-blue-600/70 block font-bold">TOTAL CHARGES</span>
-                  <span className="font-black text-slate-800 text-lg">₹{selectedBooking?.totalAmount.toLocaleString()}</span>
+                  <span className="text-[10px] text-blue-600/70 dark:text-blue-400/70 block font-bold">TOTAL CHARGES</span>
+                  <span className="font-black text-slate-800 dark:text-slate-100 text-lg">₹{selectedBooking?.totalAmount.toLocaleString()}</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] text-blue-600/70 block font-bold">PAID TO DATE</span>
-                  <span className="font-black text-emerald-600 text-lg">₹{selectedBooking?.paidAmount.toLocaleString()}</span>
+                  <span className="text-[10px] text-blue-600/70 dark:text-blue-400/70 block font-bold">PAID TO DATE</span>
+                  <span className="font-black text-emerald-600 dark:text-emerald-400 text-lg">₹{selectedBooking?.paidAmount.toLocaleString()}</span>
                 </div>
               </div>
-              <div className="border-t border-blue-100/40 pt-2 flex justify-between items-center text-xs font-bold text-slate-600">
+              <div className="border-t border-blue-100/40 dark:border-blue-900/40 pt-2 flex justify-between items-center text-xs font-bold text-slate-600 dark:text-slate-400">
                 <span>Payment Mode: Credit/Online</span>
-                <span className="uppercase text-[10px] px-2.5 py-0.5 rounded bg-white text-blue-600 border border-blue-100">{selectedBooking?.paymentStatus}</span>
+                <span className="uppercase text-[10px] px-2.5 py-0.5 rounded bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900">{selectedBooking?.paymentStatus}</span>
               </div>
             </div>
           </div>
 
-          <DialogFooter className="pt-2 border-t">
+          <DialogFooter className="pt-2 border-t dark:border-slate-800">
             <Button
               type="button"
               onClick={() => setIsViewOpen(false)}

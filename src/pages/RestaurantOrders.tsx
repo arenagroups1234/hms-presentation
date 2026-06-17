@@ -734,11 +734,11 @@ const RestaurantOrders = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">
+      <div className="w-full">
         {/* Orders Console */}
-        <div className="xl:col-span-8 space-y-8 min-w-0">
-           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 flex-wrap">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <div className="w-full space-y-8 min-w-0">
+           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-auto shrink-0">
                 <TabsList className="bg-white/80 backdrop-blur-md border-2 border-white p-1.5 rounded-2xl shadow-xl h-14 overflow-x-auto min-w-max no-scrollbar">
                   <TabsTrigger value="all" className="rounded-xl px-8 font-black text-xs uppercase data-[state=active]:bg-slate-900 data-[state=active]:text-white">Live Monitor</TabsTrigger>
                   <TabsTrigger value="dine_in" className="rounded-xl px-8 font-black text-xs uppercase data-[state=active]:bg-slate-900 data-[state=active]:text-white flex gap-2"><UtensilsCrossed className="w-3.5 h-3.5" /> Dine-In</TabsTrigger>
@@ -747,14 +747,14 @@ const RestaurantOrders = () => {
                 </TabsList>
               </Tabs>
 
-              <div className="flex items-center gap-3">
-                 <div className="relative group">
+              <div className="flex items-center gap-3 w-full lg:w-auto">
+                 <div className="relative group flex-1 lg:flex-none">
                     <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
                     <Input 
                       placeholder="Search KOT / Customer..." 
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="pl-12 h-12 w-64 bg-white border-2 border-white rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold" 
+                      className="pl-12 h-12 w-full lg:w-64 bg-white border-2 border-white rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold" 
                     />
                  </div>
                  <Popover>
@@ -853,113 +853,6 @@ const RestaurantOrders = () => {
                     data={filteredOrders}
                     searchPlaceholder="Filter live orders..."
                   />
-              </CardContent>
-           </Card>
-        </div>
-
-        {/* Kitchen KOT Panel */}
-        <div className="xl:col-span-4 space-y-6">
-           <Card className="border-none shadow-2xl bg-slate-900 text-white overflow-hidden rounded-[2.5rem]">
-              <CardHeader className="bg-white/5 border-b border-white/5 pb-4">
-                 <div className="flex items-center justify-between">
-                    <CardTitle className="text-xl font-black flex items-center gap-3">
-                       <Zap className="w-6 h-6 text-orange-400 fill-orange-400" /> KOT WORKFLOW
-                    </CardTitle>
-                    <Badge className="bg-orange-500 text-white border-none font-black text-[10px]">LIVE FEED</Badge>
-                 </div>
-              </CardHeader>
-              <CardContent className="p-0 max-h-[700px] overflow-y-auto scrollbar-hide">
-                 <div className="divide-y divide-white/5">
-                    {orders.filter(o => ['pending', 'preparing', 'ready'].includes(o.status)).slice(0, 8).map((kot) => (
-                       <div key={kot.id} className="p-5 hover:bg-white/5 transition-colors cursor-pointer group">
-                          <div className="flex justify-between items-start mb-3">
-                             <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                   <span className="font-black text-xs text-orange-400">{kot.kotNumber}</span>
-                                   <span className="text-[10px] font-bold text-slate-500">EST. {kot.estimatedTime}M</span>
-                                </div>
-                                <h4 className="font-black text-sm uppercase">{kot.customerName}</h4>
-                             </div>
-                             <div className="flex flex-col items-end">
-                                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${kot.status === 'ready' ? 'bg-emerald-500 text-white' : 'bg-white/10 text-slate-300'}`}>
-                                   {kot.status.toUpperCase()}
-                                </span>
-                                <span className="text-[9px] font-bold text-slate-500 mt-1">{new Date(kot.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                             </div>
-                          </div>
-                          
-                          <div className="space-y-1.5 mb-4">
-                             {kot.items.map((item, idx) => (
-                                <div key={idx} className="flex justify-between text-xs font-bold text-slate-400 group-hover:text-slate-200">
-                                   <span>{item.quantity}x {item.name}</span>
-                                   {item.notes && <span className="text-orange-400/80 text-[10px] italic">★ {item.notes}</span>}
-                                </div>
-                             ))}
-                          </div>
-
-                          <div className="flex gap-2">
-                             <Button 
-                                size="sm" 
-                                className="flex-1 h-8 bg-blue-600 hover:bg-blue-700 text-[10px] font-black uppercase rounded-lg"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  const nextStatus = kot.status === 'pending' ? 'preparing' : (kot.status === 'preparing' ? 'ready' : 'completed');
-                                  handleUpdateStatus(kot.id, nextStatus as any);
-                                }}
-                             >
-                                {kot.status === 'pending' ? 'Start Prep' : (kot.status === 'preparing' ? 'Mark Ready' : 'Serve')}
-                             </Button>
-                             <Button 
-                                size="sm" 
-                                variant="outline" 
-                                className="h-8 border-white/10 hover:bg-white/10 text-[10px] font-black uppercase rounded-lg"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedOrder(kot);
-                                  setIsViewOpen(true);
-                                }}
-                             >
-                                Details
-                             </Button>
-                          </div>
-                       </div>
-                    ))}
-                 </div>
-              </CardContent>
-              <div className="p-6 bg-white/5 border-t border-white/5">
-                  <Button 
-                    className="w-full h-12 bg-white text-slate-900 hover:bg-slate-100 font-black rounded-xl uppercase tracking-widest text-xs"
-                    onClick={() => toast({ title: "Kitchen Display System", description: "Redirecting to full-screen KDS monitor..." })}
-                  >
-                     View Kitchen Dashboard <ArrowUpRight className="w-4 h-4 ml-2" />
-                  </Button>
-              </div>
-           </Card>
-
-           {/* Quick Analytics Card */}
-           <Card className="border-none shadow-2xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white rounded-[2.5rem] overflow-hidden">
-              <CardContent className="p-8">
-                 <div className="flex items-center gap-3 mb-6">
-                    <div className="p-3 bg-white/20 rounded-2xl backdrop-blur-md"><BarChart3 className="w-6 h-6" /></div>
-                    <div>
-                       <h4 className="font-black text-sm uppercase tracking-tighter">Kitchen Efficiency</h4>
-                       <p className="text-[10px] text-emerald-100 font-bold">AVG. PREP TIME: 14.2 MIN</p>
-                    </div>
-                 </div>
-                 <div className="space-y-4">
-                    <div className="space-y-2">
-                       <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
-                          <span>Peak Period Prep</span>
-                          <span>85%</span>
-                       </div>
-                       <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
-                          <div className="h-full bg-white shadow-[0_0_10px_white]" style={{ width: '85%' }} />
-                       </div>
-                    </div>
-                    <p className="text-[10px] font-medium leading-relaxed opacity-80 italic text-center pt-2">
-                       "Order volume is 12% higher than yesterday. Kitchen performance remains optimal."
-                    </p>
-                 </div>
               </CardContent>
            </Card>
         </div>

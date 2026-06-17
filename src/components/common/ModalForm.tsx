@@ -46,7 +46,7 @@ export function ModalForm({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn(sizeClasses[size], "max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden", className)}>
-        <DialogHeader className="p-6 pb-4 border-b">
+        <DialogHeader className="p-6 pb-4 border-b dark:border-slate-800">
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
@@ -55,7 +55,7 @@ export function ModalForm({
           {children}
         </div>
 
-        <DialogFooter className="p-6 pt-4 border-t bg-muted/50">
+        <DialogFooter className="p-6 pt-4 border-t dark:border-slate-800 bg-muted/50">
           <Button
             type="button"
             variant="outline"

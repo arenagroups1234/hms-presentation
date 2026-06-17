@@ -28,6 +28,16 @@ import {
   ShieldCheck,
   Download,
   Building2,
+  Wifi,
+  Smartphone,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight
+} from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
   Printer
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -43,6 +53,8 @@ export default function HotelAdmins() {
   const [editingStaff, setEditingStaff] = useState<any | null>(null);
   const [viewingStaff, setViewingStaff] = useState<any | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
   const { toast } = useToast();
 
   const [formState, setFormState] = useState({
@@ -65,19 +77,27 @@ export default function HotelAdmins() {
       await new Promise(resolve => setTimeout(resolve, 800));
       
       const mockHotels = [
-        { id: '1', name: 'Grand Plaza Hotel' },
-        { id: '2', name: 'Seaside Resort' },
-        { id: '3', name: 'Mountain View Lodge' },
-        { id: '4', name: 'City Center Inn' },
-        { id: '5', name: 'Royal Heritage Palace' },
+        { id: 'ER8616TD', name: 'TD Associates' },
+        { id: 'ER1430C.', name: 'C.DHARMARAJ' },
+        { id: 'ER3033CA', name: 'CSSPL' },
+        { id: 'ER5107Ba', name: 'Baba Sidhnath Repo Agency' },
+        { id: 'ER8108KR', name: 'KRISHNA SERVICES' },
+        { id: 'ER9917GO', name: 'GOLDY ASSOCIATES' },
+        { id: 'ER7389Sa', name: 'Sai Enterprise' },
+        { id: 'ER4855SR', name: 'SRIDEVI ENTERPRISES' }
       ];
 
       const mockAdmins = [
-        { id: 'ADM-101', name: 'Amit Sharma', email: 'amit@grandplaza.com', mobile: '9876543210', role: 'Admin', city: 'Mumbai', state: 'Maharashtra', status: 'Active', created_on: '2023-01-15', hotelId: '1' },
-        { id: 'ADM-102', name: 'Suresh Raina', email: 'suresh@seasideresort.com', mobile: '8765432109', role: 'Manager', city: 'Panaji', state: 'Goa', status: 'Active', created_on: '2023-03-20', hotelId: '2' },
-        { id: 'ADM-103', name: 'Priya Singh', email: 'priya@mountainview.com', mobile: '7654321098', role: 'Receptionist', city: 'Shimla', state: 'HP', status: 'Active', created_on: '2023-06-10', hotelId: '3' },
-        { id: 'ADM-104', name: 'Vikram Seth', email: 'vikram@cityinn.com', mobile: '6543210987', role: 'Staff', city: 'Delhi', state: 'Delhi', status: 'Inactive', created_on: '2024-01-05', hotelId: '4' },
-        { id: 'ADM-105', name: 'Ananya Panday', email: 'ananya@royalpalace.com', mobile: '5432109876', role: 'Admin', city: 'Jaipur', state: 'Rajasthan', status: 'Active', created_on: '2023-05-15', hotelId: '5' },
+        { id: '129706', name: 'Kapil Kumar', email: 'ranakapilrana381@gmail.com', mobile: '9109707828', role: 'repoagent', city: 'Ghaziabad', state: 'Uttar pradesh', status: 'Active', created_on: '2026-06-16', hotelId: 'ER8616TD', otpVerified: true, hasDevice: false, wifiStatus: 'green' },
+        { id: '129705', name: 'kishor', email: 'kishore@gmail.com', mobile: '7200717995', role: 'repoagent', city: 'Dindivanam', state: 'Tamil Nadu', status: 'Active', created_on: '2026-06-16', hotelId: 'ER1430C.', otpVerified: true, hasDevice: false, wifiStatus: 'red' },
+        { id: '129704', name: "mahesh\nveeru", email: 'goolimahesh9@gmail.com', mobile: '8867676226', role: 'repoagent', city: 'mysore', state: 'karanataka', status: 'Active', created_on: '2026-06-16', hotelId: 'ER3033CA', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
+        { id: '129703', name: "Manish\nkumar", email: 'manishkumar697585@gmail.com', mobile: '8789291159', role: 'repoagent', city: 'gaya', state: 'bihar', status: 'Active', created_on: '2026-06-16', hotelId: 'ER5107Ba', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
+        { id: '129702', name: 'sujet', email: 'aujeetk6566@gmail.com', mobile: '9044449324', role: 'repoagent', city: 'Malihabad', state: 'Uttar Pradesh', status: 'Active', created_on: '2026-06-16', hotelId: 'ER8108KR', otpVerified: false, hasDevice: false, wifiStatus: 'red' },
+        { id: '129701', name: 'shivaja veeru', email: 'gowdsg777@gmail.com', mobile: '9902168083', role: 'repoagent', city: 'hunasur', state: 'karanataka', status: 'Active', created_on: '2026-06-16', hotelId: 'ER3033CA', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
+        { id: '129700', name: 'Shoyebali', email: 'fr90924@gmail.com', mobile: '7300693735', role: 'officestaff', city: 'Hapur', state: 'Uttar pradesh', status: 'Active', created_on: '2026-06-16', hotelId: 'ER8616TD', otpVerified: true, hasDevice: false, wifiStatus: 'green' },
+        { id: '129699', name: 'badal Anwar', email: 'badlkewatbalkewat9@gmail.com', mobile: '6350169508', role: 'repoagent', city: 'Bundi', state: 'Rajasthan', status: 'Active', created_on: '2026-06-16', hotelId: 'ER9917GO', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
+        { id: '129698', name: "Naresh\nKumar", email: 'nareshkmr669@gmail.com', mobile: '9080304085', role: 'repoagent', city: 'Coimbatore', state: 'Tamilnadu', status: 'Active', created_on: '2026-06-16', hotelId: 'ER7389Sa', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
+        { id: '129697', name: 'INAYATH', email: 'inayathhospet@gmail.com', mobile: '9731132455', role: 'repoagent', city: 'Hospet', state: 'karnaataka', status: 'Active', created_on: '2026-06-16', hotelId: 'ER4855SR', otpVerified: true, hasDevice: true, wifiStatus: 'red' }
       ];
       
       setStaff(mockAdmins);
@@ -103,6 +123,17 @@ export default function HotelAdmins() {
     );
   }, [staff, searchTerm]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = Math.min(startIndex + rowsPerPage, filteredStaff.length);
+  const paginatedStaff = useMemo(() => {
+    return filteredStaff.slice(startIndex, endIndex);
+  }, [filteredStaff, startIndex, endIndex]);
+
+  const handleExport = () => {
   const handlePrintReport = () => {
     if (filteredStaff.length === 0) {
       toast({ title: 'No data to print', variant: 'destructive' });
@@ -270,7 +301,7 @@ export default function HotelAdmins() {
     await new Promise(resolve => setTimeout(resolve, 800));
 
     const newAdmin = {
-      id: editingStaff ? editingStaff.id : `ADM-${Math.floor(Math.random() * 900) + 100}`,
+      id: editingStaff ? editingStaff.id : (staff.length > 0 ? (Math.max(...staff.map(s => parseInt(s.id) || 0)) + 1).toString() : '129707'),
       name: formState.name,
       email: formState.email,
       mobile: formState.mobile,
@@ -279,14 +310,17 @@ export default function HotelAdmins() {
       state: formState.state,
       status: formState.status,
       created_on: editingStaff ? editingStaff.created_on : new Date().toISOString().split('T')[0],
-      hotelId: formState.hotelId
+      hotelId: formState.hotelId,
+      otpVerified: editingStaff ? editingStaff.otpVerified : true,
+      hasDevice: editingStaff ? (editingStaff.hasDevice ?? false) : false,
+      wifiStatus: editingStaff ? (editingStaff.wifiStatus ?? 'red') : 'red'
     };
 
     if (editingStaff) {
       setStaff(prev => prev.map(s => s.id === editingStaff.id ? newAdmin : s));
       toast({ title: 'Profile Updated' });
     } else {
-      setStaff(prev => [newAdmin, ...prev]);
+      setStaff(prev => [...prev, newAdmin]);
       toast({ title: 'User Added Successfully' });
     }
 
@@ -295,18 +329,16 @@ export default function HotelAdmins() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-3 sm:p-6">
-      {/* Top Header Section */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 bg-card p-4 rounded-xl shadow-sm border border-border">
-        <div className="relative w-full sm:w-96">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Search..." 
-            className="pl-10 h-10 bg-muted border-border rounded-lg focus:ring-primary"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+    <div className="p-6 space-y-6 animate-fade-in bg-[#f8f9fa] min-h-screen">
+      {/* Title Header Section */}
+      <div className="flex items-center justify-between pb-2">
+        <div className="flex items-center gap-2 text-slate-800">
+          <span className="text-lg">👤</span>
+          <h1 className="text-xl font-medium tracking-tight">User List</h1>
         </div>
+        <div className="flex items-center gap-2">
+          <Button onClick={handleAdd} className="h-8 px-4 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded font-medium text-xs transition-all">
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <Button onClick={handleExport} variant="outline" className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 border-border hover:bg-muted text-emerald-600 border-emerald-200 bg-emerald-50/50">
             <Download className="h-4 w-4" />
@@ -320,111 +352,241 @@ export default function HotelAdmins() {
             <Plus className="h-4 w-4" />
             Add User
           </Button>
+          <Button variant="outline" onClick={handleExport} className="h-8 px-4 rounded font-medium text-xs border-slate-200 hover:bg-slate-50 gap-1.5 bg-white">
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </Button>
         </div>
       </div>
 
-      {/* Stacked Admin Management UI */}
-      <div className="space-y-3">
-        {/* Table Header (Hidden on Mobile, Visible on Desktop for alignment) */}
-        <div className="hidden lg:grid grid-cols-12 px-6 py-3 bg-muted border border-border rounded-t-xl text-[11px] font-black text-muted-foreground uppercase tracking-wider items-center">
-          <div className="col-span-1">S.No</div>
-          <div className="col-span-2">User Details</div>
-          <div className="col-span-3">Contact & Identification</div>
-          <div className="col-span-2">Role & Location</div>
-          <div className="col-span-1">Status</div>
-          <div className="col-span-1">Created</div>
-          <div className="col-span-2 text-right">Actions</div>
+      {/* Search Bar Section */}
+      <div className="w-full max-w-[280px]">
+        <Input 
+          placeholder="Search .." 
+          className="h-9 bg-white border-slate-300 rounded focus:ring-1 focus:ring-slate-400 text-sm font-normal py-1 px-3 shadow-none focus-visible:ring-0"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-40 bg-white rounded-lg border">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
         </div>
-
-        {isLoading ? (
-          <div className="bg-card p-20 rounded-xl border border-border text-center">
-             <div className="flex flex-col items-center gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Synchronizing Directory...</span>
-              </div>
+      ) : (
+        <div className="bg-white rounded-lg overflow-hidden border border-slate-200 shadow-none">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-white text-slate-700 text-xs font-semibold text-left border-b border-slate-200">
+                  <th className="px-3 py-3 w-12 text-left">S.No</th>
+                  <th className="px-3 py-3 w-16 text-left">Id</th>
+                  <th className="px-3 py-3">Name</th>
+                  <th className="px-3 py-3">Email</th>
+                  <th className="px-3 py-3">Role</th>
+                  <th className="px-3 py-3">City</th>
+                  <th className="px-3 py-3">State</th>
+                  <th className="px-3 py-3">Mobile</th>
+                  <th className="px-2 py-3 text-center w-14">OTP</th>
+                  <th className="px-3 py-3 text-center w-20">Status</th>
+                  <th className="px-3 py-3 w-24">Created On</th>
+                  <th className="px-3 py-3 w-36 text-left">Actions</th>
+                  <th className="px-4 py-3 text-left"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedStaff.length === 0 ? (
+                  <tr>
+                    <td colSpan={13} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
+                      No user records found.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedStaff.map((admin, index) => {
+                    const hotel = hotels.find(h => h.id === admin.hotelId);
+                    const formattedDate = admin.created_on 
+                      ? `${new Date(admin.created_on).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })},\n${new Date(admin.created_on).getFullYear()}` 
+                      : 'N/A';
+                    return (
+                      <tr 
+                        key={admin.id} 
+                        className={cn(
+                          "border-b border-slate-100 transition-colors text-slate-700 text-xs",
+                          (startIndex + index) % 2 === 0 ? "bg-[#f9f9f9]" : "bg-white"
+                        )}
+                      >
+                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                          {startIndex + index + 1}
+                        </td>
+                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                          {admin.id}
+                        </td>
+                        <td className="px-3 py-4 text-left font-normal text-slate-800 whitespace-pre-line leading-tight">
+                          {admin.name}
+                        </td>
+                        <td className="px-3 py-4 text-left font-normal text-slate-500 truncate max-w-[180px]" title={admin.email}>
+                          {admin.email}
+                        </td>
+                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                          {admin.role}
+                        </td>
+                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                          {admin.city}
+                        </td>
+                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                          {admin.state}
+                        </td>
+                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                          {admin.mobile}
+                        </td>
+                        <td className="px-2 py-4 text-center">
+                          <div className={cn(
+                            "w-4 h-5 border-2 rounded mx-auto flex items-center justify-center bg-white",
+                            admin.otpVerified !== false ? "border-green-500 text-green-500" : "border-rose-500 text-rose-500"
+                          )}>
+                            <div className={cn(
+                              "w-1 h-2 rounded-xs",
+                              admin.otpVerified !== false ? "bg-green-500" : "bg-rose-500"
+                            )} />
+                          </div>
+                        </td>
+                        <td className="px-3 py-4 text-center">
+                          <span className={cn(
+                            "px-2.5 py-0.5 rounded-full text-xs font-semibold text-white inline-block",
+                            admin.status === 'Active' ? "bg-emerald-500" : "bg-slate-400"
+                          )}>
+                            {admin.status}
+                          </span>
+                        </td>
+                        <td className="px-3 py-4 text-left text-slate-500 whitespace-pre-line leading-tight">
+                          {formattedDate}
+                        </td>
+                        <td className="px-3 py-4">
+                          <div className="flex items-center justify-start gap-1">
+                            {/* Update Status icon button */}
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 p-0"
+                              onClick={() => handleUpdateAction(admin)}
+                              title="Toggle Status"
+                            >
+                              <RefreshCw className="h-4.5 w-4.5" />
+                            </Button>
+                            {/* View Details icon button */}
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-0"
+                              onClick={() => handleView(admin)}
+                              title="View Profile Details"
+                            >
+                              <Eye className="h-4.5 w-4.5" />
+                            </Button>
+                            {/* Edit Pencil icon button */}
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded text-amber-600 hover:text-amber-700 hover:bg-amber-50 p-0"
+                              onClick={() => handleEdit(admin)}
+                              title="Edit"
+                            >
+                              <Pencil className="h-4.5 w-4.5" />
+                            </Button>
+                            {/* Delete close icon button */}
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-0"
+                              onClick={() => handleDelete(admin.id)}
+                              title="Delete"
+                            >
+                              <Trash2 className="h-4.5 w-4.5" />
+                            </Button>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 text-left font-normal text-slate-700">
+                          {hotel ? `${hotel.name} (${hotel.id})` : 'N/A'}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
-        ) : filteredStaff.length === 0 ? (
-          <div className="bg-card p-20 rounded-xl border border-border text-center text-muted-foreground font-medium">
-            No users found matching your search.
-          </div>
-        ) : (
-          filteredStaff.map((admin, index) => (
-            <div key={admin.id} className="bg-card p-4 lg:p-6 rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/20 transition-all group animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <div className="lg:grid lg:grid-cols-12 flex flex-col gap-4 items-center">
-                
-                {/* S.No & ID */}
-                <div className="col-span-1 flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:gap-1 w-full lg:w-auto border-b lg:border-none pb-2 lg:pb-0 border-border">
-                  <span className="bg-muted text-muted-foreground text-[10px] font-black w-6 h-6 rounded-full flex items-center justify-center">{index + 1}</span>
-                  <span className="font-mono text-[10px] font-bold text-primary bg-primary/5 px-1.5 py-0.5 rounded">{admin.id}</span>
-                </div>
-
-                {/* Name & Email (Stacked) */}
-                <div className="col-span-2 flex flex-col w-full text-center lg:text-left">
-                  <span className="font-black text-foreground leading-tight truncate">{admin.name}</span>
-                  <span className="text-xs text-muted-foreground truncate mt-0.5">{admin.email}</span>
-                </div>
-
-                {/* Role, Hotel & Mobile */}
-                <div className="col-span-3 flex flex-col w-full text-center lg:text-left gap-1">
-                  <div className="flex flex-wrap lg:flex-nowrap items-center justify-center lg:justify-start gap-2">
-                    <Badge variant="outline" className="bg-primary/5 border-primary/10 text-primary font-black px-2 py-0.5 rounded text-[10px] uppercase">
-                      {admin.role}
-                    </Badge>
-                    <span className="text-[10px] font-black text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100 flex items-center gap-1">
-                      <Building2 className="h-2.5 w-2.5" />
-                      {hotels.find(h => h.id === admin.hotelId)?.name || 'No Hotel'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-center lg:justify-start gap-1.5 text-muted-foreground mt-1">
-                    <Phone className="h-3 w-3" />
-                    <span className="text-xs font-bold">{admin.mobile}</span>
-                  </div>
-                </div>
-
-                {/* Location (Stacked) */}
-                <div className="col-span-2 flex flex-col items-center lg:items-start w-full">
-                  <div className="flex items-center gap-1 text-muted-foreground">
-                    <MapPin className="h-3 w-3 text-red-400" />
-                    <span className="text-xs font-bold">{admin.city}</span>
-                  </div>
-                  <span className="text-[10px] font-black text-muted-foreground uppercase tracking-wider ml-4">{admin.state}</span>
-                </div>
-
-                {/* Status */}
-                <div className="col-span-1 flex justify-center w-full">
-                  <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full ${admin.status === 'Active' ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-red-500/10 text-red-500 dark:text-red-400'}`}>
-                    <div className={`h-1.5 w-1.5 rounded-full ${admin.status === 'Active' ? 'bg-green-500' : 'bg-red-500'}`} />
-                    <span className="text-[10px] font-black uppercase">{admin.status}</span>
-                  </div>
-                </div>
-
-                {/* Date */}
-                <div className="col-span-1 flex flex-col items-center lg:items-start w-full">
-                  <span className="text-[10px] font-black text-muted-foreground uppercase">Created On</span>
-                  <span className="text-xs font-bold text-muted-foreground">{admin.created_on}</span>
-                </div>
-
-                {/* Actions (Consolidated) */}
-                <div className="col-span-2 flex justify-center lg:justify-end gap-1.5 w-full pt-3 lg:pt-0 border-t lg:border-none border-border">
-                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors" title="View Profile" onClick={() => handleView(admin)}>
-                    <Eye className="h-4.5 w-4.5" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg text-muted-foreground hover:text-blue-600 hover:bg-blue-500/10 transition-colors" title="Edit Data" onClick={() => handleEdit(admin)}>
-                    <Pencil className="h-4.5 w-4.5" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-500/10 transition-colors" title="Delete User" onClick={() => handleDelete(admin.id)}>
-                    <Trash2 className="h-4.5 w-4.5" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg text-muted-foreground hover:text-amber-600 hover:bg-amber-500/10 transition-colors" title="Update Status" onClick={() => handleUpdateAction(admin)}>
-                    <RefreshCw className="h-4.5 w-4.5" />
-                  </Button>
-                </div>
-
+          
+          {/* Pagination bar */}
+          <div className="flex items-center justify-between py-3 px-6 border-t border-slate-100 bg-white">
+            {/* Left: rows per page selection */}
+            <div className="flex items-center gap-2 text-slate-500 text-xs">
+              <span>Rows per page:</span>
+              <select 
+                value={rowsPerPage} 
+                onChange={(e) => {
+                  setRowsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="h-7 w-12 border border-slate-200 rounded bg-white text-xs font-semibold text-slate-700 px-1 focus:outline-none"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
+            
+            {/* Right: record counts and nav buttons */}
+            <div className="flex items-center gap-4 text-slate-500 text-xs font-medium">
+              <span>
+                {filteredStaff.length === 0 ? "0-0 of 0" : `${startIndex + 1}-${endIndex} of ${filteredStaff.length}`}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(1)}
+                  title="First Page"
+                >
+                  <ChevronsLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(currentPage - 1)}
+                  title="Previous Page"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40"
+                  disabled={endIndex >= filteredStaff.length}
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                  title="Next Page"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40"
+                  disabled={endIndex >= filteredStaff.length}
+                  onClick={() => setCurrentPage(Math.ceil(filteredStaff.length / rowsPerPage))}
+                  title="Last Page"
+                >
+                  <ChevronsRight className="h-4 w-4" />
+                </Button>
               </div>
             </div>
-          ))
-        )}
-      </div>
+          </div>
+        </div>
+      )}
 
       {/* View Detail Modal */}
       <ModalForm
@@ -531,6 +693,8 @@ export default function HotelAdmins() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="repoagent">repoagent</SelectItem>
+                  <SelectItem value="officestaff">officestaff</SelectItem>
                   <SelectItem value="Admin">Admin</SelectItem>
                   <SelectItem value="Manager">Manager</SelectItem>
                   <SelectItem value="Receptionist">Receptionist</SelectItem>
