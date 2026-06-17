@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ModalForm } from '@/components/common/ModalForm';
+import { getHotels, Hotel } from '@/services/hotelService';
 
 const SendMessage = () => {
   const { toast } = useToast();
@@ -29,6 +30,12 @@ const SendMessage = () => {
   const [message, setMessage] = useState('');
   const [selectedAudiences, setSelectedAudiences] = useState<string[]>([]);
 
+  // Hotel Search Selection State
+  const [hotelsList, setHotelsList] = useState<Hotel[]>([]);
+  const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
+  const [hotelSearchQuery, setHotelSearchQuery] = useState('');
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
   // Filter & Search State
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -38,22 +45,49 @@ const SendMessage = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedMessage, setSelectedMessage] = useState<BulkMessage | null>(null);
 
-  const audiences = ['All Guests', 'Current In-House Guests', 'Staff Members', 'Management Team'];
+  const audiences = ['All Guests', 'Current In-House Guests', 'Staff Members', 'Management Team', 'Single Hotel'];
 
   useEffect(() => {
-    const fetchHistory = async () => {
-      const history = await getMessageHistory();
-      setMessages(history);
-      setLoading(false);
+    const initData = async () => {
+      try {
+        const [history, hotelsData] = await Promise.all([
+          getMessageHistory(),
+          getHotels()
+        ]);
+        setMessages(history);
+        setHotelsList(hotelsData);
+      } catch (error) {
+        console.error(error);
+        toast({ title: "Error", description: "Failed to initialize broadcast data.", variant: "destructive" });
+      } finally {
+        setLoading(false);
+      }
     };
-    fetchHistory();
-  }, []);
+    initData();
+  }, [toast]);
 
   const handleAudienceToggle = (aud: string) => {
-    setSelectedAudiences(prev => 
-      prev.includes(aud) ? prev.filter(a => a !== aud) : [...prev, aud]
-    );
+    setSelectedAudiences(prev => {
+      const isAudSelected = prev.includes(aud);
+      if (isAudSelected) {
+        if (aud === 'Single Hotel') {
+          setSelectedHotel(null);
+          setHotelSearchQuery('');
+        }
+        return prev.filter(a => a !== aud);
+      } else {
+        return [...prev, aud];
+      }
+    });
   };
+
+  const filteredHotels = useMemo(() => {
+    if (!hotelSearchQuery) return hotelsList;
+    return hotelsList.filter(h => 
+      h.name.toLowerCase().includes(hotelSearchQuery.toLowerCase()) ||
+      (h.id && h.id.toLowerCase().includes(hotelSearchQuery.toLowerCase()))
+    );
+  }, [hotelsList, hotelSearchQuery]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,13 +95,24 @@ const SendMessage = () => {
       toast({ title: "Validation Error", description: "Please fill in all fields and select an audience", variant: "destructive" });
       return;
     }
+    if (selectedAudiences.includes('Single Hotel') && !selectedHotel) {
+      toast({ title: "Validation Error", description: "Please search and select a hotel first", variant: "destructive" });
+      return;
+    }
     setIsSending(true);
     try {
-      const newMsg = await sendMessage({ subject, message, sendTo: selectedAudiences });
+      const finalAudiences = selectedAudiences.map(aud => 
+        aud === 'Single Hotel' && selectedHotel 
+          ? `Single Hotel (${selectedHotel.name})` 
+          : aud
+      );
+      const newMsg = await sendMessage({ subject, message, sendTo: finalAudiences });
       setMessages(prev => [newMsg, ...prev]);
       setSubject('');
       setMessage('');
       setSelectedAudiences([]);
+      setSelectedHotel(null);
+      setHotelSearchQuery('');
       toast({ title: "Sent!", description: "Your announcement has been broadcasted successfully." });
     } finally {
       setIsSending(false);
@@ -213,6 +258,55 @@ const SendMessage = () => {
                   ))}
                 </div>
               </div>
+
+              {/* Single Hotel Search Selection */}
+              {selectedAudiences.includes('Single Hotel') && (
+                <div className="space-y-2 mt-4 animate-fade-in">
+                  <label className="text-sm font-medium text-slate-700">Select Target Hotel</label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                    <Input
+                      placeholder="Search hotel by name or code..."
+                      value={hotelSearchQuery}
+                      onChange={(e) => {
+                        setHotelSearchQuery(e.target.value);
+                        setIsDropdownOpen(true);
+                      }}
+                      onFocus={() => setIsDropdownOpen(true)}
+                      onBlur={() => {
+                        // Delay closing the dropdown to allow click events to register
+                        setTimeout(() => setIsDropdownOpen(false), 200);
+                      }}
+                      className="pl-9 h-10 bg-white/50 border-slate-200 focus:border-blue-500 rounded-lg shadow-sm"
+                    />
+                    {isDropdownOpen && (
+                      <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                        {filteredHotels.length > 0 ? (
+                          filteredHotels.map(h => (
+                            <div
+                              key={h.id}
+                              onMouseDown={() => {
+                                setSelectedHotel(h);
+                                setHotelSearchQuery(h.name);
+                                setIsDropdownOpen(false);
+                              }}
+                              className={`px-4 py-2.5 text-sm cursor-pointer hover:bg-slate-50 transition-colors ${
+                                selectedHotel?.id === h.id ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-slate-700'
+                              }`}
+                            >
+                              {h.name} {h.id ? `(${h.id})` : ''}
+                            </div>
+                          ))
+                        ) : (
+                          <div className="px-4 py-3 text-sm text-slate-400 text-center">
+                            No hotels matched your search query.
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <div className="flex justify-between items-center">

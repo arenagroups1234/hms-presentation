@@ -35,9 +35,14 @@ import {
   Utensils,
   Settings2,
   DollarSign,
-  BedDouble
+  BedDouble,
+  Loader2,
+  RefreshCw,
+  ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { 
   Select, 
   SelectContent, 
@@ -46,6 +51,7 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { motion } from 'framer-motion';
 
 const MODULE_CONFIGS: Record<string, {
   title: string;
@@ -265,7 +271,6 @@ export default function Reports() {
     const timer = setTimeout(() => setIsLoading(false), 800);
     return () => clearTimeout(timer);
   }, []);
-  const { toast } = useToast();
 
   const handlePrint = () => {
     const reportHtml = `
@@ -790,7 +795,7 @@ export default function Reports() {
       </PageHeader>
 
       {/* Analytics Overview Cards */}
-      <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {currentStats.map((stat, i) => {
           const IconComponent = 
             stat.icon === 'dollar' ? DollarSign :
@@ -908,38 +913,6 @@ export default function Reports() {
               >
                 <RefreshCw className={`h-4 w-4 ${isGenerating ? 'animate-spin' : ''}`} />
               </Button>
-  return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20 animate-fade-in">
-      {/* Premium Glass Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
-        <PageHeader
-          title="Executive Intelligence"
-          description="Consolidated operational metrics, fiscal performance and strategic yield analysis terminal."
-          icon={TrendingUp}
-          className="p-0 border-none bg-transparent"
-        />
-        <div className="flex flex-wrap gap-3">
-          <Button variant="outline" size="sm" className="h-10 rounded-xl bg-white border-2 border-slate-100 font-bold uppercase tracking-widest text-[10px] gap-2 shadow-sm" onClick={handlePrint}>
-            <Printer className="h-4 w-4" /> Print Report
-          </Button>
-          <Button variant="outline" size="sm" className="h-10 rounded-xl bg-white border-2 border-slate-100 font-bold uppercase tracking-widest text-[10px] gap-2 shadow-sm" onClick={() => handleExport('excel')}>
-            <Download className="h-4 w-4" /> Export Excel
-          </Button>
-        </div>
-      </div>
-
-      {/* Main Analysis Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Revenue Performance Area */}
-        <Card className="lg:col-span-2 border-none shadow-2xl bg-white/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
-          <CardHeader className="flex flex-row items-center justify-between p-8 pb-2">
-            <div>
-              <CardTitle className="text-lg font-black uppercase tracking-tighter text-slate-800">Revenue Trajectory</CardTitle>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-1.5"><Activity className="w-3 h-3 text-primary" /> Live Data Stream • Last 7 Days</p>
-            </div>
-            <div className="flex gap-2">
-              <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 font-black text-[9px] px-2 py-1 rounded-lg">ROOMS</Badge>
-              <Badge variant="outline" className="bg-emerald-50 text-emerald-600 border-emerald-100 font-black text-[9px] px-2 py-1 rounded-lg">REST.</Badge>
             </div>
           </CardHeader>
           <CardContent className="h-[350px] p-8 pt-4">

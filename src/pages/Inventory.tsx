@@ -43,7 +43,10 @@ import {
   BadgeX,
   DollarSign,
   Tag,
-  Truck
+  Truck,
+  Download,
+  Upload,
+  Activity
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
@@ -771,7 +774,6 @@ export default function Inventory() {
           <Button variant="outline" size="sm" className="h-9 shadow-sm" onClick={handleImport}>
             <Upload className="h-4 w-4 mr-2" /> Import
           </Button>
-          <Button variant="outline" size="sm" className="h-9 shadow-sm" onClick={printInventory}>
           <Button variant="outline" size="sm" className="h-9 shadow-sm" onClick={handlePrint}>
             <Printer className="h-4 w-4 mr-2" /> Print
           </Button>

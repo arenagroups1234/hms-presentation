@@ -14,14 +14,24 @@ export const sendMessage = async (data: Partial<BulkMessage>): Promise<BulkMessa
     deliveryCount: Math.floor(Math.random() * 500),
     createdAt: new Date().toISOString()
   };
+  mockMessageHistory.unshift(newMessage as BulkMessage);
   return Promise.resolve(newMessage as BulkMessage);
 };
 
 export const updateMessage = async (id: string, data: Partial<BulkMessage>): Promise<BulkMessage> => {
-  const message = mockMessageHistory.find(m => m.id === id) || mockMessageHistory[0];
+  const index = mockMessageHistory.findIndex(m => m.id === id);
+  if (index !== -1) {
+    mockMessageHistory[index] = { ...mockMessageHistory[index], ...data } as BulkMessage;
+    return Promise.resolve(mockMessageHistory[index]);
+  }
+  const message = mockMessageHistory[0];
   return Promise.resolve({ ...message, ...data } as BulkMessage);
 };
 
 export const deleteMessage = async (id: string): Promise<void> => {
+  const index = mockMessageHistory.findIndex(m => m.id === id);
+  if (index !== -1) {
+    mockMessageHistory.splice(index, 1);
+  }
   return Promise.resolve();
 };

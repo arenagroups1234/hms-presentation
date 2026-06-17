@@ -54,57 +54,68 @@ export function StatCard({
       color && colorStyles[color],
       className
     )}>
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
+      <CardContent className="p-4 sm:p-5 flex flex-col justify-between h-full">
+        <div>
+          {/* Top row: Title and Icon */}
+          <div className="flex items-center justify-between gap-2 mb-2">
             <p className={cn(
-              'text-sm font-medium',
+              'text-xs sm:text-sm font-medium truncate',
               isColored ? 'opacity-90' : 'text-muted-foreground'
             )}>
               {title}
             </p>
-            <p className={cn(
-              'text-3xl font-bold mt-2 tracking-tight',
-              isColored ? '' : 'text-foreground'
-            )}>
-              {value}
-            </p>
+            {icon && (
+              <div className={cn(
+                'p-2 sm:p-2.5 rounded-xl flex-shrink-0',
+                isColored ? 'bg-card/20' : 'bg-primary/10'
+              )}>
+                {icon}
+              </div>
+            )}
+          </div>
+
+          {/* Value row (full width) */}
+          <p className={cn(
+            'text-xl sm:text-2xl xl:text-3xl font-bold tracking-tight',
+            isColored ? '' : 'text-foreground'
+          )}>
+            {value}
+          </p>
+        </div>
+
+        {/* Bottom content: Trend & Description */}
+        {(trend || description) && (
+          <div className="mt-2.5">
             {trend && (
               <div className={cn(
-                'flex items-center gap-1 mt-2 text-sm',
+                'flex items-center gap-1 text-xs sm:text-sm flex-wrap',
                 isColored 
                   ? 'opacity-90' 
                   : trend.isPositive ? 'text-success' : 'text-destructive'
               )}>
-                {trend.isPositive ? (
-                  <TrendingUp className="h-4 w-4" />
-                ) : (
-                  <TrendingDown className="h-4 w-4" />
-                )}
-                <span>{trend.isPositive ? '+' : ''}{trend.value}%</span>
-                <span className={cn(isColored ? 'opacity-75' : 'text-muted-foreground')}>
+                <div className="flex items-center gap-0.5">
+                  {trend.isPositive ? (
+                    <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  ) : (
+                    <TrendingDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  )}
+                  <span>{trend.isPositive ? '+' : ''}{trend.value}%</span>
+                </div>
+                <span className={cn('text-[10px] sm:text-xs', isColored ? 'opacity-75' : 'text-muted-foreground')}>
                   vs last month
                 </span>
               </div>
             )}
             {description && (
               <p className={cn(
-                'text-sm mt-2',
+                'text-xs sm:text-sm mt-1 line-clamp-2',
                 isColored ? 'opacity-75' : 'text-muted-foreground'
               )}>
                 {description}
               </p>
             )}
           </div>
-          {icon && (
-            <div className={cn(
-              'p-3 rounded-xl',
-              isColored ? 'bg-card/20' : 'bg-primary/10'
-            )}>
-              {icon}
-            </div>
-          )}
-        </div>
+        )}
       </CardContent>
     </Card>
   );

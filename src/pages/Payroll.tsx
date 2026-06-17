@@ -41,7 +41,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { cn, exportToCSV } from '@/lib/utils';
 
 export default function PayrollPage() {
   const [payroll, setPayroll] = useState<Payroll[]>([]);
@@ -60,6 +60,28 @@ export default function PayrollPage() {
   const handleView = (p: Payroll) => {
     setViewingPayroll(p);
     setIsViewModalOpen(true);
+  };
+
+  const handleExport = () => {
+    if (filteredPayroll.length === 0) {
+      toast({ title: 'No data to export', variant: 'destructive' });
+      return;
+    }
+
+    const exportData = filteredPayroll.map(p => ({
+      'Staff ID': p.staffId,
+      'Staff Name': p.staffName,
+      'Department': p.department || 'General',
+      'Fiscal Period': `${p.month} ${p.year}`,
+      'Basic Salary (INR)': p.basicSalary,
+      'Bonus (INR)': p.bonus,
+      'Deductions (INR)': p.deductions,
+      'Net Salary (INR)': p.netSalary,
+      'Status': p.status,
+      'Payment Date': p.paymentDate || ''
+    }));
+
+    exportToCSV(exportData, 'Payroll_Export');
   };
 
   const handlePrint = () => {

@@ -37,7 +37,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { cn, exportToCSV } from '@/lib/utils';
 
 export default function LeavesPage() {
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
@@ -59,6 +59,27 @@ export default function LeavesPage() {
   const handleView = (l: LeaveRequest) => {
     setViewingLeave(l);
     setIsViewModalOpen(true);
+  };
+
+  const handleExport = () => {
+    if (filteredLeaves.length === 0) {
+      toast({ title: 'No data to export', variant: 'destructive' });
+      return;
+    }
+
+    const exportData = filteredLeaves.map(l => ({
+      'Staff ID': l.staffId,
+      'Staff Name': l.staffName,
+      'Department': l.department || 'General',
+      'Leave Type': l.leaveType,
+      'Start Date': l.startDate,
+      'End Date': l.endDate,
+      'Days': l.days,
+      'Status': l.status,
+      'Reason': l.reason || ''
+    }));
+
+    exportToCSV(exportData, 'Leave_Requests_Export');
   };
 
   const handlePrint = () => {
