@@ -463,14 +463,14 @@ const RoomsPage = () => {
       cell: (item: Room) => (
         <div className="flex items-center gap-3">
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-lg shadow-inner ${
-            item.status === 'available' ? 'bg-emerald-50 text-emerald-600' : 
-            item.status === 'booked' ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-500'
+            item.status === 'available' ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400' : 
+            item.status === 'booked' ? 'bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
           }`}>
             {item.room_number}
           </div>
           <div>
-            <div className="font-extrabold text-slate-800 uppercase tracking-tighter">{item.room_type_detail?.name}</div>
-            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+            <div className="font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-tighter">{item.room_type_detail?.name}</div>
+            <div className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-1">
                <MapPin className="w-2.5 h-2.5" /> Floor {item.floor}
             </div>
           </div>
@@ -482,10 +482,10 @@ const RoomsPage = () => {
       header: 'Specs', 
       cell: (item: Room) => (
         <div className="flex flex-col gap-1">
-           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
               <Users className="w-3.5 h-3.5" /> {item.room_type_detail?.capacity} Pax
            </div>
-           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
               <Layers className="w-3.5 h-3.5" /> {item.room_type_detail?.room_size || '350 sqft'}
            </div>
         </div>
@@ -496,8 +496,8 @@ const RoomsPage = () => {
       header: 'Pricing', 
       cell: (item: Room) => (
         <div className="flex flex-col">
-          <span className="font-black text-slate-900">₹{item.room_type_detail?.base_price}/nt</span>
-          <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tighter">Flex Rate Active</span>
+          <span className="font-black text-slate-900 dark:text-slate-100">₹{item.room_type_detail?.base_price}/nt</span>
+          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-tighter">Flex Rate Active</span>
         </div>
       )
     },
@@ -512,10 +512,10 @@ const RoomsPage = () => {
       cell: (item: Room) => (
         item.current_guest ? (
           <div className="flex flex-col">
-            <span className="text-xs font-black text-slate-800 uppercase">{item.current_guest}</span>
-            <span className="text-[9px] font-bold text-slate-400 uppercase">Out: {item.check_out}</span>
+            <span className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase">{item.current_guest}</span>
+            <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase">Out: {item.check_out}</span>
           </div>
-        ) : <span className="text-xs font-bold text-slate-300 italic uppercase">Vacant</span>
+        ) : <span className="text-xs font-bold text-slate-300 dark:text-slate-600 italic uppercase">Vacant</span>
       )
     },
     {
@@ -523,9 +523,9 @@ const RoomsPage = () => {
       header: 'Control',
       cell: (item: Room) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
         </div>
       )
     }
@@ -540,9 +540,9 @@ const RoomsPage = () => {
   if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600" /></div>;
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20">
+    <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20">
       {/* Premium Glass Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[2.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
         <PageHeader 
           title="Rooms Management" 
           description="Manage hotel rooms, occupancy, availability, and pricing with a modern dashboard."
@@ -553,7 +553,7 @@ const RoomsPage = () => {
           <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddOpen}>
             <Plus className="w-6 h-6 mr-2" /> Add Room
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
+          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-emerald-400" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
         </div>
@@ -568,19 +568,19 @@ const RoomsPage = () => {
           { label: 'In Cleaning', value: rooms.filter(r => r.status === 'cleaning').length, icon: RefreshCw, color: 'amber' },
           { label: 'Maintenance', value: rooms.filter(r => r.status === 'maintenance').length, icon: AlertCircle, color: 'red' },
         ].map((stat) => (
-          <Card key={stat.label} className="border-none shadow-xl bg-white/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
+          <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
              <CardContent className="p-5">
-                <div className={`p-2 w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
-                   <stat.icon className={`w-5 h-5 text-slate-600`} />
+                <div className={`p-2 w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
+                   <stat.icon className={`w-5 h-5 text-slate-600 dark:text-slate-300`} />
                 </div>
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</p>
                 <div className="flex items-baseline gap-2">
-                   <h3 className="text-2xl font-black mt-1 text-slate-800">{stat.value}</h3>
+                   <h3 className="text-2xl font-black mt-1 text-slate-800 dark:text-slate-100">{stat.value}</h3>
                    <span className="text-[10px] font-black text-slate-300">/ {rooms.length}</span>
                 </div>
                 <Progress 
                   value={(stat.value / rooms.length) * 100} 
-                  className={`h-1 mt-3 bg-slate-100`} 
+                  className={`h-1 mt-3 bg-slate-100 dark:bg-slate-800`} 
                 />
              </CardContent>
           </Card>
@@ -590,11 +590,11 @@ const RoomsPage = () => {
       {/* Advanced Control Console */}
       <div className="space-y-6">
          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 bg-white/80 backdrop-blur-md border-2 border-white p-1.5 rounded-2xl shadow-xl overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-2 border-white dark:border-slate-800 p-1.5 rounded-2xl shadow-xl overflow-x-auto no-scrollbar">
               <Button 
                 variant={statusFilter === 'all' ? 'default' : 'ghost'} 
                 onClick={() => setStatusFilter('all')}
-                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${statusFilter === 'all' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
+                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${statusFilter === 'all' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-lg' : 'text-slate-500 dark:text-slate-400 dark:hover:text-slate-200'}`}
               >
                 All Inventory
               </Button>
@@ -603,7 +603,7 @@ const RoomsPage = () => {
                   key={status}
                   variant={statusFilter === status ? 'default' : 'ghost'} 
                   onClick={() => setStatusFilter(status)}
-                  className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 capitalize ${statusFilter === status ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
+                  className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 capitalize ${statusFilter === status ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-lg' : 'text-slate-500 dark:text-slate-400 dark:hover:text-slate-200'}`}
                 >
                   {status}
                 </Button>
@@ -617,11 +617,11 @@ const RoomsPage = () => {
                     placeholder="Search by Room # or Guest..." 
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="pl-12 h-12 w-72 bg-white border-2 border-white rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold" 
+                    className="pl-12 h-12 w-72 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold dark:text-slate-100" 
                   />
                </div>
                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger className="h-12 w-48 bg-white border-2 border-white rounded-2xl shadow-xl font-bold">
+                  <SelectTrigger className="h-12 w-48 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl font-bold dark:text-slate-100">
                     <div className="flex items-center gap-2">
                        <Filter className="w-4 h-4 text-slate-400" />
                        <SelectValue placeholder="Room Type" />
@@ -634,11 +634,11 @@ const RoomsPage = () => {
                     ))}
                   </SelectContent>
                </Select>
-               <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl" onClick={handlePrint}><Printer className="w-5 h-5" /></Button>
+               <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl dark:text-slate-200 dark:hover:bg-slate-800" onClick={handlePrint}><Printer className="w-5 h-5" /></Button>
             </div>
          </div>
 
-         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
+         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
             <CardContent className="p-0">
                 <DataTable 
                   columns={columns}
@@ -678,26 +678,26 @@ const RoomsPage = () => {
             </CardContent>
          </Card>
 
-         <Card className="border-none shadow-2xl bg-white/80 backdrop-blur-xl rounded-[2.5rem] overflow-hidden group">
+         <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-[2.5rem] overflow-hidden group">
             <CardContent className="p-10 flex flex-col justify-between h-full">
                <div className="flex items-center justify-between mb-8">
                   <div className="flex items-center gap-3">
-                     <div className="p-3 bg-indigo-50 rounded-2xl"><Info className="w-6 h-6 text-indigo-600" /></div>
-                     <h4 className="font-black text-lg text-slate-800 uppercase tracking-tighter">Operational Alert</h4>
+                     <div className="p-3 bg-indigo-50 dark:bg-indigo-950/50 rounded-2xl"><Info className="w-6 h-6 text-indigo-600 dark:text-indigo-400" /></div>
+                     <h4 className="font-black text-lg text-slate-800 dark:text-slate-100 uppercase tracking-tighter">Operational Alert</h4>
                   </div>
-                  <Badge className="bg-red-100 text-red-600 border-none px-3 font-black text-[10px]">3 URGENT</Badge>
+                  <Badge className="bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-none px-3 font-black text-[10px]">3 URGENT</Badge>
                </div>
                <div className="space-y-4">
-                  <div className="p-4 bg-slate-50 rounded-2xl border-2 border-white shadow-sm flex items-center gap-4 group-hover:bg-slate-100 transition-colors">
+                  <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border-2 border-white dark:border-slate-800 shadow-sm flex items-center gap-4 group-hover:bg-slate-100 dark:group-hover:bg-slate-900 transition-colors">
                      <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                     <p className="text-xs font-bold text-slate-600">3 Deluxe Rooms require immediate maintenance for AC leak.</p>
+                     <p className="text-xs font-bold text-slate-600 dark:text-slate-300">3 Deluxe Rooms require immediate maintenance for AC leak.</p>
                   </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl border-2 border-white shadow-sm flex items-center gap-4 group-hover:bg-slate-100 transition-colors">
+                  <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border-2 border-white dark:border-slate-800 shadow-sm flex items-center gap-4 group-hover:bg-slate-100 dark:group-hover:bg-slate-900 transition-colors">
                      <div className="w-2 h-2 rounded-full bg-amber-500" />
-                     <p className="text-xs font-bold text-slate-600">Housekeeping turnaround time is 8 minutes above KPI.</p>
+                     <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Housekeeping turnaround time is 8 minutes above KPI.</p>
                   </div>
                </div>
-               <Button variant="link" className="text-indigo-600 font-black uppercase text-[10px] tracking-widest mt-6 p-0 h-auto">View Operational Dashboard <ChevronRight className="w-3 h-3 ml-1" /></Button>
+               <Button variant="link" className="text-indigo-600 dark:text-indigo-400 font-black uppercase text-[10px] tracking-widest mt-6 p-0 h-auto">View Operational Dashboard <ChevronRight className="w-3 h-3 ml-1" /></Button>
             </CardContent>
          </Card>
       </div>
@@ -843,14 +843,14 @@ const RoomsPage = () => {
       {/* View Room Modal */}
       <Dialog open={isViewModalOpen} onOpenChange={setIsViewModalOpen}>
         <DialogContent className="w-full max-w-lg rounded-[2rem] border-none shadow-2xl overflow-hidden p-0">
-          <DialogHeader className="p-6 pb-4 border-b bg-slate-50/50">
+          <DialogHeader className="p-6 pb-4 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-lg shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-black text-lg shadow-inner">
                 {selectedRoom?.room_number}
               </div>
               <div>
-                <DialogTitle className="font-extrabold text-slate-800 text-lg">Room Details</DialogTitle>
-                <DialogDescription className="text-xs text-slate-400 font-medium">Floor {selectedRoom?.floor} • Room {selectedRoom?.room_number}</DialogDescription>
+                <DialogTitle className="font-extrabold text-slate-800 dark:text-slate-100 text-lg">Room Details</DialogTitle>
+                <DialogDescription className="text-xs text-slate-400 dark:text-slate-500 font-medium">Floor {selectedRoom?.floor} • Room {selectedRoom?.room_number}</DialogDescription>
               </div>
             </div>
           </DialogHeader>
@@ -858,22 +858,22 @@ const RoomsPage = () => {
           <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
             {/* Status & Pricing */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-between">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Live Status</span>
+              <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2">Live Status</span>
                 <div>
                   {selectedRoom && getStatusBadge(selectedRoom.status)}
                 </div>
               </div>
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-between">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Pricing / Night</span>
-                <span className="text-lg font-black text-slate-900">₹{selectedRoom?.price_per_night || selectedRoom?.room_type_detail?.base_price}</span>
+              <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Pricing / Night</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">₹{selectedRoom?.price_per_night || selectedRoom?.room_type_detail?.base_price}</span>
               </div>
             </div>
-
+ 
             {/* Room Specifications */}
             <div className="space-y-3">
-              <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Specifications</h5>
-              <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-slate-600">
+              <h5 className="font-extrabold text-xs text-slate-800 dark:text-slate-100 uppercase tracking-wider">Specifications</h5>
+              <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4 text-slate-400" />
                   <span>Capacity: {selectedRoom?.room_type_detail?.capacity} Pax</span>
@@ -892,35 +892,35 @@ const RoomsPage = () => {
                 </div>
               </div>
             </div>
-
+ 
             {/* Guest Info if Occupied */}
             {selectedRoom?.current_guest && (
-              <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100/50 space-y-2">
-                <h5 className="font-extrabold text-[10px] text-blue-700 uppercase tracking-wider flex items-center gap-1.5">
+              <div className="p-4 bg-blue-50/50 dark:bg-blue-950/20 rounded-2xl border border-blue-100/50 dark:border-blue-900/30 space-y-2">
+                <h5 className="font-extrabold text-[10px] text-blue-700 dark:text-blue-400 uppercase tracking-wider flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5" /> Guest Information
                 </h5>
-                <div className="text-sm font-bold text-slate-700">
-                  <div className="font-extrabold text-blue-900">{selectedRoom.current_guest}</div>
-                  <div className="text-xs text-slate-500 mt-1">Expected Check-Out: {selectedRoom.check_out}</div>
+                <div className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                  <div className="font-extrabold text-blue-900 dark:text-blue-300">{selectedRoom.current_guest}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Expected Check-Out: {selectedRoom.check_out}</div>
                 </div>
               </div>
             )}
-
+ 
             {/* Remarks */}
             {selectedRoom?.remarks && (
               <div className="space-y-2">
-                <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Internal Remarks</h5>
-                <p className="text-sm text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-100 font-medium">{selectedRoom.remarks}</p>
+                <h5 className="font-extrabold text-xs text-slate-800 dark:text-slate-100 uppercase tracking-wider">Internal Remarks</h5>
+                <p className="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 font-medium">{selectedRoom.remarks}</p>
               </div>
             )}
-
+ 
             {/* Amenities */}
             {selectedRoom?.room_type_detail?.amenities && selectedRoom.room_type_detail.amenities.length > 0 && (
               <div className="space-y-3">
-                <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Room Amenities</h5>
+                <h5 className="font-extrabold text-xs text-slate-800 dark:text-slate-100 uppercase tracking-wider">Room Amenities</h5>
                 <div className="flex flex-wrap gap-2">
                   {selectedRoom.room_type_detail.amenities.map(a => (
-                    <Badge key={a.id} variant="secondary" className="px-2.5 py-1 text-slate-600 font-semibold rounded-lg bg-slate-100 border-none hover:bg-slate-200 transition-colors">
+                    <Badge key={a.id} variant="secondary" className="px-2.5 py-1 text-slate-600 dark:text-slate-300 font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 border-none hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
                       {a.name}
                     </Badge>
                   ))}
@@ -928,8 +928,8 @@ const RoomsPage = () => {
               </div>
             )}
           </div>
-
-          <DialogFooter className="p-6 pt-4 border-t bg-slate-50/30">
+ 
+          <DialogFooter className="p-6 pt-4 border-t dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/30">
             <Button
               type="button"
               onClick={() => setIsViewModalOpen(false)}

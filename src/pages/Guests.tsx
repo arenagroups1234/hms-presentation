@@ -739,18 +739,18 @@ const GuestsPage = () => {
       header: 'Guest Profile', 
       cell: (item: Guest) => (
         <div className="flex items-center gap-3">
-          <Avatar className="w-12 h-12 border-2 border-white shadow-md">
+          <Avatar className="w-12 h-12 border-2 border-white dark:border-slate-800 shadow-md">
             <AvatarImage src={`https://i.pravatar.cc/150?u=${item.id}`} />
-            <AvatarFallback className="bg-blue-100 text-blue-600 font-bold">
+            <AvatarFallback className="bg-blue-100 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400 font-bold">
               {item.name.charAt(0)}
             </AvatarFallback>
           </Avatar>
           <div>
-            <div className="font-extrabold text-slate-800 flex items-center gap-1.5 uppercase text-sm">
+            <div className="font-extrabold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 uppercase text-sm">
               {item.name}
               {item.vipStatus && <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />}
             </div>
-            <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
+            <div className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-1">
                <Globe className="w-2.5 h-2.5" /> {item.nationality}
             </div>
           </div>
@@ -762,10 +762,10 @@ const GuestsPage = () => {
       header: 'Communication', 
       cell: (item: Guest) => (
         <div className="flex flex-col gap-0.5">
-           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400">
               <Phone className="w-3.5 h-3.5 text-slate-400" /> {item.phone}
            </div>
-           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400">
               <Mail className="w-3.5 h-3.5 text-slate-400" /> {item.email}
            </div>
         </div>
@@ -776,10 +776,10 @@ const GuestsPage = () => {
       header: 'DNA & Loyalty', 
       cell: (item: Guest) => (
         <div className="flex flex-col gap-1">
-           <Badge variant="outline" className={`text-[9px] font-black border-none p-0 ${item.vipStatus ? 'text-yellow-600' : 'text-slate-400'}`}>
+           <Badge variant="outline" className={`text-[9px] font-black border-none p-0 ${item.vipStatus ? 'text-yellow-600 dark:text-yellow-500' : 'text-slate-400 dark:text-slate-500'}`}>
               {item.vipStatus ? 'PREMIUM VIP' : 'REGULAR MEMBER'}
            </Badge>
-           <div className="flex items-center gap-1.5 text-[10px] font-black text-slate-500">
+           <div className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 dark:text-slate-400">
               <History className="w-3 h-3" /> {item.totalBookings} STAYS
            </div>
         </div>
@@ -790,7 +790,7 @@ const GuestsPage = () => {
       header: 'Revenue Contribution', 
       cell: (item: Guest) => (
         <div className="flex flex-col">
-          <span className="font-black text-slate-900">₹{item.totalSpent.toLocaleString()}</span>
+          <span className="font-black text-slate-900 dark:text-slate-100">₹{item.totalSpent.toLocaleString()}</span>
           <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-tighter">LTV Peak</span>
         </div>
       )
@@ -800,13 +800,13 @@ const GuestsPage = () => {
       header: 'Control Console',
       cell: (item: Guest) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-600 hover:bg-slate-50 rounded-xl transition-all hover:scale-110" onClick={() => handlePrintGuest(item)}><Printer className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all hover:scale-110" onClick={() => handlePrintGuest(item)}><Printer className="w-4 h-4" /></Button>
           <Button 
             variant="ghost" 
             size="icon" 
-            className="h-9 w-9 text-red-600 hover:bg-red-50 rounded-xl transition-all hover:scale-110"
+            className="h-9 w-9 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-all hover:scale-110"
             onClick={() => handleDelete(item.id)}
           >
             <Trash2 className="w-4 h-4" />
@@ -825,19 +825,19 @@ const GuestsPage = () => {
   if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" /></div>;
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
+    <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[2.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
         <PageHeader 
           title="Guest Management" 
           description="Centralized intelligence for guest profiles, stay history, and loyalty recognition."
           icon={Users}
-          className="p-0 border-none bg-transparent"
+          className="p-0 border-none bg-transparent dark:text-slate-100"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddOpen}>
+          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 dark:shadow-blue-950/20 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddOpen}>
             <Plus className="w-6 h-6 mr-2" /> Add Guest
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-blue-500 hover:text-blue-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
+          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
         </div>
@@ -852,15 +852,15 @@ const GuestsPage = () => {
           { label: 'New This Month', value: 42, icon: UserPlus, color: 'amber' },
           { label: 'Check-Outs Today', value: 18, icon: UserMinus, color: 'slate' },
         ].map((stat) => (
-          <Card key={stat.label} className="border-none shadow-xl bg-white/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
+          <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
              <CardContent className="p-5">
-                <div className={`p-2 w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
-                   <stat.icon className={`w-5 h-5 text-slate-600`} />
+                <div className={`p-2 w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
+                   <stat.icon className={`w-5 h-5 text-slate-600 dark:text-slate-400`} />
                 </div>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</p>
+                <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{stat.label}</p>
                 <div className="flex items-baseline gap-2">
-                   <h3 className="text-2xl font-black mt-1 text-slate-800">{stat.value}</h3>
-                   <span className="text-[10px] font-black text-slate-300">ACT.</span>
+                   <h3 className="text-2xl font-black mt-1 text-slate-800 dark:text-slate-200">{stat.value}</h3>
+                   <span className="text-[10px] font-black text-slate-300 dark:text-slate-600">ACT.</span>
                 </div>
                 <Progress value={(stat.value / (guests.length || 1)) * 100} className="h-1 mt-3" />
              </CardContent>
@@ -870,25 +870,25 @@ const GuestsPage = () => {
 
       <div className="space-y-6">
          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 bg-white/80 backdrop-blur-md border-2 border-white p-1.5 rounded-2xl shadow-xl overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-2 border-white dark:border-slate-800 p-1.5 rounded-2xl shadow-xl overflow-x-auto no-scrollbar">
               <Button 
                 variant={typeFilter === 'all' ? 'default' : 'ghost'} 
                 onClick={() => setTypeFilter('all')}
-                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${typeFilter === 'all' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
+                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${typeFilter === 'all' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
               >
                 All Profiles
               </Button>
               <Button 
                 variant={typeFilter === 'vip' ? 'default' : 'ghost'} 
                 onClick={() => setTypeFilter('vip')}
-                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${typeFilter === 'vip' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
+                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${typeFilter === 'vip' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
               >
                 VIP ONLY
               </Button>
               <Button 
                 variant={typeFilter === 'regular' ? 'default' : 'ghost'} 
                 onClick={() => setTypeFilter('regular')}
-                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${typeFilter === 'regular' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
+                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${typeFilter === 'regular' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
               >
                 REGULAR
               </Button>
@@ -901,14 +901,14 @@ const GuestsPage = () => {
                     placeholder="Search by Name, Email or Phone..." 
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="pl-12 h-12 w-80 bg-white border-2 border-white rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold" 
+                    className="pl-12 h-12 w-80 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold dark:text-white" 
                   />
                </div>
                
                <Popover>
                   <PopoverTrigger asChild>
-                     <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl relative flex items-center justify-center transition-all hover:scale-105 active:scale-95">
-                        <Filter className="w-5 h-5 text-slate-600" />
+                     <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl relative flex items-center justify-center transition-all hover:scale-105 active:scale-95">
+                        <Filter className="w-5 h-5 text-slate-600 dark:text-slate-400" />
                         {activeFiltersCount > 0 && (
                           <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white">
                             {activeFiltersCount}
@@ -916,9 +916,9 @@ const GuestsPage = () => {
                         )}
                      </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-80 rounded-2xl border-none shadow-2xl p-5 bg-white/95 backdrop-blur-md space-y-4">
-                     <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                        <h4 className="font-black text-slate-800 uppercase tracking-wider text-xs flex items-center gap-2">
+                  <PopoverContent className="w-80 rounded-2xl border-none shadow-2xl p-5 bg-white/95 dark:bg-slate-900/95 dark:text-white backdrop-blur-md space-y-4">
+                     <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
+                        <h4 className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider text-xs flex items-center gap-2">
                            <Filter className="w-4 h-4 text-blue-500" /> Filter Profiles
                         </h4>
                         {activeFiltersCount > 0 && (
@@ -926,7 +926,7 @@ const GuestsPage = () => {
                             variant="ghost" 
                             size="sm" 
                             onClick={handleResetFilters}
-                            className="h-8 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 font-black text-[10px] uppercase tracking-wider rounded-lg"
+                            className="h-8 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 font-black text-[10px] uppercase tracking-wider rounded-lg"
                           >
                             Reset
                           </Button>
@@ -937,18 +937,18 @@ const GuestsPage = () => {
                      <div className="space-y-1.5">
                         <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Nationality</label>
                         <Select 
-                          value={filters.nationality}
-                          onValueChange={(val) => setFilters(prev => ({ ...prev, nationality: val }))}
+                           value={filters.nationality}
+                           onValueChange={(val) => setFilters(prev => ({ ...prev, nationality: val }))}
                         >
-                          <SelectTrigger className="h-10 bg-slate-50/50 font-bold border-slate-200 rounded-xl">
-                            <SelectValue placeholder="All Nationalities" />
-                          </SelectTrigger>
-                          <SelectContent className="rounded-xl border-none shadow-2xl">
-                            <SelectItem value="all">All Nationalities</SelectItem>
-                            {nationalities.map(n => (
-                              <SelectItem key={n} value={n}>{n}</SelectItem>
-                            ))}
-                          </SelectContent>
+                           <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
+                             <SelectValue placeholder="All Nationalities" />
+                           </SelectTrigger>
+                           <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+                             <SelectItem value="all">All Nationalities</SelectItem>
+                             {nationalities.map(n => (
+                               <SelectItem key={n} value={n}>{n}</SelectItem>
+                             ))}
+                           </SelectContent>
                         </Select>
                      </div>
 
@@ -956,18 +956,18 @@ const GuestsPage = () => {
                      <div className="space-y-1.5">
                         <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">ID Card Type</label>
                         <Select 
-                          value={filters.idType}
-                          onValueChange={(val) => setFilters(prev => ({ ...prev, idType: val }))}
+                           value={filters.idType}
+                           onValueChange={(val) => setFilters(prev => ({ ...prev, idType: val }))}
                         >
-                          <SelectTrigger className="h-10 bg-slate-50/50 font-bold border-slate-200 rounded-xl">
-                            <SelectValue placeholder="All ID Types" />
-                          </SelectTrigger>
-                          <SelectContent className="rounded-xl border-none shadow-2xl">
-                            <SelectItem value="all">All ID Types</SelectItem>
-                            {idTypes.map(t => (
-                              <SelectItem key={t} value={t}>{t}</SelectItem>
-                            ))}
-                          </SelectContent>
+                           <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
+                             <SelectValue placeholder="All ID Types" />
+                           </SelectTrigger>
+                           <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+                             <SelectItem value="all">All ID Types</SelectItem>
+                             {idTypes.map(t => (
+                               <SelectItem key={t} value={t}>{t}</SelectItem>
+                             ))}
+                           </SelectContent>
                         </Select>
                      </div>
 
@@ -980,24 +980,23 @@ const GuestsPage = () => {
                              placeholder="Min" 
                              value={filters.minSpent}
                              onChange={(e) => setFilters(prev => ({ ...prev, minSpent: e.target.value }))}
-                             className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                             className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
                            />
                            <Input 
                              type="number" 
                              placeholder="Max" 
                              value={filters.maxSpent}
                              onChange={(e) => setFilters(prev => ({ ...prev, maxSpent: e.target.value }))}
-                             className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold"
+                             className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
                            />
                         </div>
                      </div>
                   </PopoverContent>
                </Popover>
-               <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl" onClick={handlePrintAll}><Printer className="w-5 h-5" /></Button>
+               <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl dark:text-slate-200" onClick={handlePrintAll}><Printer className="w-5 h-5" /></Button>
             </div>
          </div>
-
-         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
+         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
             <CardContent className="p-0">
                 <DataTable 
                   columns={columns}
@@ -1031,32 +1030,32 @@ const GuestsPage = () => {
                      <div className="text-right">
                         <span className="text-xs font-black text-slate-400 block uppercase mb-1">Active VIPs</span>
                         <span className="text-xl font-bold">{guests.filter(g => g.vipStatus).length} Profiles</span>
-                     </div>
+                      </div>
                   </div>
                </div>
             </CardContent>
          </Card>
 
-         <Card className="border-none shadow-2xl bg-white/80 backdrop-blur-xl rounded-[2.5rem] overflow-hidden group">
+         <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-[2.5rem] overflow-hidden group">
             <CardContent className="p-10 flex flex-col justify-between h-full">
                <div className="flex items-center justify-between mb-8">
                   <div className="flex items-center gap-3">
-                     <div className="p-3 bg-amber-50 rounded-2xl"><Info className="w-6 h-6 text-amber-600" /></div>
-                     <h4 className="font-black text-lg text-slate-800 uppercase tracking-tighter">Member Alerts</h4>
+                     <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-2xl"><Info className="w-6 h-6 text-amber-600 dark:text-amber-500" /></div>
+                     <h4 className="font-black text-lg text-slate-800 dark:text-slate-200 uppercase tracking-tighter">Member Alerts</h4>
                   </div>
-                  <Badge className="bg-amber-100 text-amber-600 border-none px-3 font-black text-[10px]">2 ACTION REQUIRED</Badge>
+                  <Badge className="bg-amber-100 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 border-none px-3 font-black text-[10px]">2 ACTION REQUIRED</Badge>
                </div>
                <div className="space-y-4">
-                  <div className="p-4 bg-slate-50 rounded-2xl border-2 border-white shadow-sm flex items-center gap-4 group-hover:bg-slate-100 transition-colors">
+                  <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border-2 border-white dark:border-slate-800 shadow-sm flex items-center gap-4 group-hover:bg-slate-100 dark:group-hover:bg-slate-900/50 transition-colors">
                      <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                     <p className="text-xs font-bold text-slate-600">5 VIP guests arriving in the next 48 hours. Pre-arrival suite inspections scheduled.</p>
+                     <p className="text-xs font-bold text-slate-600 dark:text-slate-400">5 VIP guests arriving in the next 48 hours. Pre-arrival suite inspections scheduled.</p>
                   </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl border-2 border-white shadow-sm flex items-center gap-4 group-hover:bg-slate-100 transition-colors">
+                  <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border-2 border-white dark:border-slate-800 shadow-sm flex items-center gap-4 group-hover:bg-slate-100 dark:group-hover:bg-slate-900/50 transition-colors">
                      <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                     <p className="text-xs font-bold text-slate-600">3 Members qualified for 'Elite' tier status today.</p>
+                     <p className="text-xs font-bold text-slate-600 dark:text-slate-400">3 Members qualified for 'Elite' tier status today.</p>
                   </div>
                </div>
-               <Button variant="link" className="text-blue-600 font-black uppercase text-[10px] tracking-widest mt-6 p-0 h-auto">Launch Loyalty Console <ChevronRight className="w-3 h-3 ml-1" /></Button>
+               <Button variant="link" className="text-blue-600 dark:text-blue-400 font-black uppercase text-[10px] tracking-widest mt-6 p-0 h-auto">Launch Loyalty Console <ChevronRight className="w-3 h-3 ml-1" /></Button>
             </CardContent>
          </Card>
       </div>
@@ -1072,65 +1071,65 @@ const GuestsPage = () => {
         isLoading={isSubmitting}
         size="md"
       >
-        <div className="space-y-4">
+        <div className="space-y-4 dark:text-slate-100">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name" className="dark:text-slate-300">Full Name</Label>
               <Input
                 id="name"
                 value={formState.name}
                 onChange={(e) => handleChange('name', e.target.value)}
                 placeholder="e.g. John Doe"
-                className="rounded-xl border-slate-200"
+                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="nationality">Nationality</Label>
+              <Label htmlFor="nationality" className="dark:text-slate-300">Nationality</Label>
               <Input
                 id="nationality"
                 value={formState.nationality}
                 onChange={(e) => handleChange('nationality', e.target.value)}
                 placeholder="e.g. USA"
-                className="rounded-xl border-slate-200"
+                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email" className="dark:text-slate-300">Email Address</Label>
               <Input
                 id="email"
                 type="email"
                 value={formState.email}
                 onChange={(e) => handleChange('email', e.target.value)}
                 placeholder="e.g. john.doe@email.com"
-                className="rounded-xl border-slate-200"
+                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number</Label>
+              <Label htmlFor="phone" className="dark:text-slate-300">Phone Number</Label>
               <Input
                 id="phone"
                 value={formState.phone}
                 onChange={(e) => handleChange('phone', e.target.value)}
                 placeholder="e.g. +1 555-0101"
-                className="rounded-xl border-slate-200"
+                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="idType">Identity Proof Card</Label>
+              <Label htmlFor="idType" className="dark:text-slate-300">Identity Proof Card</Label>
               <Select
                 value={formState.idType}
                 onValueChange={(val) => handleChange('idType', val)}
               >
-                <SelectTrigger id="idType" className="rounded-xl border-slate-200">
+                <SelectTrigger id="idType" className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white">
                   <SelectValue placeholder="Select ID Type" />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl border-none shadow-2xl">
+                <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
                   <SelectItem value="Passport">Passport</SelectItem>
                   <SelectItem value="Aadhaar Card">Aadhaar Card</SelectItem>
                   <SelectItem value="Driving License">Driving License</SelectItem>
@@ -1139,48 +1138,48 @@ const GuestsPage = () => {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="idNumber">Identity Number</Label>
+              <Label htmlFor="idNumber" className="dark:text-slate-300">Identity Number</Label>
               <Input
                 id="idNumber"
                 value={formState.idNumber}
                 onChange={(e) => handleChange('idNumber', e.target.value)}
                 placeholder="e.g. N98765432"
-                className="rounded-xl border-slate-200"
+                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2 col-span-1">
-              <Label htmlFor="totalBookings">Stays (Bookings)</Label>
+              <Label htmlFor="totalBookings" className="dark:text-slate-300">Stays (Bookings)</Label>
               <Input
                 id="totalBookings"
                 type="number"
                 value={formState.totalBookings}
                 onChange={(e) => handleChange('totalBookings', e.target.value)}
-                className="rounded-xl border-slate-200"
+                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
               />
             </div>
             <div className="space-y-2 col-span-1">
-              <Label htmlFor="totalSpent">Total Spent (₹)</Label>
+              <Label htmlFor="totalSpent" className="dark:text-slate-300">Total Spent (₹)</Label>
               <Input
                 id="totalSpent"
                 type="number"
                 value={formState.totalSpent}
                 onChange={(e) => handleChange('totalSpent', e.target.value)}
-                className="rounded-xl border-slate-200"
+                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
               />
             </div>
             <div className="space-y-2 col-span-1">
-              <Label htmlFor="vipStatus">VIP Loyalty Tier</Label>
+              <Label htmlFor="vipStatus" className="dark:text-slate-300">VIP Loyalty Tier</Label>
               <Select
                 value={String(formState.vipStatus)}
                 onValueChange={(val) => handleChange('vipStatus', val === 'true')}
               >
-                <SelectTrigger id="vipStatus" className="rounded-xl border-slate-200">
+                <SelectTrigger id="vipStatus" className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl border-none shadow-2xl">
+                <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
                   <SelectItem value="false">Regular Member</SelectItem>
                   <SelectItem value="true">Premium VIP</SelectItem>
                 </SelectContent>
@@ -1189,13 +1188,13 @@ const GuestsPage = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="address">Registered Home Address</Label>
+            <Label htmlFor="address" className="dark:text-slate-300">Registered Home Address</Label>
             <Input
               id="address"
               value={formState.address}
               onChange={(e) => handleChange('address', e.target.value)}
               placeholder="e.g. 123 Luxury Ave, Beverly Hills, CA"
-              className="rounded-xl border-slate-200"
+              className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
             />
           </div>
         </div>
@@ -1203,21 +1202,21 @@ const GuestsPage = () => {
 
       {/* View Guest Dialog */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="w-full max-w-lg rounded-[2rem] border-none shadow-2xl overflow-hidden p-0">
-          <DialogHeader className="p-6 pb-4 border-b bg-slate-50/50">
+        <DialogContent className="w-full max-w-lg rounded-[2rem] border-none shadow-2xl overflow-hidden p-0 bg-white dark:bg-slate-900">
+          <DialogHeader className="p-6 pb-4 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50">
             <div className="flex items-center gap-4">
-              <Avatar className="w-16 h-16 border-2 border-white shadow-xl">
+              <Avatar className="w-16 h-16 border-2 border-white dark:border-slate-800 shadow-xl">
                 <AvatarImage src={`https://i.pravatar.cc/150?u=${selectedGuest?.id}`} />
-                <AvatarFallback className="bg-blue-100 text-blue-600 font-extrabold text-xl">
+                <AvatarFallback className="bg-blue-100 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400 font-extrabold text-xl">
                   {selectedGuest?.name.charAt(0)}
                 </AvatarFallback>
               </Avatar>
               <div>
-                <DialogTitle className="font-extrabold text-slate-800 text-lg flex items-center gap-1.5 uppercase">
+                <DialogTitle className="font-extrabold text-slate-800 dark:text-slate-100 text-lg flex items-center gap-1.5 uppercase">
                   {selectedGuest?.name}
                   {selectedGuest?.vipStatus && <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-400 font-medium">Guest Portfolio • ID: #{selectedGuest?.id.toUpperCase()}</DialogDescription>
+                <DialogDescription className="text-xs text-slate-400 dark:text-slate-500 font-medium">Guest Portfolio • ID: #{selectedGuest?.id.toUpperCase()}</DialogDescription>
               </div>
             </div>
           </DialogHeader>
@@ -1225,33 +1224,33 @@ const GuestsPage = () => {
           <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
             {/* Loyalty Details */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-between">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Loyalty Level</span>
+              <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2">Loyalty Level</span>
                 <div>
-                   <Badge variant="outline" className={`text-[10px] font-black border-none p-0 ${selectedGuest?.vipStatus ? 'text-yellow-600' : 'text-slate-400'}`}>
+                   <Badge variant="outline" className={`text-[10px] font-black border-none p-0 ${selectedGuest?.vipStatus ? 'text-yellow-600 dark:text-yellow-500' : 'text-slate-400 dark:text-slate-500'}`}>
                       {selectedGuest?.vipStatus ? 'PREMIUM VIP' : 'REGULAR MEMBER'}
                    </Badge>
                 </div>
               </div>
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col justify-between">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Revenue (LTV)</span>
-                <span className="text-lg font-black text-slate-900">₹{selectedGuest?.totalSpent.toLocaleString()}</span>
+              <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Total Revenue (LTV)</span>
+                <span className="text-lg font-black text-slate-900 dark:text-slate-100">₹{selectedGuest?.totalSpent.toLocaleString()}</span>
               </div>
             </div>
 
             {/* Stay Stats */}
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+            <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-400">
                 <History className="w-4 h-4 text-slate-400" />
                 <span>Historical Visits Stays</span>
               </div>
-              <span className="text-lg font-black text-slate-800">{selectedGuest?.totalBookings} visit(s)</span>
+              <span className="text-lg font-black text-slate-800 dark:text-slate-200">{selectedGuest?.totalBookings} visit(s)</span>
             </div>
 
             {/* Personal Details */}
             <div className="space-y-3">
-              <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Credentials & Profile</h5>
-              <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-slate-600">
+              <h5 className="font-extrabold text-xs text-slate-800 dark:text-slate-200 uppercase tracking-wider">Credentials & Profile</h5>
+              <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-slate-650 dark:text-slate-400">
                 <div className="flex items-center gap-2">
                   <Globe className="w-4 h-4 text-slate-400" />
                   <span>Nationality: {selectedGuest?.nationality || 'N/A'}</span>
@@ -1269,8 +1268,8 @@ const GuestsPage = () => {
 
             {/* Contact Details */}
             <div className="space-y-3">
-              <h5 className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Contact Communication</h5>
-              <div className="grid grid-cols-1 gap-2.5 text-sm font-semibold text-slate-600">
+              <h5 className="font-extrabold text-xs text-slate-800 dark:text-slate-200 uppercase tracking-wider">Contact Communication</h5>
+              <div className="grid grid-cols-1 gap-2.5 text-sm font-semibold text-slate-650 dark:text-slate-400">
                 <div className="flex items-center gap-2">
                   <Phone className="w-4 h-4 text-slate-400" />
                   <span>Phone: {selectedGuest?.phone}</span>
@@ -1289,7 +1288,7 @@ const GuestsPage = () => {
             </div>
           </div>
 
-          <DialogFooter className="p-6 pt-4 border-t bg-slate-50/30">
+          <DialogFooter className="p-6 pt-4 border-t dark:border-slate-800 bg-slate-50/30 dark:bg-slate-950/30">
             <Button
               type="button"
               onClick={() => setIsViewOpen(false)}

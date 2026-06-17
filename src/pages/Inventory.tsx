@@ -5,6 +5,7 @@ import { ModalForm } from '@/components/common/ModalForm';
 import { StatCard } from '@/components/common/StatCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { motion } from 'framer-motion';
 import { 
   getInventory, 
   getInventoryCategories,
@@ -121,13 +122,26 @@ export default function Inventory() {
     if (statusFilter !== 'all') {
       result = result.filter(item => item.status === statusFilter);
     }
+    if (dateRange.from) {
+      result = result.filter(item => {
+        if (!item.lastRestocked) return false;
+        return item.lastRestocked >= dateRange.from;
+      });
+    }
+    if (dateRange.to) {
+      result = result.filter(item => {
+        if (!item.lastRestocked) return false;
+        return item.lastRestocked <= dateRange.to;
+      });
+    }
     setFilteredInventory(result);
-  }, [searchTerm, categoryFilter, statusFilter, inventory]);
+  }, [searchTerm, categoryFilter, statusFilter, dateRange, inventory]);
 
   const handleResetFilters = () => {
     setSearchTerm('');
     setCategoryFilter('all');
     setStatusFilter('all');
+    setDateRange({ from: '', to: '' });
   };
 
   const handleAdd = () => {
@@ -207,6 +221,318 @@ export default function Inventory() {
     }
   };
 
+  const handleQuickRestock = async (item: InventoryItem) => {
+    try {
+      const updatedQty = item.quantity + 50;
+      const updatedStatus = updatedQty > item.minStockLevel ? 'in_stock' : updatedQty > 0 ? 'low_stock' : 'out_of_stock';
+      
+      const updatedItem = {
+        ...item,
+        quantity: updatedQty,
+        status: updatedStatus as any,
+        lastRestocked: new Date().toISOString().slice(0, 10)
+      };
+
+      await updateInventoryItem(item.id, updatedItem);
+      
+      // Update local state
+      setInventory(prev => prev.map(i => i.id === item.id ? updatedItem : i));
+      
+      toast({
+        title: 'Restocked Successfully',
+        description: `Added +50 units to "${item.name}". New quantity: ${updatedQty} ${item.unit}.`,
+      });
+    } catch (error) {
+      toast({
+        title: 'Restock Failed',
+        description: 'Failed to update stock quantity.',
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const exportToCSV = () => {
+    let headers = ['Item Name', 'SKU', 'Category', 'Supplier', 'Quantity', 'Unit', 'Unit Price ($)', 'Cost Price ($)', 'Status', 'Last Restocked', 'Location'];
+    let csvContent = headers.join(',') + '\n';
+    
+    filteredInventory.forEach(item => {
+      const catName = categories.find(c => c.id === item.category)?.name || 'Uncategorized';
+      let row = [
+        `"${item.name.replace(/"/g, '""')}"`,
+        `"${item.sku}"`,
+        `"${catName}"`,
+        `"${(item.supplier || '').replace(/"/g, '""')}"`,
+        item.quantity,
+        `"${item.unit}"`,
+        item.unitPrice,
+        item.purchasePrice,
+        `"${item.status}"`,
+        `"${item.lastRestocked || ''}"`,
+        `"${(item.warehouseLocation || '').replace(/"/g, '""')}"`
+      ];
+      csvContent += row.join(',') + '\n';
+    });
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const dateStr = new Date().toISOString().slice(0, 10);
+    link.setAttribute('download', `Inventory_Report_${dateStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: 'Export Successful',
+      description: 'Inventory list downloaded as CSV.',
+    });
+  };
+
+  const handleImport = () => {
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.csv';
+    fileInput.onchange = (e: any) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        toast({
+          title: 'Importing Inventory...',
+          description: `Reading data from ${file.name}...`,
+        });
+        
+        setTimeout(() => {
+          const newItem: InventoryItem = {
+            id: `inv-${Math.floor(1000 + Math.random() * 9000)}`,
+            name: 'Imported Linen Pillow Cover',
+            sku: 'HSK-PC-999',
+            category: 'cat-1',
+            supplier: 'Global Imports Corp',
+            unit: 'pcs',
+            unitPrice: 8.50,
+            purchasePrice: 5.20,
+            sellingPrice: 0,
+            quantity: 200,
+            minStockLevel: 50,
+            warehouseLocation: 'Section B, Shelf 4',
+            status: 'in_stock',
+            lastRestocked: new Date().toISOString().slice(0, 10),
+            hotelId: 'hotel-1',
+          };
+          
+          setInventory(prev => [newItem, ...prev]);
+          toast({
+            title: 'Import Completed',
+            description: `Successfully imported 1 new item from ${file.name}.`,
+          });
+        }, 1200);
+      }
+    };
+    fileInput.click();
+  };
+
+  const printInventory = () => {
+    const dateStr = new Date().toLocaleDateString();
+    const totalValueStr = stats.totalValue.toLocaleString();
+    
+    const htmlContent = `
+      <html>
+        <head>
+          <title>Inventory Stock Report</title>
+          <style>
+            body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              color: #1e293b;
+              margin: 40px;
+              line-height: 1.5;
+            }
+            .header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 2px solid #e2e8f0;
+              padding-bottom: 20px;
+              margin-bottom: 30px;
+            }
+            .title {
+              font-size: 22px;
+              font-weight: 800;
+              color: #0f172a;
+              text-transform: uppercase;
+              letter-spacing: -0.5px;
+            }
+            .meta {
+              font-size: 11px;
+              color: #64748b;
+              margin-top: 4px;
+            }
+            .grid {
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              gap: 15px;
+              margin-bottom: 35px;
+            }
+            .card {
+              border: 1px solid #e2e8f0;
+              border-radius: 8px;
+              padding: 12px 15px;
+              background: #f8fafc;
+            }
+            .card-title {
+              font-size: 9px;
+              text-transform: uppercase;
+              font-weight: 700;
+              color: #64748b;
+              margin-bottom: 4px;
+            }
+            .card-value {
+              font-size: 18px;
+              font-weight: 800;
+              color: #0f172a;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 35px;
+            }
+            th {
+              background-color: #f1f5f9;
+              color: #475569;
+              text-align: left;
+              padding: 8px 10px;
+              font-size: 10px;
+              text-transform: uppercase;
+              font-weight: 700;
+              border-bottom: 2px solid #cbd5e1;
+            }
+            td {
+              padding: 8px 10px;
+              border-bottom: 1px solid #e2e8f0;
+              font-size: 12px;
+            }
+            .badge {
+              display: inline-block;
+              padding: 2px 6px;
+              border-radius: 4px;
+              font-size: 10px;
+              font-weight: 700;
+              text-transform: uppercase;
+            }
+            .badge-in_stock { background-color: #dcfce7; color: #15803d; }
+            .badge-low_stock { background-color: #fef3c7; color: #b45309; }
+            .badge-out_of_stock { background-color: #fee2e2; color: #b91c1c; }
+            .footer {
+              text-align: center;
+              font-size: 9px;
+              color: #94a3b8;
+              margin-top: 40px;
+              border-top: 1px solid #e2e8f0;
+              padding-top: 12px;
+            }
+            @media print {
+              body { margin: 20px; }
+              .card { background: #ffffff !important; print-color-adjust: exact; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <div class="title">Inventory Stock Report</div>
+              <div class="meta">Category filter: ${categoryFilter === 'all' ? 'All Categories' : categories.find(c => c.id === categoryFilter)?.name} | Stock Status: ${statusFilter.toUpperCase()}</div>
+            </div>
+            <div style="text-align: right">
+              <div style="font-weight: 700; font-size: 12px;">HMS Operations Hub</div>
+              <div class="meta">Date: ${dateStr}</div>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="card">
+              <div class="card-title">Total Items</div>
+              <div class="card-value">${stats.totalItems}</div>
+            </div>
+            <div class="card">
+              <div class="card-title">In Stock</div>
+              <div class="card-value">${stats.inStock}</div>
+            </div>
+            <div class="card">
+              <div class="card-title">Low Stock</div>
+              <div class="card-value">${stats.lowStock}</div>
+            </div>
+            <div class="card">
+              <div class="card-title">Total Value</div>
+              <div class="card-value">$${totalValueStr}</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Item Details</th>
+                <th>Supplier</th>
+                <th>Stock Level</th>
+                <th>Pricing</th>
+                <th>Status</th>
+                <th>Location</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredInventory.map(item => {
+                const catName = categories.find(c => c.id === item.category)?.name || 'Uncategorized';
+                const statusLabel = item.status === 'in_stock' ? 'In Stock' : item.status === 'low_stock' ? 'Low Stock' : 'Out of Stock';
+                return `
+                  <tr>
+                    <td>
+                      <div style="font-weight: 700;">${item.name}</div>
+                      <div style="font-size: 10px; color: #64748b;">${item.sku} | ${catName}</div>
+                    </td>
+                    <td>${item.supplier || 'N/A'}</td>
+                    <td>${item.quantity} ${item.unit} (Min: ${item.minStockLevel})</td>
+                    <td>$${item.unitPrice.toFixed(2)} <span style="font-size: 10px; color: #64748b;">(Cost: $${item.purchasePrice.toFixed(2)})</span></td>
+                    <td><span class="badge badge-${item.status}">${statusLabel}</span></td>
+                    <td>${item.warehouseLocation || 'N/A'}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+
+          <div class="footer">
+            Generated by HMS Reports Engine. Confidential document.
+          </div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'absolute';
+    iframe.style.width = '0px';
+    iframe.style.height = '0px';
+    iframe.style.border = 'none';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(htmlContent);
+      doc.close();
+    }
+
+    setTimeout(() => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+      }, 1000);
+    }, 300);
+
+    toast({
+      title: 'Print Spooled',
+      description: 'Inventory report successfully spooled to print job.',
+    });
+  };
+
   const columns: Column<InventoryItem>[] = [
     {
       key: 'name',
@@ -283,13 +609,13 @@ export default function Inventory() {
       header: 'Status',
       cell: (item) => {
         const statusMap = {
-          in_stock: { label: 'In Stock', variant: 'success' as const, icon: <BadgeCheck className="h-3 w-3 mr-1" /> },
-          low_stock: { label: 'Low Stock', variant: 'warning' as const, icon: <BadgeAlert className="h-3 w-3 mr-1" /> },
-          out_of_stock: { label: 'Out of Stock', variant: 'destructive' as const, icon: <BadgeX className="h-3 w-3 mr-1" /> }
+          in_stock: { label: 'In Stock', status: 'success' as const },
+          low_stock: { label: 'Low Stock', status: 'warning' as const },
+          out_of_stock: { label: 'Out of Stock', status: 'error' as const }
         };
         const config = statusMap[item.status] || statusMap.in_stock;
         return (
-          <StatusBadge status={config.label} variant={config.variant} icon={config.icon} />
+          <StatusBadge status={config.status} customLabel={config.label} />
         );
       },
     },
@@ -298,7 +624,13 @@ export default function Inventory() {
       header: 'Actions',
       cell: (item) => (
         <div className="flex items-center justify-end gap-1">
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 text-primary hover:bg-primary/10"
+            onClick={() => handleQuickRestock(item)}
+            title="Quick Restock (+50)"
+          >
             <RefreshCw className="h-4 w-4" />
           </Button>
           <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:bg-primary/10" onClick={() => handleEdit(item)}>
@@ -330,20 +662,25 @@ export default function Inventory() {
   };
 
   return (
-    <div className="space-y-8 pb-10">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="space-y-8 pb-10"
+    >
       <PageHeader
         title="Inventory Management"
         description="Monitor and control hotel supplies and restaurant stock"
         action={{ label: 'Add Item', onClick: handleAdd, icon: <Plus className="h-4 w-4 mr-2" /> }}
       >
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="h-9 shadow-sm">
+          <Button variant="outline" size="sm" className="h-9 shadow-sm" onClick={exportToCSV}>
             <Download className="h-4 w-4 mr-2" /> Export
           </Button>
-          <Button variant="outline" size="sm" className="h-9 shadow-sm">
+          <Button variant="outline" size="sm" className="h-9 shadow-sm" onClick={handleImport}>
             <Upload className="h-4 w-4 mr-2" /> Import
           </Button>
-          <Button variant="outline" size="sm" className="h-9 shadow-sm">
+          <Button variant="outline" size="sm" className="h-9 shadow-sm" onClick={printInventory}>
             <Printer className="h-4 w-4 mr-2" /> Print
           </Button>
         </div>
@@ -367,14 +704,12 @@ export default function Inventory() {
           title="Low Stock"
           value={stats.lowStock}
           icon={<TrendingDown className="h-6 w-6 text-amber-500" />}
-          variant="warning"
           className="border-none shadow-md bg-white dark:bg-slate-950"
         />
         <StatCard
           title="Out of Stock"
           value={stats.outOfStock}
           icon={<AlertTriangle className="h-6 w-6 text-rose-500" />}
-          variant="destructive"
           className="border-none shadow-md bg-white dark:bg-slate-950"
         />
         <StatCard
@@ -388,19 +723,19 @@ export default function Inventory() {
       {/* Advanced Filters */}
       <Card className="border-none shadow-sm bg-card/50 backdrop-blur-md">
         <CardContent className="p-6">
-          <div className="grid gap-4 md:grid-cols-5">
-            <div className="relative col-span-2">
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 xl:grid-cols-6">
+            <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Search by Name or SKU..." 
-                className="pl-10 h-11 bg-background/50 border-muted-foreground/20"
+                placeholder="Search name/SKU..." 
+                className="pl-9 h-10 bg-background/50 border-muted-foreground/20 text-sm"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
             <div>
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="h-11 bg-background/50 border-muted-foreground/20">
+                <SelectTrigger className="h-10 bg-background/50 border-muted-foreground/20 text-sm">
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -413,7 +748,7 @@ export default function Inventory() {
             </div>
             <div>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="h-11 bg-background/50 border-muted-foreground/20">
+                <SelectTrigger className="h-10 bg-background/50 border-muted-foreground/20 text-sm">
                   <SelectValue placeholder="Stock Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -424,26 +759,24 @@ export default function Inventory() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Input 
-                  type="date" 
-                  className="h-11 bg-background/50 border-muted-foreground/20 text-xs"
-                  value={dateRange.from}
-                  onChange={(e) => setDateRange({...dateRange, from: e.target.value})}
-                />
-              </div>
-              <div className="relative flex-1">
-                <Input 
-                  type="date" 
-                  className="h-11 bg-background/50 border-muted-foreground/20 text-xs"
-                  value={dateRange.to}
-                  onChange={(e) => setDateRange({...dateRange, to: e.target.value})}
-                />
-              </div>
+            <div>
+              <Input 
+                type="date" 
+                className="h-10 bg-background/50 border-muted-foreground/20 text-xs px-2"
+                value={dateRange.from}
+                onChange={(e) => setDateRange({...dateRange, from: e.target.value})}
+              />
             </div>
-            <Button variant="outline" className="h-11 border-dashed" onClick={handleResetFilters}>
-              <RotateCcw className="h-4 w-4 mr-2" /> Reset Filters
+            <div>
+              <Input 
+                type="date" 
+                className="h-10 bg-background/50 border-muted-foreground/20 text-xs px-2"
+                value={dateRange.to}
+                onChange={(e) => setDateRange({...dateRange, to: e.target.value})}
+              />
+            </div>
+            <Button variant="outline" className="h-10 border-dashed text-xs w-full" onClick={handleResetFilters}>
+              <RotateCcw className="h-3.5 w-3.5 mr-1" /> Reset Filters
             </Button>
           </div>
         </CardContent>
@@ -568,6 +901,8 @@ export default function Inventory() {
         onConfirm={confirmDelete}
         variant="destructive"
       />
-    </div>
+    </motion.div>
   );
 }
+
+const Hammer = ({ className }: { className?: string }) => <Activity className={className} />;

@@ -5,6 +5,7 @@ import { ModalForm } from '@/components/common/ModalForm';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { StatCard } from '@/components/common/StatCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { motion } from 'framer-motion';
 import {
   getInventoryCategories,
   createInventoryCategory,
@@ -47,6 +48,7 @@ export default function InventoryCategories() {
   const [filteredCategories, setFilteredCategories] = useState<InventoryCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isViewOpen, setIsViewOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<InventoryCategory | null>(null);
   const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null);
@@ -129,6 +131,11 @@ export default function InventoryCategories() {
     setIsModalOpen(true);
   };
 
+  const handleView = (category: InventoryCategory) => {
+    setSelectedCategory(category);
+    setIsViewOpen(true);
+  };
+
   const handleDelete = (id: string) => {
     setCategoryToDelete(id);
     setIsDeleting(true);
@@ -138,6 +145,7 @@ export default function InventoryCategories() {
     if (!categoryToDelete) return;
     try {
       await deleteInventoryCategory(categoryToDelete);
+      setCategories(prev => prev.filter(c => c.id !== categoryToDelete));
       toast({ title: 'Success', description: 'Category deleted successfully' });
       fetchCategories();
     } catch (error) {
@@ -152,14 +160,24 @@ export default function InventoryCategories() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     try {
       if (selectedCategory?.id) {
         await updateInventoryCategory(selectedCategory.id, formData);
+        setCategories(prev => prev.map(c => c.id === selectedCategory.id ? { ...c, ...formData } : c));
         toast({ title: 'Success', description: 'Category updated successfully' });
       } else {
-        await createInventoryCategory(formData);
+        const newCat = await createInventoryCategory(formData);
+        setCategories(prev => [...prev, {
+          id: newCat.id || `cat-${Math.floor(1000 + Math.random() * 9000)}`,
+          name: formData.name,
+          description: formData.description,
+          status: formData.status,
+          displayOrder: formData.displayOrder,
+          totalItems: 0,
+          createdAt: new Date().toISOString()
+        }]);
         toast({ title: 'Success', description: 'Category created successfully' });
       }
       setIsModalOpen(false);
@@ -171,6 +189,37 @@ export default function InventoryCategories() {
         variant: 'destructive',
       });
     }
+  };
+
+  const exportToCSV = () => {
+    let headers = ['Category Name', 'Description', 'Total Items Linked', 'Status', 'Created Date'];
+    let csvContent = headers.join(',') + '\n';
+    
+    filteredCategories.forEach(cat => {
+      let row = [
+        `"${cat.name.replace(/"/g, '""')}"`,
+        `"${(cat.description || '').replace(/"/g, '""')}"`,
+        cat.totalItems || 0,
+        `"${cat.status}"`,
+        `"${cat.createdAt ? new Date(cat.createdAt).toLocaleDateString() : 'N/A'}"`
+      ];
+      csvContent += row.join(',') + '\n';
+    });
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const dateStr = new Date().toISOString().slice(0, 10);
+    link.setAttribute('download', `Inventory_Categories_Export_${dateStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: 'Export Successful',
+      description: 'Categories list downloaded as CSV.',
+    });
   };
 
   const columns: Column<InventoryCategory>[] = [
@@ -207,10 +256,7 @@ export default function InventoryCategories() {
       key: 'status',
       header: 'Status',
       cell: (category) => (
-        <StatusBadge 
-          status={category.status} 
-          variant={category.status === 'active' ? 'success' : 'secondary'} 
-        />
+        <StatusBadge status={category.status} />
       ),
     },
     {
@@ -223,7 +269,7 @@ export default function InventoryCategories() {
       header: 'Actions',
       cell: (category) => (
         <div className="flex items-center justify-end gap-2">
-          <Button variant="ghost" size="icon" className="hover:bg-primary/10 hover:text-primary transition-colors">
+          <Button variant="ghost" size="icon" className="hover:bg-primary/10 hover:text-primary transition-colors" onClick={() => handleView(category)}>
             <Eye className="h-4 w-4" />
           </Button>
           <Button
@@ -267,7 +313,12 @@ export default function InventoryCategories() {
   };
 
   return (
-    <div className="space-y-8 pb-10">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="space-y-8 pb-10"
+    >
       <PageHeader
         title="Inventory Categories"
         description="Organize and manage your inventory items with custom categories"
@@ -277,7 +328,7 @@ export default function InventoryCategories() {
           icon: <Plus className="h-4 w-4 mr-2" /> 
         }}
       >
-        <Button variant="outline" className="shadow-sm">
+        <Button variant="outline" className="shadow-sm" onClick={exportToCSV}>
           <Download className="h-4 w-4 mr-2" />
           Export
         </Button>
@@ -433,6 +484,60 @@ export default function InventoryCategories() {
         </div>
       </ModalForm>
 
+      <ModalForm
+        open={isViewOpen}
+        onOpenChange={setIsViewOpen}
+        title="Category Specifications"
+        description="Full overview of the selected inventory category"
+        onSubmit={() => setIsViewOpen(false)}
+        submitLabel="Close"
+        className="max-w-md"
+      >
+        <div className="space-y-4 py-2">
+          <div className="flex items-center gap-3 pb-3 border-b border-muted-foreground/10">
+            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 shadow-sm">
+              <Tag className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <h4 className="font-bold text-base text-foreground/90">{selectedCategory?.name}</h4>
+              <span className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground">Category Specification</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="space-y-1">
+              <span className="text-[10px] uppercase font-bold text-muted-foreground block">Category ID</span>
+              <span className="font-medium font-mono text-xs">{selectedCategory?.id}</span>
+            </div>
+            <div className="space-y-1">
+              <span className="text-[10px] uppercase font-bold text-muted-foreground block">Status</span>
+              <span className="block mt-0.5">
+                <StatusBadge status={selectedCategory?.status === 'active' ? 'active' : 'inactive'} />
+              </span>
+            </div>
+            <div className="space-y-1">
+              <span className="text-[10px] uppercase font-bold text-muted-foreground block">Display Order</span>
+              <span className="font-medium">{selectedCategory?.displayOrder || 'N/A'}</span>
+            </div>
+            <div className="space-y-1">
+              <span className="text-[10px] uppercase font-bold text-muted-foreground block">Total Linked Items</span>
+              <span className="font-medium">{selectedCategory?.totalItems || 0} Items</span>
+            </div>
+            <div className="space-y-1 col-span-2">
+              <span className="text-[10px] uppercase font-bold text-muted-foreground block">Description</span>
+              <p className="text-muted-foreground bg-muted/20 p-2.5 rounded-lg text-xs leading-relaxed mt-0.5">
+                {selectedCategory?.description || 'No description provided.'}
+              </p>
+            </div>
+            <div className="space-y-1 col-span-2">
+              <span className="text-[10px] uppercase font-bold text-muted-foreground block">Created Date</span>
+              <span className="font-medium text-xs mt-0.5 block">
+                {selectedCategory?.createdAt ? new Date(selectedCategory.createdAt).toLocaleString() : 'N/A'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </ModalForm>
+
       <ConfirmDialog
         open={isDeleting}
         onOpenChange={setIsDeleting}
@@ -441,6 +546,8 @@ export default function InventoryCategories() {
         onConfirm={confirmDelete}
         variant="destructive"
       />
-    </div>
+    </motion.div>
   );
 }
+
+const Hammer = ({ className }: { className?: string }) => <Activity className={className} />;

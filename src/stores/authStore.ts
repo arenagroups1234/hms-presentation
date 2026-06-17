@@ -39,8 +39,19 @@ export const useAuthStore = create<AuthState>()(
           'hr@hms.com': { role: 'hr', name: 'HR Manager', id: 'mock-hr-1' },
         };
 
-        if ((password === 'admin123' || USE_MOCK) && mockUsers[email.toLowerCase()]) {
-          const mock = mockUsers[email.toLowerCase()];
+        let mock = mockUsers[email.toLowerCase()];
+        if (!mock && USE_MOCK) {
+          // Dynamic mock login support for admin impersonation
+          const namePart = email.split('@')[0];
+          const displayName = namePart.charAt(0).toUpperCase() + namePart.slice(1).replace(/[-_.]/g, ' ');
+          mock = { 
+            role: 'hotel_admin', 
+            name: displayName + ' (Admin)', 
+            id: `mock-dynamic-${Date.now()}` 
+          };
+        }
+
+        if ((password === 'admin123' || USE_MOCK) && mock) {
           const user: User = {
             id: mock.id,
             email: email.toLowerCase(),

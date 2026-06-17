@@ -133,39 +133,73 @@ export const getInventoryCategories = async (params?: any): Promise<InventoryCat
 };
 
 export const createInventoryCategory = async (data: Partial<InventoryCategory>): Promise<InventoryCategory> => {
-  return {
+  const newCategory: InventoryCategory = {
     ...data,
     id: `cat-${Math.random().toString(36).substr(2, 9)}`,
     createdAt: new Date().toISOString(),
     hotelId: 'hotel-1',
     status: data.status || 'active',
     displayOrder: data.displayOrder || 0,
+    totalItems: 0
   } as InventoryCategory;
+  mockCategories.push(newCategory);
+  return newCategory;
 };
 
 export const updateInventoryCategory = async (id: string, data: Partial<InventoryCategory>): Promise<InventoryCategory> => {
-  const category = mockCategories.find(c => c.id === id);
-  return { ...category, ...data, id } as InventoryCategory;
+  const index = mockCategories.findIndex(c => c.id === id);
+  if (index !== -1) {
+    mockCategories[index] = { ...mockCategories[index], ...data };
+    return mockCategories[index];
+  }
+  return { id } as InventoryCategory;
 };
 
 export const deleteInventoryCategory = async (id: string): Promise<void> => {
+  const index = mockCategories.findIndex(c => c.id === id);
+  if (index !== -1) {
+    mockCategories.splice(index, 1);
+  }
   return Promise.resolve();
 };
 
 export const createInventoryItem = async (data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  return {
+  const newItem: InventoryItem = {
     ...data,
-    id: `inv-${Math.random().toString(36).substr(2, 9)}`,
+    id: `inv-${Math.floor(1000 + Math.random() * 9000)}`,
     hotelId: 'hotel-1',
     lastRestocked: new Date().toISOString().split('T')[0],
+    quantity: data.quantity || 0,
+    minStockLevel: data.minStockLevel || 0,
+    unitPrice: data.unitPrice || 0,
+    purchasePrice: data.purchasePrice || 0,
+    status: ((data.quantity || 0) === 0 ? 'out_of_stock' : (data.quantity || 0) <= (data.minStockLevel || 0) ? 'low_stock' : 'in_stock') as any,
   } as InventoryItem;
+  mockInventoryItems.push(newItem);
+  return newItem;
 };
 
 export const updateInventoryItem = async (id: string, data: Partial<InventoryItem>): Promise<InventoryItem> => {
-  const item = mockInventoryItems.find(i => i.id === id);
-  return { ...item, ...data, id } as InventoryItem;
+  const index = mockInventoryItems.findIndex(i => i.id === id);
+  if (index !== -1) {
+    const updatedQty = data.quantity !== undefined ? data.quantity : mockInventoryItems[index].quantity;
+    const minLevel = data.minStockLevel !== undefined ? data.minStockLevel : mockInventoryItems[index].minStockLevel;
+    const updatedStatus = updatedQty === 0 ? 'out_of_stock' : updatedQty <= minLevel ? 'low_stock' : 'in_stock';
+    
+    mockInventoryItems[index] = { 
+      ...mockInventoryItems[index], 
+      ...data,
+      status: updatedStatus as any
+    };
+    return mockInventoryItems[index];
+  }
+  return { id } as InventoryItem;
 };
 
 export const deleteInventoryItem = async (id: string): Promise<void> => {
+  const index = mockInventoryItems.findIndex(i => i.id === id);
+  if (index !== -1) {
+    mockInventoryItems.splice(index, 1);
+  }
   return Promise.resolve();
 };

@@ -57,46 +57,562 @@ import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-const revenueData = [
-  { name: 'Mon', rooms: 4500, restaurant: 2400, other: 800 },
-  { name: 'Tue', rooms: 5200, restaurant: 1398, other: 1200 },
-  { name: 'Wed', rooms: 4800, restaurant: 9800, other: 1000 },
-  { name: 'Thu', rooms: 6100, restaurant: 3908, other: 1500 },
-  { name: 'Fri', rooms: 8900, restaurant: 4800, other: 2100 },
-  { name: 'Sat', rooms: 9500, restaurant: 7800, other: 2500 },
-  { name: 'Sun', rooms: 8200, restaurant: 6300, other: 1800 },
-];
-
-const occupancyData = [
-  { name: 'Standard', value: 35, color: '#3b82f6' },
-  { name: 'Deluxe', value: 45, color: '#10b981' },
-  { name: 'Suite', value: 15, color: '#f59e0b' },
-  { name: 'Presidential', value: 5, color: '#8b5cf6' },
-];
-
-const departmentalExpenses = [
-  { dept: 'Front Office', cost: 12000 },
-  { dept: 'Housekeeping', cost: 18500 },
-  { dept: 'Restaurant', cost: 24000 },
-  { dept: 'Maintenance', cost: 8900 },
-  { dept: 'Marketing', cost: 5500 },
-];
+const MODULE_CONFIGS: Record<string, {
+  title: string;
+  subtitle: string;
+  yAxisFormatter: (v: number) => string;
+  metrics: { key: string; label: string; stroke: string; fill: string; color: string }[];
+  data: any[];
+  pieData: { name: string; value: number; color: string }[];
+  pieTitle: string;
+  barData: { dept: string; value: number }[];
+  barTitle: string;
+  barKey: string;
+  barColor: string;
+}> = {
+  revenue: {
+    title: "Weekly Revenue Trends",
+    subtitle: "Comparative analysis across revenue streams",
+    yAxisFormatter: (v) => `$${v}`,
+    metrics: [
+      { key: 'rooms', label: 'Rooms', stroke: '#3b82f6', fill: 'url(#colorRooms)', color: '#3b82f6' },
+      { key: 'restaurant', label: 'Food', stroke: '#10b981', fill: 'url(#colorRest)', color: '#10b981' },
+      { key: 'other', label: 'Other', stroke: '#8b5cf6', fill: 'url(#colorOther)', color: '#8b5cf6' }
+    ],
+    data: [
+      { name: 'Mon', rooms: 4500, restaurant: 2400, other: 800 },
+      { name: 'Tue', rooms: 5200, restaurant: 1398, other: 1200 },
+      { name: 'Wed', rooms: 4800, restaurant: 9800, other: 1000 },
+      { name: 'Thu', rooms: 6100, restaurant: 3908, other: 1500 },
+      { name: 'Fri', rooms: 8900, restaurant: 4800, other: 2100 },
+      { name: 'Sat', rooms: 9500, restaurant: 7800, other: 2500 },
+      { name: 'Sun', rooms: 8200, restaurant: 6300, other: 1800 },
+    ],
+    pieTitle: "Occupancy by Category",
+    pieData: [
+      { name: 'Standard', value: 35, color: '#3b82f6' },
+      { name: 'Deluxe', value: 45, color: '#10b981' },
+      { name: 'Suite', value: 15, color: '#f59e0b' },
+      { name: 'Presidential', value: 5, color: '#8b5cf6' },
+    ],
+    barTitle: "Departmental Expenses",
+    barKey: "value",
+    barColor: "#f59e0b",
+    barData: [
+      { dept: 'Front Office', value: 12000 },
+      { dept: 'Housekeeping', value: 18500 },
+      { dept: 'Restaurant', value: 24000 },
+      { dept: 'Maintenance', value: 8900 },
+      { dept: 'Marketing', value: 5500 },
+    ]
+  },
+  occupancy: {
+    title: "Weekly Occupancy Trends",
+    subtitle: "Occupancy percentages across room categories",
+    yAxisFormatter: (v) => `${v}%`,
+    metrics: [
+      { key: 'standard', label: 'Standard', stroke: '#3b82f6', fill: 'url(#colorStandard)', color: '#3b82f6' },
+      { key: 'deluxe', label: 'Deluxe', stroke: '#10b981', fill: 'url(#colorDeluxe)', color: '#10b981' },
+      { key: 'suite', label: 'Suite', stroke: '#f59e0b', fill: 'url(#colorSuite)', color: '#f59e0b' },
+      { key: 'presidential', label: 'Presidential', stroke: '#8b5cf6', fill: 'url(#colorPresidential)', color: '#8b5cf6' }
+    ],
+    data: [
+      { name: 'Mon', standard: 65, deluxe: 50, suite: 40, presidential: 20 },
+      { name: 'Tue', standard: 70, deluxe: 55, suite: 45, presidential: 20 },
+      { name: 'Wed', standard: 75, deluxe: 60, suite: 50, presidential: 40 },
+      { name: 'Thu', standard: 80, deluxe: 65, suite: 55, presidential: 40 },
+      { name: 'Fri', standard: 90, deluxe: 85, suite: 75, presidential: 60 },
+      { name: 'Sat', standard: 95, deluxe: 90, suite: 80, presidential: 80 },
+      { name: 'Sun', standard: 85, deluxe: 75, suite: 60, presidential: 40 },
+    ],
+    pieTitle: "Booking Channels",
+    pieData: [
+      { name: 'Online OTA', value: 45, color: '#3b82f6' },
+      { name: 'Direct Walk-in', value: 25, color: '#10b981' },
+      { name: 'Corporate', value: 20, color: '#f59e0b' },
+      { name: 'Travel Agent', value: 10, color: '#8b5cf6' },
+    ],
+    barTitle: "Average Stay Length (Days)",
+    barKey: "value",
+    barColor: '#3b82f6',
+    barData: [
+      { dept: 'Standard Room', value: 1.8 },
+      { dept: 'Deluxe Room', value: 2.5 },
+      { dept: 'Suite Room', value: 4.2 },
+      { dept: 'Presidential Suite', value: 5.5 },
+    ]
+  },
+  inventory: {
+    title: "Weekly Inventory & Stock Trends",
+    subtitle: "Stock values, order costs, and waste tracking",
+    yAxisFormatter: (v) => `$${v}`,
+    metrics: [
+      { key: 'stockValue', label: 'Stock Value', stroke: '#3b82f6', fill: 'url(#colorStockValue)', color: '#3b82f6' },
+      { key: 'orderCosts', label: 'Order Costs', stroke: '#f59e0b', fill: 'url(#colorOrderCosts)', color: '#f59e0b' },
+      { key: 'waste', label: 'Waste', stroke: '#ef4444', fill: 'url(#colorWaste)', color: '#ef4444' }
+    ],
+    data: [
+      { name: 'Mon', stockValue: 18500, orderCosts: 2000, waste: 300 },
+      { name: 'Tue', stockValue: 17800, orderCosts: 500, waste: 250 },
+      { name: 'Wed', stockValue: 19500, orderCosts: 4200, waste: 400 },
+      { name: 'Thu', stockValue: 18900, orderCosts: 800, waste: 350 },
+      { name: 'Fri', stockValue: 22000, orderCosts: 6500, waste: 600 },
+      { name: 'Sat', stockValue: 20500, orderCosts: 1200, waste: 800 },
+      { name: 'Sun', stockValue: 19000, orderCosts: 400, waste: 500 },
+    ],
+    pieTitle: "Stock Categories",
+    pieData: [
+      { name: 'F&B Supplies', value: 40, color: '#3b82f6' },
+      { name: 'Room Amenities', value: 25, color: '#10b981' },
+      { name: 'Housekeeping Supply', value: 20, color: '#f59e0b' },
+      { name: 'Maintenance Stock', value: 15, color: '#8b5cf6' },
+    ],
+    barTitle: "Stock Turnover Rate",
+    barKey: "value",
+    barColor: '#10b981',
+    barData: [
+      { dept: 'F&B Supplies', value: 8.5 },
+      { dept: 'Amenities', value: 5.8 },
+      { dept: 'Housekeeping', value: 4.2 },
+      { dept: 'Maintenance', value: 2.1 },
+    ]
+  },
+  staff: {
+    title: "Weekly HRMS & Payroll Trends",
+    subtitle: "Payroll cost, active staff headcount, and overtime hours",
+    yAxisFormatter: (v) => `${v}`,
+    metrics: [
+      { key: 'payrollCost', label: 'Payroll Cost ($)', stroke: '#10b981', fill: 'url(#colorPayrollCost)', color: '#10b981' },
+      { key: 'activeStaff', label: 'Active Staff (x10)', stroke: '#3b82f6', fill: 'url(#colorActiveStaff)', color: '#3b82f6' },
+      { key: 'overtime', label: 'Overtime Hours', stroke: '#8b5cf6', fill: 'url(#colorOvertime)', color: '#8b5cf6' }
+    ],
+    data: [
+      { name: 'Mon', payrollCost: 4200, activeStaff: 480, overtime: 12 },
+      { name: 'Tue', payrollCost: 4200, activeStaff: 500, overtime: 15 },
+      { name: 'Wed', payrollCost: 4300, activeStaff: 520, overtime: 22 },
+      { name: 'Thu', payrollCost: 4250, activeStaff: 510, overtime: 18 },
+      { name: 'Fri', payrollCost: 4800, activeStaff: 580, overtime: 35 },
+      { name: 'Sat', payrollCost: 5200, activeStaff: 600, overtime: 48 },
+      { name: 'Sun', payrollCost: 4600, activeStaff: 540, overtime: 28 },
+    ],
+    pieTitle: "Staffing by Department",
+    pieData: [
+      { name: 'F&B Service', value: 35, color: '#3b82f6' },
+      { name: 'Housekeeping', value: 30, color: '#10b981' },
+      { name: 'Front Office', value: 20, color: '#f59e0b' },
+      { name: 'Maintenance', value: 10, color: '#8b5cf6' },
+      { name: 'Administration', value: 5, color: '#ec4899' },
+    ],
+    barTitle: "Average Training Hours",
+    barKey: "value",
+    barColor: '#8b5cf6',
+    barData: [
+      { dept: 'F&B Service', value: 15 },
+      { dept: 'Front Office', value: 12 },
+      { dept: 'Maintenance', value: 10 },
+      { dept: 'Housekeeping', value: 8 },
+    ]
+  }
+};
 
 export default function Reports() {
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Pending filter states (inputs)
+  const [pendingReportType, setPendingReportType] = useState('revenue');
+  const [pendingDepartment, setPendingDepartment] = useState('all');
+  const [pendingFromDate, setPendingFromDate] = useState('');
+  const [pendingToDate, setPendingToDate] = useState('');
+
+  // Applied filter states (passed to chart and calculators)
   const [reportType, setReportType] = useState('revenue');
-  const [dateRange, setDateRange] = useState({ from: '', to: '' });
+  const [department, setDepartment] = useState('all');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+
+  const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 1000);
+    const timer = setTimeout(() => setIsLoading(false), 800);
     return () => clearTimeout(timer);
   }, []);
 
-  const handleExport = (format: 'pdf' | 'excel') => {
+  // Compute stats based on applied filters
+  const getStats = () => {
+    let factor = 1;
+    if (fromDate && toDate) {
+      const diffTime = Math.abs(new Date(toDate).getTime() - new Date(fromDate).getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+      factor = Math.max(0.1, diffDays / 7);
+    }
+
+    // Base values (Weekly, All Departments)
+    let revenueBase = 128450;
+    let occupancyBase = 84.2;
+    let bookingsBase = 458;
+    let adrBase = 215;
+    let foodSalesBase = 42180;
+    let inventoryBase = 18500;
+
+    if (department === 'restaurant') {
+      revenueBase = 42180;
+      occupancyBase = 0;
+      bookingsBase = 182;
+      adrBase = 45;
+      foodSalesBase = 42180;
+      inventoryBase = 8200;
+    } else if (department === 'front-office') {
+      revenueBase = 86270;
+      occupancyBase = 84.2;
+      bookingsBase = 276;
+      adrBase = 312;
+      foodSalesBase = 0;
+      inventoryBase = 4100;
+    } else if (department === 'housekeeping') {
+      revenueBase = 0;
+      occupancyBase = 84.2;
+      bookingsBase = 0;
+      adrBase = 0;
+      foodSalesBase = 0;
+      inventoryBase = 6200;
+    }
+
+    const scaledRevenue = Math.round(revenueBase * factor);
+    const scaledBookings = Math.round(bookingsBase * factor);
+    const scaledFoodSales = Math.round(foodSalesBase * factor);
+    
+    const finalOccupancy = occupancyBase > 0 ? (Math.min(100, Math.max(10, occupancyBase + (factor - 1) * 2))).toFixed(1) + '%' : '0.0%';
+    const finalAdr = adrBase > 0 ? '$' + Math.round(adrBase + (factor - 1) * 5) : 'N/A';
+    const finalInventory = '$' + Math.round(inventoryBase).toLocaleString();
+
+    return [
+      { title: "Total Revenue", value: scaledRevenue > 0 ? `$${scaledRevenue.toLocaleString()}` : "$0", icon: 'dollar', trend: { value: 12, isPositive: true }, colorClass: "text-emerald-500" },
+      { title: "Occupancy", value: finalOccupancy, icon: 'bed', trend: { value: 5, isPositive: true }, colorClass: "text-blue-500" },
+      { title: "Total Bookings", value: scaledBookings > 0 ? scaledBookings.toLocaleString() : "0", icon: 'clipboard', trend: { value: 8, isPositive: true }, colorClass: "text-purple-500" },
+      { title: "Avg. Daily Rate", value: finalAdr, icon: 'trending', trend: { value: 2, isPositive: true }, colorClass: "text-amber-500" },
+      { title: "Food Sales", value: scaledFoodSales > 0 ? `$${scaledFoodSales.toLocaleString()}` : "$0", icon: 'utensils', trend: { value: 15, isPositive: true }, colorClass: "text-rose-500" },
+      { title: "Inv. Value", value: finalInventory, icon: 'package', colorClass: "text-slate-500" },
+    ];
+  };
+
+  const handleApplyFilters = () => {
+    setIsGenerating(true);
+    setTimeout(() => {
+      setReportType(pendingReportType);
+      setDepartment(pendingDepartment);
+      setFromDate(pendingFromDate);
+      setToDate(pendingToDate);
+      setIsGenerating(false);
+      
+      const moduleName = pendingReportType === 'revenue' ? 'Financial Revenue' :
+                         pendingReportType === 'occupancy' ? 'Room Occupancy' :
+                         pendingReportType === 'inventory' ? 'Inventory & Stock' : 'HRMS & Payroll';
+      
+      const deptName = pendingDepartment === 'all' ? 'All Departments' :
+                       pendingDepartment === 'front-office' ? 'Front Office' :
+                       pendingDepartment === 'restaurant' ? 'Restaurant' : 'Housekeeping';
+
+      toast({
+        title: 'Filters Applied',
+        description: `Recalculated ${moduleName} report for ${deptName}.`,
+      });
+    }, 600);
+  };
+
+  const handleQuickAccess = (title: string, module: string, dept: string, isDaily?: boolean) => {
+    setPendingReportType(module);
+    setPendingDepartment(dept);
+    
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (isDaily) {
+      setPendingFromDate(todayStr);
+      setPendingToDate(todayStr);
+    } else {
+      setPendingFromDate('');
+      setPendingToDate('');
+    }
+
+    setIsGenerating(true);
+    setTimeout(() => {
+      setReportType(module);
+      setDepartment(dept);
+      if (isDaily) {
+        setFromDate(todayStr);
+        setToDate(todayStr);
+      } else {
+        setFromDate('');
+        setToDate('');
+      }
+      setIsGenerating(false);
+      toast({
+        title: 'Quick Report Loaded',
+        description: `Configured dashboard for "${title}" successfully.`,
+      });
+    }, 600);
+  };
+
+  const exportToExcel = () => {
+    const currentConfig = MODULE_CONFIGS[reportType];
+    const data = currentConfig.data;
+    const metrics = currentConfig.metrics;
+    
+    // Headers
+    let headers = ['Day'];
+    metrics.forEach(m => headers.push(m.label));
+    
+    let csvContent = headers.join(',') + '\n';
+    
+    data.forEach((row: any) => {
+      let line = [row.name];
+      metrics.forEach(m => {
+        line.push(row[m.key]);
+      });
+      csvContent += line.join(',') + '\n';
+    });
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    
+    const moduleLabel = reportType === 'revenue' ? 'Revenue' :
+                       reportType === 'occupancy' ? 'Occupancy' :
+                       reportType === 'inventory' ? 'Inventory' : 'HRMS';
+    
+    const dateStr = new Date().toISOString().slice(0, 10);
+    link.setAttribute('download', `Report_${moduleLabel}_${department}_${dateStr}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
     toast({
-      title: 'Report Generated',
-      description: `Your ${format.toUpperCase()} report is ready for download.`,
+      title: 'Excel Export Successful',
+      description: `CSV file downloaded successfully for ${moduleLabel}.`,
+    });
+  };
+
+  const printReport = (isPdf: boolean) => {
+    const currentConfig = MODULE_CONFIGS[reportType];
+    const dateStr = new Date().toLocaleDateString();
+    const currentStats = getStats();
+    
+    const htmlContent = `
+      <html>
+        <head>
+          <title>HMS Report - ${currentConfig.title}</title>
+          <style>
+            body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              color: #1e293b;
+              margin: 40px;
+              line-height: 1.5;
+            }
+            .header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 2px solid #e2e8f0;
+              padding-bottom: 20px;
+              margin-bottom: 30px;
+            }
+            .title {
+              font-size: 22px;
+              font-weight: 800;
+              color: #0f172a;
+              text-transform: uppercase;
+              letter-spacing: -0.5px;
+            }
+            .meta {
+              font-size: 11px;
+              color: #64748b;
+              margin-top: 4px;
+            }
+            .grid {
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 15px;
+              margin-bottom: 35px;
+            }
+            .card {
+              border: 1px solid #e2e8f0;
+              border-radius: 8px;
+              padding: 12px 15px;
+              background: #f8fafc;
+            }
+            .card-title {
+              font-size: 9px;
+              text-transform: uppercase;
+              font-weight: 700;
+              color: #64748b;
+              margin-bottom: 4px;
+            }
+            .card-value {
+              font-size: 18px;
+              font-weight: 800;
+              color: #0f172a;
+            }
+            .section-title {
+              font-size: 14px;
+              font-weight: 700;
+              color: #0f172a;
+              margin-bottom: 12px;
+              text-transform: uppercase;
+              border-left: 4px solid #0f172a;
+              padding-left: 8px;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 35px;
+            }
+            th {
+              background-color: #f1f5f9;
+              color: #475569;
+              text-align: left;
+              padding: 8px 10px;
+              font-size: 10px;
+              text-transform: uppercase;
+              font-weight: 700;
+              border-bottom: 2px solid #cbd5e1;
+            }
+            td {
+              padding: 8px 10px;
+              border-bottom: 1px solid #e2e8f0;
+              font-size: 12px;
+            }
+            .columns {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 30px;
+            }
+            .footer {
+              text-align: center;
+              font-size: 9px;
+              color: #94a3b8;
+              margin-top: 40px;
+              border-top: 1px solid #e2e8f0;
+              padding-top: 12px;
+            }
+            @media print {
+              body { margin: 20px; }
+              .card { background: #ffffff !important; print-color-adjust: exact; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <div class="title">${currentConfig.title}</div>
+              <div class="meta">Department: ${department === 'all' ? 'All Departments' : department.toUpperCase()} | Date Range: ${fromDate || 'N/A'} to ${toDate || 'N/A'}</div>
+            </div>
+            <div style="text-align: right">
+              <div style="font-weight: 700; font-size: 12px;">HMS Operations Hub</div>
+              <div class="meta">Date: ${dateStr}</div>
+            </div>
+          </div>
+
+          <div class="section-title">Key Performance Indicators</div>
+          <div class="grid">
+            ${currentStats.map(stat => `
+              <div class="card">
+                <div class="card-title">${stat.title}</div>
+                <div class="card-value">${stat.value}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="section-title">Weekly Breakdown</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Day</th>
+                ${currentConfig.metrics.map(m => `<th>${m.label}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${currentConfig.data.map(row => `
+                <tr>
+                  <td style="font-weight: 700;">${row.name}</td>
+                  ${currentConfig.metrics.map(m => `<td>${m.key === 'payrollCost' ? '$' : ''}${row[m.key].toLocaleString()}${reportType === 'occupancy' ? '%' : ''}</td>`).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="columns">
+            <div>
+              <div class="section-title">${currentConfig.pieTitle}</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Share (%)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${currentConfig.pieData.map(row => `
+                    <tr>
+                      <td>${row.name}</td>
+                      <td>${row.value}%</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <div class="section-title">${currentConfig.barTitle}</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Department / Room</th>
+                    <th>Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${currentConfig.barData.map(row => `
+                    <tr>
+                      <td>${row.dept}</td>
+                      <td>${currentConfig.barKey === 'cost' || reportType === 'revenue' ? '$' : ''}${row.value.toLocaleString()}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="footer">
+            Generated by HMS Reports Engine. Confidential document.
+          </div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'absolute';
+    iframe.style.width = '0px';
+    iframe.style.height = '0px';
+    iframe.style.border = 'none';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(htmlContent);
+      doc.close();
+    }
+
+    setTimeout(() => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+      }, 1000);
+    }, 300);
+
+    toast({
+      title: isPdf ? 'PDF Saved' : 'Report Sent to Printer',
+      description: `Sent to print job for ${currentConfig.title}.`,
     });
   };
 
@@ -108,8 +624,21 @@ export default function Reports() {
     );
   }
 
-  const QuickReportCard = ({ title, icon: Icon, color }: { title: string, icon: any, color: string }) => (
-    <Card className="hover:shadow-lg transition-all cursor-pointer border-none shadow-sm group">
+  const QuickReportCard = ({ 
+    title, 
+    icon: Icon, 
+    color,
+    onClick 
+  }: { 
+    title: string; 
+    icon: any; 
+    color: string;
+    onClick: () => void;
+  }) => (
+    <Card 
+      className="hover:shadow-lg transition-all cursor-pointer border-none shadow-sm group bg-card/60 backdrop-blur-sm hover:scale-[1.02] duration-200"
+      onClick={onClick}
+    >
       <CardContent className="p-4 flex items-center gap-4">
         <div className={`p-3 rounded-xl ${color} bg-opacity-10 text-opacity-100`}>
           <Icon className={`h-5 w-5 ${color.replace('bg-', 'text-')}`} />
@@ -122,20 +651,28 @@ export default function Reports() {
     </Card>
   );
 
+  const currentConfig = MODULE_CONFIGS[reportType];
+  const currentStats = getStats();
+
   return (
-    <div className="space-y-8 pb-10">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="space-y-8 pb-10"
+    >
       <PageHeader
         title="Reports & Analytics"
         description="Comprehensive operational intelligence and financial insights"
       >
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="h-9" onClick={() => handleExport('pdf')}>
+          <Button variant="outline" size="sm" className="h-9" onClick={() => printReport(true)}>
             <Download className="h-4 w-4 mr-2" /> PDF
           </Button>
-          <Button variant="outline" size="sm" className="h-9" onClick={() => handleExport('excel')}>
+          <Button variant="outline" size="sm" className="h-9" onClick={exportToExcel}>
             <FileText className="h-4 w-4 mr-2" /> Excel
           </Button>
-          <Button variant="outline" size="sm" className="h-9">
+          <Button variant="outline" size="sm" className="h-9" onClick={() => printReport(false)}>
             <Printer className="h-4 w-4 mr-2" /> Print
           </Button>
         </div>
@@ -143,12 +680,24 @@ export default function Reports() {
 
       {/* Analytics Overview Cards */}
       <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-6">
-        <StatCard title="Total Revenue" value="$128,450" icon={<DollarSign className="text-emerald-500" />} trend={{ value: 12, isPositive: true }} className="border-none shadow-md" />
-        <StatCard title="Occupancy" value="84.2%" icon={<BedDouble className="text-blue-500" />} trend={{ value: 5, isPositive: true }} className="border-none shadow-md" />
-        <StatCard title="Total Bookings" value="458" icon={<ClipboardList className="text-purple-500" />} trend={{ value: 8, isPositive: true }} className="border-none shadow-md" />
-        <StatCard title="Avg. Daily Rate" value="$215" icon={<TrendingUp className="text-amber-500" />} trend={{ value: 2, isPositive: false }} className="border-none shadow-md" />
-        <StatCard title="Food Sales" value="$42,180" icon={<Utensils className="text-rose-500" />} trend={{ value: 15, isPositive: true }} className="border-none shadow-md" />
-        <StatCard title="Inv. Value" value="$18,500" icon={<Package className="text-slate-500" />} className="border-none shadow-md" />
+        {currentStats.map((stat, i) => {
+          const IconComponent = 
+            stat.icon === 'dollar' ? DollarSign :
+            stat.icon === 'bed' ? BedDouble :
+            stat.icon === 'clipboard' ? ClipboardList :
+            stat.icon === 'trending' ? TrendingUp :
+            stat.icon === 'utensils' ? Utensils : Package;
+          return (
+            <StatCard 
+              key={i}
+              title={stat.title} 
+              value={stat.value} 
+              icon={<IconComponent className={stat.colorClass} />} 
+              trend={stat.trend} 
+              className="border-none shadow-md" 
+            />
+          );
+        })}
       </div>
 
       {/* Advanced Filters */}
@@ -157,7 +706,7 @@ export default function Reports() {
           <div className="grid gap-4 md:grid-cols-5">
             <div className="col-span-1">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">Report Module</Label>
-              <Select value={reportType} onValueChange={setReportType}>
+              <Select value={pendingReportType} onValueChange={setPendingReportType}>
                 <SelectTrigger className="h-10 bg-background/50 border-muted-foreground/20">
                   <SelectValue />
                 </SelectTrigger>
@@ -172,16 +721,26 @@ export default function Reports() {
             <div className="col-span-2 flex gap-4">
               <div className="flex-1">
                 <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">From Date</Label>
-                <Input type="date" className="h-10 bg-background/50 border-muted-foreground/20" />
+                <Input 
+                  type="date" 
+                  className="h-10 bg-background/50 border-muted-foreground/20" 
+                  value={pendingFromDate}
+                  onChange={(e) => setPendingFromDate(e.target.value)}
+                />
               </div>
               <div className="flex-1">
                 <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">To Date</Label>
-                <Input type="date" className="h-10 bg-background/50 border-muted-foreground/20" />
+                <Input 
+                  type="date" 
+                  className="h-10 bg-background/50 border-muted-foreground/20" 
+                  value={pendingToDate}
+                  onChange={(e) => setPendingToDate(e.target.value)}
+                />
               </div>
             </div>
             <div>
               <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">Department</Label>
-              <Select defaultValue="all">
+              <Select value={pendingDepartment} onValueChange={setPendingDepartment}>
                 <SelectTrigger className="h-10 bg-background/50 border-muted-foreground/20">
                   <SelectValue />
                 </SelectTrigger>
@@ -194,8 +753,20 @@ export default function Reports() {
               </Select>
             </div>
             <div className="flex items-end">
-              <Button className="h-10 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold uppercase tracking-widest text-[10px]">
-                <Filter className="h-3 w-3 mr-2" /> Apply Filters
+              <Button 
+                className="h-10 w-full bg-slate-900 hover:bg-slate-800 text-white font-bold uppercase tracking-widest text-[10px]"
+                onClick={handleApplyFilters}
+                disabled={isGenerating}
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="h-3 w-3 mr-2 animate-spin" /> Recalculating...
+                  </>
+                ) : (
+                  <>
+                    <Filter className="h-3 w-3 mr-2" /> Apply Filters
+                  </>
+                )}
               </Button>
             </div>
           </div>
@@ -207,40 +778,114 @@ export default function Reports() {
         <Card className="lg:col-span-2 border-none shadow-xl glassmorphism">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-lg font-black uppercase tracking-tight">Weekly Revenue Trends</CardTitle>
-              <p className="text-xs text-muted-foreground">Comparative analysis across revenue streams</p>
+              <CardTitle className="text-lg font-black uppercase tracking-tight">{currentConfig.title}</CardTitle>
+              <p className="text-xs text-muted-foreground">{currentConfig.subtitle}</p>
             </div>
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 mr-4">
-                <div className="h-2 w-2 rounded-full bg-blue-500" />
-                <span className="text-[10px] font-bold uppercase">Rooms</span>
-              </div>
-              <div className="flex items-center gap-1.5 mr-4">
-                <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="text-[10px] font-bold uppercase">Food</span>
-              </div>
-              <Button variant="ghost" size="icon" className="h-8 w-8"><RefreshCw className="h-4 w-4" /></Button>
+              {currentConfig.metrics.map((metric) => (
+                <div key={metric.key} className="flex items-center gap-1.5 mr-4">
+                  <div className="h-2 w-2 rounded-full" style={{ backgroundColor: metric.color }} />
+                  <span className="text-[10px] font-bold uppercase">{metric.label}</span>
+                </div>
+              ))}
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                onClick={handleApplyFilters}
+                disabled={isGenerating}
+              >
+                <RefreshCw className={`h-4 w-4 ${isGenerating ? 'animate-spin' : ''}`} />
+              </Button>
             </div>
           </CardHeader>
           <CardContent className="h-[400px] pt-4">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueData}>
+              <AreaChart data={currentConfig.data}>
                 <defs>
+                  {/* Revenue */}
                   <linearGradient id="colorRooms" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1}/>
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15}/>
                     <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
                   </linearGradient>
                   <linearGradient id="colorRest" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.1}/>
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.15}/>
                     <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorOther" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                  </linearGradient>
+                  
+                  {/* Occupancy */}
+                  <linearGradient id="colorStandard" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorDeluxe" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorSuite" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorPresidential" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                  </linearGradient>
+                  
+                  {/* Inventory */}
+                  <linearGradient id="colorStockValue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorOrderCosts" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorWaste" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
+                  </linearGradient>
+                  
+                  {/* HRMS */}
+                  <linearGradient id="colorPayrollCost" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorActiveStaff" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorOvertime" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.15}/>
+                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} tickFormatter={(v) => `$${v/1000}k`} />
+                <YAxis 
+                  stroke="#94a3b8" 
+                  fontSize={10} 
+                  fontWeight="bold" 
+                  tickLine={false} 
+                  axisLine={false} 
+                  tickFormatter={currentConfig.yAxisFormatter} 
+                />
                 <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} />
-                <Area type="monotone" dataKey="rooms" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorRooms)" />
-                <Area type="monotone" dataKey="restaurant" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorRest)" />
+                {currentConfig.metrics.map((metric) => (
+                  <Area 
+                    key={metric.key} 
+                    type="monotone" 
+                    dataKey={metric.key} 
+                    stroke={metric.stroke} 
+                    strokeWidth={3} 
+                    fillOpacity={1} 
+                    fill={metric.fill} 
+                    name={metric.label}
+                  />
+                ))}
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
@@ -250,19 +895,19 @@ export default function Reports() {
         <div className="space-y-8">
           <Card className="border-none shadow-xl glassmorphism">
             <CardHeader>
-              <CardTitle className="text-sm font-black uppercase tracking-widest">Occupancy by Category</CardTitle>
+              <CardTitle className="text-sm font-black uppercase tracking-widest">{currentConfig.pieTitle}</CardTitle>
             </CardHeader>
             <CardContent className="h-[250px]">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={occupancyData}
+                    data={currentConfig.pieData}
                     innerRadius={60}
                     outerRadius={80}
                     paddingAngle={5}
                     dataKey="value"
                   >
-                    {occupancyData.map((entry, index) => (
+                    {currentConfig.pieData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
@@ -275,15 +920,15 @@ export default function Reports() {
 
           <Card className="border-none shadow-xl glassmorphism">
             <CardHeader>
-              <CardTitle className="text-sm font-black uppercase tracking-widest">Departmental Expenses</CardTitle>
+              <CardTitle className="text-sm font-black uppercase tracking-widest">{currentConfig.barTitle}</CardTitle>
             </CardHeader>
             <CardContent className="h-[250px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={departmentalExpenses} layout="vertical">
+                <BarChart data={currentConfig.barData} layout="vertical">
                   <XAxis type="number" hide />
                   <YAxis dataKey="dept" type="category" stroke="#94a3b8" fontSize={10} fontWeight="bold" width={100} tickLine={false} axisLine={false} />
                   <Tooltip />
-                  <Bar dataKey="cost" fill="#f59e0b" radius={[0, 4, 4, 0]} barSize={12} />
+                  <Bar dataKey={currentConfig.barKey} fill={currentConfig.barColor} radius={[0, 4, 4, 0]} barSize={12} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -298,17 +943,57 @@ export default function Reports() {
           <Button variant="link" className="text-primary font-bold text-xs uppercase tracking-widest">View All Modules</Button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <QuickReportCard title="Daily Revenue Report" icon={DollarSign} color="bg-emerald-500" />
-          <QuickReportCard title="Room Occupancy Summary" icon={BedDouble} color="bg-blue-500" />
-          <QuickReportCard title="Staff Performance Log" icon={Users} color="bg-purple-500" />
-          <QuickReportCard title="Inventory Audit" icon={Package} color="bg-amber-500" />
-          <QuickReportCard title="Guest Satisfaction Index" icon={Activity} color="bg-rose-500" />
-          <QuickReportCard title="Kitchen Consumption" icon={Utensils} color="bg-indigo-500" />
-          <QuickReportCard title="Maintenance History" icon={Hammer} color="bg-slate-500" />
-          <QuickReportCard title="Audit & Security Log" icon={Settings2} color="bg-teal-500" />
+          <QuickReportCard 
+            title="Daily Revenue Report" 
+            icon={DollarSign} 
+            color="bg-emerald-500" 
+            onClick={() => handleQuickAccess("Daily Revenue Report", "revenue", "all", true)}
+          />
+          <QuickReportCard 
+            title="Room Occupancy Summary" 
+            icon={BedDouble} 
+            color="bg-blue-500" 
+            onClick={() => handleQuickAccess("Room Occupancy Summary", "occupancy", "front-office")}
+          />
+          <QuickReportCard 
+            title="Staff Performance Log" 
+            icon={Users} 
+            color="bg-purple-500" 
+            onClick={() => handleQuickAccess("Staff Performance Log", "staff", "all")}
+          />
+          <QuickReportCard 
+            title="Inventory Audit" 
+            icon={Package} 
+            color="bg-amber-500" 
+            onClick={() => handleQuickAccess("Inventory Audit", "inventory", "housekeeping")}
+          />
+          <QuickReportCard 
+            title="Guest Satisfaction Index" 
+            icon={Activity} 
+            color="bg-rose-500" 
+            onClick={() => handleQuickAccess("Guest Satisfaction Index", "occupancy", "all")}
+          />
+          <QuickReportCard 
+            title="Kitchen Consumption" 
+            icon={Utensils} 
+            color="bg-indigo-500" 
+            onClick={() => handleQuickAccess("Kitchen Consumption", "inventory", "restaurant")}
+          />
+          <QuickReportCard 
+            title="Maintenance History" 
+            icon={Hammer} 
+            color="bg-slate-500" 
+            onClick={() => handleQuickAccess("Maintenance History", "inventory", "housekeeping")}
+          />
+          <QuickReportCard 
+            title="Audit & Security Log" 
+            icon={Settings2} 
+            color="bg-teal-500" 
+            onClick={() => handleQuickAccess("Audit & Security Log", "revenue", "front-office")}
+          />
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

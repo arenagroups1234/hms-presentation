@@ -217,12 +217,12 @@ const AmenitiesPage = () => {
       header: 'Amenity Service', 
       cell: (item: Amenity) => (
         <div className="flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-500 shadow-inner border border-white">
+          <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-500 dark:text-slate-400 shadow-inner border border-white dark:border-slate-800">
             {getAmenityIcon(item.icon)}
           </div>
           <div>
-            <div className="font-black text-slate-800 uppercase tracking-tighter">{item.name}</div>
-            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.category} Service</div>
+            <div className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-tighter">{item.name}</div>
+            <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{item.category} Service</div>
           </div>
         </div>
       )
@@ -231,7 +231,7 @@ const AmenitiesPage = () => {
       key: 'category', 
       header: 'Classification', 
       cell: (item: Amenity) => (
-        <Badge variant="outline" className="border-slate-200 text-slate-500 font-bold uppercase text-[9px] px-3">
+        <Badge variant="outline" className="border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase text-[9px] px-3">
           {item.category}
         </Badge>
       )
@@ -251,7 +251,7 @@ const AmenitiesPage = () => {
       cell: (item: Amenity) => (
         <div className="flex items-center gap-2">
            <GripVertical className="w-3 h-3 text-slate-300" />
-           <span className="font-black text-slate-600 text-xs">{item.displayOrder}</span>
+           <span className="font-black text-slate-600 dark:text-slate-300 text-xs">{item.displayOrder}</span>
         </div>
       )
     },
@@ -260,8 +260,8 @@ const AmenitiesPage = () => {
       header: 'Control',
       cell: (item: Amenity) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditClick(item)}><Edit2 className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditClick(item)}><Edit2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
         </div>
       )
     }
@@ -276,8 +276,8 @@ const AmenitiesPage = () => {
   if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600" /></div>;
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
+    <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[2.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
         <PageHeader 
           title="Amenities Management" 
           description="Global configuration for premium hotel services, luxury offerings, and room-type features."
@@ -288,7 +288,7 @@ const AmenitiesPage = () => {
           <Button className="h-14 px-8 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-lg font-black shadow-xl shadow-amber-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddClick}>
             <Plus className="w-6 h-6 mr-2" /> Add Amenity
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
+          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-amber-400" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
         </div>
@@ -296,48 +296,48 @@ const AmenitiesPage = () => {
 
       {/* Amenity Intelligence */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="border-none shadow-2xl bg-white/80 backdrop-blur-xl overflow-hidden relative group">
+        <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl overflow-hidden relative group">
           <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform duration-500"><Sparkles className="w-20 h-20 text-amber-500" /></div>
           <CardContent className="p-6">
             <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-2">Total Services</p>
-            <h3 className="text-4xl font-black text-slate-800">{amenities.length}</h3>
+            <h3 className="text-4xl font-black text-slate-800 dark:text-slate-100">{amenities.length}</h3>
             <p className="text-[10px] text-emerald-500 mt-2 font-bold flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> 100% System Uptime</p>
           </CardContent>
         </Card>
-
-        <Card className="border-none shadow-2xl bg-white/80 backdrop-blur-xl overflow-hidden relative group">
+ 
+        <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl overflow-hidden relative group">
           <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform duration-500"><Heart className="w-20 h-20 text-red-500" /></div>
           <CardContent className="p-6">
             <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-2">Luxury Tier</p>
-            <h3 className="text-4xl font-black text-slate-800">{amenities.filter(a => a.category === 'luxury').length}</h3>
+            <h3 className="text-4xl font-black text-slate-800 dark:text-slate-100">{amenities.filter(a => a.category === 'luxury').length}</h3>
             <p className="text-[10px] text-slate-400 mt-2 font-bold italic">Premium value drivers</p>
           </CardContent>
         </Card>
-
-        <Card className="border-none shadow-2xl bg-white/80 backdrop-blur-xl overflow-hidden relative group">
+ 
+        <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl overflow-hidden relative group">
           <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform duration-500"><Zap className="w-20 h-20 text-blue-500" /></div>
           <CardContent className="p-6">
             <p className="text-xs font-black text-slate-400 uppercase tracking-widest mb-2">Business Utility</p>
-            <h3 className="text-4xl font-black text-slate-800">{amenities.filter(a => a.category === 'business').length}</h3>
+            <h3 className="text-4xl font-black text-slate-800 dark:text-slate-100">{amenities.filter(a => a.category === 'business').length}</h3>
             <p className="text-[10px] text-blue-500 mt-2 font-black uppercase tracking-tighter">Corporate Favored</p>
           </CardContent>
         </Card>
-
-        <Card className="border-none shadow-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white overflow-hidden relative group">
+ 
+        <Card className="border-none shadow-2xl bg-gradient-to-br from-indigo-600 to-blue-800 text-white overflow-hidden relative group">
           <div className="absolute top-0 right-0 p-4 opacity-20"><TrendingUp className="w-20 h-20" /></div>
           <CardContent className="p-6">
-            <p className="text-xs font-black text-amber-100 uppercase tracking-widest mb-2">Guest Satisfaction</p>
-            <h3 className="text-4xl font-black">4.8/5.0</h3>
-            <p className="text-[10px] text-amber-50 mt-2 font-bold uppercase tracking-widest flex items-center gap-1"><ArrowUpRight className="w-3 h-3" /> Top in region</p>
+            <p className="text-xs font-black text-blue-200 uppercase tracking-widest mb-2">RevPAR Goal</p>
+            <h3 className="text-4xl font-black">₹4,200</h3>
+            <p className="text-[10px] text-blue-100 mt-2 font-bold uppercase tracking-widest flex items-center gap-1"><ArrowUpRight className="w-3 h-3" /> 8% to Target</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">
         {/* Registration Module */}
-        <Card id="amenity_form" className="xl:col-span-4 border-none shadow-2xl bg-white/90 backdrop-blur-2xl overflow-hidden h-fit sticky top-6 border-t-8 border-amber-500">
+        <Card id="amenity_form" className="xl:col-span-4 border-none shadow-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl overflow-hidden h-fit sticky top-6 border-t-8 border-amber-500">
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-2xl font-black text-slate-800">
+            <CardTitle className="flex items-center gap-3 text-2xl font-black text-slate-800 dark:text-slate-100">
               <Plus className="w-8 h-8 p-1.5 bg-amber-500 text-white rounded-xl shadow-lg shadow-amber-200" /> 
               {editingAmenity ? 'Edit Amenity' : 'New Amenity'}
             </CardTitle>
@@ -352,7 +352,7 @@ const AmenitiesPage = () => {
                   placeholder="e.g., High-Speed Fiber WiFi" 
                   value={formState.name}
                   onChange={(e) => handleFormChange('name', e.target.value)}
-                  className="h-12 bg-white border-slate-200 font-bold" 
+                  className="h-12 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold dark:text-slate-100" 
                 />
               </div>
 
@@ -363,7 +363,7 @@ const AmenitiesPage = () => {
                     value={formState.icon}
                     onValueChange={(val) => handleFormChange('icon', val)}
                   >
-                    <SelectTrigger className="h-12 bg-white rounded-xl font-bold border-slate-200">
+                    <SelectTrigger className="h-12 bg-white dark:bg-slate-950 rounded-xl font-bold border-slate-200 dark:border-slate-800 dark:text-slate-100">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -387,7 +387,7 @@ const AmenitiesPage = () => {
                     value={formState.category}
                     onValueChange={(val) => handleFormChange('category', val)}
                   >
-                    <SelectTrigger className="h-12 bg-white font-bold border-slate-200">
+                    <SelectTrigger className="h-12 bg-white dark:bg-slate-950 font-bold border-slate-200 dark:border-slate-800 dark:text-slate-100">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -409,7 +409,7 @@ const AmenitiesPage = () => {
                       placeholder="1" 
                       value={formState.displayOrder}
                       onChange={(e) => handleFormChange('displayOrder', e.target.value)}
-                      className="h-12 bg-white border-slate-200 font-black" 
+                      className="h-12 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-black dark:text-slate-100" 
                     />
                  </div>
                  <div className="space-y-2">
@@ -418,7 +418,7 @@ const AmenitiesPage = () => {
                       value={formState.status}
                       onValueChange={(val) => handleFormChange('status', val)}
                     >
-                      <SelectTrigger className="h-12 bg-white font-bold border-slate-200">
+                      <SelectTrigger className="h-12 bg-white dark:bg-slate-950 font-bold border-slate-200 dark:border-slate-800 dark:text-slate-100">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -436,7 +436,7 @@ const AmenitiesPage = () => {
                   rows={4}
                   value={formState.description}
                   onChange={(e) => handleFormChange('description', e.target.value)}
-                  className="bg-white border-slate-200 rounded-2xl font-medium text-slate-600 p-4 resize-none"
+                  className="bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 rounded-2xl font-medium text-slate-600 dark:text-slate-350 p-4 resize-none"
                 />
               </div>
 
@@ -460,7 +460,7 @@ const AmenitiesPage = () => {
                     type="button" 
                     variant="outline"
                     onClick={handleCancelEdit}
-                    className="w-full h-12 border-2 border-slate-200 hover:bg-slate-50 text-slate-600 font-bold rounded-2xl transition-all"
+                    className="w-full h-12 border-2 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-950 text-slate-600 dark:text-slate-300 font-bold rounded-2xl transition-all"
                   >
                     CANCEL EDIT
                   </Button>
@@ -480,11 +480,11 @@ const AmenitiesPage = () => {
                       placeholder="Search services..." 
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="pl-12 h-12 w-80 bg-white border-2 border-white rounded-2xl shadow-xl focus:border-amber-500 transition-all font-bold" 
+                      className="pl-12 h-12 w-80 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl focus:border-amber-500 transition-all font-bold dark:text-slate-100" 
                     />
                  </div>
                  <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                    <SelectTrigger className="h-12 w-48 bg-white border-2 border-white rounded-2xl shadow-xl font-bold">
+                    <SelectTrigger className="h-12 w-48 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl font-bold dark:text-slate-100">
                        <div className="flex items-center gap-2">
                           <Filter className="w-4 h-4 text-slate-400" />
                           <SelectValue placeholder="Category" />
@@ -502,7 +502,7 @@ const AmenitiesPage = () => {
               </div>
               <div className="flex gap-2">
                  <Select value={sortBy} onValueChange={setSortBy}>
-                    <SelectTrigger className="h-12 border-none bg-transparent hover:bg-slate-100 rounded-xl font-black text-xs uppercase text-slate-500 flex items-center gap-2 focus:ring-0 focus:ring-offset-0 px-4">
+                    <SelectTrigger className="h-12 border-none bg-transparent hover:bg-slate-100 dark:hover:bg-slate-900 rounded-xl font-black text-xs uppercase text-slate-500 dark:text-slate-400 flex items-center gap-2 focus:ring-0 focus:ring-offset-0 px-4">
                        <Layers className="w-4 h-4 text-slate-400" />
                        <SelectValue placeholder="Sorting Mode" />
                     </SelectTrigger>
@@ -516,7 +516,7 @@ const AmenitiesPage = () => {
               </div>
            </div>
 
-           <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
+           <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
               <CardContent className="p-0">
                   <DataTable 
                     columns={columns}
@@ -528,23 +528,23 @@ const AmenitiesPage = () => {
 
            {/* Efficiency Module */}
            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="border-none shadow-xl bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-white">
+              <Card className="border-none shadow-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border-2 border-white dark:border-slate-800">
                 <CardHeader>
-                  <CardTitle className="text-sm font-black flex items-center gap-2 text-amber-800 uppercase tracking-widest"><Info className="w-4 h-4" /> Smart Allocation</CardTitle>
+                  <CardTitle className="text-sm font-black flex items-center gap-2 text-amber-800 dark:text-amber-400 uppercase tracking-widest"><Info className="w-4 h-4" /> Smart Allocation</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-xs text-amber-700 font-bold leading-relaxed">
-                    Assigning <span className="text-orange-600">High-Speed WiFi</span> to Standard categories has shown a 22% increase in guest re-booking rates.
+                  <p className="text-xs text-amber-700 dark:text-amber-500 font-bold leading-relaxed">
+                    Assigning <span className="text-orange-600 dark:text-orange-400">High-Speed WiFi</span> to Standard categories has shown a 22% increase in guest re-booking rates.
                   </p>
                 </CardContent>
               </Card>
-              <Card className="border-none shadow-xl bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-white">
+              <Card className="border-none shadow-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border-2 border-white dark:border-slate-800">
                  <CardHeader>
-                  <CardTitle className="text-sm font-black flex items-center gap-2 text-blue-800 uppercase tracking-widest"><TrendingUp className="w-4 h-4" /> Guest Preference</CardTitle>
+                  <CardTitle className="text-sm font-black flex items-center gap-2 text-blue-800 dark:text-blue-400 uppercase tracking-widest"><TrendingUp className="w-4 h-4" /> Guest Preference</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-xs text-blue-700 font-bold leading-relaxed">
-                    <span className="text-blue-900 font-black">Breakfast</span> remains the #1 requested amenity across all room types this quarter.
+                  <p className="text-xs text-blue-700 dark:text-blue-500 font-bold leading-relaxed">
+                    <span className="text-blue-900 dark:text-blue-300 font-black">Breakfast</span> remains the #1 requested amenity across all room types this quarter.
                   </p>
                 </CardContent>
               </Card>
