@@ -34,8 +34,6 @@ import {
   TrendingDown, 
   Eye, 
   RefreshCw, 
-  Download, 
-  Upload, 
   Printer, 
   Search,
   RotateCcw,
@@ -61,7 +59,7 @@ export default function Inventory() {
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const { toast } = useToast();
-
+  
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -128,6 +126,99 @@ export default function Inventory() {
     setSearchTerm('');
     setCategoryFilter('all');
     setStatusFilter('all');
+  };
+
+  const handlePrint = () => {
+    if (filteredInventory.length === 0) {
+      toast({ title: 'No data to print', variant: 'destructive' });
+      return;
+    }
+
+    const inventoryRows = filteredInventory.map(item => `
+      <tr>
+        <td>
+          <div style="font-weight: 800; color: #0f172a; text-transform: uppercase; font-size: 11px;">${item.name}</div>
+          <div style="font-size: 9px; color: #64748b; font-weight: 600;">SKU: ${item.sku}</div>
+        </td>
+        <td style="font-weight: 700; color: #475569; font-size: 11px; text-transform: uppercase;">
+          ${categories.find(c => c.id === item.category)?.name || 'Uncategorized'}
+        </td>
+        <td style="font-weight: 600; color: #475569; font-size: 11px;">${item.supplier || 'N/A'}</td>
+        <td style="text-align: center; font-weight: 800; color: #0f172a;">${item.quantity} ${item.unit}</td>
+        <td style="text-align: center;">
+          <span style="font-size: 9px; font-weight: 900; padding: 4px 8px; border-radius: 99px; text-transform: uppercase; 
+            ${item.status === 'in_stock' ? 'background: #d1fae5; color: #065f46;' : item.status === 'low_stock' ? 'background: #fef3c7; color: #92400e;' : 'background: #fee2e2; color: #991b1b;'}">
+            ${item.status.replace('_', ' ')}
+          </span>
+        </td>
+        <td style="text-align: right; font-weight: 800; color: #0f172a;">₹${item.unitPrice.toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Master Inventory Audit Report</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body { font-family: 'Outfit', sans-serif; color: #1e293b; margin: 0; padding: 40px; }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 30px; }
+            .logo h1 { font-size: 22px; font-weight: 900; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: -0.5px; }
+            .logo p { font-size: 10px; font-weight: 700; color: #94a3b8; margin: 5px 0 0 0; text-transform: uppercase; letter-spacing: 2px; }
+            .title h2 { font-size: 18px; font-weight: 800; color: #6366f1; margin: 0; text-transform: uppercase; text-align: right; }
+            .stats { display: grid; grid-template-cols: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+            .stat-card { background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 12px; padding: 15px; text-align: center; }
+            .stat-card p { font-size: 9px; font-weight: 800; color: #64748b; margin: 0 0 5px 0; text-transform: uppercase; }
+            .stat-card h3 { font-size: 18px; font-weight: 900; color: #0f172a; margin: 0; }
+            table { width: 100%; border-collapse: collapse; }
+            th { background: #f8fafc; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+            td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+            .footer { text-align: center; margin-top: 40px; border-top: 1px solid #f1f5f9; padding-top: 20px; font-size: 10px; color: #94a3b8; font-weight: 600; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="logo"><h1>NP Digital Solutions</h1><p>Facility Supply Matrix</p></div>
+            <div class="title"><h2>Master Inventory Report</h2><p>${new Date().toLocaleDateString()}</p></div>
+          </div>
+          <div class="stats">
+            <div class="stat-card"><p>Total SKUs</p><h3>${stats.totalItems}</h3></div>
+            <div class="stat-card"><p>In Stock</p><h3 style="color: #059669">${stats.inStock}</h3></div>
+            <div class="stat-card"><p>Critical Level</p><h3 style="color: #dc2626">${stats.lowStock + stats.outOfStock}</h3></div>
+            <div class="stat-card"><p>Asset Value</p><h3>₹${stats.totalValue.toLocaleString()}</h3></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Item Identity</th>
+                <th>Classification</th>
+                <th>Supplier Node</th>
+                <th style="text-align: center;">Stock Level</th>
+                <th style="text-align: center;">Live Status</th>
+                <th style="text-align: right;">Unit Valuation</th>
+              </tr>
+            </thead>
+            <tbody>${inventoryRows}</tbody>
+          </table>
+          <div class="footer">NP Digital Solutions • Supply Chain Confidential Audit • Generated by HMS AI</div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        document.body.removeChild(iframe);
+      }, 500);
+    }
   };
 
   const handleAdd = () => {
@@ -337,13 +428,7 @@ export default function Inventory() {
         action={{ label: 'Add Item', onClick: handleAdd, icon: <Plus className="h-4 w-4 mr-2" /> }}
       >
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="h-9 shadow-sm">
-            <Download className="h-4 w-4 mr-2" /> Export
-          </Button>
-          <Button variant="outline" size="sm" className="h-9 shadow-sm">
-            <Upload className="h-4 w-4 mr-2" /> Import
-          </Button>
-          <Button variant="outline" size="sm" className="h-9 shadow-sm">
+          <Button variant="outline" size="sm" className="h-9 shadow-sm" onClick={handlePrint}>
             <Printer className="h-4 w-4 mr-2" /> Print
           </Button>
         </div>

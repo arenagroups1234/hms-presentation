@@ -134,5 +134,30 @@ html {
   scroll-behavior: smooth;
 }
 
+@media print {
+  .sidebar-container, 
+  nav, 
+  header, 
+  .no-print,
+  button:not(.print-visible) {
+    display: none !important;
+  }
+  
+  .main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  .card {
+    border: none !important;
+    shadow: none !important;
+  }
+}
+
 
 
