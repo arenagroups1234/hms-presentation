@@ -3,22 +3,28 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { 
   Sparkles, Plus, Search, Filter, Eye, Edit2, Trash2, 
   Wifi, Waves, Dumbbell, Coffee, Tv, Car, Shield, 
-  Clock, CheckCircle2, AlertCircle, TrendingUp, BarChart3,
-  Layers, Download, FileText, ChevronRight, GripVertical,
-  Zap, Heart, Info, ArrowUpRight
+  Layers, Download, FileText, ChevronRight, Zap, ArrowUpRight, Loader2, Printer, Info, TrendingUp, CheckCircle2, RotateCcw
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { 
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { DataTable } from '@/components/common/DataTable';
-import { getAmenities, createAmenity, deleteAmenity, updateAmenity } from '@/services/amenityService';
-import { Amenity } from '@/types';
+import { DataTable, Column } from '@/components/common/DataTable';
+import { ModalForm } from '@/components/common/ModalForm';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
+import { getAmenities, createAmenity, updateAmenity, deleteAmenity } from '@/services/amenityService';
+import { Amenity } from '@/types';
+import { cn, exportToCSV } from '@/lib/utils';
 
 const AmenitiesPage = () => {
   const { toast } = useToast();
@@ -27,114 +33,206 @@ const AmenitiesPage = () => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sortBy, setSortBy] = useState('priority-asc');
-
-  // Form State
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAmenity, setEditingAmenity] = useState<Amenity | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formState, setFormState] = useState({
+
+  // Form State
+  const [formData, setFormData] = useState<Partial<Amenity>>({
     name: '',
-    icon: 'Wifi',
     category: 'basic',
-    displayOrder: '1',
+    icon: 'Wifi',
     status: 'active',
     description: '',
+    displayOrder: 1
   });
 
-  const handleFormChange = (key: string, value: any) => {
-    setFormState(prev => ({ ...prev, [key]: value }));
+  const fetchAmenities = async () => {
+    setLoading(true);
+    try {
+      const data = await getAmenities();
+      setAmenities(data);
+    } catch (error) {
+      toast({ title: 'Error', description: 'Failed to fetch amenities', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleCancelEdit = () => {
-    setEditingAmenity(null);
-    setFormState({
-      name: '',
-      icon: 'Wifi',
-      category: 'basic',
-      displayOrder: '1',
-      status: 'active',
-      description: '',
+  useEffect(() => {
+    fetchAmenities();
+  }, []);
+
+  const sortedAmenities = useMemo(() => {
+    let filtered = amenities.filter(a => 
+      (a.name.toLowerCase().includes(search.toLowerCase())) &&
+      (categoryFilter === 'all' || a.category === categoryFilter)
+    );
+
+    return filtered.sort((a, b) => {
+      if (sortBy === 'priority-asc') return (a.displayOrder || 0) - (b.displayOrder || 0);
+      if (sortBy === 'priority-desc') return (b.displayOrder || 0) - (a.displayOrder || 0);
+      if (sortBy === 'name-asc') return a.name.localeCompare(b.name);
+      if (sortBy === 'name-desc') return b.name.localeCompare(a.name);
+      return 0;
     });
+  }, [amenities, search, categoryFilter, sortBy]);
+
+  const handlePrint = () => {
+    if (sortedAmenities.length === 0) {
+      toast({ title: 'No data to print', variant: 'destructive' });
+      return;
+    }
+
+    const amenityRows = sortedAmenities.map(a => `
+      <tr>
+        <td>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 32px; height: 32px; border-radius: 8px; background: #fef3c7; display: flex; align-items: center; justify-center; font-weight: 800; font-size: 14px; color: #d97706; border: 1px solid #fde68a;">
+              ★
+            </div>
+            <div>
+              <div style="font-weight: 800; color: #0f172a; text-transform: uppercase; font-size: 11px;">${a.name}</div>
+              <div style="font-size: 9px; color: #64748b; font-weight: 600;">ID: ${a.id}</div>
+            </div>
+          </div>
+        </td>
+        <td style="font-weight: 700; color: #475569; font-size: 11px; text-transform: uppercase;">${a.category}</td>
+        <td style="text-align: center;">
+          <span style="font-size: 9px; font-weight: 900; padding: 4px 8px; border-radius: 99px; text-transform: uppercase; 
+            ${a.status === 'active' ? 'background: #d1fae5; color: #065f46;' : 'background: #f1f5f9; color: #475569;'}">
+            ${a.status}
+          </span>
+        </td>
+        <td style="text-align: center; font-weight: 800; color: #0f172a;">${a.displayOrder}</td>
+        <td style="font-size: 10px; color: #64748b; max-width: 250px;">${a.description || 'No description provided.'}</td>
+      </tr>
+    `).join('');
+
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Amenities Configuration Report</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body { font-family: 'Outfit', sans-serif; color: #1e293b; margin: 0; padding: 40px; }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 30px; }
+            .logo h1 { font-size: 22px; font-weight: 900; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: -0.5px; }
+            .logo p { font-size: 10px; font-weight: 700; color: #94a3b8; margin: 5px 0 0 0; text-transform: uppercase; letter-spacing: 2px; }
+            .title h2 { font-size: 18px; font-weight: 800; color: #d97706; margin: 0; text-transform: uppercase; text-align: right; }
+            .stats { display: grid; grid-template-cols: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+            .stat-card { background: #fffcf2; border: 1px solid #fde68a; border-radius: 12px; padding: 15px; text-align: center; }
+            .stat-card p { font-size: 9px; font-weight: 800; color: #92400e; margin: 0 0 5px 0; text-transform: uppercase; }
+            .stat-card h3 { font-size: 18px; font-weight: 900; color: #0f172a; margin: 0; }
+            table { width: 100%; border-collapse: collapse; }
+            th { background: #f8fafc; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+            td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+            .footer { text-align: center; margin-top: 40px; border-top: 1px solid #f1f5f9; padding-top: 20px; font-size: 10px; color: #94a3b8; font-weight: 600; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="logo"><h1>NP Digital Solutions</h1><p>Facility Service Intelligence</p></div>
+            <div class="title"><h2>Global Amenities Report</h2><p>${new Date().toLocaleDateString()}</p></div>
+          </div>
+          <div class="stats">
+            <div class="stat-card"><p>Total Services</p><h3>${amenities.length}</h3></div>
+            <div class="stat-card"><p>Luxury Tier</p><h3 style="color: #92400e">${amenities.filter(a => a.category === 'luxury').length}</h3></div>
+            <div class="stat-card"><p>Active Services</p><h3 style="color: #059669">${amenities.filter(a => a.status === 'active').length}</h3></div>
+            <div class="stat-card"><p>System Status</p><h3 style="color: #0ea5e9">OPTIMAL</h3></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Amenity Service</th>
+                <th>Classification</th>
+                <th style="text-align: center;">Status</th>
+                <th style="text-align: center;">Priority</th>
+                <th>Technical Details</th>
+              </tr>
+            </thead>
+            <tbody>${amenityRows}</tbody>
+          </table>
+          <div class="footer">NP Digital Solutions • Amenity Asset Configuration Audit • Generated by HMS Intelligence</div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        document.body.removeChild(iframe);
+      }, 500);
+    }
+  };
+
+  const handleExport = () => {
+    const exportData = sortedAmenities.map(a => ({
+      'ID': a.id,
+      'Name': a.name,
+      'Category': a.category,
+      'Status': a.status,
+      'Display Order': a.displayOrder,
+      'Description': a.description || ''
+    }));
+    exportToCSV(exportData, 'Amenities_Inventory');
+    toast({ title: 'Success', description: 'Amenities list exported as CSV' });
   };
 
   const handleAddClick = () => {
     setEditingAmenity(null);
-    setFormState({
+    setFormData({
       name: '',
-      icon: 'Wifi',
       category: 'basic',
-      displayOrder: '1',
+      icon: 'Wifi',
       status: 'active',
       description: '',
+      displayOrder: amenities.length + 1
     });
-    // Focus the name input
-    const input = document.getElementById('amenity_name');
-    if (input) {
-      input.focus();
-      input.scrollIntoView({ behavior: 'smooth' });
+    setIsModalOpen(true);
+  };
+
+  const handleEditClick = (amenity: Amenity) => {
+    setEditingAmenity(amenity);
+    setFormData(amenity);
+    setIsModalOpen(true);
+  };
+
+  const handleDeleteClick = async (id: string) => {
+    if (confirm('Are you sure you want to remove this amenity?')) {
+      try {
+        await deleteAmenity(id);
+        setAmenities(prev => prev.filter(a => a.id !== id));
+        toast({ title: 'Removed', description: 'Amenity deleted successfully.' });
+      } catch (error) {
+        toast({ title: 'Error', description: 'Failed to delete amenity', variant: 'destructive' });
+      }
     }
   };
 
-  const handleEditClick = (item: Amenity) => {
-    setEditingAmenity(item);
-    setFormState({
-      name: item.name,
-      icon: item.icon || 'Wifi',
-      category: item.category || 'basic',
-      displayOrder: String(item.displayOrder || 1),
-      status: item.status || 'active',
-      description: item.description || '',
-    });
-    // Scroll form into view
-    const formContainer = document.getElementById('amenity_form');
-    if (formContainer) {
-      formContainer.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const handleFormSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formState.name.trim()) {
-      toast({ title: 'Validation Error', description: 'Amenity service name is required.', variant: 'destructive' });
-      return;
-    }
-
+  const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      const payload = {
-        name: formState.name.trim(),
-        icon: formState.icon,
-        category: formState.category as any,
-        displayOrder: parseInt(formState.displayOrder) || 1,
-        status: formState.status as any,
-        description: formState.description.trim(),
-        createdAt: new Date().toISOString(),
-      };
-
       if (editingAmenity) {
-        // Update
-        const updated = await updateAmenity(editingAmenity.id!, payload);
-        setAmenities(prev => prev.map(a => a.id === editingAmenity.id ? { ...a, ...updated } : a));
-        toast({ title: 'Service Updated', description: `Amenity ${payload.name} has been updated successfully.` });
-        setEditingAmenity(null);
+        const updated = await updateAmenity(editingAmenity.id, formData);
+        setAmenities(prev => prev.map(a => a.id === updated.id ? updated : a));
+        toast({ title: 'Updated', description: 'Amenity updated successfully.' });
       } else {
-        // Create
-        const created = await createAmenity(payload);
-        setAmenities(prev => [...prev, created]);
-        toast({ title: 'Service Created', description: `Amenity ${payload.name} has been registered successfully.` });
+        const created = await createAmenity(formData);
+        setAmenities(prev => [created, ...prev]);
+        toast({ title: 'Created', description: 'New amenity service added.' });
       }
-
-      // Reset
-      setFormState({
-        name: '',
-        icon: 'Wifi',
-        category: 'basic',
-        displayOrder: '1',
-        status: 'active',
-        description: '',
-      });
+      setIsModalOpen(false);
     } catch (error) {
-      console.error(error);
-      toast({ title: 'Error', description: 'Operation failed.', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Action failed', variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -235,15 +333,30 @@ const AmenitiesPage = () => {
           {item.category}
         </Badge>
       )
+  const columns: Column<Amenity>[] = [
+    {
+      key: 'name',
+      header: 'Amenity Service',
+      cell: (a) => (
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center border border-amber-100 shadow-sm group-hover:scale-110 transition-transform">
+             <Sparkles className="h-6 w-6 text-amber-600" />
+          </div>
+          <div>
+            <p className="font-black text-slate-800 uppercase tracking-tighter leading-none mb-1">{a.name}</p>
+            <span className="text-[9px] bg-slate-100 px-1.5 py-0.5 rounded font-black uppercase text-slate-500 tracking-widest">{a.category}</span>
+          </div>
+        </div>
+      ),
     },
-    { 
-      key: 'status', 
-      header: 'Market Status', 
-      cell: (item: Amenity) => (
-        <Badge className={item.status === 'active' ? 'bg-emerald-500 shadow-sm shadow-emerald-100' : 'bg-slate-300'}>
-          {item.status.toUpperCase()}
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (a) => (
+        <Badge variant="outline" className={cn("capitalize font-black text-[9px] px-2 py-0.5 rounded-full tracking-widest", a.status === 'active' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-slate-50 text-slate-400 border-slate-200')}>
+          {a.status}
         </Badge>
-      )
+      ),
     },
     { 
       key: 'displayOrder', 
@@ -254,6 +367,12 @@ const AmenitiesPage = () => {
            <span className="font-black text-slate-600 dark:text-slate-300 text-xs">{item.displayOrder}</span>
         </div>
       )
+    {
+      key: 'order',
+      header: 'Priority',
+      cell: (a) => (
+        <span className="font-black text-slate-400 text-xs">#{a.displayOrder}</span>
+      ),
     },
     {
       key: 'actions',
@@ -262,18 +381,21 @@ const AmenitiesPage = () => {
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditClick(item)}><Edit2 className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
+      cell: (a) => (
+        <div className="flex items-center justify-end gap-1.5">
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-emerald-600 hover:bg-emerald-50 border border-transparent hover:border-emerald-100 transition-all hover:scale-110" onClick={() => handleEditClick(a)}>
+            <Edit2 className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 transition-all hover:scale-110" onClick={() => handleDeleteClick(a.id)}>
+            <Trash2 className="h-4 w-4" />
+          </Button>
         </div>
-      )
-    }
-  ], [amenities]);
+      ),
+      className: 'w-36',
+    },
+  ];
 
-  const handleDelete = async (id: string) => {
-    await deleteAmenity(id);
-    setAmenities(amenities.filter(a => a.id !== id));
-    toast({ title: "Amenity Removed", description: "Service has been disabled globally." });
-  };
-
-  if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600" /></div>;
+  if (loading) return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
   return (
     <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20">
@@ -281,6 +403,11 @@ const AmenitiesPage = () => {
         <PageHeader 
           title="Amenities Management" 
           description="Global configuration for premium hotel services, luxury offerings, and room-type features."
+    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20 animate-fade-in">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
+        <PageHeader
+          title="Service Matrix"
+          description="Global amenity catalog, service classification and guest experience enhancement hub"
           icon={Sparkles}
           className="p-0 border-none bg-transparent"
         />
@@ -289,7 +416,11 @@ const AmenitiesPage = () => {
             <Plus className="w-6 h-6 mr-2" /> Add Amenity
           </Button>
           <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-amber-400" onClick={handleExport}>
+          <Button variant="outline" className="h-14 px-6 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
+          </Button>
+          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrint}>
+            <Printer className="w-5 h-5 mr-2" /> Print Report
           </Button>
         </div>
       </div>
@@ -469,9 +600,27 @@ const AmenitiesPage = () => {
             </form>
           </CardContent>
         </Card>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+         {[
+           { label: 'Total Services', value: amenities.length, icon: Layers, color: 'text-blue-500', bg: 'bg-blue-50', progress: 100 },
+           { label: 'Luxury Tier', value: amenities.filter(a => a.category === 'luxury').length, icon: Sparkles, color: 'text-amber-500', bg: 'bg-amber-50', progress: 35 },
+           { label: 'Active Ready', value: amenities.filter(a => a.status === 'active').length, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-50', progress: 85 },
+           { label: 'Experience Index', value: '9.2/10', icon: TrendingUp, color: 'text-purple-500', bg: 'bg-purple-50', progress: 92 },
+         ].map((stat) => (
+           <Card key={stat.label} className="border-none shadow-xl bg-white/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
+              <CardContent className="p-5">
+                 <div className={cn("p-2.5 w-10 h-10 rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", stat.bg)}>
+                    <stat.icon className={cn("w-5 h-5", stat.color)} />
+                 </div>
+                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</p>
+                 <h3 className="text-2xl font-black mt-1 text-slate-800">{stat.value}</h3>
+                 <Progress value={stat.progress} className="h-1 mt-3 bg-slate-100" />
+              </CardContent>
+           </Card>
+         ))}
+      </div>
 
-        {/* Global Inventory & List */}
-        <div className="xl:col-span-8 space-y-8">
+      <div className="space-y-6">
            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                  <div className="relative group">
@@ -481,6 +630,7 @@ const AmenitiesPage = () => {
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       className="pl-12 h-12 w-80 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl focus:border-amber-500 transition-all font-bold dark:text-slate-100" 
+                      className="pl-12 h-12 w-64 bg-white border-2 border-white rounded-2xl shadow-xl focus:border-amber-500 transition-all font-bold" 
                     />
                  </div>
                  <Select value={categoryFilter} onValueChange={setCategoryFilter}>
@@ -513,6 +663,7 @@ const AmenitiesPage = () => {
                        <SelectItem value="name-desc">Alphabetical: Z to A</SelectItem>
                     </SelectContent>
                  </Select>
+                 <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl" onClick={() => { setSearch(''); setCategoryFilter('all'); setSortBy('priority-asc'); }}><RotateCcw className="w-5 h-5 text-slate-400" /></Button>
               </div>
            </div>
 
@@ -549,8 +700,64 @@ const AmenitiesPage = () => {
                 </CardContent>
               </Card>
            </div>
-        </div>
       </div>
+
+      <ModalForm
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        title={editingAmenity ? 'Update Service Protocol' : 'Authorize New Amenity'}
+        description="Configure service identity, classification and display hierarchy."
+        onSubmit={handleSubmit}
+        submitLabel={editingAmenity ? 'Update Protocol' : 'Authorize Service'}
+        isLoading={isSubmitting}
+        className="max-w-2xl rounded-[2rem]"
+      >
+        <div className="grid gap-6 py-2">
+           <div className="grid grid-cols-2 gap-6">
+             <div className="space-y-2">
+               <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Service Designation *</Label>
+               <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="e.g., Mini Bar" className="h-12 rounded-xl bg-muted/30 border-slate-100" />
+             </div>
+             <div className="space-y-2">
+               <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Classification *</Label>
+               <Select value={formData.category} onValueChange={val => setFormData({...formData, category: val as any})}>
+                  <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-slate-100">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                    <SelectItem value="basic">Basic</SelectItem>
+                    <SelectItem value="luxury">Luxury</SelectItem>
+                    <SelectItem value="business">Business</SelectItem>
+                    <SelectItem value="bathroom">Bathroom</SelectItem>
+                    <SelectItem value="outdoor">Outdoor</SelectItem>
+                  </SelectContent>
+               </Select>
+             </div>
+           </div>
+           <div className="grid grid-cols-2 gap-6">
+             <div className="space-y-2">
+               <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Operational Status</Label>
+               <Select value={formData.status} onValueChange={val => setFormData({...formData, status: val as any})}>
+                  <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-slate-100">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+               </Select>
+             </div>
+             <div className="space-y-2">
+               <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Display Hierarchy</Label>
+               <Input type="number" value={formData.displayOrder} onChange={e => setFormData({...formData, displayOrder: parseInt(e.target.value)})} className="h-12 rounded-xl bg-muted/30 border-slate-100" />
+             </div>
+           </div>
+           <div className="space-y-2">
+             <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Service Description</Label>
+             <Textarea value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} placeholder="Define service parameters and guest benefits..." className="bg-muted/30 rounded-xl resize-none h-28 border-slate-100" />
+           </div>
+        </div>
+      </ModalForm>
     </div>
   );
 };

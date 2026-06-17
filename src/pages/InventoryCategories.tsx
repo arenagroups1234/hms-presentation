@@ -36,7 +36,7 @@ import {
   XCircle, 
   FileStack, 
   Eye,
-  Download,
+  Printer,
   Search,
   RotateCcw
 } from 'lucide-react';
@@ -49,8 +49,10 @@ export default function InventoryCategories() {
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isViewOpen, setIsViewOpen] = useState(false);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<InventoryCategory | null>(null);
+  const [viewingCategory, setViewingCategory] = useState<InventoryCategory | null>(null);
   const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -134,6 +136,106 @@ export default function InventoryCategories() {
   const handleView = (category: InventoryCategory) => {
     setSelectedCategory(category);
     setIsViewOpen(true);
+    setViewingCategory(category);
+    setIsViewModalOpen(true);
+  };
+
+  const handlePrint = () => {
+    if (filteredCategories.length === 0) {
+      toast({ title: 'No data to print', variant: 'destructive' });
+      return;
+    }
+
+    const categoryRows = filteredCategories.map(c => `
+      <tr>
+        <td>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 32px; height: 32px; border-radius: 8px; background: #f1f5f9; display: flex; align-items: center; justify-center; font-weight: 800; font-size: 12px; color: #4f46e5; border: 1px solid #e2e8f0;">
+              #
+            </div>
+            <div>
+              <div style="font-weight: 800; color: #0f172a; text-transform: uppercase; font-size: 11px;">${c.name}</div>
+              <div style="font-size: 9px; color: #64748b; font-weight: 600;">Order: ${c.displayOrder}</div>
+            </div>
+          </div>
+        </td>
+        <td style="font-weight: 700; color: #475569; font-size: 11px; text-transform: uppercase;">
+          ${categories.find(pc => pc.id === c.parentCategoryId)?.name || 'ROOT'}
+        </td>
+        <td style="text-align: center; font-weight: 800; color: #0f172a;">${c.totalItems || 0} Assets</td>
+        <td style="text-align: center;">
+          <span style="font-size: 9px; font-weight: 900; padding: 4px 8px; border-radius: 99px; text-transform: uppercase; 
+            ${c.status === 'active' ? 'background: #d1fae5; color: #065f46;' : 'background: #f1f5f9; color: #475569;'}">
+            ${c.status}
+          </span>
+        </td>
+        <td style="font-size: 10px; color: #64748b; max-width: 250px;">${c.description || 'No description provided.'}</td>
+      </tr>
+    `).join('');
+
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Inventory Structure Intelligence Report</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body { font-family: 'Outfit', sans-serif; color: #1e293b; margin: 0; padding: 40px; }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 30px; }
+            .logo h1 { font-size: 22px; font-weight: 900; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: -0.5px; }
+            .logo p { font-size: 10px; font-weight: 700; color: #94a3b8; margin: 5px 0 0 0; text-transform: uppercase; letter-spacing: 2px; }
+            .title h2 { font-size: 18px; font-weight: 800; color: #4f46e5; margin: 0; text-transform: uppercase; text-align: right; }
+            .stats { display: grid; grid-template-cols: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+            .stat-card { background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 12px; padding: 15px; text-align: center; }
+            .stat-card p { font-size: 9px; font-weight: 800; color: #64748b; margin: 0 0 5px 0; text-transform: uppercase; }
+            .stat-card h3 { font-size: 18px; font-weight: 900; color: #0f172a; margin: 0; }
+            table { width: 100%; border-collapse: collapse; }
+            th { background: #f8fafc; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+            td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+            .footer { text-align: center; margin-top: 40px; border-top: 1px solid #f1f5f9; padding-top: 20px; font-size: 10px; color: #94a3b8; font-weight: 600; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="logo"><h1>NP Digital Solutions</h1><p>Inventory Topology Matrix</p></div>
+            <div class="title"><h2>Category Hierarchy Report</h2><p>${new Date().toLocaleDateString()}</p></div>
+          </div>
+          <div class="stats">
+            <div class="stat-card"><p>Total Categories</p><h3>${stats.total}</h3></div>
+            <div class="stat-card"><p>Active Nodes</p><h3 style="color: #059669">${stats.active}</h3></div>
+            <div class="stat-card"><p>Total Linked Assets</p><h3>${stats.totalItems}</h3></div>
+            <div class="stat-card"><p>System Status</p><h3 style="color: #0ea5e9">OPTIMAL</h3></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Category Identity</th>
+                <th>Parent Node</th>
+                <th style="text-align: center;">Asset Density</th>
+                <th style="text-align: center;">Status</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>${categoryRows}</tbody>
+          </table>
+          <div class="footer">NP Digital Solutions • Inventory Architecture Confidential Audit • Generated by HMS AI</div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        document.body.removeChild(iframe);
+      }, 500);
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -270,6 +372,12 @@ export default function InventoryCategories() {
       cell: (category) => (
         <div className="flex items-center justify-end gap-2">
           <Button variant="ghost" size="icon" className="hover:bg-primary/10 hover:text-primary transition-colors" onClick={() => handleView(category)}>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="hover:bg-primary/10 hover:text-primary transition-colors"
+            onClick={() => handleView(category)}
+          >
             <Eye className="h-4 w-4" />
           </Button>
           <Button
@@ -332,6 +440,11 @@ export default function InventoryCategories() {
           <Download className="h-4 w-4 mr-2" />
           Export
         </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" className="h-9 shadow-sm" onClick={handlePrint}>
+            <Printer className="h-4 w-4 mr-2" /> Print
+          </Button>
+        </div>
       </PageHeader>
 
       {/* Stats Cards */}
@@ -408,6 +521,76 @@ export default function InventoryCategories() {
           className="border-none"
         />
       </div>
+
+      {/* Details Modal */}
+      <ModalForm
+        open={isViewModalOpen}
+        onOpenChange={setIsViewModalOpen}
+        title="Category Details"
+        description="Detailed information about the selected inventory category"
+        showFooter={false}
+        className="max-w-md"
+      >
+        {viewingCategory && (
+          <div className="space-y-6 pt-4">
+            <div className="flex items-center gap-4 p-4 rounded-2xl bg-primary/5 border border-primary/10">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 shadow-sm">
+                <Tag className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-foreground">{viewingCategory.name}</h3>
+                <StatusBadge 
+                  status={viewingCategory.status} 
+                  variant={viewingCategory.status === 'active' ? 'success' : 'secondary'} 
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="p-3 rounded-xl bg-muted/30 border border-muted-foreground/10">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Total Items</p>
+                <p className="text-xl font-bold">{viewingCategory.totalItems || 0}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-muted/30 border border-muted-foreground/10">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Display Order</p>
+                <p className="text-xl font-bold">{viewingCategory.displayOrder || 0}</p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Description</Label>
+              <div className="p-4 rounded-xl bg-muted/30 border border-muted-foreground/10 min-h-[80px]">
+                <p className="text-sm leading-relaxed text-foreground/80">
+                  {viewingCategory.description || 'No description provided.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 text-xs">
+              <div>
+                <span className="text-muted-foreground">Created:</span>
+                <p className="font-medium mt-0.5">
+                  {viewingCategory.createdAt ? new Date(viewingCategory.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' }) : 'N/A'}
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Parent Category:</span>
+                <p className="font-medium mt-0.5">
+                  {categories.find(c => c.id === viewingCategory.parentCategoryId)?.name || 'None (Root)'}
+                </p>
+              </div>
+            </div>
+            
+            <Button 
+              className="w-full mt-4" 
+              variant="outline" 
+              onClick={() => setIsViewModalOpen(false)}
+            >
+              Close Details
+            </Button>
+          </div>
+        )}
+      </ModalForm>
 
       <ModalForm
         open={isModalOpen}

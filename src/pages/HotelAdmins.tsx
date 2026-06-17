@@ -38,6 +38,10 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+  Printer
+} from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { cn, exportToCSV } from '@/lib/utils';
 
 export default function HotelAdmins() {
   const [staff, setStaff] = useState<any[]>([]);
@@ -130,40 +134,115 @@ export default function HotelAdmins() {
   }, [filteredStaff, startIndex, endIndex]);
 
   const handleExport = () => {
+  const handlePrintReport = () => {
     if (filteredStaff.length === 0) {
-      toast({ title: 'Export Failed', description: 'No data available to export.', variant: 'destructive' });
+      toast({ title: 'No data to print', variant: 'destructive' });
       return;
     }
 
-    const headers = ['S.No', 'User ID', 'Name', 'Email', 'Role', 'City', 'State', 'Mobile', 'Status', 'Created On'];
-    const csvRows = filteredStaff.map((s, index) => [
-      index + 1,
-      s.id,
-      s.name,
-      s.email,
-      s.role,
-      s.city,
-      s.state,
-      s.mobile,
-      s.status,
-      s.created_on
-    ]);
+    const staffRows = filteredStaff.map((s, index) => `
+      <tr>
+        <td style="text-align: center; font-weight: 800; color: #94a3b8;">${index + 1}</td>
+        <td>
+          <div style="font-weight: 800; color: #0f172a; text-transform: uppercase; font-size: 11px;">${s.name}</div>
+          <div style="font-size: 9px; color: #64748b; font-weight: 600;">ID: ${s.id}</div>
+        </td>
+        <td style="font-weight: 600; color: #475569; font-size: 11px;">${s.email}<br/><span style="font-size: 9px; color: #94a3b8;">${s.mobile}</span></td>
+        <td>
+          <div style="font-weight: 700; color: #475569; text-transform: uppercase; font-size: 10px;">${s.role}</div>
+          <div style="font-size: 9px; color: #6366f1; font-weight: 800; text-transform: uppercase;">${hotels.find(h => h.id === s.hotelId)?.name || 'No Hotel'}</div>
+        </td>
+        <td style="font-weight: 700; color: #475569; font-size: 10px; text-transform: uppercase;">${s.city}, ${s.state}</td>
+        <td style="text-align: center;">
+          <span style="font-size: 9px; font-weight: 900; padding: 4px 8px; border-radius: 99px; text-transform: uppercase; 
+            ${s.status === 'Active' ? 'background: #d1fae5; color: #065f46;' : 'background: #fee2e2; color: #991b1b;'}">
+            ${s.status}
+          </span>
+        </td>
+      </tr>
+    `).join('');
 
-    const csvContent = [
-      headers.join(','),
-      ...csvRows.map(row => row.map(value => `"${value}"`).join(','))
-    ].join('\n');
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Hotel Personnel Intelligence Report</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body { font-family: 'Outfit', sans-serif; color: #1e293b; margin: 0; padding: 40px; }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 30px; }
+            .logo h1 { font-size: 22px; font-weight: 900; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: -0.5px; }
+            .logo p { font-size: 10px; font-weight: 700; color: #94a3b8; margin: 5px 0 0 0; text-transform: uppercase; letter-spacing: 2px; }
+            .title h2 { font-size: 18px; font-weight: 800; color: #10b981; margin: 0; text-transform: uppercase; text-align: right; }
+            .stats { display: grid; grid-template-cols: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+            .stat-card { background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 12px; padding: 15px; text-align: center; }
+            .stat-card p { font-size: 9px; font-weight: 800; color: #64748b; margin: 0 0 5px 0; text-transform: uppercase; }
+            .stat-card h3 { font-size: 18px; font-weight: 900; color: #0f172a; margin: 0; }
+            table { width: 100%; border-collapse: collapse; }
+            th { background: #f8fafc; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+            td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+            .footer { text-align: center; margin-top: 40px; border-top: 1px solid #f1f5f9; padding-top: 20px; font-size: 10px; color: #94a3b8; font-weight: 600; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="logo"><h1>NP Digital Solutions</h1><p>Administrative Resource Systems</p></div>
+            <div class="title"><h2>Global Staff Report</h2><p>${new Date().toLocaleDateString()}</p></div>
+          </div>
+          <div class="stats">
+            <div class="stat-card"><p>Total Personnel</p><h3>${filteredStaff.length}</h3></div>
+            <div class="stat-card"><p>Active Nodes</p><h3 style="color: #059669">${filteredStaff.filter(s => s.status === 'Active').length}</h3></div>
+            <div class="stat-card"><p>Admin Tier</p><h3 style="color: #2563eb">${filteredStaff.filter(s => s.role === 'Admin').length}</h3></div>
+            <div class="stat-card"><p>System Status</p><h3 style="color: #10b981">SECURE</h3></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align: center;">S.No</th>
+                <th>Staff Identity</th>
+                <th>Communication</th>
+                <th>Role & Assignment</th>
+                <th>Current Station</th>
+                <th style="text-align: center;">Auth Status</th>
+              </tr>
+            </thead>
+            <tbody>${staffRows}</tbody>
+          </table>
+          <div class="footer">NP Digital Solutions • Personnel Audit Confidential Report • Generated by HMS AI</div>
+        </body>
+      </html>
+    `;
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `Hotel_Staff_Export_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    toast({ title: 'Export Successful', description: 'Staff directory has been downloaded as CSV.' });
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        document.body.removeChild(iframe);
+      }, 500);
+    }
+  };
+
+  const handleExport = () => {
+    const exportData = filteredStaff.map(s => ({
+      'Staff ID': s.id,
+      'Name': s.name,
+      'Email': s.email,
+      'Mobile': s.mobile,
+      'Role': s.role,
+      'Hotel': hotels.find(h => h.id === s.hotelId)?.name || 'N/A',
+      'City': s.city,
+      'State': s.state,
+      'Status': s.status,
+      'Created On': s.created_on
+    }));
+    exportToCSV(exportData, 'Hotel_Personnel');
+    toast({ title: 'Success', description: 'Personnel data exported as CSV' });
   };
 
   const handleAdd = () => {
@@ -260,6 +339,17 @@ export default function HotelAdmins() {
         <div className="flex items-center gap-2">
           <Button onClick={handleAdd} className="h-8 px-4 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded font-medium text-xs transition-all">
             <Plus className="mr-1.5 h-3.5 w-3.5" />
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <Button onClick={handleExport} variant="outline" className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 border-border hover:bg-muted text-emerald-600 border-emerald-200 bg-emerald-50/50">
+            <Download className="h-4 w-4" />
+            Export
+          </Button>
+          <Button variant="outline" onClick={handlePrintReport} className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 border-border hover:bg-muted">
+            <Printer className="h-4 w-4" />
+            Print Report
+          </Button>
+          <Button onClick={handleAdd} className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 shadow-sm">
+            <Plus className="h-4 w-4" />
             Add User
           </Button>
           <Button variant="outline" onClick={handleExport} className="h-8 px-4 rounded font-medium text-xs border-slate-200 hover:bg-slate-50 gap-1.5 bg-white">

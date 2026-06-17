@@ -112,7 +112,73 @@ const BookingsPage = () => {
   const handleViewBookingClick = (booking: Booking) => {
     setSelectedBooking(booking);
     setIsViewOpen(true);
-  };
+  };const handlePrintReport = () => {
+  const printWindow = window.open('', '_blank');
+
+  if (!printWindow) return;
+
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>Bookings Report</title>
+        <style>
+          body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+          }
+          th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+          }
+          th {
+            background: #f5f5f5;
+          }
+        </style>
+      </head>
+      <body>
+        <h2>Bookings Report</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Guest</th>
+              <th>Room</th>
+              <th>Check In</th>
+              <th>Check Out</th>
+              <th>Status</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredBookings
+              .map(
+                booking => `
+                  <tr>
+                    <td>${booking.id}</td>
+                    <td>${booking.guestName}</td>
+                    <td>${booking.roomNumber}</td>
+                    <td>${booking.checkIn}</td>
+                    <td>${booking.checkOut}</td>
+                    <td>${booking.status}</td>
+                    <td>₹${booking.totalAmount}</td>
+                  </tr>
+                `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+  printWindow.print();
+};
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -449,6 +515,7 @@ const BookingsPage = () => {
         </body>
       </html>
     `;
+    
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -690,6 +757,11 @@ const BookingsPage = () => {
           </Button>
           <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-600 dark:text-slate-200 dark:hover:text-emerald-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export Data
+          <Button variant="outline" className="h-14 px-6 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
+            <Download className="w-5 h-5 mr-2" /> Export
+          </Button>
+          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintReport}>
+            <Printer className="w-5 h-5 mr-2" /> Print Bookings
           </Button>
         </div>
       </div>
