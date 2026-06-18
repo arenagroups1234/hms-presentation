@@ -14,6 +14,9 @@ import {
   Loader2,
   Building2,
   Sparkles,
+  ShieldCheck,
+  LayoutDashboard,
+  CheckCircle2,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -30,16 +33,22 @@ import {
   Cell,
 } from 'recharts';
 import { getHotelAdminDashboard } from '@/services/dashboardService';
+import { getActiveSubscription } from '@/services/subscriptionService';
 
 export default function HotelAdminDashboard() {
   const [data, setData] = useState<any>(null);
+  const [subscription, setSubscription] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const dashboardData = await getHotelAdminDashboard();
+        const [dashboardData, subData] = await Promise.all([
+          getHotelAdminDashboard(),
+          getActiveSubscription()
+        ]);
         setData(dashboardData);
+        setSubscription(subData);
       } catch (error) {
         console.error('Error loading dashboard data:', error);
       } finally {
@@ -69,6 +78,7 @@ export default function HotelAdminDashboard() {
   // Map API response fields
   const metrics = data.metrics || {
     total_bookings_mtd: 0,
+    total_guests: 0,
     today_check_ins: 0,
     today_check_outs: 0,
     occupancy_rate: 0,
@@ -88,7 +98,7 @@ export default function HotelAdminDashboard() {
   };
 
   const revenueData = data.revenue_overview || [];
-  
+
   // Map status breakdown to room distribution pie chart
   const roomDistribution = [
     { name: 'Available', value: statusBreakdown.available, fill: 'hsl(var(--success))' },
@@ -109,82 +119,62 @@ export default function HotelAdminDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Primary Stats Grid */}
+      {/* Primary Stats Grid - CUSTOMER, BOOKINGS, REVENUE, PLAN */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Total Customers"
+          value={metrics.total_guests?.toLocaleString()}
+          icon={<Users className="h-5 w-5 text-primary" />}
+          description="Total guests registered"
+        />
         <StatCard
           title="Total Bookings (MTD)"
-          value={metrics.total_bookings_mtd }
-          icon={<Calendar className="h-5 w-5 text-primary" />}
+          value={metrics.total_bookings_mtd?.toLocaleString()}
+          icon={<Calendar className="h-5 w-5 text-indigo-600" />}
+          description="Current month bookings"
         />
-        <StatCard className=" text-primary"
-          title="Today's Check-ins"
-          value={metrics.today_check_ins }
-          icon={<LogIn className="h-5 w-5 text-success" />}
-          variant="success"
+        
+        <StatCard
+           title="Revenue (MTD)"
+           value={`₹${metrics.revenue_mtd?.toLocaleString()}`}
+           icon={<IndianRupee className="h-5 w-5 text-emerald-600" />}
+           description="Monthly revenue till date"
+           variant="warning"
         />
         <StatCard
-          className=" text-primary"
-          title="Occupancy Rate"
-          value={`${metrics.occupancy_rate}%`}
-          icon={<BedDouble className="h-5 w-5 text-info" />}
-          variant="info"
-        />
-        <StatCard
-          className=" text-primary"
-          title="Revenue (MTD)"
-          value={`₹${metrics.revenue_mtd?.toLocaleString()}`}
-          icon={<IndianRupee className="h-5 w-5 text-primary" />}
-          variant="primary"
+          title="Active Plan Validity"
+          value={`${subscription?.daysRemaining || 0} Days`}
+          icon={<ShieldCheck className="h-5 w-5 text-amber-600" />}
+          description={subscription?.plan?.name || "Professional Plan"}
+          variant="warning"
         />
       </div>
 
-      {/* Detailed Metrics Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Today's Revenue"
-          value={`₹${metrics.today_revenue?.toLocaleString()}`}
-          icon={<IndianRupee className="h-5 w-5 text-success" />}
-        />
-        <StatCard
-          title="Today's Check-outs"
-          value={metrics.today_check_outs}
-          icon={<LogOut className="h-5 w-5 text-warning" />}
-        />
-        <StatCard
-          title="Pending Payments"
-          value={`₹${metrics.pending_payments?.toLocaleString()}`}
-          icon={<AlertCircle className="h-5 w-5 text-destructive" />}
-        />
-        <StatCard
-          className=" text-primary"
-          title="Active Maintenance"
-          value={metrics.active_maintenance}
-          icon={<Sparkles className="h-5 w-5 text-warning" />}
-        />
-      </div>
-
-      {/* Room Inventory Stats */}
+      {/* Room Inventory Stats - TOTAL, AVAILABLE, OCCUPIED */}
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard
-          title="Available Rooms"
-          value={metrics.available_rooms}
-          icon={<BedDouble className="h-5 w-5 text-success" />}
-          color="emerald"
-        />
-        <StatCard
-          title="Occupied Rooms"
-          value={metrics.occupied_rooms}
-          icon={<Users className="h-5 w-5 text-primary" />}
-          color="indigo"
-        />
         <StatCard
           title="Total Rooms"
           value={metrics.total_rooms}
-          icon={<Building2 className="h-5 w-5 text-info" />}
-          color="blue"
+          icon={<Building2 className="h-5 w-5 text-slate-600" />}
+          description="Total inventory size"
+        />
+        <StatCard  className="text-slate-600"
+          title="Available Rooms"
+          value={metrics.available_rooms}
+          icon={<CheckCircle2 className="h-5 w-5 text-emerald-600" />}
+          description="Ready for check-in"
+          variant="success"
+        />
+        <StatCard className="text-slate-600"
+          title="Occupied Rooms"
+          value={metrics.occupied_rooms}
+          icon={<BedDouble className="h-5 w-5 text-blue-600" />}
+          description="Currently booked"
+          variant="info"
         />
       </div>
 
+     
       {/* Charts Row */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Revenue Chart */}

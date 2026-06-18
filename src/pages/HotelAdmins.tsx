@@ -35,14 +35,11 @@ import {
   ShieldCheck,
   Download,
   Building2,
-  Wifi,
-  Smartphone,
-  X,
+  Printer,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Printer,
   Filter
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -435,16 +432,16 @@ export default function HotelAdmins() {
           <h1 className="text-xl font-black uppercase tracking-tight">User List</h1>
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <Button onClick={handleExport} variant="outline" className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 border-slate-200 hover:bg-white text-emerald-600 border-emerald-200 bg-white">
-            <Download className="h-4 w-4" />
-            Export
+          <Button variant="outline" onClick={handleExport} className="h-8 px-4 rounded font-medium text-xs border-slate-200 hover:bg-slate-50 gap-1.5 bg-white">
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
           </Button>
-          <Button variant="outline" onClick={handlePrintReport} className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 border-slate-200 hover:bg-white bg-white">
-            <Printer className="h-4 w-4" />
+          <Button variant="outline" onClick={handlePrintReport} className="h-8 px-4 rounded font-medium text-xs border-slate-200 hover:bg-slate-50 gap-1.5 bg-white">
+            <Printer className="h-3.5 w-3.5" />
             Print Report
           </Button>
-          <Button onClick={handleAdd} className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 shadow-sm bg-indigo-600 hover:bg-indigo-700 text-white">
-            <Plus className="h-4 w-4" />
+          <Button onClick={handleAdd} className="h-8 px-4 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded font-medium text-xs transition-all">
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
             Add User
           </Button>
         </div>

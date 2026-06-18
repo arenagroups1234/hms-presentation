@@ -23,6 +23,8 @@ import { Progress } from '@/components/ui/progress';
 import { Label } from '@/components/ui/label';
 import { ModalForm } from '@/components/common/ModalForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { QRCodeSVG } from 'qrcode.react';
+import { QrCode } from 'lucide-react';
 
 const RoomsPage = () => {
   const { toast } = useToast();
@@ -36,6 +38,8 @@ const RoomsPage = () => {
   // Modal States
   const [isAddEditModalOpen, setIsAddEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [isQRModalOpen, setIsQRModalOpen] = useState(false);
+  const [qrRoomNumber, setQrRoomNumber] = useState('');
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -84,6 +88,11 @@ const RoomsPage = () => {
   const handleViewOpen = (room: Room) => {
     setSelectedRoom(room);
     setIsViewModalOpen(true);
+  };
+
+  const handleViewQR = (roomNumber: string) => {
+    setQrRoomNumber(roomNumber);
+    setIsQRModalOpen(true);
   };
 
   const handleChange = (key: string, value: any) => {
@@ -408,6 +417,10 @@ const RoomsPage = () => {
         const created = await createRoom(roomPayload);
         setRooms(prev => [created as Room, ...prev]);
         toast({ title: 'Room Created', description: `Room ${roomPayload.room_number} has been added.` });
+        
+        // Open QR modal for newly created room
+        setQrRoomNumber(roomPayload.room_number!);
+        setIsQRModalOpen(true);
       }
       setIsAddEditModalOpen(false);
     } catch (error) {
@@ -523,6 +536,7 @@ const RoomsPage = () => {
       header: 'Control',
       cell: (item: Room) => (
         <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewQR(item.room_number)} title="View QR"><QrCode className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
@@ -937,6 +951,66 @@ const RoomsPage = () => {
             >
               Close Details
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* QR Code Modal */}
+      <Dialog open={isQRModalOpen} onOpenChange={setIsQRModalOpen}>
+        <DialogContent className="w-full max-w-sm rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0">
+          <DialogHeader className="p-8 pb-4 text-center">
+            <DialogTitle className="text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Room QR Code</DialogTitle>
+            <DialogDescription className="font-bold text-slate-500 dark:text-slate-400">Scan to initialize restaurant orders for Room {qrRoomNumber}</DialogDescription>
+          </DialogHeader>
+
+          <div className="p-10 flex flex-col items-center justify-center space-y-8">
+            <div className="p-6 bg-white rounded-[2rem] shadow-2xl border-4 border-slate-50 relative group">
+              <QRCodeSVG 
+                value={`http://localhost:8080/restaurant-orders?room_number=${qrRoomNumber}`}
+                size={200}
+                level="H"
+                includeMargin={true}
+              />
+              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 rounded-[2rem]">
+                 <QrCode className="w-12 h-12 text-blue-600 animate-pulse" />
+              </div>
+            </div>
+
+            <div className="w-full space-y-4">
+              <div className="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-2xl border-2 border-blue-100 dark:border-blue-800 text-center">
+                <p className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1">Target URL</p>
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">/restaurant-orders?room_number={qrRoomNumber}</p>
+              </div>
+              
+              <Button 
+                onClick={() => {
+                  const svg = document.querySelector('.p-10 svg');
+                  if (svg) {
+                    const svgData = new XMLSerializer().serializeToString(svg);
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const img = new Image();
+                    img.onload = () => {
+                      canvas.width = img.width;
+                      canvas.height = img.height;
+                      ctx?.drawImage(img, 0, 0);
+                      const pngFile = canvas.toDataURL('image/png');
+                      const downloadLink = document.createElement('a');
+                      downloadLink.download = `Room_${qrRoomNumber}_QR.png`;
+                      downloadLink.href = pngFile;
+                      downloadLink.click();
+                    };
+                    img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
+                  }
+                }}
+                className="w-full h-14 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-black rounded-2xl hover:scale-[1.02] transition-transform"
+              >
+                Download QR Code
+              </Button>
+            </div>
+          </div>
+
+          <DialogFooter className="p-6 bg-slate-50/50 dark:bg-slate-900/50">
+            <Button variant="ghost" onClick={() => setIsQRModalOpen(false)} className="w-full font-bold text-slate-500 uppercase tracking-widest text-[10px]">Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

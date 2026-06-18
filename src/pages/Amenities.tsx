@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { 
-  Sparkles, Plus, Search, Filter, Eye, Edit2, Trash2, 
+  Sparkles, Plus, Search, Filter, Edit2, Trash2, 
   Wifi, Waves, Dumbbell, Coffee, Tv, Car, Shield, 
-  Layers, Download, FileText, ChevronRight, Zap, ArrowUpRight, Loader2, Printer, Info, TrendingUp, CheckCircle2, RotateCcw, Clock, Heart
+  Layers, Download, ChevronRight, Zap, ArrowUpRight, Loader2, Printer, Info, TrendingUp, CheckCircle2, RotateCcw,
+  Heart, Clock, GripVertical
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { 
@@ -63,7 +64,7 @@ const AmenitiesPage = () => {
     fetchAmenities();
   }, []);
 
-  const sortedAmenities = useMemo(() => {
+  const filteredAmenities = useMemo(() => {
     let filtered = amenities.filter(a => 
       (a.name.toLowerCase().includes(search.toLowerCase())) &&
       (categoryFilter === 'all' || a.category === categoryFilter)
@@ -79,12 +80,12 @@ const AmenitiesPage = () => {
   }, [amenities, search, categoryFilter, sortBy]);
 
   const handlePrint = () => {
-    if (sortedAmenities.length === 0) {
+    if (filteredAmenities.length === 0) {
       toast({ title: 'No data to print', variant: 'destructive' });
       return;
     }
 
-    const amenityRows = sortedAmenities.map(a => `
+    const amenityRows = filteredAmenities.map(a => `
       <tr>
         <td>
           <div style="display: flex; align-items: center; gap: 10px;">
@@ -175,7 +176,7 @@ const AmenitiesPage = () => {
   };
 
   const handleExport = () => {
-    const exportData = sortedAmenities.map(a => ({
+    const exportData = filteredAmenities.map(a => ({
       'ID': a.id,
       'Name': a.name,
       'Category': a.category,
@@ -245,29 +246,22 @@ const AmenitiesPage = () => {
   };
 
   const columns: Column<Amenity>[] = [
-    { 
-      key: 'name', 
-      header: 'Amenity Service', 
-      cell: (item: Amenity) => (
-        <div className="flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-500 dark:text-slate-400 shadow-inner border border-white dark:border-slate-800">
-            {getAmenityIcon(item.icon)}
+    {
+      key: 'name',
+      header: 'Amenity Service',
+      cell: (a) => (
+        <div className="flex items-center gap-3">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center border border-amber-100 dark:border-amber-900 shadow-sm group-hover:scale-110 transition-transform">
+             <div className="text-amber-600 dark:text-amber-400">
+               {getAmenityIcon(a.icon)}
+             </div>
           </div>
           <div>
-            <div className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-tighter">{item.name}</div>
-            <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">{item.category} Service</div>
+            <p className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-tighter leading-none mb-1">{a.name}</p>
+            <span className="text-[9px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-black uppercase text-slate-500 tracking-widest">{a.category}</span>
           </div>
         </div>
-      )
-    },
-    { 
-      key: 'category', 
-      header: 'Classification', 
-      cell: (item: Amenity) => (
-        <Badge variant="outline" className="border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase text-[9px] px-3">
-          {item.category}
-        </Badge>
-      )
+      ),
     },
     {
       key: 'status',
@@ -278,17 +272,20 @@ const AmenitiesPage = () => {
         </Badge>
       ),
     },
-    { 
-      key: 'displayOrder', 
-      header: 'Priority', 
-      cell: (item: Amenity) => (
-        <span className="font-black text-slate-400 text-xs">#{item.displayOrder}</span>
-      )
+    {
+      key: 'order',
+      header: 'Priority',
+      cell: (a) => (
+        <div className="flex items-center gap-2">
+           <GripVertical className="w-3 h-3 text-slate-300" />
+           <span className="font-black text-slate-400 text-xs">#{a.displayOrder}</span>
+        </div>
+      ),
     },
     {
       key: 'actions',
       header: 'Control',
-      cell: (item: Amenity) => (
+      cell: (a) => (
         <div className="flex items-center justify-end gap-1.5">
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-emerald-600 hover:bg-emerald-50 border border-transparent hover:border-emerald-100 transition-all hover:scale-110" onClick={() => handleEditClick(item)}>
             <Edit2 className="h-4 w-4" />
@@ -302,11 +299,18 @@ const AmenitiesPage = () => {
     },
   ];
 
-  if (loading) return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (loading) return (
+    <div className="flex h-screen items-center justify-center bg-slate-50/50 dark:bg-slate-950/50">
+      <div className="flex flex-col items-center gap-4">
+        <Loader2 className="h-12 w-12 animate-spin text-amber-500" />
+        <p className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Synchronizing Facility Matrix...</p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
+    <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20 animate-fade-in">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[2.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
         <PageHeader
           title="Service Matrix"
           description="Global amenity catalog, service classification and guest experience enhancement hub"
@@ -317,10 +321,10 @@ const AmenitiesPage = () => {
           <Button className="h-14 px-8 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-lg font-black shadow-xl shadow-amber-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddClick}>
             <Plus className="w-6 h-6 mr-2" /> Add Amenity
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-amber-400" onClick={handleExport}>
+          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-amber-400" onClick={handlePrint}>
+          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-amber-500 hover:text-amber-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200" onClick={handlePrint}>
             <Printer className="w-5 h-5 mr-2" /> Print Report
           </Button>
         </div>
@@ -400,14 +404,14 @@ const AmenitiesPage = () => {
                        <Layers className="w-4 h-4 text-slate-400" />
                        <SelectValue placeholder="Sorting Mode" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-2xl border-none shadow-2xl bg-white">
+                    <SelectContent className="rounded-2xl border-none shadow-2xl bg-white dark:bg-slate-900">
                        <SelectItem value="priority-asc">Priority: Low to High</SelectItem>
                        <SelectItem value="priority-desc">Priority: High to Low</SelectItem>
                        <SelectItem value="name-asc">Alphabetical: A to Z</SelectItem>
                        <SelectItem value="name-desc">Alphabetical: Z to A</SelectItem>
                     </SelectContent>
                  </Select>
-                 <Button variant="outline" className="h-12 w-12 bg-white border-2 border-white rounded-2xl shadow-xl" onClick={() => { setSearch(''); setCategoryFilter('all'); setSortBy('priority-asc'); }}><RotateCcw className="w-5 h-5 text-slate-400" /></Button>
+                 <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl dark:text-slate-200" onClick={() => { setSearch(''); setCategoryFilter('all'); setSortBy('priority-asc'); }}><RotateCcw className="w-5 h-5 text-slate-400" /></Button>
               </div>
            </div>
 
@@ -415,7 +419,7 @@ const AmenitiesPage = () => {
               <CardContent className="p-0">
                   <DataTable 
                     columns={columns}
-                    data={sortedAmenities}
+                    data={filteredAmenities}
                     searchPlaceholder="Quick service lookup..."
                   />
               </CardContent>
@@ -460,12 +464,12 @@ const AmenitiesPage = () => {
            <div className="grid grid-cols-2 gap-6">
              <div className="space-y-2">
                <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Service Designation *</Label>
-               <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="e.g., Mini Bar" className="h-12 rounded-xl bg-muted/30 border-slate-100" />
+               <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="e.g., Mini Bar" className="h-12 rounded-xl bg-muted/30 border-slate-100 dark:border-slate-800" />
              </div>
              <div className="space-y-2">
                <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Classification *</Label>
                <Select value={formData.category} onValueChange={val => setFormData({...formData, category: val as any})}>
-                  <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-slate-100">
+                  <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-slate-100 dark:border-slate-800">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -480,25 +484,49 @@ const AmenitiesPage = () => {
            </div>
            <div className="grid grid-cols-2 gap-6">
              <div className="space-y-2">
-               <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Operational Status</Label>
-               <Select value={formData.status} onValueChange={val => setFormData({...formData, status: val as any})}>
-                  <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-slate-100">
+               <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Icon Identity</Label>
+               <Select value={formData.icon} onValueChange={val => setFormData({...formData, icon: val})}>
+                  <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-slate-100 dark:border-slate-800">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
+                    <SelectItem value="Wifi">WiFi Signal</SelectItem>
+                    <SelectItem value="Waves">Pool / Water</SelectItem>
+                    <SelectItem value="Dumbbell">Fitness / Gym</SelectItem>
+                    <SelectItem value="Tv">Entertainment</SelectItem>
+                    <SelectItem value="Coffee">F&B Service</SelectItem>
+                    <SelectItem value="Shield">Security</SelectItem>
+                    <SelectItem value="Car">Car/Parking</SelectItem>
+                    <SelectItem value="Clock">Clock/24h</SelectItem>
+                    <SelectItem value="Zap">Zap/Power</SelectItem>
+                    <SelectItem value="Heart">Heart/Wellness</SelectItem>
+                    <SelectItem value="Sparkles">Sparkles/Special</SelectItem>
                   </SelectContent>
                </Select>
              </div>
              <div className="space-y-2">
                <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Display Hierarchy</Label>
-               <Input type="number" value={formData.displayOrder} onChange={e => setFormData({...formData, displayOrder: parseInt(e.target.value)})} className="h-12 rounded-xl bg-muted/30 border-slate-100" />
+               <Input type="number" value={formData.displayOrder} onChange={e => setFormData({...formData, displayOrder: parseInt(e.target.value)})} className="h-12 rounded-xl bg-muted/30 border-slate-100 dark:border-slate-800" />
+             </div>
+           </div>
+           <div className="space-y-2">
+             <div className="flex items-center justify-between">
+                <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Operational Status</Label>
+                <div className="flex items-center gap-2">
+                   <Label className="text-[9px] font-black uppercase text-slate-400">Active</Label>
+                   <button
+                     type="button"
+                     onClick={() => setFormData(prev => ({ ...prev, status: prev.status === 'active' ? 'inactive' : 'active' }))}
+                     className={`w-10 h-6 rounded-full transition-colors relative flex items-center p-0.5 ${formData.status === 'active' ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                   >
+                     <div className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${formData.status === 'active' ? 'translate-x-4' : 'translate-x-0'}`} />
+                   </button>
+                </div>
              </div>
            </div>
            <div className="space-y-2">
              <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Service Description</Label>
-             <Textarea value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} placeholder="Define service parameters and guest benefits..." className="bg-muted/30 rounded-xl resize-none h-28 border-slate-100" />
+             <Textarea value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} placeholder="Define service parameters and guest benefits..." className="bg-muted/30 rounded-xl resize-none h-28 border-slate-100 dark:border-slate-800" />
            </div>
         </div>
       </ModalForm>
