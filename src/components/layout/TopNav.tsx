@@ -60,10 +60,10 @@ export function TopNav() {
 
             <div className="flex items-center gap-2">
               <div className={cn(
-                "w-10 h-10 bg-card rounded-full flex items-center justify-center shadow-sm border border-sidebar-border overflow-hidden transition-all",
+                "w-10 h-10 bg-card rounded-full flex items-center justify-center shadow-sm border border-sidebar-border overflow-hidden transition-all shrink-0",
                 (!sidebarCollapsed && !isMobile) ? "hidden" : "flex"
               )}>
-                <img src={logo} alt="Logo" className="w-full h-full object-contain p-1" />
+                <img src={logo} alt="Logo" className="w-8 h-8 object-contain" />
               </div>
               <div className={cn(
                 "flex flex-col leading-tight transition-all",
