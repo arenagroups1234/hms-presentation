@@ -13,7 +13,12 @@ import {
   CheckCircle2, 
   AlertCircle,
   Eye,
-  User
+  User,
+  Check,
+  X,
+  Play,
+  Lock,
+  CheckSquare
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
@@ -21,45 +26,84 @@ const Support = () => {
   const { toast } = useToast();
 
   const [tickets, setTickets] = useState([
-    { id: 'TKT-1024', subject: 'Billing Issue - Grand Palace', status: 'New', priority: 'High', date: '2026-06-12', user: 'Amit Sharma', description: 'We are facing a billing calculation error for our recent invoices.' },
-    { id: 'TKT-1025', subject: 'Login problem for staff', status: 'In Progress', priority: 'Medium', date: '2026-06-11', user: 'Suresh Raina', description: 'Some of our front desk staff are unable to login to the system.' },
-    { id: 'TKT-1026', subject: 'Request for custom report', status: 'Closed', priority: 'Low', date: '2026-06-10', user: 'Priya Singh', description: 'We need a custom formatted report for our monthly audit.' },
-    { id: 'TKT-1027', subject: 'API Integration failed', status: 'New', priority: 'High', date: '2026-06-12', user: 'Vikram Seth', description: 'Our third-party booking engine integration is failing with a 500 error.' },
+    { id: 'REQ-1024', subject: 'Billing Issue - Grand Palace', status: 'Pending', priority: 'High', date: '2026-06-12', user: 'Amit Sharma', description: 'We are facing a billing calculation error for our recent invoices.' },
+    { id: 'REQ-1025', subject: 'Login problem for staff', status: 'In Progress', priority: 'Medium', date: '2026-06-11', user: 'Suresh Raina', description: 'Some of our front desk staff are unable to login to the system.' },
+    { id: 'REQ-1026', subject: 'Request for custom report', status: 'Closed', priority: 'Low', date: '2026-06-10', user: 'Priya Singh', description: 'We need a custom formatted report for our monthly audit.' },
+    { id: 'REQ-1027', subject: 'API Integration failed', status: 'Pending', priority: 'High', date: '2026-06-12', user: 'Vikram Seth', description: 'Our third-party booking engine integration is failing with a 500 error.' },
   ]);
 
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'New': return <Badge className="bg-purple-500/20 text-purple-500 border-purple-500/20">New</Badge>;
-      case 'Open': return <Badge className="bg-red-500/20 text-red-500 border-red-500/20">Open</Badge>;
+      case 'Pending': return <Badge className="bg-amber-500/20 text-amber-500 border-amber-500/20">Pending</Badge>;
+      case 'Accepted': return <Badge className="bg-emerald-500/20 text-emerald-500 border-emerald-500/20">Accepted</Badge>;
+      case 'Rejected': return <Badge className="bg-rose-500/20 text-rose-500 border-rose-500/20">Rejected</Badge>;
       case 'In Progress': return <Badge className="bg-blue-500/20 text-blue-500 border-blue-500/20">In Progress</Badge>;
-      case 'Closed': return <Badge className="bg-emerald-500/20 text-emerald-500 border-emerald-500/20">Closed</Badge>;
+      case 'Solved': return <Badge className="bg-indigo-500/20 text-indigo-500 border-indigo-500/20">Solved</Badge>;
+      case 'Closed': return <Badge className="bg-slate-500/20 text-slate-500 border-slate-500/20">Closed</Badge>;
       default: return <Badge>{status}</Badge>;
     }
   };
 
   const handleView = (ticket: any) => {
-    let updatedTicket = { ...ticket };
-    
-    // Automatically change status to 'Open' when viewed if it was 'New'
-    if (ticket.status === 'New') {
-      updatedTicket.status = 'Open';
-      setTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, status: 'Open' } : t));
-      toast({ title: 'Ticket Opened', description: 'Status updated to Open automatically.' });
-    }
-    
-    setSelectedTicket(updatedTicket);
+    setSelectedTicket(ticket);
     setIsModalOpen(true);
   };
 
-  const handleStatusChange = (newStatus: string) => {
-    if (selectedTicket) {
-      setSelectedTicket({ ...selectedTicket, status: newStatus });
-      setTickets(prev => prev.map(t => t.id === selectedTicket.id ? { ...t, status: newStatus } : t));
-      toast({ title: 'Status Updated', description: `Ticket marked as ${newStatus}.` });
+  const handleAccept = (ticketId: string) => {
+    setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: 'Accepted' } : t));
+    if (selectedTicket?.id === ticketId) {
+      setSelectedTicket(prev => prev ? { ...prev, status: 'Accepted' } : null);
+    }
+    toast({ 
+      title: 'Request Accepted', 
+      description: 'The support request has been accepted. A notification has been sent to the user.' 
+    });
+  };
+
+  const handleRejectClick = (ticket: any) => {
+    setSelectedTicket(ticket);
+    setIsRejectModalOpen(true);
+    setRejectionReason('');
+  };
+
+  const handleConfirmReject = () => {
+    if (!rejectionReason.trim()) {
+      toast({ title: 'Reason Required', description: 'Please provide a reason for rejection.', variant: 'destructive' });
+      return;
+    }
+
+    const ticketId = selectedTicket.id;
+    setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: 'Rejected', rejectionReason: rejectionReason } : t));
+    if (selectedTicket?.id === ticketId) {
+      setSelectedTicket(prev => prev ? { ...prev, status: 'Rejected', rejectionReason: rejectionReason } : null);
+    }
+    
+    setIsRejectModalOpen(false);
+    toast({ 
+      title: 'Request Rejected', 
+      description: 'The request has been rejected with the provided reason.', 
+      variant: 'destructive' 
+    });
+  };
+
+  const handleNextStatus = (ticketId: string, currentStatus: string) => {
+    let nextStatus = '';
+    if (currentStatus === 'Accepted') nextStatus = 'In Progress';
+    else if (currentStatus === 'In Progress') nextStatus = 'Solved';
+    else if (currentStatus === 'Solved' || currentStatus === 'Rejected') nextStatus = 'Closed';
+
+    if (nextStatus) {
+      setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: nextStatus } : t));
+      if (selectedTicket?.id === ticketId) {
+        setSelectedTicket(prev => prev ? { ...prev, status: nextStatus } : null);
+      }
+      toast({ title: 'Status Updated', description: `Request status updated to ${nextStatus}.` });
     }
   };
 
@@ -74,14 +118,14 @@ const Support = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-foreground">Support Requests</h1>
-          <p className="text-muted-foreground">Manage and resolve technical support tickets.</p>
+          <p className="text-muted-foreground">Manage and resolve technical support requests.</p>
         </div>
         <div className="flex gap-2 w-full md:w-auto">
           <div className="relative flex-1 md:w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
             <Input 
               className="pl-10" 
-              placeholder="Search tickets..." 
+              placeholder="Search requests..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -92,10 +136,10 @@ const Support = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {[
-          { label: 'Total Tickets', value: tickets.length.toString(), icon: MessageSquare, color: 'text-blue-500' },
-          { label: 'Open Tickets', value: tickets.filter(t => t.status === 'Open' || t.status === 'New').length.toString(), icon: AlertCircle, color: 'text-red-500' },
+          { label: 'Total Request', value: tickets.length.toString(), icon: MessageSquare, color: 'text-blue-500' },
+          { label: 'Pending', value: tickets.filter(t => t.status === 'Pending').length.toString(), icon: AlertCircle, color: 'text-red-500' },
           { label: 'In Progress', value: tickets.filter(t => t.status === 'In Progress').length.toString(), icon: Clock, color: 'text-amber-500' },
-          { label: 'Resolved Today', value: tickets.filter(t => t.status === 'Closed').length.toString(), icon: CheckCircle2, color: 'text-emerald-500' },
+          { label: 'Solve', value: tickets.filter(t => t.status === 'Solved').length.toString(), icon: CheckCircle2, color: 'text-emerald-500' },
         ].map((stat, i) => (
           <Card key={i} className="shadow-xl border-white/10 hover:border-primary/20 transition-all">
             <CardContent className="p-6">
@@ -115,14 +159,14 @@ const Support = () => {
 
       <Card className="shadow-2xl border-white/10 overflow-hidden">
         <CardHeader className="bg-muted/50 border-b border-white/5">
-          <CardTitle className="text-xl font-black">Active Support Tickets</CardTitle>
+          <CardTitle className="text-xl font-black">Active Support Requests</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-muted/30 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
-                  <th className="px-6 py-4">Ticket ID</th>
+                  <th className="px-6 py-4">Request ID</th>
                   <th className="px-6 py-4">User</th>
                   <th className="px-6 py-4">Subject</th>
                   <th className="px-6 py-4">Status</th>
@@ -157,15 +201,81 @@ const Support = () => {
                     </td>
                     <td className="px-6 py-4 text-xs font-bold text-muted-foreground">{ticket.date}</td>
                     <td className="px-6 py-4 text-right">
-                      <Button variant="ghost" size="icon" onClick={() => handleView(ticket)} className="hover:bg-primary/10 hover:text-primary">
-                        <Eye size={16} />
-                      </Button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        {/* Status flow actions */}
+                        {ticket.status === 'Pending' && (
+                          <>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleAccept(ticket.id)} 
+                              className="h-8 w-8 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 p-0"
+                              title="Accept Request"
+                            >
+                              <Check size={16} />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleRejectClick(ticket)} 
+                              className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-0"
+                              title="Reject Request"
+                            >
+                              <X size={16} />
+                            </Button>
+                          </>
+                        )}
+                        {ticket.status === 'Accepted' && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleNextStatus(ticket.id, 'Accepted')} 
+                            className="h-8 w-8 rounded text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-0"
+                            title="Start Work (In Progress)"
+                          >
+                            <Play size={16} fill="currentColor" />
+                          </Button>
+                        )}
+                        {ticket.status === 'In Progress' && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleNextStatus(ticket.id, 'In Progress')} 
+                            className="h-8 w-8 rounded text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 p-0"
+                            title="Mark as Solved"
+                          >
+                            <CheckSquare size={16} />
+                          </Button>
+                        )}
+                        {(ticket.status === 'Solved' || ticket.status === 'Rejected') && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleNextStatus(ticket.id, ticket.status)} 
+                            className="h-8 w-8 rounded text-slate-500 hover:text-slate-600 hover:bg-slate-100 p-0"
+                            title="Close Request"
+                          >
+                            <Lock size={16} />
+                          </Button>
+                        )}
+
+                        {/* View details action */}
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleView(ticket)} 
+                          className="h-8 w-8 rounded text-slate-600 hover:text-slate-100 p-0"
+                          title="View Details"
+                        >
+                          <Eye size={16} />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 )) : (
                   <tr>
                     <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground font-bold text-sm">
-                      No support tickets found.
+                      No support requests found.
                     </td>
                   </tr>
                 )}
@@ -175,11 +285,12 @@ const Support = () => {
         </CardContent>
       </Card>
 
+      {/* Main Details Modal */}
       <ModalForm
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
-        title={`Ticket ${selectedTicket?.id}`}
-        description="View and update support ticket details"
+        title={`Request ${selectedTicket?.id}`}
+        description="View and update support request details"
         onSubmit={() => setIsModalOpen(false)}
         submitLabel="Done"
       >
@@ -208,12 +319,19 @@ const Support = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 items-end">
+            {selectedTicket.status === 'Rejected' && selectedTicket.rejectionReason && (
+              <div className="space-y-2 p-4 bg-red-50 rounded-lg border border-red-100">
+                <Label className="text-red-500 text-xs uppercase tracking-widest font-black">Rejection Reason</Label>
+                <div className="text-sm font-bold text-red-700">{selectedTicket.rejectionReason}</div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-4 items-start">
               <div className="space-y-2">
                 <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Priority</Label>
                 <div>
                   <span className={cn(
-                    "text-[10px] font-black uppercase px-3 py-1 rounded",
+                    "text-[10px] font-black uppercase px-3 py-1 rounded inline-block",
                     selectedTicket.priority === 'High' ? 'text-red-500 bg-red-500/10' : 
                     selectedTicket.priority === 'Medium' ? 'text-amber-500 bg-amber-500/10' : 
                     'text-emerald-500 bg-emerald-500/10'
@@ -223,22 +341,95 @@ const Support = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Status</Label>
-                <Select value={selectedTicket.status} onValueChange={handleStatusChange}>
-                  <SelectTrigger className="font-bold h-10">
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="New">New</SelectItem>
-                    <SelectItem value="Open">Open</SelectItem>
-                    <SelectItem value="In Progress">In Progress</SelectItem>
-                    <SelectItem value="Closed">Closed</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Current Status</Label>
+                <div>
+                  {getStatusBadge(selectedTicket.status)}
+                </div>
               </div>
+            </div>
+
+            {/* Action buttons inside Modal depending on state */}
+            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col gap-3">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Update Request Status</span>
+              
+              {selectedTicket.status === 'Pending' && (
+                <div className="flex gap-3">
+                  <Button 
+                    onClick={() => handleAccept(selectedTicket.id)}
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-10 border-none"
+                  >
+                    <Check className="w-4 h-4 mr-2" /> Accept Request
+                  </Button>
+                  <Button 
+                    onClick={() => handleRejectClick(selectedTicket)}
+                    variant="outline"
+                    className="flex-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 font-bold h-10"
+                  >
+                    <X className="w-4 h-4 mr-2" /> Reject Request
+                  </Button>
+                </div>
+              )}
+
+              {selectedTicket.status === 'Accepted' && (
+                <Button 
+                  onClick={() => handleNextStatus(selectedTicket.id, 'Accepted')}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold h-10 border-none"
+                >
+                  <Play className="w-4 h-4 mr-2" fill="currentColor" /> Start Work (In Progress)
+                </Button>
+              )}
+
+              {selectedTicket.status === 'In Progress' && (
+                <Button 
+                  onClick={() => handleNextStatus(selectedTicket.id, 'In Progress')}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-10 border-none"
+                >
+                  <CheckSquare className="w-4 h-4 mr-2" /> Mark as Solved
+                </Button>
+              )}
+
+              {(selectedTicket.status === 'Solved' || selectedTicket.status === 'Rejected') && (
+                <Button 
+                  onClick={() => handleNextStatus(selectedTicket.id, selectedTicket.status)}
+                  className="w-full bg-slate-700 hover:bg-slate-800 text-white font-bold h-10 border-none"
+                >
+                  <Lock className="w-4 h-4 mr-2" /> Close Request
+                </Button>
+              )}
+
+              {selectedTicket.status === 'Closed' && (
+                <div className="text-sm text-slate-500 text-center py-2 font-medium">
+                  This request has been closed. No further actions are required.
+                </div>
+              )}
             </div>
           </div>
         )}
+      </ModalForm>
+
+      {/* Reject Reason Modal */}
+      <ModalForm
+        open={isRejectModalOpen}
+        onOpenChange={setIsRejectModalOpen}
+        title="Reason for Rejection"
+        description="Please provide a clear reason why this request is being rejected."
+        onSubmit={handleConfirmReject}
+        submitLabel="Confirm Rejection"
+      >
+        <div className="space-y-4 pt-4">
+          <div className="space-y-2">
+            <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Rejection Reason</Label>
+            <Input 
+              placeholder="e.g. Invalid request, Duplicate ticket, Out of scope..." 
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              className="h-12 font-medium"
+            />
+          </div>
+          <p className="text-[10px] text-muted-foreground font-medium">
+            Note: This reason will be recorded in the system and visible in the request history.
+          </p>
+        </div>
       </ModalForm>
     </div>
   );

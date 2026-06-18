@@ -43,7 +43,10 @@ import {
   BadgeX,
   DollarSign,
   Tag,
-  Truck
+  Truck,
+  Download,
+  Upload,
+  Activity
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';

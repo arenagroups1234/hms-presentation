@@ -266,9 +266,9 @@ const AmenitiesPage = () => {
     {
       key: 'status',
       header: 'Status',
-      cell: (a) => (
-        <Badge variant="outline" className={cn("capitalize font-black text-[9px] px-2 py-0.5 rounded-full tracking-widest", a.status === 'active' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-slate-50 text-slate-400 border-slate-200')}>
-          {a.status}
+      cell: (item: Amenity) => (
+        <Badge variant="outline" className={cn("capitalize font-black text-[9px] px-2 py-0.5 rounded-full tracking-widest", item.status === 'active' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-slate-50 text-slate-400 border-slate-200')}>
+          {item.status}
         </Badge>
       ),
     },
@@ -287,10 +287,10 @@ const AmenitiesPage = () => {
       header: 'Control',
       cell: (a) => (
         <div className="flex items-center justify-end gap-1.5">
-          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-emerald-600 hover:bg-emerald-50 border border-transparent hover:border-emerald-100 transition-all hover:scale-110" onClick={() => handleEditClick(a)}>
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-emerald-600 hover:bg-emerald-50 border border-transparent hover:border-emerald-100 transition-all hover:scale-110" onClick={() => handleEditClick(item)}>
             <Edit2 className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 transition-all hover:scale-110" onClick={() => handleDeleteClick(a.id)}>
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 transition-all hover:scale-110" onClick={() => handleDeleteClick(item.id)}>
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>

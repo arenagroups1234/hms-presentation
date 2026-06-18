@@ -65,16 +65,26 @@ import SupportCenter from "./pages/SupportCenter";
 import SendMessage from "./pages/SendMessage";
 import EventManagement from "./pages/EventManagement";
 
+import { useUIStore } from "./stores/uiStore";
+import { useEffect } from "react";
+
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Landing />} />
+const App = () => {
+  const { theme } = useUIStore();
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           
           {/* Dashboard & Profile */}

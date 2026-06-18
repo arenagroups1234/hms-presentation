@@ -358,7 +358,7 @@ const RoomTypesPage = () => {
           title="Inventory Strategy"
           description="Global room classification, pricing matrix and inventory yield management"
           icon={Layers}
-          className="p-0 border-none bg-transparent"
+          className="p-0 border-none bg-transparent dark:text-slate-100"
         />
         <div className="flex flex-wrap gap-4">
           <Button className="h-14 px-8 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-lg font-black shadow-xl shadow-emerald-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddClick}>

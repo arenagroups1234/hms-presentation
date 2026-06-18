@@ -38,7 +38,9 @@ import {
   Eye,
   Printer,
   Search,
-  RotateCcw
+  RotateCcw,
+  Download,
+  Activity
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';

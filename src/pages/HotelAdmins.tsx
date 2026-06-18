@@ -1,9 +1,16 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ModalForm } from '@/components/common/ModalForm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -14,7 +21,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { 
   Loader2, 
-  Trash2, 
+  UserX, 
   Pencil, 
   Plus, 
   Eye,
@@ -39,6 +46,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn, exportToCSV } from '@/lib/utils';
 
 export default function HotelAdmins() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [staff, setStaff] = useState<any[]>([]);
   const [hotels, setHotels] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,9 +56,98 @@ export default function HotelAdmins() {
   const [editingStaff, setEditingStaff] = useState<any | null>(null);
   const [viewingStaff, setViewingStaff] = useState<any | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'All');
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
   const { toast } = useToast();
+
+  useEffect(() => {
+    const status = searchParams.get('status');
+    if (status) {
+      setStatusFilter(status);
+    }
+  }, [searchParams]);
+
+  const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false);
+  // ... rest of the component state ...
+  const [selectedAdminForPermission, setSelectedAdminForPermission] = useState<any | null>(null);
+  const [deviceRequests, setDeviceRequests] = useState<Record<string, any[]>>({
+    '129706': [
+      { id: 'dev-1', deviceName: 'Chrome - Windows 11', ipAddress: '192.168.1.52', status: 'Approved', timestamp: '2026-06-17 10:30 AM' },
+      { id: 'dev-2', deviceName: 'Safari - iPhone 15', ipAddress: '103.45.12.8', status: 'Pending', timestamp: '2026-06-17 08:45 PM' }
+    ],
+    '129705': [
+      { id: 'dev-3', deviceName: 'Firefox - Ubuntu', ipAddress: '192.168.1.77', status: 'Approved', timestamp: '2026-06-17 11:15 AM' },
+      { id: 'dev-4', deviceName: 'Chrome - Android', ipAddress: '103.45.12.19', status: 'Pending', timestamp: '2026-06-17 09:02 PM' }
+    ],
+    '129704': [
+      { id: 'dev-5', deviceName: 'Chrome - macOS', ipAddress: '192.168.1.91', status: 'Approved', timestamp: '2026-06-17 12:00 PM' }
+    ]
+  });
+
+  const handleOpenLoginPermission = (admin: any) => {
+    setSelectedAdminForPermission(admin);
+    setIsPermissionModalOpen(true);
+  };
+
+  const handleApproveDevice = (userId: string, requestId: string) => {
+    setDeviceRequests(prev => {
+      const userDevices = prev[userId] || [];
+      // Revoke any currently approved device to satisfy "one active login limit"
+      const updatedDevices = userDevices.map(d => {
+        if (d.status === 'Approved') {
+          return { ...d, status: 'Revoked' };
+        }
+        if (d.id === requestId) {
+          return { ...d, status: 'Approved' };
+        }
+        return d;
+      });
+      return { ...prev, [userId]: updatedDevices };
+    });
+    
+    // Also toggle the wifiStatus and hasDevice flags in user list for simulation
+    setStaff(prev => prev.map(s => s.id === userId ? { ...s, hasDevice: true, wifiStatus: 'green' } : s));
+    
+    toast({
+      title: 'Device Approved',
+      description: 'Login request accepted. Simulataneous active login limit enforced by revoking other sessions.',
+    });
+  };
+
+  const handleRejectDevice = (userId: string, requestId: string) => {
+    setDeviceRequests(prev => {
+      const userDevices = prev[userId] || [];
+      const updatedDevices = userDevices.filter(d => d.id !== requestId);
+      return { ...prev, [userId]: updatedDevices };
+    });
+    toast({
+      title: 'Device Rejected',
+      description: 'The login request has been declined.',
+      variant: 'destructive',
+    });
+  };
+
+  const handleRevokeDevice = (userId: string, requestId: string) => {
+    setDeviceRequests(prev => {
+      const userDevices = prev[userId] || [];
+      const updatedDevices = userDevices.map(d => {
+        if (d.id === requestId) {
+          return { ...d, status: 'Revoked' };
+        }
+        return d;
+      });
+      return { ...prev, [userId]: updatedDevices };
+    });
+    
+    // Toggle user flags
+    setStaff(prev => prev.map(s => s.id === userId ? { ...s, hasDevice: false, wifiStatus: 'red' } : s));
+    
+    toast({
+      title: 'Device Access Revoked',
+      description: 'This device is no longer authorized to log in.',
+    });
+  };
 
   const [formState, setFormState] = useState({
     name: '',
@@ -110,17 +207,21 @@ export default function HotelAdmins() {
   }, [fetchData]);
 
   const filteredStaff = useMemo(() => {
-    return staff.filter(s => 
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.role.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [staff, searchTerm]);
+    return staff.filter(s => {
+      const matchesSearch = s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+        s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        s.role.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesStatus = statusFilter === 'All' || s.status === statusFilter;
+      
+      return matchesSearch && matchesStatus;
+    });
+  }, [staff, searchTerm, statusFilter]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm]);
+  }, [searchTerm, statusFilter]);
 
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = Math.min(startIndex + rowsPerPage, filteredStaff.length);
@@ -268,10 +369,10 @@ export default function HotelAdmins() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this user?')) return;
-    setStaff(prev => prev.filter(s => s.id !== id));
-    toast({ title: 'User Deleted', description: 'Administrator profile removed successfully.' });
+  const handleSuspend = async (id: string) => {
+    if (!window.confirm('Are you sure you want to suspend this user?')) return;
+    setStaff(prev => prev.map(s => s.id === id ? { ...s, status: s.status === 'Suspended' ? 'Active' : 'Suspended' } : s));
+    toast({ title: 'Status Updated', description: 'User account status has been toggled.' });
   };
 
   const handleUpdateAction = (admin: any) => {
@@ -323,12 +424,12 @@ export default function HotelAdmins() {
   };
 
   return (
-    <div className="p-6 space-y-6 animate-fade-in bg-[#f8f9fa] min-h-screen">
+    <div className="p-6 space-y-6 animate-fade-in bg-white min-h-screen">
       {/* Title Header Section */}
       <div className="flex items-center justify-between pb-2">
         <div className="flex items-center gap-2 text-slate-800">
           <span className="text-lg">👤</span>
-          <h1 className="text-xl font-medium tracking-tight">User List</h1>
+          <h1 className="text-xl font-black uppercase tracking-tight">User List</h1>
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <Button variant="outline" onClick={handleExport} className="h-8 px-4 rounded font-medium text-xs border-slate-200 hover:bg-slate-50 gap-1.5 bg-white">
@@ -346,18 +447,38 @@ export default function HotelAdmins() {
         </div>
       </div>
 
-      {/* Search Bar Section */}
-      <div className="w-full max-w-[280px]">
-        <Input 
-          placeholder="Search .." 
-          className="h-9 bg-white border-slate-300 rounded focus:ring-1 focus:ring-slate-400 text-sm font-normal py-1 px-3 shadow-none focus-visible:ring-0"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
+      {/* Search and Filter Section */}
+      <div className="flex flex-col sm:flex-row items-center gap-4">
+        <div className="w-full max-w-[280px]">
+          <Input 
+            placeholder="Search by name, email, or role..." 
+            className="h-9 bg-white border-slate-300 rounded focus:ring-1 focus:ring-slate-400 text-sm font-normal py-1 px-3 shadow-none focus-visible:ring-0"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+        <div className="w-full sm:w-[180px]">
+          <Select value={statusFilter} onValueChange={(val) => {
+            setStatusFilter(val);
+            setSearchParams({ status: val });
+          }}>
+            <SelectTrigger className="h-9 bg-white border-slate-300 rounded focus:ring-1 focus:ring-slate-400 text-sm font-normal py-1 px-3 shadow-none focus-visible:ring-0">
+              <div className="flex items-center gap-2">
+                <Filter className="h-3.5 w-3.5 text-slate-500" />
+                <SelectValue placeholder="Status Filter" />
+              </div>
+            </SelectTrigger>
+            <SelectContent className="bg-white">
+              <SelectItem value="All">All Status</SelectItem>
+              <SelectItem value="Active">Active</SelectItem>
+              <SelectItem value="Inactive">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-40 bg-white rounded-lg border">
+        <div className="flex justify-center py-40 bg-white rounded-lg border border-slate-100">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
         </div>
       ) : (
@@ -377,14 +498,14 @@ export default function HotelAdmins() {
                   <th className="px-2 py-3 text-center w-14">OTP</th>
                   <th className="px-3 py-3 text-center w-20">Status</th>
                   <th className="px-3 py-3 w-24">Created On</th>
-                  <th className="px-3 py-3 w-36 text-left">Actions</th>
+                  <th className="px-3 py-3 w-52 text-left">Actions</th>
                   <th className="px-4 py-3 text-left"></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="bg-white">
                 {paginatedStaff.length === 0 ? (
                   <tr>
-                    <td colSpan={13} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
+                    <td colSpan={13} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs bg-white">
                       No user records found.
                     </td>
                   </tr>
@@ -398,35 +519,34 @@ export default function HotelAdmins() {
                       <tr 
                         key={admin.id} 
                         className={cn(
-                          "border-b border-slate-100 transition-colors text-slate-700 text-xs",
-                          (startIndex + index) % 2 === 0 ? "bg-[#f9f9f9]" : "bg-white"
+                          "border-b border-slate-100 transition-colors text-slate-700 text-xs bg-white hover:bg-white"
                         )}
                       >
-                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                        <td className="px-3 py-4 text-left font-normal text-slate-500 bg-white">
                           {startIndex + index + 1}
                         </td>
-                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                        <td className="px-3 py-4 text-left font-normal text-slate-500 bg-white">
                           {admin.id}
                         </td>
-                        <td className="px-3 py-4 text-left font-normal text-slate-800 whitespace-pre-line leading-tight">
+                        <td className="px-3 py-4 text-left font-normal text-slate-800 whitespace-pre-line leading-tight bg-white">
                           {admin.name}
                         </td>
-                        <td className="px-3 py-4 text-left font-normal text-slate-500 truncate max-w-[180px]" title={admin.email}>
+                        <td className="px-3 py-4 text-left font-normal text-slate-500 truncate max-w-[180px] bg-white" title={admin.email}>
                           {admin.email}
                         </td>
-                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                        <td className="px-3 py-4 text-left font-normal text-slate-500 bg-white">
                           {admin.role}
                         </td>
-                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                        <td className="px-3 py-4 text-left font-normal text-slate-500 bg-white">
                           {admin.city}
                         </td>
-                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                        <td className="px-3 py-4 text-left font-normal text-slate-500 bg-white">
                           {admin.state}
                         </td>
-                        <td className="px-3 py-4 text-left font-normal text-slate-500">
+                        <td className="px-3 py-4 text-left font-normal text-slate-500 bg-white">
                           {admin.mobile}
                         </td>
-                        <td className="px-2 py-4 text-center">
+                        <td className="px-2 py-4 text-center bg-white">
                           <div className={cn(
                             "w-4 h-5 border-2 rounded mx-auto flex items-center justify-center bg-white",
                             admin.otpVerified !== false ? "border-green-500 text-green-500" : "border-rose-500 text-rose-500"
@@ -437,18 +557,19 @@ export default function HotelAdmins() {
                             )} />
                           </div>
                         </td>
-                        <td className="px-3 py-4 text-center">
+                        <td className="px-3 py-4 text-center bg-white">
                           <span className={cn(
                             "px-2.5 py-0.5 rounded-full text-xs font-semibold text-white inline-block",
-                            admin.status === 'Active' ? "bg-emerald-500" : "bg-slate-400"
+                            admin.status === 'Active' ? "bg-emerald-500" : 
+                            admin.status === 'Suspended' ? "bg-rose-500" : "bg-slate-400"
                           )}>
                             {admin.status}
                           </span>
                         </td>
-                        <td className="px-3 py-4 text-left text-slate-500 whitespace-pre-line leading-tight">
+                        <td className="px-3 py-4 text-left text-slate-500 whitespace-pre-line leading-tight bg-white">
                           {formattedDate}
                         </td>
-                        <td className="px-3 py-4">
+                        <td className="px-3 py-4 bg-white">
                           <div className="flex items-center justify-start gap-1">
                             {/* Update Status icon button */}
                             <Button 
@@ -470,6 +591,16 @@ export default function HotelAdmins() {
                             >
                               <Eye className="h-4.5 w-4.5" />
                             </Button>
+                            {/* Login Permissions icon button */}
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 p-0"
+                              onClick={() => handleOpenLoginPermission(admin)}
+                              title="Login Permissions"
+                            >
+                              <Smartphone className="h-4.5 w-4.5" />
+                            </Button>
                             {/* Edit Pencil icon button */}
                             <Button 
                               variant="ghost" 
@@ -480,19 +611,29 @@ export default function HotelAdmins() {
                             >
                               <Pencil className="h-4.5 w-4.5" />
                             </Button>
-                            {/* Delete close icon button */}
+                            {/* Suspend icon button */}
                             <Button 
                               variant="ghost" 
                               size="icon" 
                               className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-0"
-                              onClick={() => handleDelete(admin.id)}
-                              title="Delete"
+                              onClick={() => handleSuspend(admin.id)}
+                              title="Suspend / Reactivate"
                             >
-                              <Trash2 className="h-4.5 w-4.5" />
+                              <UserX className="h-4.5 w-4.5" />
+                            </Button>
+                            {/* Clear placeholder icon button */}
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded text-slate-500 hover:text-slate-600 hover:bg-slate-100 p-0"
+                              onClick={() => {}}
+                              title="Clear"
+                            >
+                              <X className="h-4.5 w-4.5" />
                             </Button>
                           </div>
                         </td>
-                        <td className="px-4 py-4 text-left font-normal text-slate-700">
+                        <td className="px-4 py-4 text-left font-normal text-slate-700 bg-white">
                           {hotel ? `${hotel.name} (${hotel.id})` : 'N/A'}
                         </td>
                       </tr>
@@ -532,7 +673,7 @@ export default function HotelAdmins() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40"
+                  className="h-7 w-7 p-0 text-slate-600 hover:bg-white hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40 bg-white"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(1)}
                   title="First Page"
@@ -542,7 +683,7 @@ export default function HotelAdmins() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40"
+                  className="h-7 w-7 p-0 text-slate-600 hover:bg-white hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40 bg-white"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(currentPage - 1)}
                   title="Previous Page"
@@ -552,7 +693,7 @@ export default function HotelAdmins() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40"
+                  className="h-7 w-7 p-0 text-slate-600 hover:bg-white hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40 bg-white"
                   disabled={endIndex >= filteredStaff.length}
                   onClick={() => setCurrentPage(currentPage + 1)}
                   title="Next Page"
@@ -562,7 +703,7 @@ export default function HotelAdmins() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 p-0 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40"
+                  className="h-7 w-7 p-0 text-slate-600 hover:bg-white hover:text-slate-900 border border-slate-200 rounded disabled:opacity-40 bg-white"
                   disabled={endIndex >= filteredStaff.length}
                   onClick={() => setCurrentPage(Math.ceil(filteredStaff.length / rowsPerPage))}
                   title="Last Page"
@@ -585,14 +726,14 @@ export default function HotelAdmins() {
         submitLabel="Close Overview"
       >
         {viewingStaff && (
-          <div className="space-y-6 py-4">
-            <div className="flex items-center gap-4 bg-muted p-6 rounded-2xl border border-border">
+          <div className="space-y-6 py-4 bg-white">
+            <div className="flex items-center gap-4 bg-white p-6 rounded-2xl border border-slate-100">
               <div className="h-16 w-16 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground text-2xl font-black shadow-lg shadow-primary/20">
                 {viewingStaff.name.charAt(0)}
               </div>
               <div className="flex flex-col">
-                <h3 className="text-xl font-black text-foreground">{viewingStaff.name}</h3>
-                <Badge className="w-fit font-black mt-1">{viewingStaff.role}</Badge>
+                <h3 className="text-xl font-black text-foreground uppercase tracking-tight">{viewingStaff.name}</h3>
+                <Badge className="w-fit font-black mt-1 uppercase tracking-widest text-[9px] bg-indigo-50 text-indigo-600 border-indigo-100">{viewingStaff.role}</Badge>
               </div>
             </div>
 
@@ -601,14 +742,14 @@ export default function HotelAdmins() {
                 <div className="flex items-start gap-3">
                   <div className="p-2 bg-blue-500/10 rounded-lg text-blue-500"><Mail className="h-4 w-4" /></div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase text-muted-foreground">Email Address</span>
+                    <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Email Address</span>
                     <span className="text-sm font-bold text-foreground">{viewingStaff.email}</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-500"><Phone className="h-4 w-4" /></div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase text-muted-foreground">Mobile Connection</span>
+                    <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Mobile Connection</span>
                     <span className="text-sm font-bold text-foreground">{viewingStaff.mobile}</span>
                   </div>
                 </div>
@@ -617,26 +758,26 @@ export default function HotelAdmins() {
                 <div className="flex items-start gap-3">
                   <div className="p-2 bg-red-500/10 rounded-lg text-red-500"><MapPin className="h-4 w-4" /></div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase text-muted-foreground">Current Station</span>
+                    <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Current Station</span>
                     <span className="text-sm font-bold text-foreground">{viewingStaff.city}, {viewingStaff.state}</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <div className="p-2 bg-amber-500/10 rounded-lg text-amber-500"><Calendar className="h-4 w-4" /></div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase text-muted-foreground">Registration Date</span>
+                    <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Registration Date</span>
                     <span className="text-sm font-bold text-foreground">{viewingStaff.created_on}</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="p-4 bg-muted rounded-xl border border-border flex items-center justify-between">
+            <div className="p-4 bg-white rounded-xl border border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-primary" />
+                <ShieldCheck className="h-5 w-5 text-emerald-500" />
                 <span className="text-sm font-bold text-foreground">Security Clearance</span>
               </div>
-              <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-full">Authorized</span>
+              <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-full">Authorized</span>
             </div>
           </div>
         )}
@@ -651,51 +792,46 @@ export default function HotelAdmins() {
         onSubmit={handleSubmit}
         isLoading={isSubmitting}
       >
-        <div className="space-y-4 py-2">
+        <div className="space-y-4 py-2 bg-white">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Full Name</Label>
-              <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} placeholder="e.g. John Doe" />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name</Label>
+              <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} placeholder="e.g. John Doe" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Email Address</Label>
-              <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} placeholder="user@hotel.com" />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Email Address</Label>
+              <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} placeholder="user@hotel.com" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Mobile Number</Label>
-              <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} placeholder="9876543210" />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number</Label>
+              <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} placeholder="9876543210" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Password</Label>
-              <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} placeholder={editingStaff ? "Leave blank to keep same" : "Default: Hotel@123"} />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
+              <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} placeholder={editingStaff ? "Leave blank to keep same" : "Default: Hotel@123"} className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Role</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Role</Label>
               <Select value={formState.role} onValueChange={(val) => setFormState({...formState, role: val})}>
-                <SelectTrigger>
+                <SelectTrigger className="bg-white border-slate-100 h-11 rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="repoagent">repoagent</SelectItem>
-                  <SelectItem value="officestaff">officestaff</SelectItem>
+                <SelectContent className="bg-white">
                   <SelectItem value="Admin">Admin</SelectItem>
-                  <SelectItem value="Manager">Manager</SelectItem>
-                  <SelectItem value="Receptionist">Receptionist</SelectItem>
-                  <SelectItem value="Staff">Staff</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Assigned Hotel</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Assigned Hotel</Label>
               <Select value={formState.hotelId} onValueChange={(val) => setFormState({...formState, hotelId: val})}>
-                <SelectTrigger>
+                <SelectTrigger className="bg-white border-slate-100 h-11 rounded-xl">
                   <SelectValue placeholder="Select Hotel" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-white">
                   {hotels.map((h) => <SelectItem key={h.id} value={h.id}>{h.name}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -703,21 +839,21 @@ export default function HotelAdmins() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">City</Label>
-              <Input value={formState.city} onChange={(e) => setFormState({...formState, city: e.target.value})} placeholder="City name" />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">City</Label>
+              <Input value={formState.city} onChange={(e) => setFormState({...formState, city: e.target.value})} placeholder="City name" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">State</Label>
-              <Input value={formState.state} onChange={(e) => setFormState({...formState, state: e.target.value})} placeholder="State name" />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">State</Label>
+              <Input value={formState.state} onChange={(e) => setFormState({...formState, state: e.target.value})} placeholder="State name" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
           </div>
           <div className="space-y-2">
-            <Label className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Status</Label>
+            <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Status</Label>
             <Select value={formState.status} onValueChange={(val) => setFormState({...formState, status: val})}>
-              <SelectTrigger>
+              <SelectTrigger className="bg-white border-slate-100 h-11 rounded-xl">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-white">
                 <SelectItem value="Active">Active</SelectItem>
                 <SelectItem value="Inactive">Inactive</SelectItem>
               </SelectContent>
@@ -725,6 +861,161 @@ export default function HotelAdmins() {
           </div>
         </div>
       </ModalForm>
+
+      {/* Device Login Authorization Dialog */}
+      <Dialog open={isPermissionModalOpen} onOpenChange={setIsPermissionModalOpen}>
+        <DialogContent className="max-w-2xl p-0 overflow-hidden bg-white rounded-lg border border-slate-200 shadow-2xl">
+          <DialogHeader className="p-6 pb-2 border-b bg-white flex flex-row items-center justify-between">
+            <DialogTitle className="flex items-center gap-2 text-lg font-black uppercase tracking-tight text-slate-800">
+              <Smartphone className="h-5 w-5 text-slate-700" />
+              <span>Device Login Authorization</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="p-6 space-y-6 bg-white">
+            {selectedAdminForPermission && (
+              <>
+                <div className="flex items-center gap-3 p-4 rounded-xl bg-white border border-slate-100">
+                  <div className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center font-black text-slate-700 text-sm">
+                    {selectedAdminForPermission.name.charAt(0)}
+                  </div>
+                  <div>
+                    <h4 className="font-black text-slate-800 text-sm uppercase tracking-tight">{selectedAdminForPermission.name}</h4>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{selectedAdminForPermission.email} • ID: {selectedAdminForPermission.id}</p>
+                  </div>
+                </div>
+
+                {/* Policy Banner */}
+                <div className="p-3.5 rounded-lg bg-white border border-amber-200 text-amber-800 text-[10px] font-bold uppercase tracking-widest flex items-start gap-2.5">
+                  <span className="text-base">⚠️</span>
+                  <div>
+                    <span className="font-black">Simultaneous Login Restriction:</span> Only one active device is permitted. Approving a new login request will automatically revoke access for any currently authorized device to prevent concurrent sessions.
+                  </div>
+                </div>
+
+                {/* 1. Active Approved Devices */}
+                <div className="space-y-3">
+                  <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Active Authorized Device</h5>
+                  {(() => {
+                    const devices = deviceRequests[selectedAdminForPermission.id] || [];
+                    const activeDevice = devices.find(d => d.status === 'Approved');
+                    if (!activeDevice) {
+                      return (
+                        <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
+                          No active authorized devices. User is currently logged out.
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="flex items-center justify-between p-4 rounded-xl border border-emerald-100 bg-white">
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
+                            <Smartphone className="h-4.5 w-4.5" />
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-black text-slate-800 text-sm uppercase tracking-tight">{activeDevice.deviceName}</span>
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase tracking-wider">Active</span>
+                            </div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">IP: {activeDevice.ipAddress} • Approved: {activeDevice.timestamp}</p>
+                          </div>
+                        </div>
+                        <Button 
+                          onClick={() => handleRevokeDevice(selectedAdminForPermission.id, activeDevice.id)}
+                          variant="ghost" 
+                          className="h-8 px-3 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-100 font-black text-[10px] uppercase tracking-widest"
+                        >
+                          Revoke Access
+                        </Button>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* 2. Pending Authentication Requests */}
+                <div className="space-y-3">
+                  <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Pending Login Requests</h5>
+                  {(() => {
+                    const devices = deviceRequests[selectedAdminForPermission.id] || [];
+                    const pendingDevices = devices.filter(d => d.status === 'Pending');
+                    if (pendingDevices.length === 0) {
+                      return (
+                        <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
+                          No pending authorization requests.
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="space-y-2">
+                        {pendingDevices.map(d => (
+                          <div key={d.id} className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-xs">
+                            <div className="flex items-center gap-3">
+                              <div className="h-9 w-9 rounded-lg bg-slate-50 flex items-center justify-center text-slate-500">
+                                <Smartphone className="h-4.5 w-4.5" />
+                              </div>
+                              <div>
+                                <span className="font-black text-slate-800 text-sm uppercase tracking-tight">{d.deviceName}</span>
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">IP: {d.ipAddress} • Requested: {d.timestamp}</p>
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button 
+                                onClick={() => handleApproveDevice(selectedAdminForPermission.id, d.id)}
+                                className="h-8 px-4 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase tracking-widest border-none"
+                              >
+                                Accept
+                              </Button>
+                              <Button 
+                                onClick={() => handleRejectDevice(selectedAdminForPermission.id, d.id)}
+                                variant="ghost" 
+                                className="h-8 px-3 rounded text-slate-600 hover:text-slate-700 hover:bg-white border border-slate-200 font-black text-[10px] uppercase tracking-widest"
+                              >
+                                Reject
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* 3. History of Deauthorized Devices */}
+                <div className="space-y-3">
+                  <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-300">Authorization History</h5>
+                  {(() => {
+                    const devices = deviceRequests[selectedAdminForPermission.id] || [];
+                    const historyDevices = devices.filter(d => d.status === 'Revoked');
+                    if (historyDevices.length === 0) {
+                      return null;
+                    }
+                    return (
+                      <div className="max-h-[120px] overflow-y-auto space-y-1.5 border rounded-lg p-2.5 bg-white">
+                        {historyDevices.map(d => (
+                          <div key={d.id} className="flex items-center justify-between text-[10px] text-slate-400 py-1 font-bold uppercase tracking-widest">
+                            <span className="font-black text-slate-500">{d.deviceName} ({d.ipAddress})</span>
+                            <span className="text-[9px] uppercase font-black text-slate-300">Revoked / Logged Out</span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+              </>
+            )}
+
+            {/* Footer Buttons */}
+            <div className="flex justify-end pt-4 border-t border-slate-100 bg-white">
+              <Button 
+                onClick={() => setIsPermissionModalOpen(false)}
+                className="bg-slate-900 hover:bg-black text-white font-black uppercase tracking-widest rounded-xl px-8 py-2 h-11 text-[10px] min-w-[120px] flex items-center justify-center border-none shadow-xl shadow-slate-200"
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

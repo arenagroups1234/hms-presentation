@@ -40,6 +40,7 @@ export default function UsersManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const [formState, setFormState] = useState<Partial<User>>({
     name: "",
@@ -65,11 +66,15 @@ export default function UsersManagement() {
   };
 
   const filteredUsers = useMemo(() => {
-    return users.filter(u => 
-      (u.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (u.email || "").toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [users, searchTerm]);
+    return users.filter(u => {
+      const matchesSearch = (u.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            (u.email || "").toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus = statusFilter === "all" || 
+                            (statusFilter === "active" && u.is_active) || 
+                            (statusFilter === "inactive" && !u.is_active);
+      return matchesSearch && matchesStatus;
+    });
+  }, [users, searchTerm, statusFilter]);
 
   const totalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE);
   const paginatedUsers = useMemo(() => {
@@ -135,11 +140,11 @@ export default function UsersManagement() {
   };
 
   return (
-    <div className="space-y-8 p-6 lg:p-10 max-w-[1600px] mx-auto">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+    <div className="space-y-6 p-0 sm:p-2 bg-white min-h-screen animate-fade-in">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 bg-white p-4 rounded-xl border-b border-slate-100">
         <div className="space-y-2">
-          <h1 className="text-4xl font-black tracking-tight text-foreground">User Control</h1>
-          <p className="text-muted-foreground font-medium text-lg">Manage access levels and system permissions for all platform users.</p>
+          <h1 className="text-4xl font-black tracking-tight text-slate-900 uppercase">USER CONTROL PANEL</h1>
+          <p className="text-slate-500 font-medium text-lg">Manage access levels and system permissions for all platform users.</p>
         </div>
         <Button
           onClick={() => handleOpenModal()}
@@ -150,26 +155,29 @@ export default function UsersManagement() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 p-4">
         <div className="lg:col-span-1 space-y-6">
-          <Card className="border-none shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden bg-card">
+          <Card className="border-none shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden bg-white">
             <CardHeader className="pb-4">
-              <CardTitle className="text-sm font-black uppercase tracking-widest text-slate-400">Search</CardTitle>
+              <CardTitle className="text-sm font-black uppercase tracking-widest text-slate-400">Search & Filter</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
-                <Input
-                  placeholder="Name or email..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="h-12 pl-12 rounded-xl border-slate-100 bg-muted/50 focus:bg-card transition-all font-medium"
-                />
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Identity Search</Label>
+                <div className="relative">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                  <Input
+                    placeholder="Name or email..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="h-12 pl-12 rounded-xl border-slate-100 bg-white focus:bg-white transition-all font-medium"
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-none shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden bg-card p-6">
+          <Card className="border-none shadow-xl shadow-slate-200/50 rounded-[2rem] overflow-hidden bg-white p-6">
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800">
                 <p className="text-indigo-600 dark:text-indigo-400 font-black text-2xl">{users.length}</p>
@@ -183,35 +191,64 @@ export default function UsersManagement() {
           </Card>
         </div>
 
-        <div className="lg:col-span-3">
-          <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-[2.5rem] overflow-hidden bg-card">
+        <div className="lg:col-span-3 space-y-6">
+          <div className="flex items-center justify-between bg-white p-2 rounded-2xl border border-slate-100 shadow-sm">
+            <div className="flex p-1 bg-white rounded-xl gap-1">
+              {[
+                { id: 'all', label: 'All Users', count: users.length },
+                { id: 'active', label: 'Active', count: users.filter(u => u.is_active).length },
+                { id: 'inactive', label: 'Inactive', count: users.filter(u => !u.is_active).length }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={cn(
+                    "flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all",
+                    statusFilter === tab.id 
+                      ? "bg-white text-indigo-600 shadow-sm border border-slate-100" 
+                      : "text-slate-400 hover:text-slate-600 hover:bg-white"
+                  )}
+                >
+                  {tab.label}
+                  <span className={cn(
+                    "px-1.5 py-0.5 rounded-md text-[9px] font-bold",
+                    statusFilter === tab.id ? "bg-indigo-50 text-indigo-600" : "bg-slate-100 text-slate-500"
+                  )}>
+                    {tab.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-[2.5rem] overflow-hidden bg-white">
             <CardContent className="p-0">
               {isLoading ? (
-                <div className="flex items-center justify-center py-20">
+                <div className="flex items-center justify-center py-20 bg-white">
                   <Loader2 className="h-10 w-10 animate-spin text-indigo-600" />
                 </div>
               ) : filteredUsers.length === 0 ? (
-                <div className="text-center py-20 space-y-4">
+                <div className="text-center py-20 space-y-4 bg-white">
                    <UserCircle2 className="h-12 w-12 text-slate-200 mx-auto" />
                    <p className="text-slate-400 font-bold">No users found matching your criteria.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto bg-white">
                   <Table>
                     <TableHeader>
-                      <TableRow className="bg-muted/50 border-b border-slate-100 hover:bg-muted/50">
+                      <TableRow className="bg-white border-b border-slate-100 hover:bg-white">
                         <TableHead className="py-6 px-8 text-[11px] font-black uppercase tracking-widest text-slate-400">User Identity</TableHead>
                         <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-slate-400">Contact</TableHead>
                         <TableHead className="py-6 text-[11px] font-black uppercase tracking-widest text-slate-400">Status</TableHead>
                         <TableHead className="py-6 px-8 text-right text-[11px] font-black uppercase tracking-widest text-slate-400">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
-                    <TableBody>
+                    <TableBody className="bg-white">
                       {paginatedUsers.map((user) => (
-                        <TableRow key={user.id} className="group hover:bg-muted/80 transition-all border-b border-slate-50 last:border-none">
-                          <TableCell className="py-6 px-8">
+                        <TableRow key={user.id} className="group hover:bg-white transition-all border-b border-slate-50 last:border-none bg-white">
+                          <TableCell className="py-6 px-8 bg-white">
                             <div className="flex items-center gap-4">
-                              <div className="h-12 w-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-slate-400 text-lg group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/50 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                              <div className="h-12 w-12 rounded-2xl bg-white border border-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-slate-400 text-lg group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/50 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                                 {user.name?.charAt(0) || 'U'}
                               </div>
                               <div>
@@ -220,7 +257,7 @@ export default function UsersManagement() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="py-6">
+                          <TableCell className="py-6 bg-white">
                             <div className="space-y-1">
                               <div className="flex items-center gap-2 text-sm font-bold text-slate-600 dark:text-slate-300">
                                 <Mail className="h-3 w-3 text-slate-300 dark:text-slate-500" />
@@ -232,7 +269,7 @@ export default function UsersManagement() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="py-6">
+                          <TableCell className="py-6 bg-white">
                             <div className="flex items-center gap-3">
                               <Switch 
                                 checked={user.is_active} 
@@ -247,7 +284,7 @@ export default function UsersManagement() {
                               </span>
                             </div>
                           </TableCell>
-                          <TableCell className="py-6 px-8 text-right">
+                          <TableCell className="py-6 px-8 text-right bg-white">
                             <div className="flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
                               <Button
                                 variant="ghost"
@@ -275,7 +312,7 @@ export default function UsersManagement() {
               )}
 
               {totalPages > 1 && (
-                <div className="flex items-center justify-between p-8 border-t border-slate-50 bg-muted/30">
+                <div className="flex items-center justify-between p-8 border-t border-slate-50 bg-white">
                   <div className="flex gap-3">
                     <Button
                       variant="outline"
@@ -314,14 +351,14 @@ export default function UsersManagement() {
         submitLabel={editingUser ? "Save Changes" : "Create Account"}
         isLoading={isSubmitting}
       >
-        <div className="space-y-6 pt-4">
+        <div className="space-y-6 pt-4 bg-white">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name</Label>
               <Input 
                 value={formState.name} 
                 onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                className="h-12 rounded-xl bg-muted border-none font-bold"
+                className="h-12 rounded-xl bg-white border-slate-100 font-bold"
               />
             </div>
             <div className="space-y-2">
@@ -329,7 +366,7 @@ export default function UsersManagement() {
               <Input 
                 value={formState.mobile} 
                 onChange={(e) => setFormState({ ...formState, mobile: e.target.value })}
-                className="h-12 rounded-xl bg-muted border-none font-bold"
+                className="h-12 rounded-xl bg-white border-slate-100 font-bold"
               />
             </div>
           </div>
@@ -340,7 +377,7 @@ export default function UsersManagement() {
               type="email"
               value={formState.email} 
               onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-              className="h-12 rounded-xl bg-muted border-none font-bold"
+              className="h-12 rounded-xl bg-white border-slate-100 font-bold"
             />
           </div>
 
@@ -350,13 +387,13 @@ export default function UsersManagement() {
               <Input 
                 type="password"
                 onChange={(e) => setFormState({ ...formState, password: e.target.value })}
-                className="h-12 rounded-xl bg-muted border-none font-bold"
+                className="h-12 rounded-xl bg-white border-slate-100 font-bold"
                 placeholder="Leave blank for auto-generate"
               />
             </div>
           )}
 
-          <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted">
+          <div className="flex items-center gap-4 p-4 rounded-2xl bg-white border border-slate-100">
             <Switch 
               checked={formState.is_active} 
               onCheckedChange={(checked) => setFormState({ ...formState, is_active: checked })}

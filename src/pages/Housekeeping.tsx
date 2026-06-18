@@ -44,7 +44,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { cn } from '@/lib/utils';
+import { cn, exportToCSV } from '@/lib/utils';
 
 export default function HousekeepingPage() {
   const [tasks, setTasks] = useState<HousekeepingTask[]>([]);
@@ -106,6 +106,25 @@ export default function HousekeepingPage() {
   const handleView = (t: HousekeepingTask) => {
     setViewingTask(t);
     setIsViewModalOpen(true);
+  };
+
+  const handleExport = () => {
+    if (filteredTasks.length === 0) {
+      toast({ title: 'No data to export', variant: 'destructive' });
+      return;
+    }
+
+    const exportData = filteredTasks.map(t => ({
+      'Room Number': t.roomNumber,
+      'Floor': t.floor || '1',
+      'Task Type': t.taskType,
+      'Assigned Asset': t.staffName || 'Unassigned',
+      'Priority': t.priority,
+      'Status': t.status,
+      'Remarks': t.remarks || ''
+    }));
+
+    exportToCSV(exportData, 'Housekeeping_Tasks_Export');
   };
 
   const handlePrint = () => {

@@ -27,6 +27,7 @@ import {motion} from 'framer-motion'
 interface DashboardData {
   total_hotels: number;
   total_hotel_admins: number;
+  total_inactive_users: number;
   total_subscription_plans: number;
   total_revenue: string;
   hotel_growth_rate: number;
@@ -100,18 +101,18 @@ const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', {
 }).format(amount);
 
 // --- Simple Components ---
-const Card = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
-  <div className={`bg-card dark:bg-card rounded-xl border border-gray-200 dark:border-border shadow-sm ${className}`}>{children}</div>
+const Card = ({ children, className = '', onClick }: { children: React.ReactNode; className?: string; onClick?: () => void }) => (
+  <div onClick={onClick} className={`bg-white dark:bg-card rounded-xl border border-slate-100 dark:border-border shadow-sm ${className}`}>{children}</div>
 );
 
 const Badge = ({ type, text }: { type: 'success' | 'warning' | 'danger' | 'neutral'; text: string }) => {
   const styles = {
-    success: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400',
-    warning: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
-    danger: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400',
-    neutral: 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300'
+    success: 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border border-emerald-100',
+    warning: 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-100',
+    danger: 'bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400 border border-rose-100',
+    neutral: 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 border border-slate-100'
   };
-  return <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${styles[type]}`}>{text}</span>;
+  return <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${styles[type]}`}>{text}</span>;
 };
 
 interface StatCardProps {
@@ -123,26 +124,37 @@ interface StatCardProps {
   trend?: string;
   trendUp?: boolean;
   accent?: boolean;
+  onClick?: () => void;
 }
 
-const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardProps) => (
-  <Card className="p-6 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
-    <div className="flex justify-between items-start">
-      <div>
-        <p className="text-sm font-medium text-gray-500 dark:text-slate-400">{title}</p>
-        <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
-        {sub && <p className="text-sm text-gray-400 dark:text-muted-foreground mt-1">{sub}</p>}
-        {trend && (
-          <div className={`flex items-center gap-1 mt-2 text-sm font-medium ${trendUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-            <TrendingUp className={`w-4 h-4 ${!trendUp && 'rotate-180'}`} />
-            <span>{trend}</span>
-          </div>
-        )}
+const StatCard = ({ title, value, sub, icon, trend, trendUp, accent, onClick }: StatCardProps) => (
+  <Card 
+    className={cn(
+      "p-5 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full flex flex-col justify-between bg-card",
+      onClick ? "cursor-pointer hover:bg-muted/50" : ""
+    )}
+    onClick={onClick}
+  >
+    <div>
+      {/* Top row: Title and Icon */}
+      <div className="flex justify-between items-center gap-2 mb-2">
+        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground truncate">{title}</p>
+        <div className={`p-2 rounded-xl flex-shrink-0 ${accent ? 'bg-card border border-border text-orange-600' : 'bg-orange-600 text-white shadow-lg shadow-orange-100 dark:shadow-none'}`}>
+          {icon}
+        </div>
       </div>
-      <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400' : 'bg-orange-500/90 text-orange-50'}`}>
-        {icon}
-      </div>
+
+      {/* Value (full width) */}
+      <p className="text-xl sm:text-2xl xl:text-3xl font-black text-foreground">{value}</p>
+      {sub && <p className="text-[10px] font-bold text-muted-foreground mt-1 truncate">{sub}</p>}
     </div>
+
+    {trend && (
+      <div className={`flex items-center gap-1 mt-2.5 text-sm font-medium ${trendUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+        <TrendingUp className={`w-4 h-4 ${!trendUp && 'rotate-180'}`} />
+        <span>{trend}</span>
+      </div>
+    )}
   </Card>
 );
 
@@ -163,6 +175,7 @@ export default function SuperAdminDashboard() {
       const mockData: DashboardData = {
         total_hotels: 156,
         total_hotel_admins: 168,
+        total_inactive_users: 14,
         total_subscription_plans: 3,
         total_revenue: "45,28,000",
         hotel_growth_rate: 8.4,
@@ -244,7 +257,7 @@ export default function SuperAdminDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background">
+      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-background">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-12 h-12 text-primary animate-spin" />
           <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs animate-pulse">Initializing HMS Intelligence...</p>
@@ -254,11 +267,11 @@ export default function SuperAdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-background p-2 sm:p-6 text-foreground animate-fade-in">
+    <div className="min-h-screen bg-background p-0 sm:p-2 text-foreground animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 px-4 py-4 border-b border-border">
         <div>
-          <h1 className="text-3xl font-black tracking-tight text-gray-900 dark:text-white">Super Admin Dashboard</h1>
+          <h1 className="text-3xl font-black tracking-tight text-gray-900 dark:text-white">SUPER ADMIN DASHBOARD</h1>
           <p className="text-gray-600 dark:text-slate-400 mt-1">System-wide overview and management</p>
         </div>
         <div className="flex items-center gap-3">
@@ -293,16 +306,16 @@ export default function SuperAdminDashboard() {
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10"
       >
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Total Hotels" value={data?.total_hotels} sub="Registered Properties" icon={<Building2 className="w-5 h-5" />} trend="+8.4%" trendUp={true} />
+          <StatCard title="Total Hotels" value={data?.total_hotels} sub="Registered Properties" icon={<Building2 className="w-5 h-5" />} trend="+8.4%" trendUp={true} onClick={() => navigate('/hotels')} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Active Admins" value={data?.total_hotel_admins} sub="Administrative Access" icon={<UserCheck className="w-5 h-5" />} trend="+10.2%" trendUp={true} />
+          <StatCard title="Active User" value={data?.total_hotel_admins} sub="Administrative Access" icon={<UserCheck className="w-5 h-5" />} trend="+10.2%" trendUp={true} onClick={() => navigate('/hotel-admins?status=Active')} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Active Plans" value={data?.total_subscription_plans} sub="Service Tiers" icon={<CreditCard className="w-5 h-5" />} trend="Stable" trendUp={true} />
+          <StatCard title="Inactive User" value={data?.total_inactive_users} sub="Pending Activation" icon={<Users className="w-5 h-5" />} trend="-5.2%" trendUp={false} onClick={() => navigate('/hotel-admins?status=Inactive')} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub="Platform Earnings" icon={<IndianRupee className="w-5 h-5" />} trend="+15.8%" trendUp={true} />
+          <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub="Platform Earnings" icon={<IndianRupee className="w-5 h-5" />} trend="+15.8%" trendUp={true} onClick={() => navigate('/reports')} />
         </motion.div>
       </motion.div>
 
@@ -311,7 +324,7 @@ export default function SuperAdminDashboard() {
         <Card className="p-6">
           <div className="flex items-center justify-between mb-8">
             <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Revenue Intelligence</h3>
-            <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground bg-muted px-3 py-1 rounded-full"><Filter className="w-3 h-3" /> Monthly Analysis</span>
+            <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground bg-muted/50 px-3 py-1 rounded-full border border-border"><Filter className="w-3 h-3" /> Monthly Analysis</span>
           </div>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={REVENUE_DATA}>
@@ -332,7 +345,7 @@ export default function SuperAdminDashboard() {
         <Card className="p-6">
           <div className="flex items-center justify-between mb-8">
             <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Booking Volume</h3>
-            <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground bg-muted px-3 py-1 rounded-full"><Filter className="w-3 h-3" /> Global Activity</span>
+            <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground bg-muted/50 px-3 py-1 rounded-full border border-border"><Filter className="w-3 h-3" /> Global Activity</span>
           </div>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={REVENUE_DATA}>
@@ -365,7 +378,7 @@ export default function SuperAdminDashboard() {
           </div>
           <div className="space-y-4">
             {ALERTS.map((alert) => (
-              <div key={alert.id} className="flex items-start gap-4 p-4 rounded-2xl bg-muted/30 border border-white/5 hover:bg-muted/50 transition-all cursor-pointer">
+              <div key={alert.id} className="flex items-start gap-4 p-4 rounded-2xl bg-card border border-border hover:bg-muted/50 transition-all cursor-pointer">
                 <div className={`p-3 rounded-xl ${alert.type === 'subscription' ? 'bg-purple-500/10 text-purple-500' : alert.type === 'payment' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
                   {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
                 </div>
