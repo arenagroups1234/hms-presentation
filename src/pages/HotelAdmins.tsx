@@ -5,6 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -34,10 +40,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
-  ChevronsRight
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+  ChevronsRight,
   Printer
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -56,6 +59,86 @@ export default function HotelAdmins() {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(5);
   const { toast } = useToast();
+
+  const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false);
+  const [selectedAdminForPermission, setSelectedAdminForPermission] = useState<any | null>(null);
+  const [deviceRequests, setDeviceRequests] = useState<Record<string, any[]>>({
+    '129706': [
+      { id: 'dev-1', deviceName: 'Chrome - Windows 11', ipAddress: '192.168.1.52', status: 'Approved', timestamp: '2026-06-17 10:30 AM' },
+      { id: 'dev-2', deviceName: 'Safari - iPhone 15', ipAddress: '103.45.12.8', status: 'Pending', timestamp: '2026-06-17 08:45 PM' }
+    ],
+    '129705': [
+      { id: 'dev-3', deviceName: 'Firefox - Ubuntu', ipAddress: '192.168.1.77', status: 'Approved', timestamp: '2026-06-17 11:15 AM' },
+      { id: 'dev-4', deviceName: 'Chrome - Android', ipAddress: '103.45.12.19', status: 'Pending', timestamp: '2026-06-17 09:02 PM' }
+    ],
+    '129704': [
+      { id: 'dev-5', deviceName: 'Chrome - macOS', ipAddress: '192.168.1.91', status: 'Approved', timestamp: '2026-06-17 12:00 PM' }
+    ]
+  });
+
+  const handleOpenLoginPermission = (admin: any) => {
+    setSelectedAdminForPermission(admin);
+    setIsPermissionModalOpen(true);
+  };
+
+  const handleApproveDevice = (userId: string, requestId: string) => {
+    setDeviceRequests(prev => {
+      const userDevices = prev[userId] || [];
+      // Revoke any currently approved device to satisfy "one active login limit"
+      const updatedDevices = userDevices.map(d => {
+        if (d.status === 'Approved') {
+          return { ...d, status: 'Revoked' };
+        }
+        if (d.id === requestId) {
+          return { ...d, status: 'Approved' };
+        }
+        return d;
+      });
+      return { ...prev, [userId]: updatedDevices };
+    });
+    
+    // Also toggle the wifiStatus and hasDevice flags in user list for simulation
+    setStaff(prev => prev.map(s => s.id === userId ? { ...s, hasDevice: true, wifiStatus: 'green' } : s));
+    
+    toast({
+      title: 'Device Approved',
+      description: 'Login request accepted. Simulataneous active login limit enforced by revoking other sessions.',
+    });
+  };
+
+  const handleRejectDevice = (userId: string, requestId: string) => {
+    setDeviceRequests(prev => {
+      const userDevices = prev[userId] || [];
+      const updatedDevices = userDevices.filter(d => d.id !== requestId);
+      return { ...prev, [userId]: updatedDevices };
+    });
+    toast({
+      title: 'Device Rejected',
+      description: 'The login request has been declined.',
+      variant: 'destructive',
+    });
+  };
+
+  const handleRevokeDevice = (userId: string, requestId: string) => {
+    setDeviceRequests(prev => {
+      const userDevices = prev[userId] || [];
+      const updatedDevices = userDevices.map(d => {
+        if (d.id === requestId) {
+          return { ...d, status: 'Revoked' };
+        }
+        return d;
+      });
+      return { ...prev, [userId]: updatedDevices };
+    });
+    
+    // Toggle user flags
+    setStaff(prev => prev.map(s => s.id === userId ? { ...s, hasDevice: false, wifiStatus: 'red' } : s));
+    
+    toast({
+      title: 'Device Access Revoked',
+      description: 'This device is no longer authorized to log in.',
+    });
+  };
 
   const [formState, setFormState] = useState({
     name: '',
@@ -133,7 +216,6 @@ export default function HotelAdmins() {
     return filteredStaff.slice(startIndex, endIndex);
   }, [filteredStaff, startIndex, endIndex]);
 
-  const handleExport = () => {
   const handlePrintReport = () => {
     if (filteredStaff.length === 0) {
       toast({ title: 'No data to print', variant: 'destructive' });
@@ -336,9 +418,6 @@ export default function HotelAdmins() {
           <span className="text-lg">👤</span>
           <h1 className="text-xl font-medium tracking-tight">User List</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <Button onClick={handleAdd} className="h-8 px-4 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded font-medium text-xs transition-all">
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <Button onClick={handleExport} variant="outline" className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 border-border hover:bg-muted text-emerald-600 border-emerald-200 bg-emerald-50/50">
             <Download className="h-4 w-4" />
@@ -352,17 +431,13 @@ export default function HotelAdmins() {
             <Plus className="h-4 w-4" />
             Add User
           </Button>
-          <Button variant="outline" onClick={handleExport} className="h-8 px-4 rounded font-medium text-xs border-slate-200 hover:bg-slate-50 gap-1.5 bg-white">
-            <Download className="h-3.5 w-3.5" />
-            Export CSV
-          </Button>
         </div>
       </div>
 
       {/* Search Bar Section */}
       <div className="w-full max-w-[280px]">
         <Input 
-          placeholder="Search .." 
+          placeholder="Search by name, email, or role..." 
           className="h-9 bg-white border-slate-300 rounded focus:ring-1 focus:ring-slate-400 text-sm font-normal py-1 px-3 shadow-none focus-visible:ring-0"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -390,7 +465,7 @@ export default function HotelAdmins() {
                   <th className="px-2 py-3 text-center w-14">OTP</th>
                   <th className="px-3 py-3 text-center w-20">Status</th>
                   <th className="px-3 py-3 w-24">Created On</th>
-                  <th className="px-3 py-3 w-36 text-left">Actions</th>
+                  <th className="px-3 py-3 w-52 text-left">Actions</th>
                   <th className="px-4 py-3 text-left"></th>
                 </tr>
               </thead>
@@ -483,6 +558,16 @@ export default function HotelAdmins() {
                             >
                               <Eye className="h-4.5 w-4.5" />
                             </Button>
+                            {/* Login Permissions icon button */}
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 p-0"
+                              onClick={() => handleOpenLoginPermission(admin)}
+                              title="Login Permissions"
+                            >
+                              <Smartphone className="h-4.5 w-4.5" />
+                            </Button>
                             {/* Edit Pencil icon button */}
                             <Button 
                               variant="ghost" 
@@ -502,6 +587,16 @@ export default function HotelAdmins() {
                               title="Delete"
                             >
                               <Trash2 className="h-4.5 w-4.5" />
+                            </Button>
+                            {/* Clear placeholder icon button */}
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 rounded text-slate-500 hover:text-slate-600 hover:bg-slate-100 p-0"
+                              onClick={() => {}}
+                              title="Clear"
+                            >
+                              <X className="h-4.5 w-4.5" />
                             </Button>
                           </div>
                         </td>
@@ -738,6 +833,161 @@ export default function HotelAdmins() {
           </div>
         </div>
       </ModalForm>
+
+      {/* Device Login Authorization Dialog */}
+      <Dialog open={isPermissionModalOpen} onOpenChange={setIsPermissionModalOpen}>
+        <DialogContent className="max-w-2xl p-0 overflow-hidden bg-white rounded-lg border border-slate-200 shadow-2xl">
+          <DialogHeader className="p-6 pb-2 border-b flex flex-row items-center justify-between">
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-slate-800">
+              <Smartphone className="h-5 w-5 text-slate-700" />
+              <span>Device Login Authorization</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="p-6 space-y-6">
+            {selectedAdminForPermission && (
+              <>
+                <div className="flex items-center gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="h-10 w-10 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-700 text-sm">
+                    {selectedAdminForPermission.name.charAt(0)}
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-800 text-sm">{selectedAdminForPermission.name}</h4>
+                    <p className="text-xs text-slate-500">{selectedAdminForPermission.email} • ID: {selectedAdminForPermission.id}</p>
+                  </div>
+                </div>
+
+                {/* Policy Banner */}
+                <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2.5">
+                  <span className="text-base">⚠️</span>
+                  <div>
+                    <span className="font-bold">Simultaneous Login Restriction:</span> Only one active device is permitted. Approving a new login request will automatically revoke access for any currently authorized device to prevent concurrent sessions.
+                  </div>
+                </div>
+
+                {/* 1. Active Approved Devices */}
+                <div className="space-y-3">
+                  <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500">Active Authorized Device</h5>
+                  {(() => {
+                    const devices = deviceRequests[selectedAdminForPermission.id] || [];
+                    const activeDevice = devices.find(d => d.status === 'Approved');
+                    if (!activeDevice) {
+                      return (
+                        <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400 font-medium">
+                          No active authorized devices. User is currently logged out.
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="flex items-center justify-between p-4 rounded-xl border border-emerald-100 bg-emerald-50/30">
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600">
+                            <Smartphone className="h-4.5 w-4.5" />
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-800 text-sm">{activeDevice.deviceName}</span>
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase tracking-wider">Active</span>
+                            </div>
+                            <p className="text-xs text-slate-500">IP: {activeDevice.ipAddress} • Approved: {activeDevice.timestamp}</p>
+                          </div>
+                        </div>
+                        <Button 
+                          onClick={() => handleRevokeDevice(selectedAdminForPermission.id, activeDevice.id)}
+                          variant="ghost" 
+                          className="h-8 px-3 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-100 font-semibold text-xs"
+                        >
+                          Revoke Access
+                        </Button>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* 2. Pending Authentication Requests */}
+                <div className="space-y-3">
+                  <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Login Requests</h5>
+                  {(() => {
+                    const devices = deviceRequests[selectedAdminForPermission.id] || [];
+                    const pendingDevices = devices.filter(d => d.status === 'Pending');
+                    if (pendingDevices.length === 0) {
+                      return (
+                        <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400 font-medium">
+                          No pending authorization requests.
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className="space-y-2">
+                        {pendingDevices.map(d => (
+                          <div key={d.id} className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-xs">
+                            <div className="flex items-center gap-3">
+                              <div className="h-9 w-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                                <Smartphone className="h-4.5 w-4.5" />
+                              </div>
+                              <div>
+                                <span className="font-bold text-slate-800 text-sm">{d.deviceName}</span>
+                                <p className="text-xs text-slate-500">IP: {d.ipAddress} • Requested: {d.timestamp}</p>
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button 
+                                onClick={() => handleApproveDevice(selectedAdminForPermission.id, d.id)}
+                                className="h-8 px-4 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs border-none"
+                              >
+                                Accept
+                              </Button>
+                              <Button 
+                                onClick={() => handleRejectDevice(selectedAdminForPermission.id, d.id)}
+                                variant="ghost" 
+                                className="h-8 px-3 rounded text-slate-600 hover:text-slate-700 hover:bg-slate-100 border border-slate-200 font-semibold text-xs"
+                              >
+                                Reject
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* 3. History of Deauthorized Devices */}
+                <div className="space-y-3">
+                  <h5 className="text-xs font-bold uppercase tracking-wider text-slate-400">Authorization History</h5>
+                  {(() => {
+                    const devices = deviceRequests[selectedAdminForPermission.id] || [];
+                    const historyDevices = devices.filter(d => d.status === 'Revoked');
+                    if (historyDevices.length === 0) {
+                      return null;
+                    }
+                    return (
+                      <div className="max-h-[120px] overflow-y-auto space-y-1.5 border rounded-lg p-2.5 bg-slate-50/50">
+                        {historyDevices.map(d => (
+                          <div key={d.id} className="flex items-center justify-between text-xs text-slate-500 py-1">
+                            <span className="font-medium text-slate-600">{d.deviceName} ({d.ipAddress})</span>
+                            <span className="text-[10px] uppercase font-bold text-slate-400">Revoked / Logged Out</span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+              </>
+            )}
+
+            {/* Footer Buttons */}
+            <div className="flex justify-end pt-4 border-t border-slate-100">
+              <Button 
+                onClick={() => setIsPermissionModalOpen(false)}
+                className="bg-slate-800 hover:bg-slate-900 text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

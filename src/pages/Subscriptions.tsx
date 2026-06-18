@@ -207,7 +207,7 @@ export default function Subscriptions() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-6 rounded-2xl shadow-sm border border-border">
         <div className="flex items-center gap-3">
           <User className="h-6 w-6 text-slate-700" />
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Agency Subscription List</h1>
+          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Hotel Subscription List</h1>
         </div>
         <Button 
           onClick={() => handleOpenModal()} 
@@ -314,15 +314,15 @@ export default function Subscriptions() {
           <DialogHeader className="p-6 pb-2">
             <DialogTitle className="flex items-center gap-2 text-lg font-bold text-slate-800 border-b pb-4">
               <Landmark className="h-5.5 w-5.5 text-slate-700" />
-              <span>{editingPlan ? "Edit Agency Subscription" : "Add Agency Subscription"}</span>
+              <span>{editingPlan ? "Edit Hotel Subscription" : "Add Hotel Subscription"}</span>
             </DialogTitle>
           </DialogHeader>
           
           <div className="p-6 pt-2 space-y-4">
-            {/* 1. Agency */}
+            {/* 1. Hotel */}
             <div className="grid grid-cols-12 gap-4 items-center">
               <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                Agency
+                Hotel
               </label>
               <div className="col-span-9">
                 <Input 

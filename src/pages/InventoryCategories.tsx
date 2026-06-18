@@ -38,7 +38,9 @@ import {
   Eye,
   Printer,
   Search,
-  RotateCcw
+  RotateCcw,
+  Download,
+  Activity
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
@@ -371,7 +373,6 @@ export default function InventoryCategories() {
       header: 'Actions',
       cell: (category) => (
         <div className="flex items-center justify-end gap-2">
-          <Button variant="ghost" size="icon" className="hover:bg-primary/10 hover:text-primary transition-colors" onClick={() => handleView(category)}>
           <Button 
             variant="ghost" 
             size="icon" 

@@ -27,6 +27,7 @@ import {motion} from 'framer-motion'
 interface DashboardData {
   total_hotels: number;
   total_hotel_admins: number;
+  total_inactive_users: number;
   total_subscription_plans: number;
   total_revenue: string;
   hotel_growth_rate: number;
@@ -100,8 +101,8 @@ const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', {
 }).format(amount);
 
 // --- Simple Components ---
-const Card = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => (
-  <div className={`bg-card dark:bg-card rounded-xl border border-gray-200 dark:border-border shadow-sm ${className}`}>{children}</div>
+const Card = ({ children, className = '', onClick }: { children: React.ReactNode; className?: string; onClick?: () => void }) => (
+  <div onClick={onClick} className={`bg-card dark:bg-card rounded-xl border border-gray-200 dark:border-border shadow-sm ${className}`}>{children}</div>
 );
 
 const Badge = ({ type, text }: { type: 'success' | 'warning' | 'danger' | 'neutral'; text: string }) => {
@@ -123,26 +124,37 @@ interface StatCardProps {
   trend?: string;
   trendUp?: boolean;
   accent?: boolean;
+  onClick?: () => void;
 }
 
-const StatCard = ({ title, value, sub, icon, trend, trendUp, accent }: StatCardProps) => (
-  <Card className="p-6 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full">
-    <div className="flex justify-between items-start">
-      <div>
-        <p className="text-sm font-medium text-gray-500 dark:text-slate-400">{title}</p>
-        <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
-        {sub && <p className="text-sm text-gray-400 dark:text-muted-foreground mt-1">{sub}</p>}
-        {trend && (
-          <div className={`flex items-center gap-1 mt-2 text-sm font-medium ${trendUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-            <TrendingUp className={`w-4 h-4 ${!trendUp && 'rotate-180'}`} />
-            <span>{trend}</span>
-          </div>
-        )}
+const StatCard = ({ title, value, sub, icon, trend, trendUp, accent, onClick }: StatCardProps) => (
+  <Card 
+    className={cn(
+      "p-5 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full flex flex-col justify-between",
+      onClick ? "cursor-pointer hover:bg-slate-50/50 dark:hover:bg-slate-800/30" : ""
+    )}
+    onClick={onClick}
+  >
+    <div>
+      {/* Top row: Title and Icon */}
+      <div className="flex justify-between items-center gap-2 mb-2">
+        <p className="text-sm font-medium text-gray-500 dark:text-slate-400 truncate">{title}</p>
+        <div className={`p-2 rounded-xl flex-shrink-0 ${accent ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400' : 'bg-orange-500/90 text-orange-50'}`}>
+          {icon}
+        </div>
       </div>
-      <div className={`p-2.5 rounded-xl ${accent ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400' : 'bg-orange-500/90 text-orange-50'}`}>
-        {icon}
-      </div>
+
+      {/* Value (full width) */}
+      <p className="text-xl sm:text-2xl xl:text-3xl font-bold text-gray-900 dark:text-white">{value}</p>
+      {sub && <p className="text-sm text-gray-400 dark:text-muted-foreground mt-1 truncate">{sub}</p>}
     </div>
+
+    {trend && (
+      <div className={`flex items-center gap-1 mt-2.5 text-sm font-medium ${trendUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+        <TrendingUp className={`w-4 h-4 ${!trendUp && 'rotate-180'}`} />
+        <span>{trend}</span>
+      </div>
+    )}
   </Card>
 );
 
@@ -163,6 +175,7 @@ export default function SuperAdminDashboard() {
       const mockData: DashboardData = {
         total_hotels: 156,
         total_hotel_admins: 168,
+        total_inactive_users: 14,
         total_subscription_plans: 3,
         total_revenue: "45,28,000",
         hotel_growth_rate: 8.4,
@@ -293,16 +306,16 @@ export default function SuperAdminDashboard() {
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10"
       >
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Total Hotels" value={data?.total_hotels} sub="Registered Properties" icon={<Building2 className="w-5 h-5" />} trend="+8.4%" trendUp={true} />
+          <StatCard title="Total Hotels" value={data?.total_hotels} sub="Registered Properties" icon={<Building2 className="w-5 h-5" />} trend="+8.4%" trendUp={true} onClick={() => navigate('/hotels')} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Active Admins" value={data?.total_hotel_admins} sub="Administrative Access" icon={<UserCheck className="w-5 h-5" />} trend="+10.2%" trendUp={true} />
+          <StatCard title="Active User" value={data?.total_hotel_admins} sub="Administrative Access" icon={<UserCheck className="w-5 h-5" />} trend="+10.2%" trendUp={true} onClick={() => navigate('/hotel-admins')} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Active Plans" value={data?.total_subscription_plans} sub="Service Tiers" icon={<CreditCard className="w-5 h-5" />} trend="Stable" trendUp={true} />
+          <StatCard title="Inactive User" value={data?.total_inactive_users} sub="Pending Activation" icon={<Users className="w-5 h-5" />} trend="-5.2%" trendUp={false} onClick={() => navigate('/hotel-admins')} />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub="Platform Earnings" icon={<IndianRupee className="w-5 h-5" />} trend="+15.8%" trendUp={true} />
+          <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub="Platform Earnings" icon={<IndianRupee className="w-5 h-5" />} trend="+15.8%" trendUp={true} onClick={() => navigate('/reports')} />
         </motion.div>
       </motion.div>
 

@@ -35,12 +35,20 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
-  ChevronsRight
+  ChevronsRight,
   Printer,
-  Filter
+  Filter,
+  Landmark,
+  Ban
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 import { useAuthStore } from '@/stores/authStore';
 
@@ -55,7 +63,7 @@ interface Hotel {
   city: string;
   state: string;
   country: string;
-  status: 'active' | 'inactive' | 'pending';
+  status: 'active' | 'inactive' | 'pending' | 'suspended';
   amount: number;
   adminName?: string;
   adminEmail?: string;
@@ -66,12 +74,23 @@ interface Hotel {
   plan?: string;
   joinedDate?: string;
   endDate?: string;
+  gstNumber?: string;
+  aadharNumber?: string;
+  panNumber?: string;
+  panCardFileName?: string;
+  aadharFrontFileName?: string;
+  aadharBackFileName?: string;
+  gstCertFileName?: string;
+  policeVerFileName?: string;
+  draCertFileName?: string;
+  udyamAadharFileName?: string;
+  midFeature?: boolean;
 }
 
 export default function Hotels() {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { login: forceLogin } = useAuthStore();
+  const { login: forceLogin, setUser } = useAuthStore();
   
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -84,6 +103,17 @@ export default function Hotels() {
   const [isAssignPlanModalOpen, setIsAssignPlanModalOpen] = useState(false);
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
+  const [subFormState, setSubFormState] = useState({
+    agency: '',
+    startDate: '',
+    endDate: '',
+    dueDate: '',
+    amount: '6000',
+    noOfRepoAgents: '80',
+    noOfOfficeStaff: '20',
+    perRepoAgentAmount: '120',
+    status: 'Paid',
+  });
 
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -109,28 +139,59 @@ export default function Hotels() {
     code: '',
     adminName: '',
     password: '',
-    roomsCount: '50'
+    roomsCount: '50',
+    gstNumber: '',
+    aadharNumber: '',
+    panNumber: '',
+  });
+
+  const [filesState, setFilesState] = useState<{ [key: string]: File | null }>({
+    panCard: null,
+    aadharFront: null,
+    aadharBack: null,
+    gstCert: null,
+    policeVer: null,
+    draCert: null,
+    udyamAadhar: null
+  });
+
+  const handleFileChange = (key: string, file: File | null) => {
+    if (file && !file.name.toLowerCase().endsWith('.png') && file.type !== 'image/png') {
+      toast({ 
+        title: "Invalid File Type", 
+        description: "Only PNG format (.png) is allowed for uploads.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+    setFilesState(prev => ({ ...prev, [key]: file }));
+  };
+
+  const filteredHotels = hotels.filter(hotel => {
+    if (hotel.status === 'suspended') return false;
+    return (
+      (searchName === '' || hotel.name.toLowerCase().includes(searchName.toLowerCase())) &&
+      (searchId === '' || hotel.id.includes(searchId)) &&
+      (searchMobile === '' || (hotel.mobile && hotel.mobile.includes(searchMobile)))
+    );
   });
 
   const handleExport = () => {
-    if (hotels.length === 0) {
-      toast({ title: 'No data to export', variant: 'destructive' });
-      return;
-    }
-    const headers = ['ID', 'Hotel Name', 'Code', 'City', 'State', 'Status', 'Amount', 'Mobile'];
-    const csvContent = [
-      headers.join(','),
-      ...hotels.map(h => [h.id, h.name, h.code, h.city, h.state, h.status, h.amount, h.mobile || ''].join(','))
-    ].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `Hotels_Export_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Your data has been downloaded.' });
+    const exportData = filteredHotels.map(h => ({
+      'Hotel ID': h.id,
+      'Hotel Name': h.name,
+      'Code': h.code,
+      'Admin Name': h.adminName || 'N/A',
+      'Admin Email': h.adminEmail || 'N/A',
+      'City': h.city,
+      'State': h.state,
+      'Status': h.status,
+      'Total Amount (₹)': h.amount,
+      'Branches': h.hotelsCount,
+      'Staff Count': h.staffCount
+    }));
+    exportToCSV(exportData, 'Property_Directory');
+    toast({ title: 'Success', description: 'Hotel directory exported as CSV' });
   };
 
   const handleViewDetails = (hotel: Hotel) => {
@@ -140,8 +201,47 @@ export default function Hotels() {
 
   const handleOpenAssignPlan = (hotel: Hotel) => {
     setSelectedHotel(hotel);
-    setSelectedPlan(hotel.plan || 'Growth');
+    setSubFormState({
+      agency: hotel.name,
+      startDate: hotel.joinedDate || '2026-06-08',
+      endDate: hotel.endDate || '2026-07-09',
+      dueDate: hotel.joinedDate ? new Date(new Date(hotel.joinedDate).getTime() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : '2026-07-01',
+      amount: hotel.amount?.toString() || '6000',
+      noOfRepoAgents: '80',
+      noOfOfficeStaff: '20',
+      perRepoAgentAmount: '120',
+      status: hotel.status === 'active' ? 'Paid' : 'Unpaid',
+    });
     setIsAssignPlanModalOpen(true);
+  };
+
+  const handleSubFormChange = (key: string, value: string) => {
+    setSubFormState(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleUpdateSubscription = () => {
+    if (!selectedHotel) return;
+    
+    setHotels(prev => prev.map(h => {
+      if (h.id === selectedHotel.id) {
+        return {
+          ...h,
+          name: subFormState.agency,
+          joinedDate: subFormState.startDate,
+          endDate: subFormState.endDate,
+          amount: parseFloat(subFormState.amount) || 0,
+          status: subFormState.status.toLowerCase() === 'paid' ? 'active' : 'inactive',
+        };
+      }
+      return h;
+    }));
+    
+    toast({
+      title: "Subscription Updated",
+      description: `Subscription details for ${subFormState.agency} have been successfully updated.`,
+    });
+    
+    setIsAssignPlanModalOpen(false);
   };
 
   const handleSubscription = (hotel: Hotel) => {
@@ -182,19 +282,16 @@ export default function Hotels() {
     setIsLoginModalOpen(true);
   };
 
-    password: ''
-  });
-
   const fetchHotelsData = useCallback(async () => {
     try {
       setIsLoading(true);
       // No delay for faster feel
       const mockHotels: Hotel[] = [
-        { id: '1', name: 'Grand Plaza Hotel', code: 'GP-001', hotelsCount: 5, staffCount: 45, roomsCount: 150, city: 'Mumbai', state: 'Maharashtra', country: 'India', status: 'active', amount: 45000, mobile: '9876543210', email: 'amit@grandplaza.com', plan: 'Enterprise', joinedDate: '2023-05-12', endDate: '2024-05-12', adminName: 'Amit Sharma', adminEmail: 'amit@grandplaza.com' },
-        { id: '2', name: 'Seaside Resort', code: 'SR-002', hotelsCount: 3, staffCount: 28, roomsCount: 90, city: 'Goa', state: 'Goa', country: 'India', status: 'active', amount: 32000, mobile: '8765432109', email: 'suresh@seasideresort.com', plan: 'Growth', joinedDate: '2024-01-10', endDate: '2025-01-10', adminName: 'Suresh Raina', adminEmail: 'suresh@seasideresort.com' },
-        { id: '3', name: 'Mountain View Lodge', code: 'MV-003', hotelsCount: 2, staffCount: 15, roomsCount: 45, city: 'Shimla', state: 'Himachal Pradesh', country: 'India', status: 'active', amount: 18000, mobile: '7654321098', email: 'priya@mountainview.com', plan: 'Starter', joinedDate: '2024-03-22', endDate: '2025-03-22', adminName: 'Priya Singh', adminEmail: 'priya@mountainview.com' },
-        { id: '4', name: 'City Center Inn', code: 'CCI-004', hotelsCount: 4, staffCount: 32, roomsCount: 80, city: 'Delhi', state: 'Delhi', country: 'India', status: 'inactive', amount: 25000, mobile: '6543210987', email: 'vikram@cityinn.com', plan: 'Growth', joinedDate: '2023-11-05', endDate: '2024-11-05', adminName: 'Vikram Seth', adminEmail: 'vikram@cityinn.com' },
-        { id: '5', name: 'Royal Heritage Palace', code: 'RHP-005', hotelsCount: 6, staffCount: 85, roomsCount: 200, city: 'Jaipur', state: 'Rajasthan', country: 'India', status: 'active', amount: 65000, mobile: '5432109876', email: 'ananya@royalpalace.com', plan: 'Enterprise', joinedDate: '2023-08-15', endDate: '2024-08-15', adminName: 'Ananya Panday', adminEmail: 'ananya@royalpalace.com' },
+        { id: '1', name: 'Grand Plaza Hotel', code: 'GP-001', hotelsCount: 5, staffCount: 45, roomsCount: 150, city: 'Mumbai', state: 'Maharashtra', country: 'India', status: 'active', amount: 45000, mobile: '9876543210', email: 'amit@grandplaza.com', plan: 'Enterprise', joinedDate: '2023-05-12', endDate: '2024-05-12', adminName: 'Amit Sharma', adminEmail: 'amit@grandplaza.com', midFeature: true },
+        { id: '2', name: 'Seaside Resort', code: 'SR-002', hotelsCount: 3, staffCount: 28, roomsCount: 90, city: 'Goa', state: 'Goa', country: 'India', status: 'active', amount: 32000, mobile: '8765432109', email: 'suresh@seasideresort.com', plan: 'Growth', joinedDate: '2024-01-10', endDate: '2025-01-10', adminName: 'Suresh Raina', adminEmail: 'suresh@seasideresort.com', midFeature: false },
+        { id: '3', name: 'Mountain View Lodge', code: 'MV-003', hotelsCount: 2, staffCount: 15, roomsCount: 45, city: 'Shimla', state: 'Himachal Pradesh', country: 'India', status: 'active', amount: 18000, mobile: '7654321098', email: 'priya@mountainview.com', plan: 'Starter', joinedDate: '2024-03-22', endDate: '2025-03-22', adminName: 'Priya Singh', adminEmail: 'priya@mountainview.com', midFeature: true },
+        { id: '4', name: 'City Center Inn', code: 'CCI-004', hotelsCount: 4, staffCount: 32, roomsCount: 80, city: 'Delhi', state: 'Delhi', country: 'India', status: 'inactive', amount: 25000, mobile: '6543210987', email: 'vikram@cityinn.com', plan: 'Growth', joinedDate: '2023-11-05', endDate: '2024-11-05', adminName: 'Vikram Seth', adminEmail: 'vikram@cityinn.com', midFeature: false },
+        { id: '5', name: 'Royal Heritage Palace', code: 'RHP-005', hotelsCount: 6, staffCount: 85, roomsCount: 200, city: 'Jaipur', state: 'Rajasthan', country: 'India', status: 'active', amount: 65000, mobile: '5432109876', email: 'ananya@royalpalace.com', plan: 'Enterprise', joinedDate: '2023-08-15', endDate: '2024-08-15', adminName: 'Ananya Panday', adminEmail: 'ananya@royalpalace.com', midFeature: false },
       ];
       
       setHotels(mockHotels);
@@ -228,7 +325,19 @@ export default function Hotels() {
       code: '',
       adminName: '',
       password: '',
-      roomsCount: '50'
+      roomsCount: '50',
+      gstNumber: '',
+      aadharNumber: '',
+      panNumber: '',
+    });
+    setFilesState({
+      panCard: null,
+      aadharFront: null,
+      aadharBack: null,
+      gstCert: null,
+      policeVer: null,
+      draCert: null,
+      udyamAadhar: null
     });
     setIsModalOpen(true);
   };
@@ -247,7 +356,19 @@ export default function Hotels() {
       code: hotel.code || '',
       adminName: hotel.adminName || '',
       password: '',
-      roomsCount: hotel.roomsCount?.toString() || '50'
+      roomsCount: hotel.roomsCount?.toString() || '50',
+      gstNumber: hotel.gstNumber || '',
+      aadharNumber: hotel.aadharNumber || '',
+      panNumber: hotel.panNumber || '',
+    });
+    setFilesState({
+      panCard: null,
+      aadharFront: null,
+      aadharBack: null,
+      gstCert: null,
+      policeVer: null,
+      draCert: null,
+      udyamAadhar: null
     });
     setIsModalOpen(true);
   };
@@ -260,21 +381,55 @@ export default function Hotels() {
     
     toast({ title: "Authorizing Session", description: `Redirecting to ${hotel.name} as ${hotel.adminName}...` });
     
-    const success = await forceLogin(hotel.adminEmail, 'admin123');
-    if (success) {
-      navigate('/dashboard');
-    } else {
-      toast({ title: "Login Failed", variant: "destructive" });
-    }
+    // Clear previous keys
+    localStorage.removeItem('auth-token');
+    localStorage.removeItem('token');
+    localStorage.removeItem('organization_id');
+    localStorage.removeItem('active-org-id');
+    localStorage.removeItem('orgId');
+    localStorage.removeItem('organization_Id');
+    localStorage.removeItem('active-branch-id');
+    localStorage.removeItem('hotelId');
+    localStorage.removeItem('restaurantId');
+    
+    // Set target hotel admin keys
+    localStorage.setItem('auth-token', 'mock-token-hotel_admin');
+    localStorage.setItem('organization_id', hotel.id);
+    localStorage.setItem('active-org-id', hotel.id);
+    localStorage.setItem('orgId', hotel.id);
+    localStorage.setItem('organization_Id', hotel.id);
+    localStorage.setItem('active-branch-id', hotel.id);
+    localStorage.setItem('hotelId', hotel.id);
+    
+    setUser({
+      id: `hotel-admin-${hotel.id}`,
+      email: hotel.adminEmail.toLowerCase(),
+      name: hotel.adminName || 'Hotel Admin',
+      role: 'hotel_admin',
+      hotelId: hotel.id,
+      organization_id: hotel.id,
+      createdAt: new Date().toISOString(),
+      mobile: hotel.mobile || '1234567890',
+      organizations: hotel.name,
+      organizationId: hotel.id,
+      bussinessType: 'Hotel',
+    });
+    
+    window.location.href = '/dashboard';
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to remove this property?')) return;
-    setHotels(prev => prev.filter(h => h.id !== id));
-    toast({ title: "Property Removed", description: "Hotel deleted successfully." });
+  const handleSuspend = async (id: string) => {
+    if (!window.confirm('Are you sure you want to suspend this property?')) return;
+    setHotels(prev => prev.map(h => h.id === id ? { ...h, status: 'suspended' } : h));
+    toast({ title: "Property Suspended", description: "Hotel account suspended successfully." });
   };
 
   const handleSubmit = async () => {
+    if (!formState.name || !formState.email || !formState.address || !formState.state || !formState.password || !formState.adminName || !formState.phone_number || !formState.city || !formState.pincode) {
+      toast({ title: "Validation Error", description: "Please fill out all mandatory fields (*)", variant: "destructive" });
+      return;
+    }
+
     setIsSubmitting(true);
     await new Promise(resolve => setTimeout(resolve, 500)); // Reduced delay
     
@@ -291,7 +446,7 @@ export default function Hotels() {
       state: formState.state,
       country: formState.country,
       pincode: formState.pincode,
-      code: formState.code,
+      code: formState.code || `GP-${100 + parseInt(nextId)}`,
       status: editingHotel ? editingHotel.status : 'active',
       hotelsCount: editingHotel ? editingHotel.hotelsCount : 1,
       staffCount: editingHotel ? editingHotel.staffCount : 0,
@@ -304,6 +459,19 @@ export default function Hotels() {
       plan: editingHotel ? editingHotel.plan : 'Growth',
       joinedDate: editingHotel ? editingHotel.joinedDate : new Date().toISOString().split('T')[0],
       endDate: editingHotel ? editingHotel.endDate : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      
+      // Save new fields
+      gstNumber: formState.gstNumber,
+      aadharNumber: formState.aadharNumber,
+      panNumber: formState.panNumber,
+      midFeature: editingHotel ? editingHotel.midFeature : false,
+      panCardFileName: filesState.panCard?.name,
+      aadharFrontFileName: filesState.aadharFront?.name,
+      aadharBackFileName: filesState.aadharBack?.name,
+      gstCertFileName: filesState.gstCert?.name,
+      policeVerFileName: filesState.policeVer?.name,
+      draCertFileName: filesState.draCert?.name,
+      udyamAadharFileName: filesState.udyamAadhar?.name,
     } as Hotel;
 
     if (editingHotel) {
@@ -411,60 +579,7 @@ export default function Hotels() {
     }
   };
 
-  const handleExport = () => {
-    const exportData = filteredHotels.map(h => ({
-      'Hotel ID': h.id,
-      'Hotel Name': h.name,
-      'Code': h.code,
-      'Admin Name': h.adminName || 'N/A',
-      'Admin Email': h.adminEmail || 'N/A',
-      'City': h.city,
-      'State': h.state,
-      'Status': h.status,
-      'Total Amount (₹)': h.amount,
-      'Branches': h.hotelsCount,
-      'Staff Count': h.staffCount
-    }));
-    exportToCSV(exportData, 'Property_Directory');
-    toast({ title: 'Success', description: 'Hotel directory exported as CSV' });
-  };
 
-  const handleViewDetails = (hotel: Hotel) => {
-    setSelectedHotel(hotel);
-    setIsDetailsModalOpen(true);
-  };
-
-  const handleOpenAssignPlan = (hotel: Hotel) => {
-    setSelectedHotel(hotel);
-    setIsAssignPlanModalOpen(true);
-  };
-
-  const handleSubscription = (hotel: Hotel) => {
-    setEditingHotel(hotel);
-    setHotelSubs([
-      { id: 'SUB-101', planName: 'Pro Plan', startDate: '2023-01-01', endDate: '2024-01-01', status: 'expired', amount: 9999 },
-      { id: 'SUB-205', planName: 'Growth Plan', startDate: '2024-01-02', endDate: '2025-01-02', status: 'active', amount: 14999 }
-    ]);
-    setIsSubModalOpen(true);
-  };
-
-  const handleLoginManage = (hotel: Hotel) => {
-    setEditingHotel(hotel);
-    setHotelLogins([
-      { id: 1, user: 'Admin 1', ip: '192.168.1.1', device: 'Chrome / Windows', time: '2024-06-12 10:30 AM', status: 'success' },
-      { id: 2, user: 'Admin 2', ip: '10.0.0.5', device: 'Safari / Mac', time: '2024-06-11 09:15 AM', status: 'success' },
-      { id: 3, user: 'Admin 1', ip: '192.168.1.1', device: 'Chrome / Windows', time: '2024-06-10 08:45 AM', status: 'failed' }
-    ]);
-    setIsLoginModalOpen(true);
-  };
-
-  const filteredHotels = hotels.filter(hotel => {
-    return (
-      (searchName === '' || hotel.name.toLowerCase().includes(searchName.toLowerCase())) &&
-      (searchId === '' || hotel.id.includes(searchId)) &&
-      (searchMobile === '' || (hotel.mobile && hotel.mobile.includes(searchMobile)))
-    );
-  });
 
   useEffect(() => {
     setCurrentPage(1);
@@ -535,6 +650,7 @@ export default function Hotels() {
                 <th className="px-3 py-4">End Date</th>
                 <th className="px-3 py-4 text-right">Amount</th>
                 <th className="px-2 py-4 text-center">Status</th>
+                <th className="px-2 py-4 text-center">MID Feature</th>
                 <th className="px-3 py-4">Created On</th>
                 <th className="px-2 py-4 text-center min-w-[245px]">Actions</th>
               </tr>
@@ -599,6 +715,21 @@ export default function Hotels() {
                         {hotel.status === 'active' ? 'paid' : 'expired'}
                       </span>
                     </td>
+                    <td className="px-2 py-3 text-center">
+                      <input 
+                        type="checkbox"
+                        checked={hotel.midFeature || false}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setHotels(prev => prev.map(h => h.id === hotel.id ? { ...h, midFeature: checked } : h));
+                          toast({
+                            title: checked ? "MID Feature Activated" : "MID Feature Deactivated",
+                            description: `MID Feature has been ${checked ? 'enabled' : 'disabled'} for ${hotel.name}.`,
+                          });
+                        }}
+                        className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer mx-auto"
+                      />
+                    </td>
                     <td className="px-3 py-3 text-slate-500 font-bold text-xs">
                       {hotel.joinedDate ? new Date(hotel.joinedDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : 'N/A'}
                     </td>
@@ -610,7 +741,7 @@ export default function Hotels() {
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 text-amber-600 border border-transparent hover:border-amber-100" title="Update Profile" onClick={() => handleEdit(hotel)}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50 text-emerald-600 border border-transparent hover:border-emerald-100" title="Assign Plan" onClick={() => handleOpenAssignPlan(hotel)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50 text-emerald-600 border border-transparent hover:border-emerald-100" title="Active Subscription" onClick={() => handleOpenAssignPlan(hotel)}>
                           <CreditCard className="h-3.5 w-3.5" />
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-purple-50 text-purple-600 border border-transparent hover:border-purple-100" title="Subscription History" onClick={() => handleSubscription(hotel)}>
@@ -622,8 +753,8 @@ export default function Hotels() {
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-indigo-50 text-indigo-600 border border-transparent hover:border-indigo-100" title="Login as Admin" onClick={() => handleImpersonateLogin(hotel)}>
                           <LogIn className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 text-rose-600 border border-transparent hover:border-rose-100" title="Revoke Property" onClick={() => handleDelete(hotel.id)}>
-                          <Trash2 className="h-3.5 w-3.5" />
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 text-rose-600 border border-transparent hover:border-rose-100" title="Suspend Property" onClick={() => handleSuspend(hotel.id)}>
+                          <Ban className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     </td>
@@ -704,101 +835,335 @@ export default function Hotels() {
         </div>
       </div>
 
-      <ModalForm
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        title={editingHotel ? "Update Asset Identity" : "Register Global Asset"}
-        description={editingHotel ? `Modifying architectural data for ${editingHotel.name}` : "Establish a new terminal in the global property grid."}
-        onSubmit={handleSubmit}
-        submitLabel={editingHotel ? "Update Records" : "Authorize Node"}
-        isLoading={isSubmitting}
-        size="lg"
-      >
-        <div className="space-y-8 py-2">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-6">
-               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                  <div className="flex items-center justify-center h-7 w-7 rounded-lg bg-primary/10 text-primary font-black text-[10px]">01</div>
-                  <h3 className="font-black text-foreground text-xs uppercase tracking-wider">Node Profile</h3>
-               </div>
-               <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Legal Designation *</Label>
-                    <Input value={formState.name} onChange={(e) => handleChange('name', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100 focus:bg-card transition-all" placeholder="e.g. Neo Tokyo Grand" />
+      {/* Create Hotel Dialog Modal */}
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="max-w-5xl p-0 overflow-hidden bg-white rounded-lg border border-slate-200 shadow-2xl">
+          <DialogHeader className="p-6 pb-2 border-b">
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-slate-800">
+              <Landmark className="h-6 w-6 text-slate-700" />
+              <span>{editingHotel ? "Update Hotel" : "Create Hotel"}</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="p-8 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
+              {/* Left Column */}
+              <div className="space-y-4">
+                {/* 1. Hotel Name */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Hotel Name:<span className="text-red-500 ml-0.5">*</span>
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.name} 
+                      onChange={(e) => handleChange('name', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Internal Code</Label>
-                      <Input value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100 focus:bg-card transition-all" placeholder="NT-00X" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Total Rooms *</Label>
-                      <Input type="number" value={formState.roomsCount} onChange={(e) => handleChange('roomsCount', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100 focus:bg-card transition-all" placeholder="50" />
+                </div>
+
+                {/* 2. Email Id */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Email Id:<span className="text-red-500 ml-0.5">*</span>
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      type="email"
+                      value={formState.email} 
+                      onChange={(e) => handleChange('email', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 3. Address */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Address<span className="text-red-500 ml-0.5">*</span>
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.address} 
+                      onChange={(e) => handleChange('address', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 4. State */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    State<span className="text-red-500 ml-0.5">*</span>
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.state} 
+                      onChange={(e) => handleChange('state', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 5. Password */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Password<span className="text-red-500 ml-0.5">*</span>
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      type="password"
+                      value={formState.password} 
+                      onChange={(e) => handleChange('password', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                      placeholder="••••••••"
+                    />
+                  </div>
+                </div>
+
+                {/* 6. Aadhar Card Number */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Aadhar Card Number
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.aadharNumber} 
+                      onChange={(e) => handleChange('aadharNumber', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 7. Pan Card File */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Pan Card
+                  </label>
+                  <div className="col-span-8">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                      <input 
+                        type="file" 
+                        accept=".png"
+                        className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                        onChange={(e) => handleFileChange('panCard', e.target.files?.[0] || null)}
+                      />
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 gap-4">
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Admin Email *</Label>
-                      <div className="relative">
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                        <Input type="email" value={formState.email} onChange={(e) => handleChange('email', e.target.value)} className="h-11 pl-11 rounded-xl bg-muted/30 border-slate-100 focus:bg-card transition-all" placeholder="admin@node.com" />
-                      </div>
+                </div>
+
+                {/* 8. Aadhar Card Back File */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Aadhar Card Back
+                  </label>
+                  <div className="col-span-8">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                      <input 
+                        type="file" 
+                        accept=".png"
+                        className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                        onChange={(e) => handleFileChange('aadharBack', e.target.files?.[0] || null)}
+                      />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Admin Name *</Label>
-                      <Input value={formState.adminName} onChange={(e) => handleChange('adminName', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100" placeholder="John Doe" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Admin Password *</Label>
-                      <Input type="password" value={formState.password} onChange={(e) => handleChange('password', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100" placeholder="••••••••" />
+                </div>
+
+                {/* 9. Police Verification File */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Police Verification
+                  </label>
+                  <div className="col-span-8">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                      <input 
+                        type="file" 
+                        accept=".png"
+                        className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                        onChange={(e) => handleFileChange('policeVer', e.target.files?.[0] || null)}
+                      />
                     </div>
                   </div>
-               </div>
+                </div>
+
+                {/* 10. Udyam Aadhar File */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    UDYAM AADHAR
+                  </label>
+                  <div className="col-span-8">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                      <input 
+                        type="file" 
+                        accept=".png"
+                        className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                        onChange={(e) => handleFileChange('udyamAadhar', e.target.files?.[0] || null)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column */}
+              <div className="space-y-4">
+                {/* 1. Owner Name */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Owner Name:<span className="text-red-500 ml-0.5">*</span>
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.adminName} 
+                      onChange={(e) => handleChange('adminName', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 2. Mobile */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Mobile<span className="text-red-500 ml-0.5">*</span>
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.phone_number} 
+                      onChange={(e) => handleChange('phone_number', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 3. City */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    City<span className="text-red-500 ml-0.5">*</span>
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.city} 
+                      onChange={(e) => handleChange('city', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 4. Zip Code */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Zip Code<span className="text-red-500 ml-0.5">*</span>
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.pincode} 
+                      onChange={(e) => handleChange('pincode', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 5. GST Number */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    GST Number
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.gstNumber} 
+                      onChange={(e) => handleChange('gstNumber', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 6. Pan Card No */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Pan Card No
+                  </label>
+                  <div className="col-span-8">
+                    <Input 
+                      value={formState.panNumber} 
+                      onChange={(e) => handleChange('panNumber', e.target.value)} 
+                      className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    />
+                  </div>
+                </div>
+
+                {/* 7. Aadhar Card Front File */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    Aadhar Card Front
+                  </label>
+                  <div className="col-span-8">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                      <input 
+                        type="file" 
+                        accept=".png"
+                        className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                        onChange={(e) => handleFileChange('aadharFront', e.target.files?.[0] || null)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 8. GST Certificate File */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    GST Certificate
+                  </label>
+                  <div className="col-span-8">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                      <input 
+                        type="file" 
+                        accept=".png"
+                        className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                        onChange={(e) => handleFileChange('gstCert', e.target.files?.[0] || null)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 9. DRDA Certificate File */}
+                <div className="grid grid-cols-12 gap-4 items-center">
+                  <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                    DRDA Certificate
+                  </label>
+                  <div className="col-span-8">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                      <input 
+                        type="file" 
+                        accept=".png"
+                        className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                        onChange={(e) => handleFileChange('draCert', e.target.files?.[0] || null)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-6">
-               <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                  <div className="flex items-center justify-center h-7 w-7 rounded-lg bg-emerald-500/10 text-emerald-500 font-black text-[10px]">02</div>
-                  <h3 className="font-black text-foreground text-xs uppercase tracking-wider">Geographic Matrix</h3>
-               </div>
-               <div className="space-y-4">
-                 <div className="space-y-2">
-                    <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Vector Location *</Label>
-                    <div className="relative">
-                      <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                      <Input value={formState.address} onChange={(e) => handleChange('address', e.target.value)} className="h-11 pl-11 rounded-xl bg-muted/30 border-slate-100 focus:bg-card transition-all" placeholder="Coordinate String" />
-                    </div>
-                 </div>
-                 <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Zone (City)</Label>
-                      <Input value={formState.city} onChange={(e) => handleChange('city', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Sector (State)</Label>
-                      <Input value={formState.state} onChange={(e) => handleChange('state', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100" />
-                    </div>
-                 </div>
-                 <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Index Code</Label>
-                      <Input value={formState.pincode} onChange={(e) => handleChange('pincode', e.target.value)} className="h-11 rounded-xl bg-muted/30 border-slate-100" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Territory</Label>
-                      <div className="relative">
-                        <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                        <Input value={formState.country} onChange={(e) => handleChange('country', e.target.value)} className="h-11 pl-11 rounded-xl bg-muted/30 border-slate-100" />
-                      </div>
-                    </div>
-                 </div>
-               </div>
+            {/* Buttons Row */}
+            <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
+              <Button 
+                onClick={handleSubmit} 
+                disabled={isSubmitting}
+                className="bg-[#6b7280] hover:bg-[#4b5563] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+              >
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+              </Button>
+              <Button 
+                onClick={() => setIsModalOpen(false)} 
+                disabled={isSubmitting}
+                className="bg-[#1f2937] hover:bg-[#111827] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+              >
+                Cancel
+              </Button>
             </div>
           </div>
-        </div>
-      </ModalForm>
+        </DialogContent>
+      </Dialog>
 
       <ModalForm
         open={isDetailsModalOpen}
@@ -896,97 +1261,180 @@ export default function Hotels() {
         )}
       </ModalForm>
 
-      <ModalForm
-        open={isAssignPlanModalOpen}
-        onOpenChange={setIsAssignPlanModalOpen}
-        title="Protocol Assignment"
-        description="Select and authorize a new service tier for this node."
-        onSubmit={() => {
-          if (selectedHotel) {
-            const planOptions = [
-              { id: 'Starter', priceVal: 19990, name: 'Starter Node' },
-              { id: 'Growth', priceVal: 49990, name: 'Growth Engine' },
-              { id: 'Enterprise', priceVal: 99990, name: 'Enterprise Core' },
-            ];
-            const chosenOption = planOptions.find(p => p.id === selectedPlan);
-            setHotels(prev => prev.map(h => 
-              h.id === selectedHotel.id 
-                ? { 
-                    ...h, 
-                    plan: selectedPlan, 
-                    amount: chosenOption ? chosenOption.priceVal : h.amount 
-                  } 
-                : h
-            ));
-            toast({ 
-              title: 'Plan Assigned', 
-              description: `Successfully assigned ${chosenOption?.name || selectedPlan} tier to ${selectedHotel.name}.` 
-            });
-          }
-          setIsAssignPlanModalOpen(false);
-        }}
-        submitLabel="Confirm Tier"
-        size="md"
-      >
-        {selectedHotel && (
-          <div className="space-y-6">
-            <div className="flex items-center gap-4 p-4 rounded-2xl bg-muted/30 border border-slate-100">
-               <div className="h-10 w-10 rounded-xl bg-card flex items-center justify-center border shadow-sm">
-                  <Building2 className="h-5 w-5 text-primary" />
-               </div>
-               <div>
-                  <p className="text-xs font-black text-foreground uppercase tracking-tight">{selectedHotel.name}</p>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Current: {selectedHotel.plan || 'No Plan'}</p>
-               </div>
+      <Dialog open={isAssignPlanModalOpen} onOpenChange={setIsAssignPlanModalOpen}>
+        <DialogContent className="max-w-3xl p-0 overflow-hidden bg-white rounded-lg border border-slate-200 shadow-2xl">
+          <DialogHeader className="p-6 pb-2 border-b flex flex-row items-center justify-between">
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-slate-800">
+              <Landmark className="h-5 w-5 text-slate-700" />
+              <span>Edit Hotel Subscription</span>
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="p-8 space-y-6">
+            <div className="space-y-4">
+              {/* Hotel */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Hotel
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={subFormState.agency} 
+                    onChange={(e) => handleSubFormChange('agency', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                  />
+                </div>
+              </div>
+
+              {/* Start Date */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Start Date
+                </label>
+                <div className="col-span-8 relative">
+                  <Input 
+                    type="date"
+                    value={subFormState.startDate} 
+                    onChange={(e) => handleSubFormChange('startDate', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7] pr-10"
+                  />
+                  <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* End Date */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  End Date
+                </label>
+                <div className="col-span-8 relative">
+                  <Input 
+                    type="date"
+                    value={subFormState.endDate} 
+                    onChange={(e) => handleSubFormChange('endDate', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7] pr-10"
+                  />
+                  <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Due Date */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Due Date
+                </label>
+                <div className="col-span-8 relative">
+                  <Input 
+                    type="date"
+                    value={subFormState.dueDate} 
+                    onChange={(e) => handleSubFormChange('dueDate', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7] pr-10"
+                  />
+                  <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Amount */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Amount
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    type="number"
+                    value={subFormState.amount} 
+                    onChange={(e) => handleSubFormChange('amount', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                  />
+                </div>
+              </div>
+
+              {/* No Of Repo Agents */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  No Of Repo Agents
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    type="number"
+                    value={subFormState.noOfRepoAgents} 
+                    onChange={(e) => handleSubFormChange('noOfRepoAgents', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                  />
+                </div>
+              </div>
+
+              {/* No Of Office Staff */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  No Of Office Staff
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    type="number"
+                    value={subFormState.noOfOfficeStaff} 
+                    onChange={(e) => handleSubFormChange('noOfOfficeStaff', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                  />
+                </div>
+              </div>
+
+              {/* Per Repo Agent Amount */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Per Repo Agent Amount
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    type="number"
+                    value={subFormState.perRepoAgentAmount} 
+                    onChange={(e) => handleSubFormChange('perRepoAgentAmount', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                  />
+                </div>
+              </div>
+
+              {/* Status */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Status
+                </label>
+                <div className="col-span-8">
+                  <select 
+                    value={subFormState.status} 
+                    onChange={(e) => handleSubFormChange('status', e.target.value)}
+                    className="w-full bg-[#fdfbf7] border border-slate-200 h-10 rounded text-slate-800 text-sm font-semibold px-3 focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="Paid">Paid</option>
+                    <option value="Unpaid">Unpaid</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Expired">Expired</option>
+                  </select>
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3">
-               {[
-                 { id: 'Starter', name: 'Starter Node', price: '₹ 19,990/yr', features: ['Max 10 branches', 'Basic support', 'Core API'], color: 'from-slate-50 to-slate-100' },
-                 { id: 'Growth', name: 'Growth Engine', price: '₹ 49,990/yr', features: ['Max 50 branches', 'Priority 24/7', 'Advanced Analytics'], color: 'from-orange-50 to-orange-100/50', popular: true },
-                 { id: 'Enterprise', name: 'Enterprise Core', price: '₹ 99,990/yr', features: ['Unlimited everything', 'White-labeling', 'Dedicated Architect'], color: 'from-primary/10 to-primary/5' },
-               ].map((plan, i) => {
-                 const isSelected = selectedPlan === plan.id;
-                 return (
-                   <div 
-                     key={i} 
-                     onClick={() => setSelectedPlan(plan.id)}
-                     className={cn(
-                       "p-5 rounded-[1.5rem] border transition-all cursor-pointer group relative",
-                       isSelected ? "border-primary bg-primary/5 shadow-md" : "border-slate-100 hover:border-slate-300 bg-gradient-to-br",
-                       plan.color
-                     )}
-                   >
-                     <div className="flex justify-between items-start mb-3">
-                        <div>
-                           <h4 className="font-black text-sm text-foreground">{plan.name}</h4>
-                           <p className="text-[11px] font-black text-primary">{plan.price}</p>
-                        </div>
-                        {plan.popular && <Badge className="bg-orange-500 text-white text-[8px] font-black px-2 py-0.5 rounded-full">RECOMMENDED</Badge>}
-                        <div className={cn(
-                          "h-5 w-5 rounded-full border-2 flex items-center justify-center bg-card",
-                          isSelected ? "border-primary" : "border-slate-200 group-hover:border-primary"
-                        )}>
-                           <div className={cn(
-                             "h-2 w-2 rounded-full bg-primary transition-transform",
-                             isSelected ? "scale-100" : "scale-0"
-                           )} />
-                        </div>
-                     </div>
-                     <div className="flex flex-wrap gap-2">
-                        {plan.features.map((f, fi) => (
-                          <span key={fi} className="text-[9px] font-bold text-slate-500 bg-card/80 px-2 py-0.5 rounded-lg flex items-center gap-1">
-                             <CheckCircle2 className="h-2 w-2 text-primary" /> {f}
-                          </span>
-                        ))}
-                     </div>
-                   </div>
-                 );
-               })}
+            {/* Buttons Row with correct horizontal alignment */}
+            <div className="grid grid-cols-12 gap-4 pt-6 border-t border-slate-100">
+              <div className="col-span-4" />
+              <div className="col-span-8 flex gap-3">
+                <Button 
+                  onClick={handleUpdateSubscription} 
+                  className="bg-[#374151] hover:bg-[#1f2937] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+                >
+                  Update
+                </Button>
+                <Button 
+                  onClick={() => setIsAssignPlanModalOpen(false)} 
+                  className="bg-[#0f172a] hover:bg-[#1e293b] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+                >
+                  Cancel
+                </Button>
+              </div>
             </div>
           </div>
-        )}
-      </ModalForm>
+        </DialogContent>
+      </Dialog>
 
       <ModalForm
         open={isSubModalOpen}

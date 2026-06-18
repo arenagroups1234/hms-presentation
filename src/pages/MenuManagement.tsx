@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { 
   UtensilsCrossed, Plus, Search, Filter, Eye, Edit2, Trash2, 
   Flame, Star, CheckCircle2, Info, ChevronRight, TrendingUp,
-  ShoppingBag, Zap, Heart, Sparkles, Download
+  ShoppingBag, Zap, Heart, Sparkles, Download, Printer
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -162,6 +162,81 @@ const GlobalMenuManagement = () => {
     link.click();
     document.body.removeChild(link);
     toast({ title: 'Export Successful', description: 'Menu directory exported as CSV.' });
+  };
+
+  const handlePrintReport = () => {
+    if (menuItems.length === 0) {
+      toast({ title: 'No data to print', variant: 'destructive' });
+      return;
+    }
+
+    const menuRows = menuItems.map(item => `
+      <tr>
+        <td>
+          <div style="font-weight: 800; color: #0f172a; text-transform: uppercase;">${item.name}</div>
+        </td>
+        <td style="font-weight: 700; color: #475569; text-transform: uppercase;">${item.category.replace('_', ' ')}</td>
+        <td style="font-weight: 700; color: #475569; text-transform: uppercase;">${item.foodType}</td>
+        <td style="text-align: right; font-weight: 800; color: #0f172a;">₹${item.price}</td>
+        <td style="text-align: center; font-weight: 700; color: ${item.available ? '#059669' : '#ef4444'}">
+          ${item.available ? 'AVAILABLE' : 'OUT OF STOCK'}
+        </td>
+      </tr>
+    `).join('');
+
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Culinary Menu Directory</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body { font-family: 'Outfit', sans-serif; color: #1e293b; margin: 0; padding: 40px; }
+            .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 30px; }
+            .logo h1 { font-size: 22px; font-weight: 900; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: -0.5px; }
+            .logo p { font-size: 10px; font-weight: 700; color: #94a3b8; margin: 5px 0 0 0; text-transform: uppercase; letter-spacing: 2px; }
+            .title h2 { font-size: 18px; font-weight: 800; color: #f97316; margin: 0; text-transform: uppercase; text-align: right; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th { background: #f8fafc; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+            td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; font-size: 13px; }
+            .footer { text-align: center; margin-top: 40px; border-top: 1px solid #f1f5f9; padding-top: 20px; font-size: 10px; color: #94a3b8; font-weight: 600; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="logo"><h1>NP Digital Solutions</h1><p>Restaurant Operations</p></div>
+            <div class="title"><h2>Culinary Menu Catalog</h2><p>${new Date().toLocaleDateString()}</p></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Dish Name</th>
+                <th>Category</th>
+                <th>Type</th>
+                <th style="text-align: right;">Price</th>
+                <th style="text-align: center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>${menuRows}</tbody>
+          </table>
+          <div class="footer">NP Digital Solutions • Restaurant Operations Directory</div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(reportHtml);
+      doc.close();
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        document.body.removeChild(iframe);
+      }, 500);
+    }
   };
 
   const filteredItems = useMemo(() => {

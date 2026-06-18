@@ -237,25 +237,7 @@ const RoomTypesPage = () => {
     }
   };
 
-      return true;
-    });
-  }, [roomTypes, search, filters]);
 
-  const columns = useMemo(() => [
-    { 
-      key: 'name', 
-      header: 'Room Category', 
-      cell: (item: RoomTypeDetail) => (
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-12 rounded-xl overflow-hidden shadow-md border border-white dark:border-slate-800">
-            <img src={item.images[0]?.image || 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=500&q=80'} alt={item.name} className="w-full h-full object-cover" />
-          </div>
-          <div>
-            <div className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-tighter flex items-center gap-2">
-              {item.name}
-              {item.is_active && <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]" />}
-            </div>
-            <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 tracking-widest">{item.code} • {item.room_size || '450 SQFT'}</div>
   const columns: Column<RoomType>[] = [
     {
       key: 'name',
@@ -278,17 +260,10 @@ const RoomTypesPage = () => {
     { 
       key: 'capacity', 
       header: 'Max Occupancy', 
-      cell: (item: RoomTypeDetail) => (
-        <div className="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300">
-           <Users className="w-4 h-4 text-blue-500" /> {item.capacity} Adults
-           {item.extra_bed_allowed && <span className="text-[10px] text-slate-400 dark:text-slate-500">(+1 Extra)</span>}
-    {
-      key: 'capacity',
-      header: 'Occupancy',
       cell: (t) => (
-        <div className="flex items-center gap-2">
-          <Users className="h-3.5 w-3.5 text-slate-400" />
-          <span className="text-xs font-bold text-slate-600 uppercase tracking-tight">{t.capacity} Adults</span>
+        <div className="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300">
+           <Users className="w-4 h-4 text-blue-500" /> {t.capacity} Adults
+           {t.extra_bed_allowed && <span className="text-[10px] text-slate-400 dark:text-slate-500">(+1 Extra)</span>}
         </div>
       ),
     },
@@ -297,10 +272,8 @@ const RoomTypesPage = () => {
       header: 'Base Tariff',
       cell: (t) => (
         <div className="flex flex-col">
-          <span className="font-black text-slate-900 dark:text-slate-100">₹{item.base_price}/nt</span>
+          <span className="font-black text-slate-900 dark:text-slate-100">₹{t.base_price.toLocaleString()}/nt</span>
           <span className="text-[10px] font-bold text-emerald-600 uppercase">Avg. Yield: 84%</span>
-          <span className="font-black text-slate-900">₹{t.base_price.toLocaleString()}</span>
-          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">per night</span>
         </div>
       ),
     },
@@ -310,29 +283,18 @@ const RoomTypesPage = () => {
       cell: (t) => (
         <div className="space-y-1.5 w-32">
           <div className="flex justify-between items-center text-[10px] font-black text-slate-500 dark:text-slate-400">
-            <span>{item.available_rooms} AVAILABLE</span>
-            <span>{item.total_rooms} TOTAL</span>
+            <span>{t.available_rooms} AVAILABLE</span>
+            <span>{t.total_rooms} TOTAL</span>
           </div>
           <Progress 
-            value={(item.available_rooms! / item.total_rooms!) * 100} 
+            value={((t.available_rooms || 0) / (t.total_rooms || 1)) * 100} 
             className="h-1.5 bg-slate-100 dark:bg-slate-800" 
           />
-          <div className="flex justify-between items-center text-[10px] font-black text-slate-500">
-            <span>STOCK</span>
-            <span>{t.available_rooms}/{t.total_rooms}</span>
-          </div>
-          <Progress value={((t.available_rooms || 0) / (t.total_rooms || 1)) * 100} className="h-1.5 bg-slate-100" />
         </div>
       ),
     },
     {
       key: 'actions',
-      header: 'Actions',
-      cell: (item: RoomTypeDetail) => (
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewClick(item)}><Eye className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditClick(item)}><Edit2 className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
       header: 'Control',
       cell: (t) => (
         <div className="flex items-center justify-end gap-1.5">
@@ -352,28 +314,22 @@ const RoomTypesPage = () => {
   ];
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[2.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
+    <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20 animate-fade-in">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[2.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl animate-fade-in">
         <PageHeader 
           title="Room Types Management" 
           description="Define luxury standards, set base pricing strategies, and manage room inventory categories."
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
-        <PageHeader
-          title="Inventory Strategy"
-          description="Global room classification, pricing matrix and inventory yield management"
           icon={Layers}
-          className="p-0 border-none bg-transparent"
+          className="p-0 border-none bg-transparent dark:text-slate-100"
         />
         <div className="flex flex-wrap gap-4">
           <Button className="h-14 px-8 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-lg font-black shadow-xl shadow-emerald-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddClick}>
             <Plus className="w-6 h-6 mr-2" /> Add Room Type
           </Button>
           <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 hover:text-blue-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-blue-400" onClick={handleExport}>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintReport}>
+          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 hover:text-blue-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-blue-400" onClick={handlePrintReport}>
             <Printer className="w-5 h-5 mr-2" /> Print Inventory
           </Button>
         </div>
@@ -418,273 +374,7 @@ const RoomTypesPage = () => {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-10">
-        {/* Creation Suite */}
-        <Card id="category_form" className="xl:col-span-4 border-none shadow-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl overflow-hidden h-fit sticky top-6 border-t-8 border-emerald-500">
-          <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-2xl font-black text-slate-800 dark:text-slate-100">
-              <Plus className="w-8 h-8 p-1.5 bg-emerald-500 text-white rounded-xl shadow-lg shadow-emerald-200" /> 
-              {editingType ? 'Edit Category' : 'New Category'}
-            </CardTitle>
-            <CardDescription className="text-xs font-bold text-slate-400 uppercase tracking-widest">Global standard definition module</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleFormSubmit} className="space-y-5">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Category Name</label>
-                  <Input 
-                    id="category_name"
-                    value={formState.name}
-                    onChange={(e) => handleFormChange('name', e.target.value)}
-                    placeholder="e.g., Ultra Deluxe" 
-                    className="h-12 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold dark:text-slate-100" 
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Short Code</label>
-                  <Input 
-                    value={formState.code}
-                    onChange={(e) => handleFormChange('code', e.target.value)}
-                    placeholder="e.g., UDLX" 
-                    className="h-12 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-bold dark:text-slate-100" 
-                  />
-                </div>
-              </div>
- 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Base Price (₹)</label>
-                  <Input 
-                    type="number"
-                    value={formState.base_price}
-                    onChange={(e) => handleFormChange('base_price', e.target.value)}
-                    placeholder="4500" 
-                    className="h-12 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 font-black dark:text-slate-100" 
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Max Guests</label>
-                  <Select 
-                    value={formState.capacity}
-                    onValueChange={(val) => handleFormChange('capacity', val)}
-                  >
-                    <SelectTrigger className="h-12 bg-white dark:bg-slate-950 font-bold border-slate-200 dark:border-slate-800 dark:text-slate-100">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl border-none shadow-2xl">
-                      <SelectItem value="1">1 Person</SelectItem>
-                      <SelectItem value="2">2 Persons</SelectItem>
-                      <SelectItem value="3">3 Persons</SelectItem>
-                      <SelectItem value="4">4+ Persons</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
 
-              <div className="space-y-2">
-                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Default Media Asset</label>
-                 <div className="border-4 border-dashed border-slate-100 dark:border-slate-800 rounded-3xl p-10 text-center hover:border-emerald-300 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20 transition-all duration-300 cursor-pointer group">
-                    <div className="w-16 h-16 bg-white dark:bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-4 shadow-xl group-hover:scale-110 transition-transform">
-                      <ImageIcon className="w-8 h-8 text-slate-300 dark:text-slate-500 group-hover:text-emerald-500 transition-colors" />
-                    </div>
-                    <p className="text-xs font-black text-slate-600 dark:text-slate-400">UPLOAD LUXURY VISUALS</p>
-                 </div>
-              </div>
- 
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Category Description</label>
-                <Textarea 
-                  value={formState.description}
-                  onChange={(e) => handleFormChange('description', e.target.value)}
-                  placeholder="Define the luxury level, key features, and unique selling points..." 
-                  rows={4}
-                  className="bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 rounded-2xl font-medium text-slate-600 dark:text-slate-300 p-4 resize-none"
-                />
-              </div>
-
-              <div className="space-y-3 pt-2">
-                <Button 
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full h-14 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-lg font-black tracking-widest shadow-2xl shadow-emerald-200 transition-all active:scale-[0.98] rounded-2xl uppercase"
-                >
-                  {isSubmitting ? (
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto" />
-                  ) : (
-                    <>
-                      {editingType ? 'UPDATE CATEGORY' : 'COMMIT TO SYSTEM'}
-                      <ChevronRight className="w-6 h-6 ml-2" />
-                    </>
-                  )}
-                </Button>
-
-                {editingType && (
-                  <Button 
-                    type="button" 
-                    variant="outline"
-                    onClick={handleCancelEdit}
-                    className="w-full h-12 border-2 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-950 text-slate-600 dark:text-slate-300 font-bold rounded-2xl transition-all"
-                  >
-                    CANCEL EDIT
-                  </Button>
-                )}
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-
-        {/* Categories Console */}
-        <div className="xl:col-span-8 space-y-8">
-           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                 <div className="relative group">
-                    <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
-                    <Input 
-                      placeholder="Search category or code..." 
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="pl-12 h-12 w-80 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl focus:border-emerald-500 transition-all font-bold dark:text-slate-100" 
-                    />
-                 </div>
-                 <Popover>
-                   <PopoverTrigger asChild>
-                     <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl relative flex items-center justify-center transition-all hover:scale-105 active:scale-95 dark:text-slate-200">
-                       <Filter className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-                       {activeFiltersCount > 0 && (
-                         <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white dark:border-slate-900 animate-scale-in">
-                           {activeFiltersCount}
-                         </span>
-                       )}
-                     </Button>
-                   </PopoverTrigger>
-                   <PopoverContent className="w-80 rounded-2xl border-none shadow-2xl p-5 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md space-y-4">
-                     <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
-                       <h4 className="font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider text-xs flex items-center gap-2">
-                         <Filter className="w-4 h-4 text-emerald-500" /> Filter Criteria
-                       </h4>
-                       {activeFiltersCount > 0 && (
-                         <Button 
-                           variant="ghost" 
-                           size="sm" 
-                           onClick={handleResetFilters}
-                           className="h-8 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 font-black text-[10px] uppercase tracking-wider rounded-lg"
-                         >
-                           Reset All
-                         </Button>
-                       )}
-                     </div>
-
-                     {/* Capacity */}
-                     <div className="space-y-1.5">
-                       <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Max Occupancy</label>
-                       <Select 
-                         value={filters.capacity}
-                         onValueChange={(val) => setFilters(prev => ({ ...prev, capacity: val }))}
-                       >
-                         <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-slate-100">
-                           <SelectValue placeholder="Any Capacity" />
-                         </SelectTrigger>
-                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                           <SelectItem value="all">Any Capacity</SelectItem>
-                           <SelectItem value="1">1 Person</SelectItem>
-                           <SelectItem value="2">2 Persons</SelectItem>
-                           <SelectItem value="3">3 Persons</SelectItem>
-                           <SelectItem value="4">4+ Persons</SelectItem>
-                         </SelectContent>
-                       </Select>
-                     </div>
-
-                     {/* Price Range */}
-                     <div className="space-y-1.5">
-                       <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Price Range (₹)</label>
-                       <div className="grid grid-cols-2 gap-2">
-                         <Input 
-                           type="number"
-                           placeholder="Min"
-                           value={filters.minPrice}
-                           onChange={(e) => setFilters(prev => ({ ...prev, minPrice: e.target.value }))}
-                           className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-slate-100"
-                         />
-                         <Input 
-                           type="number"
-                           placeholder="Max"
-                           value={filters.maxPrice}
-                           onChange={(e) => setFilters(prev => ({ ...prev, maxPrice: e.target.value }))}
-                           className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-slate-100"
-                         />
-                       </div>
-                     </div>
-
-                     {/* Extra Bed */}
-                     <div className="space-y-1.5">
-                       <label className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Extra Bed</label>
-                       <Select 
-                         value={filters.extraBed}
-                         onValueChange={(val) => setFilters(prev => ({ ...prev, extraBed: val }))}
-                       >
-                         <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-slate-100">
-                           <SelectValue placeholder="Any option" />
-                         </SelectTrigger>
-                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                           <SelectItem value="all">Any Option</SelectItem>
-                           <SelectItem value="true">Allowed</SelectItem>
-                           <SelectItem value="false">Not Allowed</SelectItem>
-                         </SelectContent>
-                       </Select>
-                     </div>
-
-                     {/* Availability Switch/Checkbox */}
-                     <div className="flex items-center justify-between p-3 bg-slate-50/50 dark:bg-slate-950/50 rounded-xl border border-slate-100 dark:border-slate-800 mt-2">
-                       <div className="flex flex-col">
-                         <span className="text-[11px] font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">Only Available Rooms</span>
-                         <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500">Exclude categories with zero availability</span>
-                       </div>
-                       <button
-                         type="button"
-                         onClick={() => setFilters(prev => ({ ...prev, onlyAvailable: !prev.onlyAvailable }))}
-                         className={`w-10 h-6 rounded-full transition-colors relative flex items-center p-0.5 ${filters.onlyAvailable ? 'bg-emerald-500' : 'bg-slate-300'}`}
-                       >
-                         <div className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${filters.onlyAvailable ? 'translate-x-4' : 'translate-x-0'}`} />
-                       </button>
-                     </div>
-                   </PopoverContent>
-                 </Popover>
-              </div>
-              <div className="flex gap-2">
-                 <Button variant="ghost" className="h-12 rounded-xl font-bold text-xs uppercase text-slate-500 dark:text-slate-400 dark:hover:bg-slate-900" onClick={handlePrint}><FileText className="w-4 h-4 mr-2" /> PDF Report</Button>
-                 <Button variant="ghost" className="h-12 rounded-xl font-bold text-xs uppercase text-slate-500 dark:text-slate-400 dark:hover:bg-slate-900" onClick={handleExport}><Download className="w-4 h-4 mr-2" /> CSV Data</Button>
-              </div>
-           </div>
-
-           <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
-              <CardContent className="p-0">
-                  <DataTable 
-                    columns={columns}
-                    data={filteredTypes}
-                    searchPlaceholder="Instant filtering..."
-                  />
-              </CardContent>
-           </Card>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-         {[
-           { label: 'Total Categories', value: roomTypes.length, icon: Layers, color: 'text-blue-500', bg: 'bg-blue-50', progress: 100 },
-           { label: 'Total Inventory', value: roomTypes.reduce((acc, curr) => acc + (curr.total_rooms || 0), 0), icon: ImageIcon, color: 'text-emerald-500', bg: 'bg-emerald-50', progress: 85 },
-           { label: 'Avg Base Tariff', value: '₹6,450', icon: IndianRupee, color: 'text-amber-500', bg: 'bg-amber-50', progress: 70 },
-           { label: 'Inventory Yield', value: '94%', icon: TrendingUp, color: 'text-purple-500', bg: 'bg-purple-50', progress: 94 },
-         ].map((stat) => (
-           <Card key={stat.label} className="border-none shadow-xl bg-white/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
-              <CardContent className="p-5">
-                 <div className={cn("p-2.5 w-10 h-10 rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", stat.bg)}>
-                    <stat.icon className={cn("w-5 h-5", stat.color)} />
-                 </div>
-                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</p>
-                 <h3 className="text-2xl font-black mt-1 text-slate-800">{stat.value}</h3>
-                 <Progress value={stat.progress} className="h-1 mt-3 bg-slate-100" />
-              </CardContent>
-           </Card>
-         ))}
-      </div>
 
       <div className="space-y-6">
          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -755,42 +445,7 @@ const RoomTypesPage = () => {
         </div>
       </ModalForm>
 
-      {/* Advanced Details Modal (EYE BUTTON) */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="w-full max-w-lg rounded-[2rem] border-none shadow-2xl overflow-hidden p-0 dark:bg-slate-900">
-          <DialogHeader className="p-6 pb-4 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-12 rounded-xl overflow-hidden shadow-md border border-white dark:border-slate-800">
-                <img 
-                  src={selectedType?.images[0]?.image || 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=500&q=80'} 
-                  alt={selectedType?.name} 
-                  className="w-full h-full object-cover" 
-                />
-              </div>
-              <div>
-                <DialogTitle className="font-extrabold text-slate-800 dark:text-slate-100 text-lg">{selectedType?.name}</DialogTitle>
-                <DialogDescription className="text-xs text-slate-400 dark:text-slate-500 font-medium">Category Code: {selectedType?.code}</DialogDescription>
-              </div>
-            </div>
-          </DialogHeader>
- 
-          <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
-            {/* Pricing & Size */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
-                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Base Price</span>
-                <span className="text-lg font-black text-slate-900 dark:text-slate-100">₹{selectedType?.base_price}/night</span>
-              </div>
-              <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
-                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Room Size</span>
-                <span className="text-lg font-black text-slate-955 dark:text-slate-100">{selectedType?.room_size || '350 sqft'}</span>
-              </div>
-            </div>
- 
-            {/* Occupancy and Configuration */}
-            <div className="space-y-3">
-              <h5 className="font-extrabold text-xs text-slate-800 dark:text-slate-100 uppercase tracking-wider">Configuration</h5>
-              <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-slate-600 dark:text-slate-300">
         <DialogContent className="max-w-2xl rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0 bg-white/95 backdrop-blur-xl">
           <DialogHeader className="p-8 pb-4 border-b bg-slate-50/50">
             <div className="flex items-center gap-5">

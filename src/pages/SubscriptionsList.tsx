@@ -24,16 +24,22 @@ interface Subscription {
   mobile: string;
   createdOn: string;
   amount: number;
-  status: 'initialize' | 'paid' | 'pending' | 'expired';
+  status: string;
   endDate: string;
   dueDate: string;
 }
 
 const INITIAL_MOCK_DATA: Subscription[] = [
-  { id: 'TXN-1001', hotelName: 'Grand Plaza Resort', userName: 'John Doe', mobile: '9876543210', createdOn: '2024-05-01', amount: 2999, status: 'paid', endDate: '2025-05-01', dueDate: '2024-05-15' },
-  { id: 'TXN-1002', hotelName: 'Seaside Luxury', userName: 'Sarah Smith', mobile: '8765432109', createdOn: '2024-05-10', amount: 6999, status: 'pending', endDate: '2025-05-10', dueDate: '2024-05-25' },
-  { id: 'TXN-1003', hotelName: 'Mountain View Lodge', userName: 'Mike Ross', mobile: '7654321098', createdOn: '2024-04-15', amount: 4999, status: 'expired', endDate: '2024-04-15', dueDate: '2024-04-30' },
-  { id: 'TXN-1004', hotelName: 'City Center Inn', userName: 'Harvey Specter', mobile: '6543210987', createdOn: '2024-06-01', amount: 1999, status: 'initialize', endDate: '2025-06-01', dueDate: '2024-06-15' },
+  { id: '1', hotelName: 'Sachi Hotel (9512521270)', userName: 'amol Sheshraoji Devdekar', mobile: '7709234803', createdOn: 'Jun 16, 2026 17:48:36', amount: 5900, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '01-06-2026' },
+  { id: '2', hotelName: 'MK ASSOCIATES DAUSA RAJASTHAN', userName: 'Aakib', mobile: '8955716456', createdOn: 'Jun 16, 2026 17:31:19', amount: 4720, status: 'Initialized', endDate: '17-Jun-2026', dueDate: '06-06-2026' },
+  { id: '3', hotelName: 'MAHAKAL HOTEL', userName: 'ravish kr', mobile: '8708664768', createdOn: 'Jun 16, 2026 17:23:37', amount: 6500, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '31-05-2026' },
+  { id: '4', hotelName: 'MK ASSOCIATES DAUSA RAJASTHAN', userName: 'Sunil Meena', mobile: '9785937327', createdOn: 'Jun 16, 2026 17:22:13', amount: 4720, status: 'Initialized', endDate: '17-Jun-2026', dueDate: '06-06-2026' },
+  { id: '5', hotelName: 'MK ASSOCIATES DAUSA RAJASTHAN', userName: 'Sunil Meena', mobile: '9785937327', createdOn: 'Jun 16, 2026 17:22:13', amount: 4720, status: 'Initialized', endDate: '17-Jun-2026', dueDate: '06-06-2026' },
+  { id: '6', hotelName: 'MAHADEV SERVICES', userName: 'MAHADEV SERVICES', mobile: '9241846096', createdOn: 'Jun 16, 2026 17:15:48', amount: 5900, status: 'Succeeded', endDate: '11-Jul-2026', dueDate: '05-07-2026' },
+  { id: '7', hotelName: 'MAHADEV SERVICES', userName: 'MAHADEV SERVICES', mobile: '9241846096', createdOn: 'Jun 16, 2026 17:11:40', amount: 5900, status: 'Failed', endDate: '11-Jul-2026', dueDate: '05-07-2026' },
+  { id: '8', hotelName: 'MAHAKAL HOTEL', userName: 'Ashish Yadav', mobile: '8709328409', createdOn: 'Jun 16, 2026 16:36:39', amount: 6500, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '31-05-2026' },
+  { id: '9', hotelName: 'Sachi Hotel (9512521270)', userName: 'yuvarajshih baladevshih rajput', mobile: '7862020488', createdOn: 'Jun 16, 2026 16:16:50', amount: 5900, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '01-06-2026' },
+  { id: '10', hotelName: 'Sachi Hotel (9512521270)', userName: 'yuvarajshih baladevshih rajput', mobile: '7862020488', createdOn: 'Jun 16, 2026 16:16:50', amount: 5900, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '01-06-2026' },
 ];
 
 export default function SubscriptionsList() {
@@ -127,163 +133,114 @@ export default function SubscriptionsList() {
   const columns: Column<Subscription>[] = [
     {
       key: 'sno',
-      header: 'S.No',
-      cell: (_, index: number) => <span className="text-xs font-medium text-muted-foreground">{index + 1}</span>,
+      header: 'S. No',
+      cell: (_, index: number) => <span className="text-xs font-medium text-slate-700">{index + 1}</span>,
       className: 'w-12 text-center'
     },
     {
       key: 'hotelName',
       header: 'Hotel Name',
-      cell: (sub) => <span className="font-bold text-foreground">{sub.hotelName}</span>,
+      cell: (sub) => <span className="text-xs font-medium text-slate-700">{sub.hotelName}</span>,
     },
     {
       key: 'userName',
       header: 'User Name',
-      cell: (sub) => <span className="text-sm font-medium">{sub.userName}</span>,
+      cell: (sub) => <span className="text-xs font-medium text-slate-700">{sub.userName}</span>,
     },
     {
       key: 'mobile',
-      header: 'Mobile Number',
-      cell: (sub) => <span className="text-sm font-mono">{sub.mobile}</span>,
+      header: 'Mobile No.',
+      cell: (sub) => <span className="text-xs font-medium text-slate-700">{sub.mobile}</span>,
     },
     {
       key: 'createdOn',
       header: 'Created On',
-      cell: (sub) => <span className="text-sm text-muted-foreground">{sub.createdOn}</span>,
+      cell: (sub) => <span className="text-xs font-medium text-slate-500">{sub.createdOn}</span>,
     },
     {
       key: 'amount',
       header: 'Amount',
-      cell: (sub) => <span className="font-bold text-foreground">₹{sub.amount.toLocaleString()}</span>,
+      cell: (sub) => <span className="text-xs font-medium text-slate-700">{sub.amount.toLocaleString()}</span>,
     },
     {
       key: 'status',
       header: 'Status',
-      cell: (sub) => (
-        <StatusBadge 
-          status={sub.status as any} 
-          className="rounded-lg font-black uppercase text-[10px] px-3 py-1"
-        />
-      ),
+      cell: (sub) => <span className="text-xs font-medium text-slate-700">{sub.status}</span>,
     },
     {
       key: 'endDate',
-      header: 'End Date',
-      cell: (sub) => <span className="text-sm font-medium text-muted-foreground">{sub.endDate}</span>,
+      header: 'EndDate',
+      cell: (sub) => <span className="text-xs font-medium text-slate-500">{sub.endDate}</span>,
     },
     {
       key: 'dueDate',
-      header: 'Due Date',
-      cell: (sub) => <span className="text-sm font-bold text-destructive">{sub.dueDate}</span>,
-    },
-    {
-      key: 'actions',
-      header: 'Actions',
-      cell: (sub) => (
-        <div className="flex items-center gap-1">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-8 w-8 text-blue-600 hover:bg-blue-50" 
-            onClick={() => openViewModal(sub)}
-            title="View Details"
-          >
-            <Search className="h-4 w-4" />
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-8 w-8 text-emerald-600 hover:bg-emerald-50" 
-            onClick={() => openUpdateModal(sub)}
-            title="Update Status"
-          >
-            <FileText className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
-    },
+      header: 'DueDate',
+      cell: (sub) => <span className="text-xs font-medium">{sub.dueDate}</span>,
+    }
   ];
 
   return (
-    <div className="p-6 space-y-6 min-h-screen bg-background text-foreground">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight uppercase">Subscription Management</h1>
-          <p className="text-muted-foreground font-medium text-sm">Review and manage hotel payment history and service status.</p>
+    <div className="p-6 space-y-6 min-h-screen bg-[#f8f9fa] text-slate-700">
+      {/* Title Header Section */}
+      <div className="flex items-center justify-between pb-2">
+        <div className="flex items-center gap-2 text-slate-800">
+          <span className="text-lg">👤</span>
+          <h1 className="text-xl font-medium tracking-tight">Hotels Payment Info</h1>
         </div>
-        <Button variant="outline" onClick={handleExport} className="h-10 rounded-xl bg-card border-border font-bold uppercase tracking-widest text-[10px] gap-2 shadow-sm">
-          <FileText className="w-4 h-4" />
-          Export CSV
-        </Button>
       </div>
 
       {/* Filter Section */}
-      <Card className="border-border shadow-sm rounded-2xl overflow-hidden bg-card">
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-            <div className="space-y-1.5">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">From Date</Label>
-              <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input 
-                  type="date" 
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                  className="h-9 pl-9 rounded-lg bg-muted border-border text-xs font-bold" 
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">To Date</Label>
-              <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input 
-                  type="date" 
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                  className="h-9 pl-9 rounded-lg bg-muted border-border text-xs font-bold" 
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Search Property/Txn</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input 
-                  placeholder="e.g. Grand Plaza..." 
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="h-9 pl-9 rounded-lg bg-muted border-border text-xs font-bold" 
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Payment Status</Label>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="h-9 rounded-lg bg-muted border-border text-xs font-bold">
-                  <SelectValue placeholder="All Status" />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-border shadow-xl">
-                  <SelectItem value="all" className="text-xs font-bold">All Status</SelectItem>
-                  <SelectItem value="initialize" className="text-xs font-bold text-info">Initialize</SelectItem>
-                  <SelectItem value="paid" className="text-xs font-bold text-success">Paid</SelectItem>
-                  <SelectItem value="pending" className="text-xs font-bold text-warning">Pending</SelectItem>
-                  <SelectItem value="expired" className="text-xs font-bold text-destructive">Expired</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 max-w-6xl">
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold text-slate-600">From :</Label>
+          <Input 
+            type="date" 
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            className="h-10 rounded border-slate-300 bg-white text-xs font-medium text-slate-800 shadow-none focus-visible:ring-1 focus-visible:ring-slate-400" 
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold text-slate-600">To :</Label>
+          <Input 
+            type="date" 
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            className="h-10 rounded border-slate-300 bg-white text-xs font-medium text-slate-800 shadow-none focus-visible:ring-1 focus-visible:ring-slate-400" 
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold text-slate-600">Name/Txn Id :</Label>
+          <Input 
+            placeholder="Name/Txn ID" 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="h-10 rounded border-slate-300 bg-white text-xs font-medium text-slate-800 shadow-none focus-visible:ring-1 focus-visible:ring-slate-400" 
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold text-slate-600">Status:</Label>
+          <select 
+            value={statusFilter} 
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full h-10 px-3 bg-white border border-slate-300 rounded text-slate-800 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-slate-400"
+          >
+            <option value="all">Select Status</option>
+            <option value="Initialized">Initialized</option>
+            <option value="Succeeded">Succeeded</option>
+            <option value="Failed">Failed</option>
+          </select>
+        </div>
+      </div>
 
       {/* Table Section */}
-      <div className="rounded-[1.5rem] border border-border overflow-hidden shadow-sm bg-card">
+      <div className="rounded-lg border border-slate-200 overflow-hidden shadow-none bg-white">
         <style dangerouslySetInnerHTML={{ __html: `
-          .classic-admin-table thead tr { background-color: hsl(var(--primary)) !important; }
-          .classic-admin-table thead th { color: hsl(var(--primary-foreground)) !important; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; padding: 16px 20px; border: none; }
-          .classic-admin-table tbody tr { border-bottom: 1px solid hsl(var(--border)); transition: background-color 0.2s; }
-          .classic-admin-table tbody tr:hover { background-color: hsl(var(--muted) / 0.5); }
-          .classic-admin-table tbody td { padding: 16px 20px; border: none; }
+          .classic-admin-table thead tr { background-color: #374151 !important; }
+          .classic-admin-table thead th { color: #ffffff !important; font-weight: 700; font-size: 11px; text-transform: uppercase; padding: 10px 14px; border: none; text-align: left; }
+          .classic-admin-table tbody tr { border-bottom: 1px solid #e2e8f0; transition: background-color 0.2s; }
+          .classic-admin-table tbody tr:hover { background-color: #f8fafc; }
+          .classic-admin-table tbody td { padding: 10px 14px; border: none; text-align: left; }
         `}} />
         <div className="classic-admin-table">
           <DataTable 
@@ -292,6 +249,19 @@ export default function SubscriptionsList() {
             pageSize={15}
           />
         </div>
+      </div>
+
+      {/* Footer Details & Export Button */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+        <div className="text-xs font-semibold text-slate-500 pl-1 mx-auto sm:mx-0">
+          {filteredData.length} records found
+        </div>
+        <Button 
+          onClick={handleExport} 
+          className="bg-[#374151] hover:bg-[#1f2937] text-white font-bold rounded px-6 py-2 h-9 text-xs uppercase tracking-wider border-none shadow-sm ml-auto sm:ml-0"
+        >
+          Export
+        </Button>
       </div>
 
       {/* View Transaction Modal */}
