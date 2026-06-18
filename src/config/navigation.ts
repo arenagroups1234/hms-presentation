@@ -109,22 +109,36 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
+      title: 'Room Management',
+      items: [
+        { 
+          title: 'Hotel Rooms', 
+          icon:  BedDouble ,
+          children: [
+            { title: 'Standard Room', href: '/standard-rooms', icon: Building2 },
+            { title: 'Deluxe Room', href: '/deluxe-rooms', icon: Building2 },
+            { title: 'Suite Room', href: '/suites', icon: Building2 },
+          ]
+        },
+      ],
+    },
+    {
       title: 'Property Management',
       items: [
-        { title: 'Rooms', href: '/rooms', icon: BedDouble },
-        { title: 'Room Types', href: '/room-types', icon: Layers },
-        { title: 'Amenities', href: '/amenities', icon: Sparkles },
+        // { title: 'Rooms', href: '/rooms', icon: BedDouble },
+        // { title: 'Room Types', href: '/room-types', icon: Layers },
+        // { title: 'Amenities', href: '/amenities', icon: Sparkles },
         { title: 'Bookings', href: '/bookings', icon: Calendar },
         { title: 'Guests', href: '/guests', icon: UserCheck },
       ],
     },
-    {
-      title: 'Inventory & Supply',
-      items: [
-        { title: 'Inventory', href: '/inventory', icon: Boxes },
-        { title: 'Inventory Categories', href: '/inventory-categories', icon: Tag },         
-      ],
-    },
+    // {
+    //   title: 'Inventory & Supply',
+    //   items: [
+    //     { title: 'Inventory', href: '/inventory', icon: Boxes },
+    //     { title: 'Inventory Categories', href: '/inventory-categories', icon: Tag },         
+    //   ],
+    // },
     {
       title: 'RESTAURANT MANAGEMENT',
       items: [
@@ -136,15 +150,15 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
     {
       title: 'Operations',
       items: [
-        { title: 'Staff / HRMS', href: '/staff', icon: Users },
-        { title: 'Attendance', href: '/attendance', icon: Clock },
-        { title: 'Leaves', href: '/leaves', icon: Calendar },
-        { title: 'Payroll', href: '/payroll', icon: IndianRupee },
-        { title: 'Housekeeping', href: '/housekeeping', icon: Sparkles },
+        // { title: 'Staff / HRMS', href: '/staff', icon: Users },
+        // { title: 'Attendance', href: '/attendance', icon: Clock },
+        // { title: 'Leaves', href: '/leaves', icon: Calendar },
+        // { title: 'Payroll', href: '/payroll', icon: IndianRupee },
+        // { title: 'Housekeeping', href: '/housekeeping', icon: Sparkles },
         { title: 'My Plans', href: '/my-plans', icon: CreditCard },
         { title: 'Support Center', href: '/support-center', icon: MessageSquare },
         { title: 'Send Message', href: '/send-message', icon: Bell },
-        { title: 'Events', href: '/events', icon: CalendarCheck },
+        // { title: 'Events', href: '/events', icon: CalendarCheck },
         { title: 'Reports', href: '/reports', icon: BarChart3 },
         { title: 'Settings', href: '/settings', icon: Settings },
       ],

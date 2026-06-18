@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { 
   UtensilsCrossed, Plus, Search, Filter, Eye, Edit2, Trash2, 
   Flame, Star, CheckCircle2, Info, ChevronRight, TrendingUp,
-  ShoppingBag, Zap, Heart, Sparkles, Download
+  ShoppingBag, Zap, Heart, Sparkles, Download, Printer
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -162,6 +162,97 @@ const GlobalMenuManagement = () => {
     link.click();
     document.body.removeChild(link);
     toast({ title: 'Export Successful', description: 'Menu directory exported as CSV.' });
+  };
+
+  const handlePrintReport = () => {
+    if (filteredItems.length === 0) {
+      toast({ title: 'No data to print', variant: 'destructive' });
+      return;
+    }
+
+    const menuRows = filteredItems.map((item, index) => `
+      <tr>
+        <td style="text-align: center; font-weight: 800; color: #94a3b8;">${index + 1}</td>
+        <td>
+          <div style="font-weight: 800; color: #0f172a; text-transform: uppercase; font-size: 11px;">${item.name}</div>
+          <div style="font-size: 9px; color: #64748b; font-weight: 600;">ID: ${item.id}</div>
+        </td>
+        <td style="font-weight: 700; color: #475569; text-transform: uppercase; font-size: 10px;">${item.category.replace('_', ' ')}</td>
+        <td style="font-weight: 700; color: #475569; text-transform: uppercase; font-size: 10px;">${item.foodType}</td>
+        <td style="font-weight: 800; color: #0f172a; font-size: 11px;">₹${item.price}</td>
+        <td style="text-align: center;">
+          <span style="font-size: 9px; font-weight: 900; padding: 4px 8px; border-radius: 99px; text-transform: uppercase; 
+            ${item.available ? 'background: #d1fae5; color: #065f46;' : 'background: #fee2e2; color: #991b1b;'}">
+            ${item.available ? 'In Stock' : 'Out of Stock'}
+          </span>
+        </td>
+      </tr>
+    `).join('');
+
+    const reportHtml = `
+      <html>
+        <head>
+          <title>Menu Report - ${new Date().toLocaleDateString()}</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+            body { font-family: 'Inter', sans-serif; padding: 40px; color: #1e293b; background: #fff; }
+            .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 30px; }
+            .title-section h1 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -1px; color: #0f172a; text-transform: uppercase; }
+            .title-section p { margin: 5px 0 0 0; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+            .meta-info { text-align: right; }
+            .meta-info div { font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-bottom: 2px; }
+            .meta-info span { font-size: 12px; font-weight: 800; color: #0f172a; }
+            table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 20px; }
+            th { background: #f8fafc; color: #64748b; font-weight: 800; text-transform: uppercase; font-size: 10px; padding: 12px 15px; text-align: left; border-bottom: 2px solid #f1f5f9; }
+            td { padding: 15px; border-bottom: 1px solid #f1f5f9; }
+            .footer { margin-top: 50px; padding-top: 20px; border-top: 2px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; }
+            .footer-text { font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="title-section">
+              <h1>Enterprise Menu</h1>
+              <p>Master Directory Report</p>
+            </div>
+            <div class="meta-info">
+              <div>Generated On</div>
+              <span>${new Date().toLocaleString()}</span>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 40px; text-align: center;">#</th>
+                <th>Menu Item</th>
+                <th>Category</th>
+                <th>Dietary Type</th>
+                <th>Price</th>
+                <th style="text-align: center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${menuRows}
+            </tbody>
+          </table>
+          <div class="footer">
+            <div class="footer-text">Confidential Menu Report</div>
+            <div class="footer-text">Page 1 of 1</div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(reportHtml);
+      printWindow.document.close();
+      printWindow.focus();
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+      }, 500);
+    }
   };
 
   const filteredItems = useMemo(() => {

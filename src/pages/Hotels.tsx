@@ -35,7 +35,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
-  ChevronsRight
+  ChevronsRight,
   Printer,
   Filter
 } from 'lucide-react';
@@ -112,27 +112,6 @@ export default function Hotels() {
     roomsCount: '50'
   });
 
-  const handleExport = () => {
-    if (hotels.length === 0) {
-      toast({ title: 'No data to export', variant: 'destructive' });
-      return;
-    }
-    const headers = ['ID', 'Hotel Name', 'Code', 'City', 'State', 'Status', 'Amount', 'Mobile'];
-    const csvContent = [
-      headers.join(','),
-      ...hotels.map(h => [h.id, h.name, h.code, h.city, h.state, h.status, h.amount, h.mobile || ''].join(','))
-    ].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `Hotels_Export_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Your data has been downloaded.' });
-  };
-
   const handleViewDetails = (hotel: Hotel) => {
     setSelectedHotel(hotel);
     setIsDetailsModalOpen(true);
@@ -181,9 +160,6 @@ export default function Hotels() {
     ]);
     setIsLoginModalOpen(true);
   };
-
-    password: ''
-  });
 
   const fetchHotelsData = useCallback(async () => {
     try {
@@ -427,35 +403,6 @@ export default function Hotels() {
     }));
     exportToCSV(exportData, 'Property_Directory');
     toast({ title: 'Success', description: 'Hotel directory exported as CSV' });
-  };
-
-  const handleViewDetails = (hotel: Hotel) => {
-    setSelectedHotel(hotel);
-    setIsDetailsModalOpen(true);
-  };
-
-  const handleOpenAssignPlan = (hotel: Hotel) => {
-    setSelectedHotel(hotel);
-    setIsAssignPlanModalOpen(true);
-  };
-
-  const handleSubscription = (hotel: Hotel) => {
-    setEditingHotel(hotel);
-    setHotelSubs([
-      { id: 'SUB-101', planName: 'Pro Plan', startDate: '2023-01-01', endDate: '2024-01-01', status: 'expired', amount: 9999 },
-      { id: 'SUB-205', planName: 'Growth Plan', startDate: '2024-01-02', endDate: '2025-01-02', status: 'active', amount: 14999 }
-    ]);
-    setIsSubModalOpen(true);
-  };
-
-  const handleLoginManage = (hotel: Hotel) => {
-    setEditingHotel(hotel);
-    setHotelLogins([
-      { id: 1, user: 'Admin 1', ip: '192.168.1.1', device: 'Chrome / Windows', time: '2024-06-12 10:30 AM', status: 'success' },
-      { id: 2, user: 'Admin 2', ip: '10.0.0.5', device: 'Safari / Mac', time: '2024-06-11 09:15 AM', status: 'success' },
-      { id: 3, user: 'Admin 1', ip: '192.168.1.1', device: 'Chrome / Windows', time: '2024-06-10 08:45 AM', status: 'failed' }
-    ]);
-    setIsLoginModalOpen(true);
   };
 
   const filteredHotels = hotels.filter(hotel => {

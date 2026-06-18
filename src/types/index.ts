@@ -73,6 +73,8 @@ export interface RoomTypeDetail {
   available_rooms?: number;
 }
 
+export type RoomType = RoomTypeDetail;
+
 export interface Room {
   id: string;
   room_number: string;
@@ -92,6 +94,7 @@ export interface Room {
   amenities?: string[];
   description?: string;
   capacity?: number;
+  qr_code_url?: string;
   created_at: string;
   updated_at: string;
 }

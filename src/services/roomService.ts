@@ -34,7 +34,16 @@ export const getRooms = async (params?: any): Promise<Room[]> => {
 };
 
 export const createRoom = async (data: Partial<Room>): Promise<Room> => {
-  const newRoom = { ...mockRooms[0], ...data, id: `room-${Math.random().toString(36).substr(2, 9)}` };
+  const roomId = `room-${Math.random().toString(36).substr(2, 9)}`;
+  const baseUrl = window.location.origin;
+  const qrCodeUrl = `${baseUrl}/restaurant-orders?room_number=${data.room_number}&room_type=${data.room_type}&room_id=${roomId}`;
+  
+  const newRoom = { 
+    ...mockRooms[0], 
+    ...data, 
+    id: roomId,
+    qr_code_url: qrCodeUrl 
+  };
   return Promise.resolve(newRoom as Room);
 };
 

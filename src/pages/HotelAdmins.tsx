@@ -28,17 +28,12 @@ import {
   ShieldCheck,
   Download,
   Building2,
-  Wifi,
-  Smartphone,
-  X,
+  Printer,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
-  ChevronsRight
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-  Printer
+  ChevronsRight,
+  Filter
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn, exportToCSV } from '@/lib/utils';
@@ -133,7 +128,6 @@ export default function HotelAdmins() {
     return filteredStaff.slice(startIndex, endIndex);
   }, [filteredStaff, startIndex, endIndex]);
 
-  const handleExport = () => {
   const handlePrintReport = () => {
     if (filteredStaff.length === 0) {
       toast({ title: 'No data to print', variant: 'destructive' });
@@ -336,25 +330,18 @@ export default function HotelAdmins() {
           <span className="text-lg">👤</span>
           <h1 className="text-xl font-medium tracking-tight">User List</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <Button onClick={handleAdd} className="h-8 px-4 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded font-medium text-xs transition-all">
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <Button onClick={handleExport} variant="outline" className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 border-border hover:bg-muted text-emerald-600 border-emerald-200 bg-emerald-50/50">
-            <Download className="h-4 w-4" />
-            Export
-          </Button>
-          <Button variant="outline" onClick={handlePrintReport} className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 border-border hover:bg-muted">
-            <Printer className="h-4 w-4" />
-            Print Report
-          </Button>
-          <Button onClick={handleAdd} className="flex-1 sm:flex-none h-10 px-6 rounded-lg font-bold gap-2 shadow-sm">
-            <Plus className="h-4 w-4" />
-            Add User
-          </Button>
           <Button variant="outline" onClick={handleExport} className="h-8 px-4 rounded font-medium text-xs border-slate-200 hover:bg-slate-50 gap-1.5 bg-white">
             <Download className="h-3.5 w-3.5" />
             Export CSV
+          </Button>
+          <Button variant="outline" onClick={handlePrintReport} className="h-8 px-4 rounded font-medium text-xs border-slate-200 hover:bg-slate-50 gap-1.5 bg-white">
+            <Printer className="h-3.5 w-3.5" />
+            Print Report
+          </Button>
+          <Button onClick={handleAdd} className="h-8 px-4 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded font-medium text-xs transition-all">
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            Add User
           </Button>
         </div>
       </div>
