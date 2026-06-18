@@ -44,7 +44,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           isMobile ? 'pl-0' : (sidebarCollapsed ? 'pl-16' : 'pl-64')
         )}
       >
-        <div className="p-4 md:p-6 animate-fade-in">{children}</div>
+        <div className="animate-fade-in h-full">{children}</div>
       </main>
     </div>
   );

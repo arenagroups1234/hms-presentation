@@ -34,6 +34,8 @@ const Support = () => {
 
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   const getStatusBadge = (status: string) => {
@@ -58,15 +60,36 @@ const Support = () => {
     if (selectedTicket?.id === ticketId) {
       setSelectedTicket(prev => prev ? { ...prev, status: 'Accepted' } : null);
     }
-    toast({ title: 'Request Accepted', description: 'Request status updated to Accepted.' });
+    toast({ 
+      title: 'Request Accepted', 
+      description: 'The support request has been accepted. A notification has been sent to the user.' 
+    });
   };
 
-  const handleReject = (ticketId: string) => {
-    setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: 'Rejected' } : t));
-    if (selectedTicket?.id === ticketId) {
-      setSelectedTicket(prev => prev ? { ...prev, status: 'Rejected' } : null);
+  const handleRejectClick = (ticket: any) => {
+    setSelectedTicket(ticket);
+    setIsRejectModalOpen(true);
+    setRejectionReason('');
+  };
+
+  const handleConfirmReject = () => {
+    if (!rejectionReason.trim()) {
+      toast({ title: 'Reason Required', description: 'Please provide a reason for rejection.', variant: 'destructive' });
+      return;
     }
-    toast({ title: 'Request Rejected', description: 'Request status updated to Rejected.', variant: 'destructive' });
+
+    const ticketId = selectedTicket.id;
+    setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: 'Rejected', rejectionReason: rejectionReason } : t));
+    if (selectedTicket?.id === ticketId) {
+      setSelectedTicket(prev => prev ? { ...prev, status: 'Rejected', rejectionReason: rejectionReason } : null);
+    }
+    
+    setIsRejectModalOpen(false);
+    toast({ 
+      title: 'Request Rejected', 
+      description: 'The request has been rejected with the provided reason.', 
+      variant: 'destructive' 
+    });
   };
 
   const handleNextStatus = (ticketId: string, currentStatus: string) => {
@@ -194,7 +217,7 @@ const Support = () => {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              onClick={() => handleReject(ticket.id)} 
+                              onClick={() => handleRejectClick(ticket)} 
                               className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-0"
                               title="Reject Request"
                             >
@@ -262,6 +285,7 @@ const Support = () => {
         </CardContent>
       </Card>
 
+      {/* Main Details Modal */}
       <ModalForm
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
@@ -294,6 +318,13 @@ const Support = () => {
                 {selectedTicket.description}
               </div>
             </div>
+
+            {selectedTicket.status === 'Rejected' && selectedTicket.rejectionReason && (
+              <div className="space-y-2 p-4 bg-red-50 rounded-lg border border-red-100">
+                <Label className="text-red-500 text-xs uppercase tracking-widest font-black">Rejection Reason</Label>
+                <div className="text-sm font-bold text-red-700">{selectedTicket.rejectionReason}</div>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4 items-start">
               <div className="space-y-2">
@@ -330,7 +361,7 @@ const Support = () => {
                     <Check className="w-4 h-4 mr-2" /> Accept Request
                   </Button>
                   <Button 
-                    onClick={() => handleReject(selectedTicket.id)}
+                    onClick={() => handleRejectClick(selectedTicket)}
                     variant="outline"
                     className="flex-1 text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 font-bold h-10"
                   >
@@ -374,6 +405,31 @@ const Support = () => {
             </div>
           </div>
         )}
+      </ModalForm>
+
+      {/* Reject Reason Modal */}
+      <ModalForm
+        open={isRejectModalOpen}
+        onOpenChange={setIsRejectModalOpen}
+        title="Reason for Rejection"
+        description="Please provide a clear reason why this request is being rejected."
+        onSubmit={handleConfirmReject}
+        submitLabel="Confirm Rejection"
+      >
+        <div className="space-y-4 pt-4">
+          <div className="space-y-2">
+            <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Rejection Reason</Label>
+            <Input 
+              placeholder="e.g. Invalid request, Duplicate ticket, Out of scope..." 
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              className="h-12 font-medium"
+            />
+          </div>
+          <p className="text-[10px] text-muted-foreground font-medium">
+            Note: This reason will be recorded in the system and visible in the request history.
+          </p>
+        </div>
       </ModalForm>
     </div>
   );

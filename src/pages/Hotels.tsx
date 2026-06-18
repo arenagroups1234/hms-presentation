@@ -39,7 +39,8 @@ import {
   Printer,
   Filter,
   Landmark,
-  Ban
+  Ban,
+  Zap
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -590,59 +591,66 @@ export default function Hotels() {
   const paginatedHotels = filteredHotels.slice(startIndex, endIndex);
 
   return (
-    <div className="space-y-6 p-4 lg:p-8 animate-fade-in">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-card p-6 rounded-2xl shadow-sm border border-slate-100">
-        <div className="flex flex-wrap items-center gap-4 flex-1">
-          <div className="relative min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <Input 
-              placeholder="Search by Hotel Name" 
-              className="pl-10 h-11 bg-muted/50 border-border rounded-xl focus:ring-primary/20 transition-all"
-              value={searchName}
-              onChange={(e) => setSearchName(e.target.value)}
-            />
-          </div>
-          <div className="relative min-w-[150px]">
-            <Input 
-              placeholder="Search by Hotel ID" 
-              className="h-11 bg-muted/50 border-border rounded-xl focus:ring-primary/20 transition-all"
-              value={searchId}
-              onChange={(e) => setSearchId(e.target.value)}
-            />
-          </div>
-          <div className="relative min-w-[200px]">
-            <Input 
-              placeholder="Search by Mobile Number" 
-              className="h-11 bg-muted/50 border-border rounded-xl focus:ring-primary/20 transition-all"
-              value={searchMobile}
-              onChange={(e) => setSearchMobile(e.target.value)}
-            />
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button onClick={handleExport} variant="outline" className="h-11 px-5 gap-2 border-slate-200 hover:bg-muted font-bold uppercase tracking-wider text-[10px] rounded-xl text-emerald-600 border-emerald-200 bg-emerald-50/50">
-            <Download className="h-4 w-4" />
-            Export
-          </Button>
-          <Button onClick={handlePrintReport} variant="outline" className="h-11 px-5 gap-2 border-slate-200 hover:bg-muted font-bold uppercase tracking-wider text-[10px] rounded-xl text-primary border-primary/20 bg-primary/5">
-            <Printer className="h-4 w-4" />
-            Print Directory
-          </Button>
-          <Button onClick={handleAdd} className="h-11 px-6 gap-2 font-black uppercase tracking-wider text-[10px] rounded-xl shadow-lg shadow-primary/10">
-            <Plus className="h-4 w-4" />
-            Add Hotel
-          </Button>
+    <div className="space-y-6 p-0 sm:p-2 bg-white min-h-screen animate-fade-in">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-4 rounded-xl border-b border-slate-100">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-black tracking-tight text-slate-900">HOTEL DIRECTORY</h1>
+          <p className="text-slate-500 text-sm font-medium">Manage and monitor all registered properties.</p>
         </div>
       </div>
+
+      <div className="bg-white p-4 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4 flex-1">
+            <div className="relative min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input 
+                placeholder="Search by Hotel Name" 
+                className="pl-10 h-11 bg-white border-slate-200 rounded-xl focus:ring-primary/20 transition-all"
+                value={searchName}
+                onChange={(e) => setSearchName(e.target.value)}
+              />
+            </div>
+            <div className="relative min-w-[150px]">
+              <Input 
+                placeholder="Search by Hotel ID" 
+                className="h-11 bg-white border-slate-200 rounded-xl focus:ring-primary/20 transition-all"
+                value={searchId}
+                onChange={(e) => setSearchId(e.target.value)}
+              />
+            </div>
+            <div className="relative min-w-[200px]">
+              <Input 
+                placeholder="Search by Mobile Number" 
+                className="h-11 bg-white border-slate-200 rounded-xl focus:ring-primary/20 transition-all"
+                value={searchMobile}
+                onChange={(e) => setSearchMobile(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button onClick={handleExport} variant="outline" className="h-11 px-5 gap-2 border-slate-200 hover:bg-slate-50 font-bold uppercase tracking-wider text-[10px] rounded-xl text-emerald-600 border-emerald-200 bg-white">
+              <Download className="h-4 w-4" />
+              Export
+            </Button>
+            <Button onClick={handlePrintReport} variant="outline" className="h-11 px-5 gap-2 border-slate-200 hover:bg-muted font-bold uppercase tracking-wider text-[10px] rounded-xl text-primary border-primary/20 bg-white">
+              <Printer className="h-4 w-4" />
+              Print Directory
+            </Button>
+            <Button onClick={handleAdd} className="h-11 px-6 gap-2 font-black uppercase tracking-wider text-[10px] rounded-xl shadow-lg shadow-primary/10">
+              <Plus className="h-4 w-4" />
+              Add Hotel
+            </Button>
+          </div>
+        </div>
 
       <div className="bg-card rounded-2xl overflow-hidden border border-border shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
-              <tr className="bg-muted/30 text-muted-foreground text-[10px] font-black uppercase tracking-widest text-left border-b border-border">
+                  <tr className="bg-white text-slate-400 text-[10px] font-black uppercase tracking-widest text-left border-b border-slate-100">
                 <th className="px-2 py-4 w-12 text-center">ID</th>
                 <th className="px-3 py-4 min-w-[150px]">Name</th>
-                <th className="px-2 py-4 text-center">Branches</th>
                 <th className="px-2 py-4 text-center">Staff</th>
                 <th className="px-2 py-4 text-center">Rooms</th>
                 <th className="px-3 py-4">Owner</th>
@@ -650,7 +658,6 @@ export default function Hotels() {
                 <th className="px-3 py-4">End Date</th>
                 <th className="px-3 py-4 text-right">Amount</th>
                 <th className="px-2 py-4 text-center">Status</th>
-                <th className="px-2 py-4 text-center">MID Feature</th>
                 <th className="px-3 py-4">Created On</th>
                 <th className="px-2 py-4 text-center min-w-[245px]">Actions</th>
               </tr>
@@ -671,7 +678,7 @@ export default function Hotels() {
                 </tr>
               ) : (
                 paginatedHotels.map((hotel) => (
-                  <tr key={hotel.id} className="group hover:bg-slate-50/50 transition-colors">
+                  <tr key={hotel.id} className="group hover:bg-white transition-colors">
                     <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
                       {hotel.id}
                     </td>
@@ -683,9 +690,6 @@ export default function Hotels() {
                         </span>
                         <span className="text-emerald-500 font-black text-xs" title="Verified Property">✔</span>
                       </div>
-                    </td>
-                    <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
-                      {hotel.hotelsCount}
                     </td>
                     <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
                       {hotel.staffCount}
@@ -715,21 +719,6 @@ export default function Hotels() {
                         {hotel.status === 'active' ? 'paid' : 'expired'}
                       </span>
                     </td>
-                    <td className="px-2 py-3 text-center">
-                      <input 
-                        type="checkbox"
-                        checked={hotel.midFeature || false}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          setHotels(prev => prev.map(h => h.id === hotel.id ? { ...h, midFeature: checked } : h));
-                          toast({
-                            title: checked ? "MID Feature Activated" : "MID Feature Deactivated",
-                            description: `MID Feature has been ${checked ? 'enabled' : 'disabled'} for ${hotel.name}.`,
-                          });
-                        }}
-                        className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer mx-auto"
-                      />
-                    </td>
                     <td className="px-3 py-3 text-slate-500 font-bold text-xs">
                       {hotel.joinedDate ? new Date(hotel.joinedDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : 'N/A'}
                     </td>
@@ -752,6 +741,27 @@ export default function Hotels() {
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-indigo-50 text-indigo-600 border border-transparent hover:border-indigo-100" title="Login as Admin" onClick={() => handleImpersonateLogin(hotel)}>
                           <LogIn className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className={cn(
+                            "h-8 w-8 rounded-lg border border-transparent transition-all",
+                            hotel.midFeature 
+                              ? "bg-amber-50 text-amber-600 hover:bg-amber-100 border-amber-100" 
+                              : "hover:bg-slate-100 text-slate-400 hover:text-slate-600"
+                          )} 
+                          title={hotel.midFeature ? "Deactivate MID Feature" : "Activate MID Feature"} 
+                          onClick={() => {
+                            const newStatus = !hotel.midFeature;
+                            setHotels(prev => prev.map(h => h.id === hotel.id ? { ...h, midFeature: newStatus } : h));
+                            toast({
+                              title: newStatus ? "MID Feature Activated" : "MID Feature Deactivated",
+                              description: `MID Feature has been ${newStatus ? 'enabled' : 'disabled'} for ${hotel.name}.`,
+                            });
+                          }}
+                        >
+                          <Zap className={cn("h-3.5 w-3.5", hotel.midFeature && "fill-amber-600")} />
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 text-rose-600 border border-transparent hover:border-rose-100" title="Suspend Property" onClick={() => handleSuspend(hotel.id)}>
                           <Ban className="h-3.5 w-3.5" />
@@ -834,6 +844,7 @@ export default function Hotels() {
           </div>
         </div>
       </div>
+    </div>
 
       {/* Create Hotel Dialog Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
@@ -942,7 +953,7 @@ export default function Hotels() {
                     Pan Card
                   </label>
                   <div className="col-span-8">
-                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
                         accept=".png"
@@ -959,7 +970,7 @@ export default function Hotels() {
                     Aadhar Card Back
                   </label>
                   <div className="col-span-8">
-                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
                         accept=".png"
@@ -976,7 +987,7 @@ export default function Hotels() {
                     Police Verification
                   </label>
                   <div className="col-span-8">
-                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
                         accept=".png"
@@ -993,7 +1004,7 @@ export default function Hotels() {
                     UDYAM AADHAR
                   </label>
                   <div className="col-span-8">
-                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
                         accept=".png"
@@ -1097,7 +1108,7 @@ export default function Hotels() {
                     Aadhar Card Front
                   </label>
                   <div className="col-span-8">
-                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
                         accept=".png"
@@ -1114,7 +1125,7 @@ export default function Hotels() {
                     GST Certificate
                   </label>
                   <div className="col-span-8">
-                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
                         accept=".png"
@@ -1131,7 +1142,7 @@ export default function Hotels() {
                     DRDA Certificate
                   </label>
                   <div className="col-span-8">
-                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-[#f9fafb] w-full h-10">
+                    <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
                         accept=".png"
@@ -1205,7 +1216,7 @@ export default function Hotels() {
                  { label: 'Personnel', value: `${selectedHotel.staffCount} Active`, icon: UsersIcon, color: 'text-amber-500', bg: 'bg-amber-50' },
                  { label: 'Node Launch', value: selectedHotel.joinedDate || 'N/A', icon: Calendar, color: 'text-emerald-500', bg: 'bg-emerald-50' },
                ].map((stat, i) => (
-                 <div key={i} className="p-4 rounded-2xl border border-slate-100 bg-muted/20 hover:bg-card transition-all group">
+                 <div key={i} className="p-4 rounded-2xl border border-slate-100 bg-white hover:bg-card transition-all group">
                     <div className={cn("h-8 w-8 rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", stat.bg, stat.color)}>
                       <stat.icon className="h-4 w-4" />
                     </div>
@@ -1216,7 +1227,7 @@ export default function Hotels() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-               <Card className="border-none shadow-none bg-muted/10 rounded-[1.5rem] p-6">
+               <Card className="border-none shadow-none bg-white rounded-[1.5rem] p-6">
                   <div className="flex items-center gap-2 mb-4">
                     <ShieldCheck className="h-4 w-4 text-primary" />
                     <h4 className="font-black text-xs uppercase tracking-wider">Security Profile</h4>
@@ -1236,7 +1247,7 @@ export default function Hotels() {
                     </div>
                   </div>
                </Card>
-               <Card className="border-none shadow-none bg-muted/10 rounded-[1.5rem] p-6">
+               <Card className="border-none shadow-none bg-white rounded-[1.5rem] p-6">
                   <div className="flex items-center gap-2 mb-4">
                     <IndianRupee className="h-4 w-4 text-primary" />
                     <h4 className="font-black text-xs uppercase tracking-wider">Fiscal Node Data</h4>
@@ -1281,7 +1292,7 @@ export default function Hotels() {
                   <Input 
                     value={subFormState.agency} 
                     onChange={(e) => handleSubFormChange('agency', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
                   />
                 </div>
               </div>
@@ -1296,7 +1307,7 @@ export default function Hotels() {
                     type="date"
                     value={subFormState.startDate} 
                     onChange={(e) => handleSubFormChange('startDate', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7] pr-10"
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white pr-10"
                   />
                   <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
                 </div>
@@ -1312,7 +1323,7 @@ export default function Hotels() {
                     type="date"
                     value={subFormState.endDate} 
                     onChange={(e) => handleSubFormChange('endDate', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7] pr-10"
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white pr-10"
                   />
                   <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
                 </div>
@@ -1328,7 +1339,7 @@ export default function Hotels() {
                     type="date"
                     value={subFormState.dueDate} 
                     onChange={(e) => handleSubFormChange('dueDate', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7] pr-10"
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white pr-10"
                   />
                   <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
                 </div>
@@ -1344,7 +1355,7 @@ export default function Hotels() {
                     type="number"
                     value={subFormState.amount} 
                     onChange={(e) => handleSubFormChange('amount', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
                   />
                 </div>
               </div>
@@ -1359,7 +1370,7 @@ export default function Hotels() {
                     type="number"
                     value={subFormState.noOfRepoAgents} 
                     onChange={(e) => handleSubFormChange('noOfRepoAgents', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
                   />
                 </div>
               </div>
@@ -1374,7 +1385,7 @@ export default function Hotels() {
                     type="number"
                     value={subFormState.noOfOfficeStaff} 
                     onChange={(e) => handleSubFormChange('noOfOfficeStaff', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
                   />
                 </div>
               </div>
@@ -1389,7 +1400,7 @@ export default function Hotels() {
                     type="number"
                     value={subFormState.perRepoAgentAmount} 
                     onChange={(e) => handleSubFormChange('perRepoAgentAmount', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-[#fdfbf7]"
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
                   />
                 </div>
               </div>
@@ -1403,7 +1414,7 @@ export default function Hotels() {
                   <select 
                     value={subFormState.status} 
                     onChange={(e) => handleSubFormChange('status', e.target.value)}
-                    className="w-full bg-[#fdfbf7] border border-slate-200 h-10 rounded text-slate-800 text-sm font-semibold px-3 focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full bg-white border border-slate-200 h-10 rounded text-slate-800 text-sm font-semibold px-3 focus:outline-none focus:ring-1 focus:ring-primary"
                   >
                     <option value="Paid">Paid</option>
                     <option value="Unpaid">Unpaid</option>
@@ -1445,10 +1456,10 @@ export default function Hotels() {
         submitLabel="Complete Audit"
         size="lg"
       >
-        <div className="rounded-2xl overflow-hidden border border-slate-100 bg-muted/10">
+        <div className="rounded-2xl overflow-hidden border border-slate-100 bg-white">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-muted/50 text-[9px] font-black uppercase tracking-widest text-slate-400 border-b">
+              <tr className="bg-white text-[9px] font-black uppercase tracking-widest text-slate-400 border-b border-slate-100">
                 <th className="p-4">Sub ID</th>
                 <th className="p-4">Asset Tier</th>
                 <th className="p-4">Authorization Period</th>
@@ -1482,7 +1493,7 @@ export default function Hotels() {
       >
         <div className="space-y-4">
           {hotelLogins.map(log => (
-            <div key={log.id} className="flex items-center gap-4 p-4 rounded-2xl bg-muted/20 border border-slate-100 hover:bg-card transition-all">
+            <div key={log.id} className="flex items-center gap-4 p-4 rounded-2xl bg-white border border-slate-100 hover:bg-card transition-all">
                <div className={cn(
                  "h-10 w-10 rounded-xl flex items-center justify-center border",
                  log.status === 'success' ? "bg-emerald-50 text-emerald-500 border-emerald-100" : "bg-rose-50 text-rose-500 border-rose-100"
