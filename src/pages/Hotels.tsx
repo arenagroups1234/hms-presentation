@@ -146,6 +146,28 @@ export default function Hotels() {
     panNumber: '',
   });
 
+  const [filesState, setFilesState] = useState<{
+    panCard: File | null;
+    aadharFront: File | null;
+    aadharBack: File | null;
+    gstCert: File | null;
+    policeVer: File | null;
+    draCert: File | null;
+    udyamAadhar: File | null;
+  }>({
+    panCard: null,
+    aadharFront: null,
+    aadharBack: null,
+    gstCert: null,
+    policeVer: null,
+    draCert: null,
+    udyamAadhar: null,
+  });
+
+  const handleFileChange = (key: string, file: File | null) => {
+    setFilesState((prev) => ({ ...prev, [key]: file }));
+  };
+
   const handleViewDetails = (hotel: Hotel) => {
     setSelectedHotel(hotel);
     setIsDetailsModalOpen(true);
