@@ -24,7 +24,8 @@ import {
   Calendar,
   Globe,
   ShoppingBag,
-  UserCheck
+  UserCheck,
+  ChevronLeft
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getRestaurants, updateRestaurant, deleteRestaurant, Restaurant, createRestaurant } from '@/services/restaurantService';
@@ -269,6 +270,117 @@ export default function Restaurants() {
       ),
     },
   ];
+
+  if (isModalOpen) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 bg-white min-h-screen animate-fade-in">
+        <div className="flex items-center gap-4 bg-white p-4 rounded-xl border-b border-slate-100 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(false)} className="rounded-full h-10 w-10 border border-slate-200">
+            <ChevronLeft className="h-6 w-6" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
+              {editingRestaurant ? "Edit Outlet" : "Register Outlet"}
+            </h1>
+            <p className="text-slate-500 text-xs font-semibold">Add a new dining branch to your organization's hospitality network.</p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6 max-w-5xl">
+          <div className="space-y-8 py-4 bg-white">
+            <div className="space-y-6">
+               <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
+                  <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-pink-50 text-pink-600 font-black text-xs">01</span>
+                  <h3 className="font-black text-foreground dark:text-slate-100 text-sm uppercase tracking-tight">Outlet Profile</h3>
+               </div>
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Restaurant Name *</Label>
+                    <Input value={formState.name} onChange={(e) => handleChange('name', e.target.value)} className="h-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-100 border-slate-200" placeholder="e.g. Spice Route" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Internal Code</Label>
+                    <Input value={formState.code} onChange={(e) => handleChange('code', e.target.value)} className="h-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-100 border-slate-200" placeholder="REST-001" />
+                  </div>
+               </div>
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Official Email</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                      <Input type="email" value={formState.email} onChange={(e) => handleChange('email', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-100 border-slate-200" placeholder="outlet@org.com" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Phone Number</Label>
+                    <div className="relative">
+                      <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                      <Input value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-100 border-slate-200" placeholder="+91 00000 00000" />
+                    </div>
+                  </div>
+               </div>
+            </div>
+
+            <div className="space-y-6">
+               <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
+                  <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 font-black text-xs">02</span>
+                  <h3 className="font-black text-foreground dark:text-slate-100 text-sm uppercase tracking-tight">Location Details</h3>
+               </div>
+               <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Street Address *</Label>
+                  <div className="relative">
+                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                    <Input value={formState.address} onChange={(e) => handleChange('address', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-white" placeholder="45, Food Court, Mall"  />
+                  </div>
+               </div>
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">City *</Label>
+                    <Input value={formState.city} onChange={(e) => handleChange('city', e.target.value)} className="h-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-white" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">State *</Label>
+                    <Input value={formState.state} onChange={(e) => handleChange('state', e.target.value)} className="h-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-white" />
+                  </div>
+               </div>
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Pincode *</Label>
+                    <Input value={formState.pincode} onChange={(e) => handleChange('pincode', e.target.value)} className="h-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-white" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Country</Label>
+                    <div className="relative">
+                      <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                      <Input value={formState.country} onChange={(e) => handleChange('country', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 border-slate-200" />
+                    </div>
+                  </div>
+               </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
+            <Button 
+              onClick={handleSubmit} 
+              disabled={isSubmitting}
+              className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm shadow-md"
+            >
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={() => setIsModalOpen(false)} 
+              disabled={isSubmitting}
+              className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl px-8 h-11 text-sm"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 p-6 p-3 lg:p-6 max-w-[1600px] mx-auto">

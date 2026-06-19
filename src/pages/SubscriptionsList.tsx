@@ -180,7 +180,7 @@ export default function SubscriptionsList() {
   ];
 
   return (
-    <div className="p-6 space-y-6 min-h-screen bg-[#f8f9fa] text-slate-700">
+    <div className="p-6 space-y-6 text-slate-700">
       {/* Title Header Section */}
       <div className="flex items-center justify-between pb-2">
         <div className="flex items-center gap-2 text-slate-800">

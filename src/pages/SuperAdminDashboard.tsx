@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils';
 import PlanManagement, { Plan } from '@/components/plans/PlanManagement';
 import HotelReviewModal from '@/components/hotels/HotelReviewModal';
+import { useToast } from '@/hooks/use-toast';
 
 import {
   Select,
@@ -34,6 +35,7 @@ interface DashboardData {
   revenue_growth_rate: number;
   hotel_admin_growth_rate: number;
   plan_growth_rate: number;
+  inactive_user_growth_rate: number;
 }
 
 // --- Types ---
@@ -102,7 +104,7 @@ const formatCurrency = (amount: number) => new Intl.NumberFormat('en-IN', {
 
 // --- Simple Components ---
 const Card = ({ children, className = '', onClick }: { children: React.ReactNode; className?: string; onClick?: () => void }) => (
-  <div onClick={onClick} className={`bg-white dark:bg-card rounded-xl border border-slate-100 dark:border-border shadow-sm ${className}`}>{children}</div>
+  <div onClick={onClick} className={`bg-white dark:bg-slate-900/60 rounded-2xl border border-slate-200 dark:border-border shadow-sm hover:shadow-md transition-all duration-200 ${className}`}>{children}</div>
 );
 
 const Badge = ({ type, text }: { type: 'success' | 'warning' | 'danger' | 'neutral'; text: string }) => {
@@ -130,7 +132,7 @@ interface StatCardProps {
 const StatCard = ({ title, value, sub, icon, trend, trendUp, accent, onClick }: StatCardProps) => (
   <Card 
     className={cn(
-      "p-5 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full flex flex-col justify-between bg-card",
+      "p-4 hover:shadow-md hover:-translate-y-[1px] transition-all duration-200 ease-in-out h-full flex flex-col justify-between bg-card",
       onClick ? "cursor-pointer hover:bg-muted/50" : ""
     )}
     onClick={onClick}
@@ -166,41 +168,138 @@ export default function SuperAdminDashboard() {
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshOffset, setRefreshOffset] = useState({ hotels: 0, admins: 0, revenue: 0 });
   const navigate = useNavigate();
+  const { toast } = useToast();
 
-  // 🔥 MOCKED DATA FETCH
-  const fetchData = useCallback(async () => {
-    setLoading(true);
+  const getChartData = () => {
+    if (dateRange === 'today') {
+      return [
+        { month: '09:00 AM', revenue: 15000, bookings: 5 },
+        { month: '12:00 PM', revenue: 35000, bookings: 12 },
+        { month: '03:00 PM', revenue: 22000, bookings: 8 },
+        { month: '06:00 PM', revenue: 48000, bookings: 18 },
+        { month: '09:00 PM', revenue: 65000, bookings: 25 },
+      ];
+    }
+    if (dateRange === 'last7days') {
+      return [
+        { month: 'Mon', revenue: 350000, bookings: 120 },
+        { month: 'Tue', revenue: 420000, bookings: 140 },
+        { month: 'Wed', revenue: 380000, bookings: 130 },
+        { month: 'Thu', revenue: 460000, bookings: 160 },
+        { month: 'Fri', revenue: 520000, bookings: 190 },
+        { month: 'Sat', revenue: 680000, bookings: 240 },
+        { month: 'Sun', revenue: 600000, bookings: 210 },
+      ];
+    }
+    if (dateRange === 'thisMonth') {
+      return [
+        { month: 'Week 1', revenue: 850000 + (refreshOffset.revenue / 4), bookings: 290 },
+        { month: 'Week 2', revenue: 980000 + (refreshOffset.revenue / 4), bookings: 340 },
+        { month: 'Week 3', revenue: 1120000 + (refreshOffset.revenue / 4), bookings: 390 },
+        { month: 'Week 4', revenue: 1295000 + (refreshOffset.revenue / 4), bookings: 430 },
+      ];
+    }
+    // last30days
+    return [
+      { month: 'Days 1-5', revenue: 620000 + (refreshOffset.revenue / 6), bookings: 210 },
+      { month: 'Days 6-10', revenue: 750000 + (refreshOffset.revenue / 6), bookings: 250 },
+      { month: 'Days 11-15', revenue: 690000 + (refreshOffset.revenue / 6), bookings: 230 },
+      { month: 'Days 16-20', revenue: 820000 + (refreshOffset.revenue / 6), bookings: 280 },
+      { month: 'Days 21-25', revenue: 950000 + (refreshOffset.revenue / 6), bookings: 320 },
+      { month: 'Days 26-30', revenue: 1120000 + (refreshOffset.revenue / 6), bookings: 380 },
+    ];
+  };
+
+  // 🔥 MOCKED DATA FETCH WITH DYNAMIC DATE RANGE
+  const fetchData = useCallback(async (range = dateRange, isSilent = false) => {
+    if (!isSilent) setLoading(true);
     try {
-      const mockData: DashboardData = {
-        total_hotels: 156,
-        total_hotel_admins: 168,
-        total_inactive_users: 14,
-        total_subscription_plans: 3,
-        total_revenue: "45,28,000",
-        hotel_growth_rate: 8.4,
-        revenue_growth_rate: 15.8,
-        hotel_admin_growth_rate: 10.2,
-        plan_growth_rate: 0
-      };
+      let mockData: DashboardData;
+      if (range === 'today') {
+        mockData = {
+          total_hotels: 3 + refreshOffset.hotels,
+          total_hotel_admins: 4 + refreshOffset.admins,
+          total_inactive_users: 1,
+          total_subscription_plans: 3,
+          total_revenue: (85400 + refreshOffset.revenue).toLocaleString('en-IN'),
+          hotel_growth_rate: 1.2,
+          revenue_growth_rate: 4.8,
+          hotel_admin_growth_rate: 2.1,
+          plan_growth_rate: 0,
+          inactive_user_growth_rate: 0
+        };
+      } else if (range === 'last7days') {
+        mockData = {
+          total_hotels: 24 + refreshOffset.hotels,
+          total_hotel_admins: 28 + refreshOffset.admins,
+          total_inactive_users: 3,
+          total_subscription_plans: 3,
+          total_revenue: (892000 + refreshOffset.revenue).toLocaleString('en-IN'),
+          hotel_growth_rate: 4.5,
+          revenue_growth_rate: 9.2,
+          hotel_admin_growth_rate: 6.0,
+          plan_growth_rate: 0,
+          inactive_user_growth_rate: -2.4
+        };
+      } else if (range === 'thisMonth') {
+        mockData = {
+          total_hotels: 112 + refreshOffset.hotels,
+          total_hotel_admins: 120 + refreshOffset.admins,
+          total_inactive_users: 8,
+          total_subscription_plans: 3,
+          total_revenue: (3245000 + refreshOffset.revenue).toLocaleString('en-IN'),
+          hotel_growth_rate: 7.1,
+          revenue_growth_rate: 12.4,
+          hotel_admin_growth_rate: 8.9,
+          plan_growth_rate: 0,
+          inactive_user_growth_rate: -4.1
+        };
+      } else {
+        mockData = {
+          total_hotels: 156 + refreshOffset.hotels,
+          total_hotel_admins: 168 + refreshOffset.admins,
+          total_inactive_users: 14,
+          total_subscription_plans: 3,
+          total_revenue: (4528000 + refreshOffset.revenue).toLocaleString('en-IN'),
+          hotel_growth_rate: 8.4,
+          revenue_growth_rate: 15.8,
+          hotel_admin_growth_rate: 10.2,
+          plan_growth_rate: 0,
+          inactive_user_growth_rate: -5.2
+        };
+      }
       
       setData(mockData);
       setPlans(INITIAL_PLANS);
     } catch (err) {
       console.error('Dashboard Error:', err);
     } finally {
-      setLoading(false);
+      if (!isSilent) setLoading(false);
     }
-  }, []);
+  }, [dateRange, refreshOffset]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    fetchData(dateRange, false);
+  }, [dateRange, fetchData]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await fetchData();
+    // Simulate real-time network latency
+    await new Promise(resolve => setTimeout(resolve, 800));
+    
+    setRefreshOffset(prev => ({
+      hotels: prev.hotels + Math.floor(Math.random() * 2) + 1,
+      admins: prev.admins + Math.floor(Math.random() * 2) + 1,
+      revenue: prev.revenue + Math.floor(Math.random() * 35000) + 15000
+    }));
+    
     setRefreshing(false);
+    toast({
+      title: "Data Refreshed",
+      description: "Super Admin dashboard statistics updated in real-time.",
+    });
   };
 
   const handleHotelApprove = (hotelId: string, planId: string, notes: string) => {
@@ -257,7 +356,7 @@ export default function SuperAdminDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-background">
+      <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-12 h-12 text-primary animate-spin" />
           <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs animate-pulse">Initializing HMS Intelligence...</p>
@@ -267,12 +366,12 @@ export default function SuperAdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-0 sm:p-2 text-foreground animate-fade-in">
+    <div className="p-3 sm:p-4 text-slate-800 dark:text-slate-100 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 px-4 py-4 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4 p-3 bg-white dark:bg-card rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
         <div>
-          <h1 className="text-3xl font-black tracking-tight text-gray-900 dark:text-white">SUPER ADMIN DASHBOARD</h1>
-          <p className="text-gray-600 dark:text-slate-400 mt-1">System-wide overview and management</p>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-gray-900 dark:text-white">SUPER ADMIN DASHBOARD</h1>
+          <p className="text-xs text-gray-600 dark:text-slate-400 mt-0.5">System-wide overview and management</p>
         </div>
         <div className="flex items-center gap-3">
           <Select 
@@ -303,31 +402,63 @@ export default function SuperAdminDashboard() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4"
       >
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Total Hotels" value={data?.total_hotels} sub="Registered Properties" icon={<Building2 className="w-5 h-5" />} trend="+8.4%" trendUp={true} onClick={() => navigate('/hotels')} />
+          <StatCard 
+            title="Total Hotels" 
+            value={data?.total_hotels} 
+            sub="Registered Properties" 
+            icon={<Building2 className="w-5 h-5" />} 
+            trend={data?.hotel_growth_rate ? `${data.hotel_growth_rate >= 0 ? '+' : ''}${data.hotel_growth_rate}%` : undefined} 
+            trendUp={true} 
+            onClick={() => navigate('/hotels')} 
+          />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Active User" value={data?.total_hotel_admins} sub="Administrative Access" icon={<UserCheck className="w-5 h-5" />} trend="+10.2%" trendUp={true} onClick={() => navigate('/hotel-admins?status=Active')} />
+          <StatCard 
+            title="Active User" 
+            value={data?.total_hotel_admins} 
+            sub="Administrative Access" 
+            icon={<UserCheck className="w-5 h-5" />} 
+            trend={data?.hotel_admin_growth_rate ? `${data.hotel_admin_growth_rate >= 0 ? '+' : ''}${data.hotel_admin_growth_rate}%` : undefined} 
+            trendUp={true} 
+            onClick={() => navigate('/hotel-admins?status=Active')} 
+          />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Inactive User" value={data?.total_inactive_users} sub="Pending Activation" icon={<Users className="w-5 h-5" />} trend="-5.2%" trendUp={false} onClick={() => navigate('/hotel-admins?status=Inactive')} />
+          <StatCard 
+            title="Inactive User" 
+            value={data?.total_inactive_users} 
+            sub="Pending Activation" 
+            icon={<Users className="w-5 h-5" />} 
+            trend={data?.inactive_user_growth_rate ? `${data.inactive_user_growth_rate >= 0 ? '+' : ''}${data.inactive_user_growth_rate}%` : undefined} 
+            trendUp={data?.inactive_user_growth_rate ? data.inactive_user_growth_rate > 0 : false} 
+            onClick={() => navigate('/hotel-admins?status=Inactive')} 
+          />
         </motion.div>
         <motion.div variants={itemVariants} className="h-full">
-          <StatCard title="Total Revenue" value={`₹ ${data?.total_revenue}`} sub="Platform Earnings" icon={<IndianRupee className="w-5 h-5" />} trend="+15.8%" trendUp={true} onClick={() => navigate('/reports')} />
+          <StatCard 
+            title="Total Revenue" 
+            value={`₹ ${data?.total_revenue}`} 
+            sub="Platform Earnings" 
+            icon={<IndianRupee className="w-5 h-5" />} 
+            trend={data?.revenue_growth_rate ? `${data.revenue_growth_rate >= 0 ? '+' : ''}${data.revenue_growth_rate}%` : undefined} 
+            trendUp={true} 
+            onClick={() => navigate('/reports')} 
+          />
         </motion.div>
       </motion.div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
+        <Card className="p-4">
+          <div className="flex items-center justify-between mb-2">
             <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Revenue Intelligence</h3>
             <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground bg-muted/50 px-3 py-1 rounded-full border border-border"><Filter className="w-3 h-3" /> Monthly Analysis</span>
           </div>
           <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={REVENUE_DATA}>
+            <LineChart data={getChartData()}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
               <XAxis dataKey="month" stroke="#9ca3af" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
               <YAxis stroke="#9ca3af" fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} tickFormatter={(v) => `₹${v/100000}L`} />
@@ -342,13 +473,13 @@ export default function SuperAdminDashboard() {
           </ResponsiveContainer>
         </Card>
 
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-8">
+        <Card className="p-4">
+          <div className="flex items-center justify-between mb-2">
             <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Booking Volume</h3>
             <span className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground bg-muted/50 px-3 py-1 rounded-full border border-border"><Filter className="w-3 h-3" /> Global Activity</span>
           </div>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={REVENUE_DATA}>
+            <BarChart data={getChartData()}>
               <defs>
                 <linearGradient id="colorBar" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#8b5cf6" stopOpacity={1}/>
@@ -370,16 +501,16 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* Alerts & Activities */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
+        <Card className="p-4">
+          <div className="flex items-center justify-between mb-2">
             <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Critical Alerts</h3>
-            <Button variant='ghost' className="text-primary font-black text-xs uppercase tracking-widest">Resolve All</Button>
+            <Button variant='ghost' className="text-primary font-black text-xs uppercase tracking-widest h-8">Resolve All</Button>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-2">
             {ALERTS.map((alert) => (
-              <div key={alert.id} className="flex items-start gap-4 p-4 rounded-2xl bg-card border border-border hover:bg-muted/50 transition-all cursor-pointer">
-                <div className={`p-3 rounded-xl ${alert.type === 'subscription' ? 'bg-purple-500/10 text-purple-500' : alert.type === 'payment' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
+              <div key={alert.id} className="flex items-start gap-3 p-2.5 rounded-xl bg-white dark:bg-card border border-slate-100 dark:border-border hover:bg-muted/50 transition-all cursor-pointer shadow-sm">
+                <div className={`p-2 rounded-xl ${alert.type === 'subscription' ? 'bg-purple-500/10 text-purple-500' : alert.type === 'payment' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
                   {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
                 </div>
                 <div className="flex-1">
@@ -397,21 +528,21 @@ export default function SuperAdminDashboard() {
           </div>
         </Card>
 
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-8">
+        <Card className="p-4">
+          <div className="flex items-center justify-between mb-2">
             <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Live Activity</h3>
-            <Button variant='ghost' className="text-primary font-black text-xs uppercase tracking-widest">Full Log</Button>
+            <Button variant='ghost' className="text-primary font-black text-xs uppercase tracking-widest h-8">Full Log</Button>
           </div>
-          <div className="space-y-6 relative before:absolute before:left-[19px] before:top-2 before:bottom-2 before:w-px before:bg-card/5">
+          <div className="space-y-2">
             {RECENT_ACTIVITIES.map((activity) => (
-              <div key={activity.id} className="flex gap-4 relative z-10">
-                <div className={cn("p-2.5 rounded-full bg-slate-900 border border-white/10", activity.color)}>
+              <div key={activity.id} className="flex items-start gap-3 p-2.5 rounded-xl bg-white dark:bg-card border border-slate-100 dark:border-border hover:bg-muted/50 transition-all cursor-pointer shadow-sm">
+                <div className={cn("p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800", activity.color)}>
                   <activity.icon className="w-4 h-4" />
                 </div>
-                <div className="flex-1 pb-4 border-b border-white/5 last:border-0">
-                  <div className="flex justify-between items-start mb-1">
+                <div className="flex-1">
+                  <div className="flex justify-between items-start mb-0.5">
                     <p className="text-sm font-bold text-foreground">
-                      {activity.user} <span className="text-muted-foreground font-medium">{activity.action}</span> {activity.entity}
+                      {activity.user} <span className="text-muted-foreground font-medium">{activity.action}</span> <span className="text-primary font-bold">{activity.entity}</span>
                     </p>
                     <span className="text-[10px] font-black uppercase text-muted-foreground whitespace-nowrap ml-4">{activity.time}</span>
                   </div>
@@ -427,12 +558,12 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* Hotel Subscriptions Section */}
-      <div className="mb-10">
+      <div className="mb-4">
         <PlanManagement plans={plans} onSave={handlePlanSave} />
       </div>
 
       {/* Footer */}
-      <div className="mt-12 text-center text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground pb-12">
+      <div className="mt-4 text-center text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground pb-4">
         HMS Cloud Intelligence Engine • v3.4.0 • Distributed via NP Digital
       </div>
 
