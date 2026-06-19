@@ -587,6 +587,522 @@ export default function Hotels() {
   const endIndex = Math.min(startIndex + rowsPerPage, filteredHotels.length);
   const paginatedHotels = filteredHotels.slice(startIndex, endIndex);
 
+  if (isModalOpen) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 bg-white min-h-screen animate-fade-in">
+        <div className="flex items-center gap-4 bg-white p-4 rounded-xl border-b border-slate-100 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(false)} className="rounded-full h-10 w-10 border border-slate-200">
+            <ChevronLeft className="h-6 w-6" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
+              {editingHotel ? "Update Hotel" : "Create Hotel"}
+            </h1>
+            <p className="text-slate-500 text-xs font-semibold">Enter hotel parameters and document nodes.</p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6 max-w-5xl">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
+            {/* Left Column */}
+            <div className="space-y-4">
+              {/* 1. Hotel Name */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Hotel Name:<span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.name} 
+                    onChange={(e) => handleChange('name', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 2. Email Id */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Email Id:<span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    type="email"
+                    value={formState.email} 
+                    onChange={(e) => handleChange('email', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 3. Address */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Address<span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.address} 
+                    onChange={(e) => handleChange('address', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 4. State */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  State<span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.state} 
+                    onChange={(e) => handleChange('state', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 5. Password */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Password<span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    type="password"
+                    value={formState.password} 
+                    onChange={(e) => handleChange('password', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                    placeholder="••••••••"
+                  />
+                </div>
+              </div>
+
+              {/* 6. Aadhar Card Number */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Aadhar Card Number
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.aadharNumber} 
+                    onChange={(e) => handleChange('aadharNumber', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 7. Pan Card File */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Pan Card
+                </label>
+                <div className="col-span-8">
+                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
+                    <input 
+                      type="file" 
+                      accept=".png"
+                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                      onChange={(e) => handleFileChange('panCard', e.target.files?.[0] || null)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 8. Aadhar Card Back File */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Aadhar Card Back
+                </label>
+                <div className="col-span-8">
+                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
+                    <input 
+                      type="file" 
+                      accept=".png"
+                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                      onChange={(e) => handleFileChange('aadharBack', e.target.files?.[0] || null)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 9. Police Verification File */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Police Verification
+                </label>
+                <div className="col-span-8">
+                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
+                    <input 
+                      type="file" 
+                      accept=".png"
+                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                      onChange={(e) => handleFileChange('policeVer', e.target.files?.[0] || null)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 10. Udyam Aadhar File */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  UDYAM AADHAR
+                </label>
+                <div className="col-span-8">
+                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
+                    <input 
+                      type="file" 
+                      accept=".png"
+                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                      onChange={(e) => handleFileChange('udyamAadhar', e.target.files?.[0] || null)}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column */}
+            <div className="space-y-4">
+              {/* 1. Owner Name */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Owner Name:<span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.adminName} 
+                    onChange={(e) => handleChange('adminName', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 2. Mobile */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Mobile<span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.phone_number} 
+                    onChange={(e) => handleChange('phone_number', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 3. City */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  City<span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.city} 
+                    onChange={(e) => handleChange('city', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 4. Zip Code */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Zip Code<span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.pincode} 
+                    onChange={(e) => handleChange('pincode', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 5. GST Number */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  GST Number
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.gstNumber} 
+                    onChange={(e) => handleChange('gstNumber', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 6. Pan Card No */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Pan Card No
+                </label>
+                <div className="col-span-8">
+                  <Input 
+                    value={formState.panNumber} 
+                    onChange={(e) => handleChange('panNumber', e.target.value)} 
+                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* 7. Aadhar Card Front File */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  Aadhar Card Front
+                </label>
+                <div className="col-span-8">
+                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
+                    <input 
+                      type="file" 
+                      accept=".png"
+                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                      onChange={(e) => handleFileChange('aadharFront', e.target.files?.[0] || null)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 8. GST Certificate File */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  GST Certificate
+                </label>
+                <div className="col-span-8">
+                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
+                    <input 
+                      type="file" 
+                      accept=".png"
+                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                      onChange={(e) => handleFileChange('gstCert', e.target.files?.[0] || null)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 9. DRDA Certificate File */}
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                  DRDA Certificate
+                </label>
+                <div className="col-span-8">
+                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
+                    <input 
+                      type="file" 
+                      accept=".png"
+                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                      onChange={(e) => handleFileChange('draCert', e.target.files?.[0] || null)}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Buttons Row */}
+          <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
+            <Button 
+              onClick={handleSubmit} 
+              disabled={isSubmitting}
+              className="bg-[#6b7280] hover:bg-[#4b5563] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+            >
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+            </Button>
+            <Button 
+              onClick={() => setIsModalOpen(false)} 
+              disabled={isSubmitting}
+              className="bg-[#1f2937] hover:bg-[#111827] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isAssignPlanModalOpen) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 bg-white min-h-screen animate-fade-in">
+        <div className="flex items-center gap-4 bg-white p-4 rounded-xl border-b border-slate-100 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => setIsAssignPlanModalOpen(false)} className="rounded-full h-10 w-10 border border-slate-200">
+            <ChevronLeft className="h-6 w-6" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Update Subscription</h1>
+            <p className="text-slate-500 text-xs font-semibold">Modify subscription details for {selectedHotel?.name}.</p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6 max-w-4xl">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
+            {/* Agency */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                Agency:<span className="text-red-500 ml-0.5">*</span>
+              </label>
+              <div className="col-span-8">
+                <Input 
+                  value={subFormState.agency} 
+                  onChange={(e) => handleSubFormChange('agency', e.target.value)} 
+                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                />
+              </div>
+            </div>
+
+            {/* Start Date */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                Start Date
+              </label>
+              <div className="col-span-8 relative">
+                <Input 
+                  type="date"
+                  value={subFormState.startDate} 
+                  onChange={(e) => handleSubFormChange('startDate', e.target.value)} 
+                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white pr-10"
+                />
+                <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* End Date */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                End Date
+              </label>
+              <div className="col-span-8 relative">
+                <Input 
+                  type="date"
+                  value={subFormState.endDate} 
+                  onChange={(e) => handleSubFormChange('endDate', e.target.value)} 
+                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white pr-10"
+                />
+                <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* Due Date */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                Due Date
+              </label>
+              <div className="col-span-8 relative">
+                <Input 
+                  type="date"
+                  value={subFormState.dueDate} 
+                  onChange={(e) => handleSubFormChange('dueDate', e.target.value)} 
+                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white pr-10"
+                />
+                <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* Amount */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                Amount
+              </label>
+              <div className="col-span-8">
+                <Input 
+                  type="number"
+                  value={subFormState.amount} 
+                  onChange={(e) => handleSubFormChange('amount', e.target.value)} 
+                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                />
+              </div>
+            </div>
+
+            {/* No Of Repo Agents */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                No Of Repo Agents
+              </label>
+              <div className="col-span-8">
+                <Input 
+                  type="number"
+                  value={subFormState.noOfRepoAgents} 
+                  onChange={(e) => handleSubFormChange('noOfRepoAgents', e.target.value)} 
+                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                />
+              </div>
+            </div>
+
+            {/* No Of Office Staff */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                No Of Office Staff
+              </label>
+              <div className="col-span-8">
+                <Input 
+                  type="number"
+                  value={subFormState.noOfOfficeStaff} 
+                  onChange={(e) => handleSubFormChange('noOfOfficeStaff', e.target.value)} 
+                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                />
+              </div>
+            </div>
+
+            {/* Per Repo Agent Amount */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                Per Repo Agent Amount
+              </label>
+              <div className="col-span-8">
+                <Input 
+                  type="number"
+                  value={subFormState.perRepoAgentAmount} 
+                  onChange={(e) => handleSubFormChange('perRepoAgentAmount', e.target.value)} 
+                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
+                />
+              </div>
+            </div>
+
+            {/* Status */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-4 font-semibold text-slate-700 text-sm">
+                Status
+              </label>
+              <div className="col-span-8">
+                <select 
+                  value={subFormState.status} 
+                  onChange={(e) => handleSubFormChange('status', e.target.value)}
+                  className="w-full bg-white border border-slate-200 h-10 rounded text-slate-800 text-sm font-semibold px-3 focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="Paid">Paid</option>
+                  <option value="Unpaid">Unpaid</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Expired">Expired</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Buttons Row */}
+          <div className="grid grid-cols-12 gap-4 pt-6 border-t border-slate-100">
+            <div className="col-span-4" />
+            <div className="col-span-8 flex gap-3">
+              <Button 
+                onClick={handleUpdateSubscription} 
+                className="bg-[#374151] hover:bg-[#1f2937] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+              >
+                Update
+              </Button>
+              <Button 
+                onClick={() => setIsAssignPlanModalOpen(false)} 
+                className="bg-[#0f172a] hover:bg-[#1e293b] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 p-0 sm:p-2 bg-white min-h-screen animate-fade-in">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-4 rounded-xl border-b border-slate-100">

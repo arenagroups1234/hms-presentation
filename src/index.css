@@ -91,7 +91,14 @@
     --sidebar-accent: 217.2 32.6% 17.5%;
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 217.2 32.6% 17.5%;
-    --sidebar-ring: 212.7 26.8% 83.9%;
+  }
+
+  .super-admin-theme {
+    --background: 45 33% 96% !important;
+  }
+
+  .dark .super-admin-theme {
+    --background: 36 9% 10% !important;
   }
 
   * {
@@ -100,6 +107,10 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -131,8 +142,12 @@
   }
 }
 
-html {
+html, #root {
   scroll-behavior: smooth;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 @media print {

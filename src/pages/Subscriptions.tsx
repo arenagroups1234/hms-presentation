@@ -41,7 +41,7 @@ interface SubscriptionPackage {
 export default function Subscriptions() {
   const [subscriptions, setSubscriptions] = useState<SubscriptionPackage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingPlan, setEditingPlan] = useState<SubscriptionPackage | null>(null);
   
@@ -86,12 +86,12 @@ export default function Subscriptions() {
         {
           id: '2',
           agency: 'Anurag Agency',
-          packageName: 'Monthly',
+          packageName: 'Growth Pro',
           description: 'Monthly Package',
           startDate: '2026-06-08',
           endDate: '2026-07-08',
           dueDate: '2026-06-25',
-          amount: 6000,
+          amount: 12000,
           noOfRepoAgents: 60,
           noOfOfficeStaff: 10,
           perRepoAgentAmount: 100,
@@ -112,7 +112,7 @@ export default function Subscriptions() {
     fetchData();
   }, [fetchData]);
 
-  const handleOpenModal = (sub?: SubscriptionPackage) => {
+  const handleOpenForm = (sub?: SubscriptionPackage) => {
     if (sub) {
       setEditingPlan(sub);
       setFormState({
@@ -144,13 +144,13 @@ export default function Subscriptions() {
         status: 'Paid'
       });
     }
-    setIsModalOpen(true);
+    setIsFormOpen(true);
   };
 
   const handleSubmit = async () => {
     try {
       if (!formState.agency || !formState.amount) {
-        toast({ title: "Validation Error", description: "Agency and Amount are required.", variant: "destructive" });
+        toast({ title: "Validation Error", description: "Hotel Name and Amount are required.", variant: "destructive" });
         return;
       }
       setIsSubmitting(true);
@@ -181,7 +181,7 @@ export default function Subscriptions() {
       }
       
       setIsSubmitting(false);
-      setIsModalOpen(false);
+      setIsFormOpen(false);
     } catch (err) {
       toast({ title: "Error", description: "Failed to save subscription.", variant: "destructive" });
       setIsSubmitting(false);
@@ -201,16 +201,231 @@ export default function Subscriptions() {
     return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
   };
 
+  if (isFormOpen) {
+    return (
+      <div className="p-6 space-y-6 animate-scale-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
+          <div className="flex items-center gap-3">
+            <Landmark className="h-6 w-6 text-slate-700" />
+            <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+              {editingPlan ? "Edit Hotel Subscription" : "Add Hotel Subscription"}
+            </h1>
+          </div>
+          <Button 
+            variant="outline"
+            onClick={() => setIsFormOpen(false)}
+            className="h-10 px-6 rounded-full border border-slate-200 dark:border-slate-700 font-bold text-xs"
+          >
+            Cancel & Go Back
+          </Button>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+          <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6 max-w-3xl mx-auto">
+            {/* 1. Hotel Identity */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                Hotel Name *
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Input 
+                  value={formState.agency} 
+                  onChange={(e) => setFormState({ ...formState, agency: e.target.value })} 
+                  className="h-11 rounded-xl border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold"
+                  placeholder="e.g. Grand Plaza Resort"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* 1b. Package Name */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                Package Name *
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Select value={formState.packageName} onValueChange={(val) => setFormState({ ...formState, packageName: val, description: `${val} Package` })}>
+                  <SelectTrigger className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold bg-white dark:bg-slate-900">
+                    <SelectValue placeholder="Monthly" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <SelectItem value="Monthly" className="text-sm font-semibold">Monthly</SelectItem>
+                    <SelectItem value="Quarterly" className="text-sm font-semibold">Quarterly</SelectItem>
+                    <SelectItem value="Half Yearly" className="text-sm font-semibold">Half Yearly</SelectItem>
+                    <SelectItem value="Yearly" className="text-sm font-semibold">Yearly</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* 2. Start Date */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                Start Date
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Input 
+                  type="date" 
+                  value={formState.startDate} 
+                  onChange={(e) => setFormState({ ...formState, startDate: e.target.value })} 
+                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
+                />
+              </div>
+            </div>
+
+            {/* 3. End Date */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                End Date
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Input 
+                  type="date" 
+                  value={formState.endDate} 
+                  onChange={(e) => setFormState({ ...formState, endDate: e.target.value })} 
+                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
+                />
+              </div>
+            </div>
+
+            {/* 4. Due Date */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                Due Date
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Input 
+                  type="date" 
+                  value={formState.dueDate} 
+                  onChange={(e) => setFormState({ ...formState, dueDate: e.target.value })} 
+                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
+                />
+              </div>
+            </div>
+
+            {/* 5. Amount */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                Amount (INR)
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Input 
+                  type="number" 
+                  value={formState.amount} 
+                  onChange={(e) => setFormState({ ...formState, amount: e.target.value })} 
+                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
+                  placeholder="6000"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* 6. No Of Repo Agents */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                No Of Repo Agents
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Input 
+                  type="number" 
+                  value={formState.noOfRepoAgents} 
+                  onChange={(e) => setFormState({ ...formState, noOfRepoAgents: e.target.value })} 
+                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
+                  placeholder="80"
+                />
+              </div>
+            </div>
+
+            {/* 7. No Of Office Staff */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                No Of Office Staff
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Input 
+                  type="number" 
+                  value={formState.noOfOfficeStaff} 
+                  onChange={(e) => setFormState({ ...formState, noOfOfficeStaff: e.target.value })} 
+                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
+                  placeholder="20"
+                />
+              </div>
+            </div>
+
+            {/* 8. Per Repo Agent Amount */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                Per Repo Agent Amount
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Input 
+                  type="number" 
+                  value={formState.perRepoAgentAmount} 
+                  onChange={(e) => setFormState({ ...formState, perRepoAgentAmount: e.target.value })} 
+                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
+                  placeholder="120"
+                />
+              </div>
+            </div>
+
+            {/* 9. Status */}
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+                Status
+              </label>
+              <div className="col-span-12 md:col-span-9">
+                <Select value={formState.status} onValueChange={(val) => setFormState({ ...formState, status: val })}>
+                  <SelectTrigger className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold bg-white dark:bg-slate-900">
+                    <SelectValue placeholder="Paid" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded border-slate-200 bg-white dark:bg-slate-900">
+                    <SelectItem value="Paid" className="text-sm font-semibold">Paid</SelectItem>
+                    <SelectItem value="Unpaid" className="text-sm font-semibold">Unpaid</SelectItem>
+                    <SelectItem value="Initialize" className="text-sm font-semibold">Initialize</SelectItem>
+                    <SelectItem value="Pending" className="text-sm font-semibold">Pending</SelectItem>
+                    <SelectItem value="Expired" className="text-sm font-semibold">Expired</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Buttons Row */}
+            <div className="grid grid-cols-12 gap-4 pt-6 border-t border-border/40">
+              <div className="col-span-12 md:col-span-3" />
+              <div className="col-span-12 md:col-span-9 flex gap-3">
+                <Button 
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 py-2 h-11 text-sm min-w-[120px]"
+                >
+                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (editingPlan ? 'Update' : 'Save')}
+                </Button>
+                <Button 
+                  type="button"
+                  onClick={() => setIsFormOpen(false)} 
+                  disabled={isSubmitting}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 py-2 h-11 text-sm min-w-[120px]"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="p-6 space-y-6 animate-fade-in">
+    <div className="p-3 space-y-3 animate-fade-in">
       {/* Title Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-6 rounded-2xl shadow-sm border border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-card p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
         <div className="flex items-center gap-3">
-          <User className="h-6 w-6 text-slate-700" />
+          <Landmark className="h-6 w-6 text-slate-700" />
           <h1 className="text-xl font-bold text-slate-800 tracking-tight">Hotel Subscription List</h1>
         </div>
         <Button 
-          onClick={() => handleOpenModal()} 
+          onClick={() => handleOpenForm()} 
           className="h-10 px-6 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded-full font-bold text-xs uppercase tracking-wider transition-all"
         >
           Add New Subscription
@@ -228,6 +443,7 @@ export default function Subscriptions() {
               <thead>
                 <tr className="bg-muted/10 text-muted-foreground text-[10px] font-black uppercase tracking-widest text-left border-b border-border">
                   <th className="px-6 py-5 w-16 text-center">Id</th>
+                  <th className="px-6 py-5">Hotel Name</th>
                   <th className="px-6 py-5">Package Name</th>
                   <th className="px-6 py-5">Description</th>
                   <th className="px-6 py-5">Start Date</th>
@@ -241,7 +457,7 @@ export default function Subscriptions() {
               <tbody className="divide-y divide-slate-100">
                 {subscriptions.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
+                    <td colSpan={10} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
                       No subscription records found.
                     </td>
                   </tr>
@@ -252,6 +468,9 @@ export default function Subscriptions() {
                         {sub.id}
                       </td>
                       <td className="px-6 py-4 font-bold text-slate-800 text-sm">
+                        {sub.agency}
+                      </td>
+                      <td className="px-6 py-4 font-bold text-slate-800 text-sm text-indigo-600 dark:text-indigo-400">
                         {sub.packageName}
                       </td>
                       <td className="px-6 py-4 font-bold text-slate-500 text-sm">
@@ -278,7 +497,7 @@ export default function Subscriptions() {
                             variant="ghost" 
                             size="icon" 
                             className="h-8 w-8 rounded bg-[#3a3a3a] hover:bg-[#4a4a4a] text-white flex items-center justify-center p-0" 
-                            onClick={() => handleOpenModal(sub)}
+                            onClick={() => handleOpenForm(sub)}
                             title="Edit"
                           >
                             <Pencil className="h-4 w-4" />
@@ -307,186 +526,6 @@ export default function Subscriptions() {
           </div>
         </div>
       )}
-
-      {/* Subscription Form Modal - Side-by-side labels & inputs */}
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-4xl p-0 overflow-hidden bg-white rounded-lg border">
-          <DialogHeader className="p-6 pb-2">
-            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-slate-800 border-b pb-4">
-              <Landmark className="h-5.5 w-5.5 text-slate-700" />
-              <span>{editingPlan ? "Edit Hotel Subscription" : "Add Hotel Subscription"}</span>
-            </DialogTitle>
-          </DialogHeader>
-          
-          <div className="p-6 pt-2 space-y-4">
-            {/* 1. Hotel */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                Hotel
-              </label>
-              <div className="col-span-9">
-                <Input 
-                  value={formState.agency} 
-                  onChange={(e) => setFormState({ ...formState, agency: e.target.value })} 
-                  className="h-10 rounded border-slate-200 bg-slate-50/50 focus:bg-white text-slate-800 text-sm font-semibold"
-                  placeholder="e.g. Sri Guru Raghavendra Associates"
-                />
-              </div>
-            </div>
-
-            {/* 2. Start Date */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                Start Date
-              </label>
-              <div className="col-span-9">
-                <Input 
-                  type="date" 
-                  value={formState.startDate} 
-                  onChange={(e) => setFormState({ ...formState, startDate: e.target.value })} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold"
-                />
-              </div>
-            </div>
-
-            {/* 3. End Date */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                End Date
-              </label>
-              <div className="col-span-9">
-                <Input 
-                  type="date" 
-                  value={formState.endDate} 
-                  onChange={(e) => setFormState({ ...formState, endDate: e.target.value })} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold"
-                />
-              </div>
-            </div>
-
-            {/* 4. Due Date */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                Due Date
-              </label>
-              <div className="col-span-9">
-                <Input 
-                  type="date" 
-                  value={formState.dueDate} 
-                  onChange={(e) => setFormState({ ...formState, dueDate: e.target.value })} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold"
-                />
-              </div>
-            </div>
-
-            {/* 5. Amount */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                Amount
-              </label>
-              <div className="col-span-9">
-                <Input 
-                  type="number" 
-                  value={formState.amount} 
-                  onChange={(e) => setFormState({ ...formState, amount: e.target.value })} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold"
-                  placeholder="6000"
-                />
-              </div>
-            </div>
-
-            {/* 6. No Of Repo Agents */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                No Of Repo Agents
-              </label>
-              <div className="col-span-9">
-                <Input 
-                  type="number" 
-                  value={formState.noOfRepoAgents} 
-                  onChange={(e) => setFormState({ ...formState, noOfRepoAgents: e.target.value })} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold"
-                  placeholder="80"
-                />
-              </div>
-            </div>
-
-            {/* 7. No Of Office Staff */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                No Of Office Staff
-              </label>
-              <div className="col-span-9">
-                <Input 
-                  type="number" 
-                  value={formState.noOfOfficeStaff} 
-                  onChange={(e) => setFormState({ ...formState, noOfOfficeStaff: e.target.value })} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold"
-                  placeholder="20"
-                />
-              </div>
-            </div>
-
-            {/* 8. Per Repo Agent Amount */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                Per Repo Agent Amount
-              </label>
-              <div className="col-span-9">
-                <Input 
-                  type="number" 
-                  value={formState.perRepoAgentAmount} 
-                  onChange={(e) => setFormState({ ...formState, perRepoAgentAmount: e.target.value })} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold"
-                  placeholder="120"
-                />
-              </div>
-            </div>
-
-            {/* 9. Status */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-3 font-semibold text-slate-700 text-sm">
-                Status
-              </label>
-              <div className="col-span-9">
-                <Select value={formState.status} onValueChange={(val) => setFormState({ ...formState, status: val })}>
-                  <SelectTrigger className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white">
-                    <SelectValue placeholder="Paid" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded border-slate-200 bg-white">
-                    <SelectItem value="Paid" className="text-sm font-semibold">Paid</SelectItem>
-                    <SelectItem value="Unpaid" className="text-sm font-semibold">Unpaid</SelectItem>
-                    <SelectItem value="Initialize" className="text-sm font-semibold">Initialize</SelectItem>
-                    <SelectItem value="Pending" className="text-sm font-semibold">Pending</SelectItem>
-                    <SelectItem value="Expired" className="text-sm font-semibold">Expired</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Buttons Row */}
-            <div className="grid grid-cols-12 gap-4 pt-4">
-              <div className="col-span-3" />
-              <div className="col-span-9 flex gap-3">
-                <Button 
-                  onClick={handleSubmit} 
-                  disabled={isSubmitting}
-                  className="bg-[#3e3e3e] hover:bg-[#4e4e4e] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center"
-                >
-                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (editingPlan ? 'Update' : 'Save')}
-                </Button>
-                <Button 
-                  onClick={() => setIsModalOpen(false)} 
-                  disabled={isSubmitting}
-                  className="bg-[#121c2c] hover:bg-[#1e2e46] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center"
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

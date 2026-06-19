@@ -26,10 +26,10 @@ const Support = () => {
   const { toast } = useToast();
 
   const [tickets, setTickets] = useState([
-    { id: 'REQ-1024', subject: 'Billing Issue - Grand Palace', status: 'Pending', priority: 'High', date: '2026-06-12', user: 'Amit Sharma', description: 'We are facing a billing calculation error for our recent invoices.' },
-    { id: 'REQ-1025', subject: 'Login problem for staff', status: 'In Progress', priority: 'Medium', date: '2026-06-11', user: 'Suresh Raina', description: 'Some of our front desk staff are unable to login to the system.' },
-    { id: 'REQ-1026', subject: 'Request for custom report', status: 'Closed', priority: 'Low', date: '2026-06-10', user: 'Priya Singh', description: 'We need a custom formatted report for our monthly audit.' },
-    { id: 'REQ-1027', subject: 'API Integration failed', status: 'Pending', priority: 'High', date: '2026-06-12', user: 'Vikram Seth', description: 'Our third-party booking engine integration is failing with a 500 error.' },
+    { id: 'REQ-1024', subject: 'Billing Issue - Grand Palace', status: 'Pending', priority: 'High', date: '2026-06-12', user: 'Amit Sharma', hotelName: 'Grand Palace Hotel', hotelId: 'hotel-1', description: 'We are facing a billing calculation error for our recent invoices.' },
+    { id: 'REQ-1025', subject: 'Login problem for staff', status: 'In Progress', priority: 'Medium', date: '2026-06-11', user: 'Suresh Raina', hotelName: 'Ocean View Resort', hotelId: 'hotel-2', description: 'Some of our front desk staff are unable to login to the system.' },
+    { id: 'REQ-1026', subject: 'Request for custom report', status: 'Closed', priority: 'Low', date: '2026-06-10', user: 'Priya Singh', hotelName: 'Mountain Lodge', hotelId: 'hotel-3', description: 'We need a custom formatted report for our monthly audit.' },
+    { id: 'REQ-1027', subject: 'API Integration failed', status: 'Pending', priority: 'High', date: '2026-06-12', user: 'Vikram Seth', hotelName: 'City Center Inn', hotelId: 'hotel-4', description: 'Our third-party booking engine integration is failing with a 500 error.' },
   ]);
 
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
@@ -60,6 +60,62 @@ const Support = () => {
     if (selectedTicket?.id === ticketId) {
       setSelectedTicket(prev => prev ? { ...prev, status: 'Accepted' } : null);
     }
+
+    // Find the ticket to get details for notification
+    const ticket = tickets.find(t => t.id === ticketId);
+    if (ticket) {
+      const heading = "Support Request Accepted";
+      const message = `Your support request ${ticket.id} (${ticket.subject}) has been accepted by the Super Admin.`;
+      const hotelId = ticket.hotelId || 'hotel-1';
+      const hotelName = ticket.hotelName || 'Grand Palace Hotel';
+      
+      const payload = {
+        title: heading,
+        message: message,
+        level: "success",
+        is_read: false,
+        created_by: "super_admin",
+        target_hotel: hotelId,
+        hotel_name: hotelName
+      };
+
+      const token = localStorage.getItem("auth-token");
+      const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+      const headers = {
+        "Content-Type": "application/json",
+        Authorization: `Token ${token}`,
+      };
+
+      fetch(`${BASE_URL}/api/superadmin/notifications/notify_single_hotel/`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      })
+      .then(res => {
+        if (!res.ok) throw new Error();
+        console.log("Notification sent successfully to server");
+      })
+      .catch(err => {
+        console.warn("API call failed, saving notification to local storage", err);
+      })
+      .finally(() => {
+        const localNotifs = localStorage.getItem('hms-notifications');
+        const notifs = localNotifs ? JSON.parse(localNotifs) : [];
+        const newNotif = {
+          id: `notif-${Math.floor(Math.random() * 100000)}`,
+          title: heading,
+          message: message,
+          level: "success",
+          is_read: false,
+          created_at: new Date().toISOString(),
+          hotelId: hotelId,
+          type: "staff"
+        };
+        notifs.unshift(newNotif);
+        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
+      });
+    }
+
     toast({ 
       title: 'Request Accepted', 
       description: 'The support request has been accepted. A notification has been sent to the user.' 
@@ -110,31 +166,33 @@ const Support = () => {
   const filteredTickets = tickets.filter(ticket => 
     ticket.subject.toLowerCase().includes(searchTerm.toLowerCase()) || 
     ticket.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    ticket.user.toLowerCase().includes(searchTerm.toLowerCase())
+    ticket.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (ticket.hotelName && ticket.hotelName.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   return (
-    <div className="p-6 space-y-6 animate-fade-in">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+    <div className="p-3 space-y-3 animate-fade-in">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-3 p-4 bg-white dark:bg-card rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
         <div>
-          <h1 className="text-3xl font-black tracking-tight text-foreground">Support Requests</h1>
-          <p className="text-muted-foreground">Manage and resolve technical support requests.</p>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">Support Requests</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Manage and resolve technical support requests.</p>
         </div>
-        <div className="flex gap-2 w-full md:w-auto">
-          <div className="relative flex-1 md:w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+        <div className="flex gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
             <Input 
-              className="pl-10" 
+              className="pl-9 h-9 text-xs" 
               placeholder="Search requests..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button>Export</Button>
+          <Button size="sm" className="h-9 font-bold text-xs">Export</Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           { label: 'Total Request', value: tickets.length.toString(), icon: MessageSquare, color: 'text-blue-500' },
           { label: 'Pending', value: tickets.filter(t => t.status === 'Pending').length.toString(), icon: AlertCircle, color: 'text-red-500' },
@@ -168,6 +226,7 @@ const Support = () => {
                 <tr className="bg-muted/30 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
                   <th className="px-6 py-4">Request ID</th>
                   <th className="px-6 py-4">User</th>
+                  <th className="px-6 py-4">Hotel</th>
                   <th className="px-6 py-4">Subject</th>
                   <th className="px-6 py-4">Status</th>
                   <th className="px-6 py-4">Priority</th>
@@ -186,6 +245,9 @@ const Support = () => {
                         </div>
                         <span className="text-sm font-bold">{ticket.user}</span>
                       </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="text-sm font-semibold text-foreground/80">{ticket.hotelName || 'N/A'}</span>
                     </td>
                     <td className="px-6 py-4 text-sm font-medium">{ticket.subject}</td>
                     <td className="px-6 py-4">{getStatusBadge(ticket.status)}</td>
@@ -274,7 +336,7 @@ const Support = () => {
                   </tr>
                 )) : (
                   <tr>
-                    <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground font-bold text-sm">
+                    <td colSpan={8} className="px-6 py-8 text-center text-muted-foreground font-bold text-sm">
                       No support requests found.
                     </td>
                   </tr>
@@ -300,6 +362,10 @@ const Support = () => {
               <div className="space-y-2">
                 <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">User</Label>
                 <div className="font-bold">{selectedTicket.user}</div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Hotel</Label>
+                <div className="font-bold text-primary">{selectedTicket.hotelName || 'N/A'}</div>
               </div>
               <div className="space-y-2">
                 <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Date</Label>

@@ -210,7 +210,7 @@ const QuickReportCard = ({
   onClick: () => void;
 }) => (
   <Card 
-    className="hover:shadow-lg transition-all cursor-pointer border-none shadow-sm group bg-card/60 backdrop-blur-sm hover:scale-[1.02] duration-200"
+    className="hover:shadow-lg transition-all cursor-pointer border border-slate-100 dark:border-border/40 shadow-sm group bg-white dark:bg-card hover:scale-[1.02] duration-200"
     onClick={onClick}
   >
     <CardContent className="p-4 flex items-center gap-4">
@@ -413,26 +413,28 @@ export default function Reports() {
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="p-6 space-y-8 pb-10 bg-white min-h-screen"
+      className="p-3 space-y-3 pb-6 animate-fade-in"
     >
-      <PageHeader
-        title="Reports & Analytics"
-        description="Comprehensive operational intelligence and financial insights"
-      >
+      {/* Header Section */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-3 p-4 bg-white dark:bg-card rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground uppercase">Reports & Analytics</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Comprehensive operational intelligence and financial insights</p>
+        </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="h-9" onClick={handlePrint}>
+          <Button variant="outline" size="sm" className="h-9 font-bold text-xs" onClick={handlePrint}>
             <Download className="h-4 w-4 mr-2" /> PDF
           </Button>
-          <Button variant="outline" size="sm" className="h-9" onClick={handleExportExcel}>
+          <Button variant="outline" size="sm" className="h-9 font-bold text-xs" onClick={handleExportExcel}>
             <FileText className="h-4 w-4 mr-2" /> Excel
           </Button>
-          <Button variant="outline" size="sm" className="h-9" onClick={handlePrint}>
+          <Button variant="outline" size="sm" className="h-9 font-bold text-xs" onClick={handlePrint}>
             <Printer className="h-4 w-4 mr-2" /> Print
           </Button>
         </div>
-      </PageHeader>
+      </div>
 
-      <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-3 grid-cols-1 md:grid-cols-3 lg:grid-cols-6">
         {currentStats.map((stat, i) => {
           const IconComponent = 
             stat.icon === 'dollar' ? DollarSign :
@@ -447,14 +449,14 @@ export default function Reports() {
               value={stat.value} 
               icon={<IconComponent className={stat.colorClass} />} 
               trend={stat.trend} 
-              className="border-none shadow-md" 
+              className="border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-2xl" 
             />
           );
         })}
       </div>
 
-      <Card className="border-none shadow-sm bg-card/50 backdrop-blur-md">
-        <CardContent className="p-6">
+      <Card className="border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-2xl">
+        <CardContent className="p-4">
           <div className="grid gap-4 md:grid-cols-5">
             <div>
               <Label className="text-[10px] uppercase font-bold text-muted-foreground mb-1 block">Module</Label>
@@ -503,11 +505,11 @@ export default function Reports() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        <Card className="lg:col-span-2 border-none shadow-xl glassmorphism">
-          <CardHeader className="flex flex-row items-center justify-between">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2 border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-2xl">
+          <CardHeader className="flex flex-row items-center justify-between p-4 pb-0">
             <div>
-              <CardTitle className="text-lg font-black uppercase tracking-tight">{currentConfig.title}</CardTitle>
+              <CardTitle className="text-base font-black uppercase tracking-tight">{currentConfig.title}</CardTitle>
               <p className="text-xs text-muted-foreground">{currentConfig.subtitle}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -519,7 +521,7 @@ export default function Reports() {
               ))}
             </div>
           </CardHeader>
-          <CardContent className="h-[350px]">
+          <CardContent className="h-[320px] p-4 pt-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={currentConfig.data}>
                 <defs>
@@ -539,10 +541,10 @@ export default function Reports() {
           </CardContent>
         </Card>
 
-        <div className="space-y-8">
-          <Card className="border-none shadow-xl glassmorphism">
-            <CardHeader><CardTitle className="text-sm font-black uppercase tracking-widest">{currentConfig.pieTitle}</CardTitle></CardHeader>
-            <CardContent className="h-[250px]">
+        <div className="space-y-4">
+          <Card className="border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-2xl">
+            <CardHeader className="p-4 pb-0"><CardTitle className="text-xs font-black uppercase tracking-widest">{currentConfig.pieTitle}</CardTitle></CardHeader>
+            <CardContent className="h-[260px] p-4">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={currentConfig.pieData} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
@@ -557,8 +559,8 @@ export default function Reports() {
         </div>
       </div>
 
-      <div className="space-y-4 pt-4">
-        <h3 className="text-xl font-black uppercase tracking-tighter text-slate-800">Quick Report Access</h3>
+      <div className="space-y-3 pt-2">
+        <h3 className="text-lg font-black uppercase tracking-tight text-slate-800">Quick Report Access</h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <QuickReportCard title="Daily Revenue" icon={DollarSign} color="bg-emerald-500" onClick={() => handleQuickAccess("Daily Revenue", "revenue", "all", true)} />
           <QuickReportCard title="Occupancy Summary" icon={BedDouble} color="bg-blue-500" onClick={() => handleQuickAccess("Occupancy Summary", "occupancy", "front-office")} />

@@ -62,19 +62,45 @@ export default function RestaurantNotifications() {
         method: "GET",
         headers,
       });
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setNotifications(data);
-      } else if (Array.isArray(data?.data)) {
-        setNotifications(data.data);
-      } else if (Array.isArray(data?.results)) {
-        setNotifications(data.results);
+      const data = await res.ok ? await res.json() : null;
+      if (data) {
+        if (Array.isArray(data)) {
+          setNotifications(data);
+        } else if (Array.isArray(data?.data)) {
+          setNotifications(data.data);
+        } else if (Array.isArray(data?.results)) {
+          setNotifications(data.results);
+        } else {
+          setNotifications([]);
+        }
       } else {
-        setNotifications([]);
+        throw new Error();
       }
     } catch (err) {
-      console.error("Error fetching notifications", err);
-      setNotifications([]);
+      console.error("Error fetching notifications, loading from local storage:", err);
+      const localNotifs = localStorage.getItem('hms-notifications');
+      if (localNotifs) {
+        const notifs = JSON.parse(localNotifs);
+        const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
+        if (isSuperAdmin) {
+          setNotifications(notifs);
+        } else {
+          setNotifications(notifs.filter((n: any) => !n.hotelId || n.hotelId === userHotelId));
+        }
+      } else {
+        const defaultNotifs = [
+          { id: '1', title: 'System Update', message: 'The HMS grid has been updated to version 2.4.', level: 'info', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'info' },
+          { id: '2', title: 'New Booking', message: 'A new reservation has been confirmed for Grand Plaza.', level: 'success', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'order' },
+          { id: '3', title: 'Security Alert', message: 'Multiple failed login attempts detected in Sector 7.', level: 'warning', is_read: true, created_at: new Date().toISOString(), hotelId: 'hotel-2', type: 'inventory' }
+        ];
+        localStorage.setItem('hms-notifications', JSON.stringify(defaultNotifs));
+        const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
+        if (isSuperAdmin) {
+          setNotifications(defaultNotifs);
+        } else {
+          setNotifications(defaultNotifs.filter((n: any) => !n.hotelId || n.hotelId === userHotelId));
+        }
+      }
     } finally {
       setLoading(false);
     }
@@ -96,9 +122,19 @@ export default function RestaurantNotifications() {
       });
       if (res.ok) {
         fetchNotifications();
+      } else {
+        throw new Error();
       }
     } catch (err) {
-      console.error("Error marking notification as read:", err);
+      console.error("Error marking notification as read offline:", err);
+      const localNotifs = localStorage.getItem('hms-notifications');
+      if (localNotifs) {
+        const notifs = JSON.parse(localNotifs).map((n: any) => 
+          String(n.id) === String(id) ? { ...n, is_read: true } : n
+        );
+        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
+        fetchNotifications();
+      }
     }
   };
 
@@ -118,9 +154,23 @@ export default function RestaurantNotifications() {
       });
       if (res.ok) {
         fetchNotifications();
+      } else {
+        throw new Error();
       }
     } catch (err) {
-      console.error("Error marking all notifications as read:", err);
+      console.error("Error marking all notifications as read offline:", err);
+      const localNotifs = localStorage.getItem('hms-notifications');
+      if (localNotifs) {
+        const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
+        const notifs = JSON.parse(localNotifs).map((n: any) => {
+          if (isSuperAdmin || !n.hotelId || n.hotelId === userHotelId) {
+            return { ...n, is_read: true };
+          }
+          return n;
+        });
+        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
+        fetchNotifications();
+      }
     }
   };
 
@@ -138,7 +188,17 @@ export default function RestaurantNotifications() {
       );
       fetchNotifications();
     } catch (err) {
-      console.error("Error clearing notifications:", err);
+      console.error("Error clearing notifications offline:", err);
+      const localNotifs = localStorage.getItem('hms-notifications');
+      if (localNotifs) {
+        const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
+        const notifs = JSON.parse(localNotifs).filter((n: any) => {
+          if (isSuperAdmin) return false;
+          return n.hotelId && n.hotelId !== userHotelId;
+        });
+        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
+        fetchNotifications();
+      }
     } finally {
       setLoading(false);
     }
@@ -146,13 +206,20 @@ export default function RestaurantNotifications() {
 
   const deleteNotificationAPI = async (id: number) => {
     try {
-      await fetch(`${apiUrl}${id}/`, {
+      const res = await fetch(`${apiUrl}${id}/`, {
         method: "DELETE",
         headers,
       });
+      if (!res.ok) throw new Error();
       fetchNotifications();
     } catch (err) {
-      console.error(err);
+      console.error("Error deleting notification offline:", err);
+      const localNotifs = localStorage.getItem('hms-notifications');
+      if (localNotifs) {
+        const notifs = JSON.parse(localNotifs).filter((n: any) => String(n.id) !== String(id));
+        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
+        fetchNotifications();
+      }
     }
   };
 
