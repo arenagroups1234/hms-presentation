@@ -40,9 +40,7 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Filter,
-  Smartphone,
-  X
+  Filter
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn, exportToCSV } from '@/lib/utils';
