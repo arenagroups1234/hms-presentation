@@ -167,8 +167,8 @@ export function DataTable<T extends { id?: string | number }>({
 
       {/* Pagination */}
       {filteredData.length > 0 && (
-        <div className="flex items-center justify-center sm:justify-between  ">
-          <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground dark:text-slate-100">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-3.5 px-4 border-t border-slate-200/60 dark:border-slate-800/80 mt-2.5">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-slate-100">
             <span>Rows per page:</span>
             <Select
               value={String(pageSize)}

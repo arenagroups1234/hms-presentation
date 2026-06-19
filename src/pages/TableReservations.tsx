@@ -20,9 +20,162 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ModalForm } from '@/components/common/ModalForm';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 
 const TableReservations = () => {
   const { toast } = useToast();
+
+  const getChairColor = (status: string) => {
+    switch (status) {
+      case 'available': return 'bg-emerald-400 dark:bg-emerald-600 shadow-emerald-100/50';
+      case 'occupied': return 'bg-red-400 dark:bg-red-600 shadow-red-100/50';
+      case 'reserved': return 'bg-blue-400 dark:bg-blue-600 shadow-blue-100/50';
+      case 'maintenance': return 'bg-orange-400 dark:bg-orange-600 shadow-orange-100/50';
+      default: return 'bg-slate-400 dark:bg-slate-600';
+    }
+  };
+
+  const renderChairs = (capacity: number, isRound: boolean, status: RestaurantTable['status']) => {
+    const chairsCount = Math.min(capacity, 10);
+    const chairs = [];
+    const chairColorClass = getChairColor(status);
+    
+    if (isRound) {
+      for (let i = 0; i < chairsCount; i++) {
+        const angle = (i * 360) / chairsCount;
+        const radius = 46; // Distance in pixels from the center
+        const x = Math.cos((angle * Math.PI) / 180) * radius;
+        const y = Math.sin((angle * Math.PI) / 180) * radius;
+        
+        chairs.push(
+          <div 
+            key={i}
+            style={{
+              transform: `translate(${x}px, ${y}px)`,
+            }}
+            className={cn(
+              "absolute w-3.5 h-3.5 rounded-full border border-white dark:border-slate-800 shadow-sm top-[44%] left-[44%] transition-all duration-300",
+              chairColorClass
+            )}
+          />
+        );
+      }
+    } else {
+      // Rectangular table chairs layout
+      const topBottomCount = Math.max(2, Math.floor(chairsCount * 0.75));
+      const leftRightCount = Math.max(0, chairsCount - topBottomCount);
+
+      // Top Edge Chairs
+      const topCount = Math.ceil(topBottomCount / 2);
+      for (let i = 0; i < topCount; i++) {
+        const leftPercent = topCount === 1 ? 50 : 20 + (i * 60) / (topCount - 1);
+        chairs.push(
+          <div 
+            key={`top-${i}`} 
+            style={{ left: `${leftPercent}%` }}
+            className={cn(
+              "absolute w-3.5 h-3.5 rounded-sm border border-white dark:border-slate-800 shadow-sm -top-1.5 transform -translate-x-1/2 transition-all duration-300",
+              chairColorClass
+            )} 
+          />
+        );
+      }
+
+      // Bottom Edge Chairs
+      const bottomCount = Math.floor(topBottomCount / 2);
+      for (let i = 0; i < bottomCount; i++) {
+        const leftPercent = bottomCount === 1 ? 50 : 20 + (i * 60) / (bottomCount - 1);
+        chairs.push(
+          <div 
+            key={`bottom-${i}`} 
+            style={{ left: `${leftPercent}%` }}
+            className={cn(
+              "absolute w-3.5 h-3.5 rounded-sm border border-white dark:border-slate-800 shadow-sm -bottom-1.5 transform -translate-x-1/2 transition-all duration-300",
+              chairColorClass
+            )} 
+          />
+        );
+      }
+
+      // Left Edge Chairs
+      const leftCount = Math.ceil(leftRightCount / 2);
+      for (let i = 0; i < leftCount; i++) {
+        const topPercent = leftCount === 1 ? 50 : 25 + (i * 50) / (leftCount - 1);
+        chairs.push(
+          <div 
+            key={`left-${i}`} 
+            style={{ top: `${topPercent}%` }}
+            className={cn(
+              "absolute w-3.5 h-3.5 rounded-sm border border-white dark:border-slate-800 shadow-sm -left-1.5 transform -translate-y-1/2 transition-all duration-300",
+              chairColorClass
+            )} 
+          />
+        );
+      }
+
+      // Right Edge Chairs
+      const rightCount = Math.floor(leftRightCount / 2);
+      for (let i = 0; i < rightCount; i++) {
+        const topPercent = rightCount === 1 ? 50 : 25 + (i * 50) / (rightCount - 1);
+        chairs.push(
+          <div 
+            key={`right-${i}`} 
+            style={{ top: `${topPercent}%` }}
+            className={cn(
+              "absolute w-3.5 h-3.5 rounded-sm border border-white dark:border-slate-800 shadow-sm -right-1.5 transform -translate-y-1/2 transition-all duration-300",
+              chairColorClass
+            )} 
+          />
+        );
+      }
+    }
+    return chairs;
+  };
+
+  const handleMouseDown = (e: React.MouseEvent, tableId: string) => {
+    // Stop dragging if clicking on hover overlay buttons
+    if ((e.target as HTMLElement).closest('.action-button')) {
+      return;
+    }
+    
+    e.preventDefault();
+    const element = e.currentTarget as HTMLDivElement;
+    
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const initialLeft = element.offsetLeft;
+    const initialTop = element.offsetTop;
+    
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      const deltaX = moveEvent.clientX - startX;
+      const deltaY = moveEvent.clientY - startY;
+      
+      const containerWidth = element.parentElement?.clientWidth || 800;
+      const containerHeight = element.parentElement?.clientHeight || 500;
+      
+      const newLeft = Math.max(0, Math.min(containerWidth - 112, initialLeft + deltaX));
+      const newTop = Math.max(0, Math.min(containerHeight - 112, initialTop + deltaY));
+      
+      element.style.left = `${newLeft}px`;
+      element.style.top = `${newTop}px`;
+    };
+    
+    const handleMouseUp = () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      
+      const finalLeft = element.offsetLeft;
+      const finalTop = element.offsetTop;
+      
+      setTables(prev => prev.map(t => t.id === tableId ? {
+        ...t,
+        position: { x: finalLeft, y: finalTop }
+      } : t));
+    };
+    
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  };
   const [tables, setTables] = useState<RestaurantTable[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
@@ -42,6 +195,7 @@ const TableReservations = () => {
   const [selectedTable, setSelectedTable] = useState<RestaurantTable | null>(null);
   
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [typeFilter, setTypeFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
@@ -66,8 +220,8 @@ const TableReservations = () => {
     fetchTables();
   }, []);
 
-  const handleAddTable = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddTable = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!number || !name) {
       toast({ title: "Validation Error", description: "Table number and name are required", variant: "destructive" });
       return;
@@ -76,7 +230,6 @@ const TableReservations = () => {
     try {
       if (isEditMode && selectedTable) {
          // Perform Update
-         // Currently mock service might not have an updateTable method exported from restaurantAdminTableService, but let's assume it does or we update local state
          const updatedTable = {
             ...selectedTable,
             number,
@@ -87,7 +240,6 @@ const TableReservations = () => {
             status: status as any,
             notes
          };
-         // If there's an update API, it should be called here (e.g. updateTable(selectedTable.id, updatedTable))
          setTables(prev => prev.map(t => t.id === selectedTable.id ? updatedTable : t));
          toast({ title: "Table Updated!", description: `Table ${number} has been updated successfully.` });
       } else {
@@ -110,6 +262,7 @@ const TableReservations = () => {
       setNotes('');
       setIsEditMode(false);
       setSelectedTable(null);
+      setIsFormOpen(false);
     } finally {
       setIsAdding(false);
     }
@@ -126,8 +279,7 @@ const TableReservations = () => {
      setStatus(table.status);
      setNotes(table.notes || '');
      
-     // Scroll to form
-     window.scrollTo({ top: 0, behavior: 'smooth' });
+     setIsFormOpen(true);
   };
 
   const handleViewClick = (table: RestaurantTable) => {
@@ -240,12 +392,7 @@ const TableReservations = () => {
           <Button 
             onClick={() => {
               handleCancelEdit();
-              const element = document.getElementById("table-form-card");
-              if (element) {
-                element.scrollIntoView({ behavior: 'smooth' });
-                const input = document.getElementById("table-number-input");
-                if (input) input.focus();
-              }
+              setIsFormOpen(true);
             }}
             className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]"
           >
@@ -261,152 +408,9 @@ const TableReservations = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
-        {/* Left Column: Add Table Form */}
-        <Card id="table-form-card" className="xl:col-span-4 border-none shadow-2xl bg-white/80 backdrop-blur-lg overflow-hidden h-fit sticky top-6">
-          <div className="h-2 bg-gradient-to-r from-blue-600 to-emerald-500" />
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl">
-              {isEditMode ? <Edit2 className="w-6 h-6 text-indigo-600" /> : <Plus className="w-6 h-6 text-blue-600" />}
-              {isEditMode ? 'Edit Table Settings' : 'Register New Table'}
-            </CardTitle>
-            <CardDescription>
-              {isEditMode ? 'Modify specifications for the selected table.' : 'Enter the specifications to add a new table to your floor plan.'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleAddTable} className="space-y-5">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700">Table Number</label>
-                  <Input 
-                    id="table-number-input"
-                    placeholder="e.g., 101" 
-                    value={number}
-                    onChange={(e) => setNumber(e.target.value)}
-                    className="bg-white/50 border-slate-200 focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700">Table Name</label>
-                  <Input 
-                    placeholder="e.g., Garden View" 
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="bg-white/50 border-slate-200 focus:ring-2 focus:ring-blue-100"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700">Capacity</label>
-                  <Select value={capacity} onValueChange={setCapacity}>
-                    <SelectTrigger className="bg-white/50 border-slate-200">
-                      <SelectValue placeholder="Seats" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="2">2 Persons</SelectItem>
-                      <SelectItem value="4">4 Persons</SelectItem>
-                      <SelectItem value="6">6 Persons</SelectItem>
-                      <SelectItem value="8">8 Persons</SelectItem>
-                      <SelectItem value="10">10+ Persons</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-slate-700">Table Type</label>
-                  <Select value={type} onValueChange={setType}>
-                    <SelectTrigger className="bg-white/50 border-slate-200">
-                      <SelectValue placeholder="Type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="indoor">Indoor</SelectItem>
-                      <SelectItem value="outdoor">Outdoor / Terrace</SelectItem>
-                      <SelectItem value="vip">VIP Lounge</SelectItem>
-                      <SelectItem value="family">Family Section</SelectItem>
-                      <SelectItem value="private_dining">Private Dining</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Floor / Zone</label>
-                <Select value={floorZone} onValueChange={setFloorZone}>
-                  <SelectTrigger className="bg-white/50 border-slate-200">
-                    <SelectValue placeholder="Select Area" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Ground Floor">Ground Floor - Main Hall</SelectItem>
-                    <SelectItem value="Mezzanine">Mezzanine - Quiet Zone</SelectItem>
-                    <SelectItem value="Rooftop">Rooftop - Garden</SelectItem>
-                    <SelectItem value="Outdoor">Outdoor Deck</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Table Status</label>
-                <Select value={status} onValueChange={setStatus}>
-                  <SelectTrigger className="bg-white/50 border-slate-200">
-                    <SelectValue placeholder="Initial Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="available">Available</SelectItem>
-                    <SelectItem value="maintenance">Maintenance</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Table Image (Optional)</label>
-                <div className="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center hover:border-blue-400 hover:bg-blue-50/30 transition-all cursor-pointer group">
-                  <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-3 group-hover:bg-blue-100">
-                    <ImageIcon className="w-6 h-6 text-slate-400 group-hover:text-blue-600" />
-                  </div>
-                  <p className="text-sm font-medium text-slate-600">Click to upload photo</p>
-                  <p className="text-xs text-slate-400 mt-1">PNG, JPG up to 5MB</p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">Special Notes</label>
-                <Textarea 
-                  placeholder="e.g., Near window, needs extra chair access..." 
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  rows={3}
-                  className="bg-white/50 border-slate-200 resize-none"
-                />
-              </div>
-
-              <div className="flex gap-2">
-                {isEditMode && (
-                  <Button 
-                    type="button" 
-                    onClick={handleCancelEdit}
-                    variant="outline"
-                    className="flex-1 h-12 border-slate-200 text-slate-700 font-bold"
-                  >
-                    Cancel
-                  </Button>
-                )}
-                <Button 
-                  type="submit" 
-                  disabled={isAdding}
-                  className="flex-[2] h-12 bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-700 hover:to-emerald-600 text-lg shadow-xl shadow-blue-200 transition-all active:scale-[0.98]"
-                >
-                  {isAdding ? 'Processing...' : (isEditMode ? 'Update Table' : 'Add Table to System')}
-                  {!isAdding && (isEditMode ? <CheckCircle2 className="w-5 h-5 ml-2" /> : <Plus className="w-5 h-5 ml-2" />)}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-
-        {/* Right Column: List & Floor Layout */}
-        <div className="xl:col-span-8 space-y-6">
+      <div className="w-full">
+        {/* Full-Width List & Floor Layout */}
+        <div className="w-full space-y-6">
           <Tabs defaultValue="list" className="w-full">
             <div className="flex items-center justify-between mb-4">
               <TabsList className="bg-white/50 backdrop-blur-md border p-1 rounded-xl h-12">
@@ -528,56 +532,76 @@ const TableReservations = () => {
                 <CardContent className="relative p-12 min-h-[500px] bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:24px_24px]">
                   {/* Visual Table Grid */}
                   <div className="relative w-full h-[500px]">
-                    {tables.map((table) => (
-                      <div 
-                        key={table.id}
-                        style={{ 
-                          left: table.position?.x || 50, 
-                          top: table.position?.y || 50,
-                        }}
-                        className={`absolute group cursor-pointer w-28 h-28 rounded-3xl flex flex-col items-center justify-center border-4 transition-all duration-300 hover:scale-110 hover:shadow-2xl z-10 shadow-lg
-                          ${table.status === 'available' ? 'bg-emerald-50/80 border-emerald-200 text-emerald-700' : ''}
-                          ${table.status === 'occupied' ? 'bg-red-50/80 border-red-200 text-red-700' : ''}
-                          ${table.status === 'reserved' ? 'bg-blue-50/80 border-blue-200 text-blue-700' : ''}
-                          ${table.status === 'maintenance' ? 'bg-orange-50/80 border-orange-200 text-orange-700' : ''}
-                        `}
-                      >
-                        <div className={`absolute -top-3 -right-3 w-8 h-8 rounded-full border-4 border-white flex items-center justify-center text-xs font-black shadow-md
-                          ${table.status === 'available' ? 'bg-emerald-500 text-white' : ''}
-                          ${table.status === 'occupied' ? 'bg-red-500 text-white' : ''}
-                          ${table.status === 'reserved' ? 'bg-blue-500 text-white' : ''}
-                          ${table.status === 'maintenance' ? 'bg-orange-500 text-white' : ''}
-                        `}>
-                          {table.capacity}
+                    {tables.map((table) => {
+                      const isRoundTable = table.type === 'indoor' || table.type === 'outdoor';
+                      return (
+                        <div 
+                          key={table.id}
+                          style={{ 
+                            left: table.position?.x || 50, 
+                            top: table.position?.y || 50,
+                          }}
+                          onMouseDown={(e) => handleMouseDown(e, table.id)}
+                          className="absolute flex items-center justify-center select-none cursor-move transition-all duration-300 z-10"
+                        >
+                          <div className="relative w-28 h-28 flex items-center justify-center group">
+                            
+                            {/* Visual Chairs around the table */}
+                            {renderChairs(table.capacity, isRoundTable, table.status)}
+
+                            {/* Center Table Surface */}
+                            <div className={cn(
+                              "flex flex-col items-center justify-center shadow-lg border-2 transition-all duration-300 z-20",
+                              isRoundTable ? "w-18 h-18 rounded-full" : "w-24 h-18 rounded-xl",
+                              table.status === 'available' && "bg-gradient-to-br from-emerald-50 to-emerald-100/40 border-emerald-400 text-emerald-800 shadow-emerald-100/20 dark:from-emerald-950/40 dark:to-emerald-900/10 dark:border-emerald-800 dark:text-emerald-300",
+                              table.status === 'occupied' && "bg-gradient-to-br from-rose-50 to-rose-100/40 border-rose-400 text-rose-800 shadow-rose-100/20 dark:from-rose-950/40 dark:to-rose-900/10 dark:border-rose-800 dark:text-rose-300",
+                              table.status === 'reserved' && "bg-gradient-to-br from-blue-50 to-blue-100/40 border-blue-400 text-blue-800 shadow-blue-100/20 dark:from-blue-950/40 dark:to-blue-900/10 dark:border-blue-800 dark:text-blue-300",
+                              table.status === 'maintenance' && "bg-gradient-to-br from-amber-50 to-amber-100/40 border-amber-400 text-amber-800 shadow-amber-100/20 dark:from-amber-950/40 dark:to-amber-900/10 dark:border-amber-800 dark:text-amber-300"
+                            )}>
+                              <Utensils className="w-4 h-4 mb-0.5 opacity-30 dark:opacity-40" />
+                              <span className="text-xs font-black tracking-tight">{table.number}</span>
+                              <span className="text-[8px] font-bold opacity-75 truncate max-w-[50px] text-center px-0.5">{table.name}</span>
+                            </div>
+
+                            {/* Capacity Tag */}
+                            <div className={cn(
+                              "absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full border border-white dark:border-slate-800 flex items-center justify-center text-[9px] font-black shadow-md z-30",
+                              table.status === 'available' && "bg-emerald-500 text-white",
+                              table.status === 'occupied' && "bg-rose-500 text-white",
+                              table.status === 'reserved' && "bg-blue-500 text-white",
+                              table.status === 'maintenance' && "bg-amber-500 text-white"
+                            )}>
+                              {table.capacity}
+                            </div>
+                            
+                            {/* Hover Actions Menu */}
+                            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-white/95 dark:bg-slate-900/95 border dark:border-slate-800 rounded-3xl flex flex-col items-center justify-center gap-1.5 transition-all duration-300 pointer-events-none group-hover:pointer-events-auto z-40 shadow-2xl">
+                               <div className="flex gap-1.5">
+                                 <Button 
+                                   variant="ghost" 
+                                   size="icon" 
+                                   className="h-7 w-7 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950 dark:hover:bg-blue-900 action-button"
+                                   onMouseDown={(e) => e.stopPropagation()}
+                                   onClick={(e) => { e.stopPropagation(); handleEditClick(table); }}
+                                 >
+                                   <Edit2 className="w-3.5 h-3.5" />
+                                 </Button>
+                                 <Button 
+                                   variant="ghost" 
+                                   size="icon" 
+                                   className="h-7 w-7 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:hover:bg-emerald-900 action-button"
+                                   onMouseDown={(e) => e.stopPropagation()}
+                                   onClick={(e) => { e.stopPropagation(); handleViewClick(table); }}
+                                 >
+                                   <Info className="w-3.5 h-3.5" />
+                                 </Button>
+                               </div>
+                               <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest">{table.type.replace('_', ' ')}</span>
+                            </div>
+                          </div>
                         </div>
-                        <Utensils className="w-8 h-8 mb-1 opacity-20 group-hover:opacity-100 transition-opacity" />
-                        <span className="text-sm font-black tracking-tighter uppercase">{table.number}</span>
-                        <span className="text-[9px] font-bold opacity-60 truncate px-2 w-full text-center">{table.name}</span>
-                        
-                        {/* Hover Overlay */}
-                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-white/95 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all duration-300 pointer-events-none group-hover:pointer-events-auto">
-                           <div className="flex gap-2">
-                             <Button 
-                               variant="ghost" 
-                               size="icon" 
-                               className="h-8 w-8 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600"
-                               onClick={(e) => { e.stopPropagation(); handleEditClick(table); }}
-                             >
-                               <Edit2 className="w-4 h-4" />
-                             </Button>
-                             <Button 
-                               variant="ghost" 
-                               size="icon" 
-                               className="h-8 w-8 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-600"
-                               onClick={(e) => { e.stopPropagation(); handleViewClick(table); }}
-                             >
-                               <Info className="w-4 h-4" />
-                             </Button>
-                           </div>
-                           <span className="text-[10px] font-bold text-slate-500 uppercase">{table.type.replace('_', ' ')}</span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   
@@ -646,6 +670,126 @@ const TableReservations = () => {
             )}
           </div>
         )}
+      </ModalForm>
+
+      <ModalForm
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          setIsFormOpen(open);
+          if (!open) handleCancelEdit();
+        }}
+        title={isEditMode ? 'Edit Table Settings' : 'Register New Table'}
+        description={isEditMode ? 'Modify specifications for the selected table.' : 'Enter the specifications to add a new table to your floor plan.'}
+        onSubmit={() => handleAddTable()}
+        submitLabel={isAdding ? 'Processing...' : (isEditMode ? 'Update Table' : 'Add Table')}
+        isLoading={isAdding}
+      >
+        <div className="space-y-5 py-2">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700">Table Number</label>
+              <Input 
+                id="table-number-input"
+                placeholder="e.g., 101" 
+                value={number}
+                onChange={(e) => setNumber(e.target.value)}
+                className="bg-white/50 border-slate-200 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700">Table Name</label>
+              <Input 
+                placeholder="e.g., Garden View" 
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="bg-white/50 border-slate-200 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700">Capacity</label>
+              <Select value={capacity} onValueChange={setCapacity}>
+                <SelectTrigger className="bg-white/50 border-slate-200">
+                  <SelectValue placeholder="Seats" />
+                </SelectTrigger>
+                <SelectContent className="z-[100]">
+                  <SelectItem value="2">2 Persons</SelectItem>
+                  <SelectItem value="4">4 Persons</SelectItem>
+                  <SelectItem value="6">6 Persons</SelectItem>
+                  <SelectItem value="8">8 Persons</SelectItem>
+                  <SelectItem value="10">10+ Persons</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700">Table Type</label>
+              <Select value={type} onValueChange={setType}>
+                <SelectTrigger className="bg-white/50 border-slate-200">
+                  <SelectValue placeholder="Type" />
+                </SelectTrigger>
+                <SelectContent className="z-[100]">
+                  <SelectItem value="indoor">Indoor</SelectItem>
+                  <SelectItem value="outdoor">Outdoor / Terrace</SelectItem>
+                  <SelectItem value="vip">VIP Lounge</SelectItem>
+                  <SelectItem value="family">Family Section</SelectItem>
+                  <SelectItem value="private_dining">Private Dining</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700">Floor / Zone</label>
+            <Select value={floorZone} onValueChange={setFloorZone}>
+              <SelectTrigger className="bg-white/50 border-slate-200">
+                <SelectValue placeholder="Select Area" />
+              </SelectTrigger>
+              <SelectContent className="z-[100]">
+                <SelectItem value="Ground Floor">Ground Floor - Main Hall</SelectItem>
+                <SelectItem value="Mezzanine">Mezzanine - Quiet Zone</SelectItem>
+                <SelectItem value="Rooftop">Rooftop - Garden</SelectItem>
+                <SelectItem value="Outdoor">Outdoor Deck</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700">Table Status</label>
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger className="bg-white/50 border-slate-200">
+                <SelectValue placeholder="Initial Status" />
+              </SelectTrigger>
+              <SelectContent className="z-[100]">
+                <SelectItem value="available">Available</SelectItem>
+                <SelectItem value="maintenance">Maintenance</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700">Table Image (Optional)</label>
+            <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center hover:border-blue-400 hover:bg-blue-50/30 transition-all cursor-pointer group">
+              <div className="mx-auto w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center mb-2 group-hover:bg-blue-100">
+                <ImageIcon className="w-5 h-5 text-slate-400 group-hover:text-blue-600" />
+              </div>
+              <p className="text-sm font-medium text-slate-600">Click to upload photo</p>
+              <p className="text-xs text-slate-400 mt-0.5">PNG, JPG up to 5MB</p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-semibold text-slate-700">Special Notes</label>
+            <Textarea 
+              placeholder="e.g., Near window, needs extra chair access..." 
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={3}
+              className="bg-white/50 border-slate-200 resize-none"
+            />
+          </div>
+        </div>
       </ModalForm>
     </div>
   );

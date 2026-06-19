@@ -120,6 +120,8 @@ export interface Booking {
   specialRequests?: string;
   hotelId: string;
   createdAt: string;
+  checkInTime?: string;
+  checkOutTime?: string;
 }
 
 // Guest Types
@@ -136,6 +138,10 @@ export interface Guest {
   totalSpent: number;
   vipStatus: boolean;
   createdAt: string;
+  checkIn?: string;
+  checkOut?: string;
+  checkInTime?: string;
+  checkOutTime?: string;
 }
 
 // Inventory Types
