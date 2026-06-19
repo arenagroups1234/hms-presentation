@@ -26,7 +26,7 @@ import {
   Plus, 
   Eye,
   RefreshCw,
-  Search,
+  Search,Smartphone ,X,
   MapPin,
   Mail,
   Phone,
