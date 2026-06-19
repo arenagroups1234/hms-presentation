@@ -68,12 +68,34 @@ if (USE_MOCK) {
       data = mockData.mockAttendance;
     } else if (url.includes('/dashboard/stats/')) {
       data = mockData.mockDashboardStats;
-    } else if (url.includes('/notifications/')) {
-      data = [
-        { id: '1', title: 'System Update', message: 'The HMS grid has been updated to version 2.4.', level: 'info', is_read: false, created_at: new Date().toISOString() },
-        { id: '2', title: 'New Booking', message: 'A new reservation has been confirmed for Grand Plaza.', level: 'success', is_read: false, created_at: new Date().toISOString() },
-        { id: '3', title: 'Security Alert', message: 'Multiple failed login attempts detected in Sector 7.', level: 'warning', is_read: true, created_at: new Date().toISOString() }
-      ];
+    } else if (url.includes('/notifications/') || url.includes('/superadmin/notifications/')) {
+      const localNotifs = localStorage.getItem('hms-notifications');
+      let notifs = [];
+      if (localNotifs) {
+        notifs = JSON.parse(localNotifs);
+      } else {
+        notifs = [
+          { id: '1', title: 'System Update', message: 'The HMS grid has been updated to version 2.4.', level: 'info', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'info' },
+          { id: '2', title: 'New Booking', message: 'A new reservation has been confirmed for Grand Plaza.', level: 'success', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'order' },
+          { id: '3', title: 'Security Alert', message: 'Multiple failed login attempts detected in Sector 7.', level: 'warning', is_read: true, created_at: new Date().toISOString(), hotelId: 'hotel-2', type: 'inventory' }
+        ];
+        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
+      }
+
+      const authData = localStorage.getItem('hotel-auth-storage');
+      let currentUser = null;
+      if (authData) {
+        try {
+          currentUser = JSON.parse(authData)?.state?.user;
+        } catch (e) {}
+      }
+
+      if (currentUser && currentUser.role !== 'super_admin') {
+        const userHotelId = currentUser.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
+        data = notifs.filter((n: any) => !n.hotelId || n.hotelId === userHotelId);
+      } else {
+        data = notifs;
+      }
     }
 
     // Default Fallback

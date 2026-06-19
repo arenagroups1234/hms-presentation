@@ -29,7 +29,8 @@ import {
   Calendar, 
   MapPin, 
   ShieldCheck, 
-  ShoppingBag 
+  ShoppingBag,
+  ChevronLeft
 } from 'lucide-react';
 import { getStaff, deleteStaff, onboardAdmin, getStaffAssignments } from '@/services/staffService';
 import { updateUser } from '@/services/userService';
@@ -272,6 +273,123 @@ export default function RestaurantAdmins() {
     visible: { opacity: 1, y: 0 }
   };
   
+
+  if (isModalOpen) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 bg-white min-h-screen animate-fade-in">
+        <div className="flex items-center gap-4 bg-white p-4 rounded-xl border-b border-slate-100 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(false)} className="rounded-full h-10 w-10 border border-slate-200">
+            <ChevronLeft className="h-6 w-6" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
+              {editingStaff ? "Update Administrator" : "Unified Restaurant Onboarding"}
+            </h1>
+            <p className="text-slate-500 text-xs font-semibold">This atomic request creates a User Account, Staff Profile, and Branch Assignment.</p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6 max-w-5xl">
+          <div className="space-y-8 py-4 bg-white">
+            <div className="space-y-6">
+               <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
+                  <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-pink-50 text-pink-600 font-black text-xs">01</span>
+                  <h3 className="font-black text-foreground dark:text-slate-100 text-sm uppercase tracking-tight">Account Credentials</h3>
+               </div>
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Full Name *</Label>
+                    <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-slate-200" placeholder="e.g. Rahul Dravid" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Login Email *</Label>
+                    <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-slate-200" placeholder="rahul.resto@example.com" />
+                  </div>
+               </div>
+               <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Mobile Number *</Label>
+                    <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-slate-200" placeholder="9988776655" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
+                    <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-200" placeholder="Default: SecurePassword123" />
+                  </div>
+               </div>
+               <div className="flex items-center gap-4 pt-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Account Status</Label>
+                  <div className="flex items-center gap-2">
+                    <input 
+                      type="checkbox" 
+                      checked={formState.is_active} 
+                      onChange={(e) => setFormState({...formState, is_active: e.target.checked})}
+                      className="h-4 w-4 rounded border-border text-pink-600 focus:ring-pink-600"
+                    />
+                    <span className="text-sm font-bold text-slate-700">{formState.is_active ? 'Active' : 'Inactive'}</span>
+                  </div>
+               </div>
+            </div>
+
+            {!editingStaff && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 border-b border-slate-50 pb-3">
+                  <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-50 text-emerald-600 font-black text-xs">02</span>
+                  <h3 className="font-black text-foreground dark:text-slate-100 text-sm uppercase tracking-tight">Outlet Assignment</h3>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Select Restaurant Outlet *</Label>
+                  <Select value={formState.restaurantId} onValueChange={(val) => setFormState({...formState, restaurantId: val})}>
+                    <SelectTrigger className="h-12 rounded-xl bg-muted/50 border-slate-200">
+                      <SelectValue placeholder="Search and choose outlet" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-2xl shadow-2xl border-slate-200 bg-white">
+                      {restaurants.map((r) => <SelectItem key={r.id} value={r.id!} className="rounded-xl my-1">{r.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Joining Date</Label>
+                    <div className="relative">
+                      <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                      <Input type="date" value={formState.joiningDate} onChange={(e) => setFormState({...formState, joiningDate: e.target.value})} className="h-12 pl-12 rounded-xl bg-muted/50 border-slate-200" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Outlet Area/Address</Label>
+                    <div className="relative">
+                      <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
+                      <Input value={formState.address} onChange={(e) => setFormState({...formState, address: e.target.value})} className="h-12 pl-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-slate-200" placeholder="e.g. Food Court Area" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
+            <Button 
+              onClick={handleSubmit} 
+              disabled={isSubmitting}
+              className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm shadow-md"
+            >
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={() => setIsModalOpen(false)} 
+              disabled={isSubmitting}
+              className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl px-8 h-11 text-sm"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 p-3 lg:p-6 max-w-[1600px] mx-auto">

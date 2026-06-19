@@ -423,6 +423,112 @@ export default function HotelAdmins() {
     setIsModalOpen(false);
   };
 
+  if (isModalOpen) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 bg-white min-h-screen animate-fade-in">
+        <div className="flex items-center gap-4 bg-white p-4 rounded-xl border-b border-slate-100 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(false)} className="rounded-full h-10 w-10 border border-slate-200">
+            <ChevronLeft className="h-6 w-6" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
+              {editingStaff ? "Update User" : "Add New Hotel User"}
+            </h1>
+            <p className="text-slate-500 text-xs font-semibold">Enter details of the administrative staff node.</p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-8 space-y-4 max-w-4xl">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name</Label>
+              <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} placeholder="e.g. John Doe" className="bg-white border-slate-200 h-11 rounded-xl" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Email Address</Label>
+              <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} placeholder="user@hotel.com" className="bg-white border-slate-200 h-11 rounded-xl" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number</Label>
+              <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} placeholder="9876543210" className="bg-white border-slate-200 h-11 rounded-xl" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
+              <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} placeholder={editingStaff ? "Leave blank to keep same" : "Default: Hotel@123"} className="bg-white border-slate-200 h-11 rounded-xl" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Role</Label>
+              <Select value={formState.role} onValueChange={(val) => setFormState({...formState, role: val})}>
+                <SelectTrigger className="bg-white border-slate-200 h-11 rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="Admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Assigned Hotel</Label>
+              <Select value={formState.hotelId} onValueChange={(val) => setFormState({...formState, hotelId: val})}>
+                <SelectTrigger className="bg-white border-slate-200 h-11 rounded-xl">
+                  <SelectValue placeholder="Select Hotel" />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  {hotels.map((h) => <SelectItem key={h.id} value={h.id}>{h.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">City</Label>
+              <Input value={formState.city} onChange={(e) => setFormState({...formState, city: e.target.value})} placeholder="City name" className="bg-white border-slate-200 h-11 rounded-xl" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">State</Label>
+              <Input value={formState.state} onChange={(e) => setFormState({...formState, state: e.target.value})} placeholder="State name" className="bg-white border-slate-200 h-11 rounded-xl" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Status</Label>
+            <Select value={formState.status} onValueChange={(val) => setFormState({...formState, status: val})}>
+              <SelectTrigger className="bg-white border-slate-200 h-11 rounded-xl">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-white">
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
+            <Button 
+              onClick={handleSubmit} 
+              disabled={isSubmitting}
+              className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm shadow-md animate-none"
+            >
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={() => setIsModalOpen(false)} 
+              disabled={isSubmitting}
+              className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl px-8 h-11 text-sm"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 space-y-6 animate-fade-in bg-white min-h-screen">
       {/* Title Header Section */}
