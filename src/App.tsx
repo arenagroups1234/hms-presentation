@@ -96,6 +96,7 @@ const App = () => {
           <Route path="/superadmin" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><SuperAdminDashboard /></DashboardLayout></ProtectedRoute>} />
           <Route path="/hotels" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Hotels /></DashboardLayout></ProtectedRoute>} />
           <Route path="/hotel-admins" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><HotelAdmins /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/hotel_admins" element={<Navigate to="/hotel-admins" replace />} />
           <Route path="/restaurants" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Restaurants /></DashboardLayout></ProtectedRoute>} />
           <Route path="/restaurant-admins" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><RestaurantAdmins /></DashboardLayout></ProtectedRoute>} />
           <Route path="/subscriptions" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><Subscriptions /></DashboardLayout></ProtectedRoute>} />
