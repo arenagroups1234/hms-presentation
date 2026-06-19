@@ -30,7 +30,7 @@
  } from 'lucide-react';
  import { useToast } from '@/hooks/use-toast';
 
- import logo from '@/assets/logo.jpeg';
+ import logo from '@/assets/nplogo.jpeg';
 
  export default function Login() {
    const [email, setEmail] = useState('');

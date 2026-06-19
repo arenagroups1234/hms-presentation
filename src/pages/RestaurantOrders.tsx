@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
+import { useSearchParams } from 'react-router-dom';
 import { ModalForm } from '@/components/common/ModalForm';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -31,6 +32,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 const RestaurantOrders = () => {
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,12 +74,28 @@ const RestaurantOrders = () => {
         ]);
         setOrders(ordersData);
         setMenuItems(itemsData);
+
+        // Check for room parameters to auto-open order form
+        const roomNumber = searchParams.get('room_number');
+        if (roomNumber) {
+          setFormState(prev => ({
+            ...prev,
+            type: 'room_service',
+            roomNumber: roomNumber,
+            customerName: `Guest Room ${roomNumber}`
+          }));
+          setIsFormOpen(true);
+          toast({
+            title: "Welcome!",
+            description: `Initializing room service for Room ${roomNumber}`,
+          });
+        }
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, []);
+  }, [searchParams]);
 
   const handleFormChange = (key: string, value: any) => {
     setFormState(prev => ({ ...prev, [key]: value }));

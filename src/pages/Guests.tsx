@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
 import { getGuests, deleteGuest, createGuest, updateGuest } from '@/services/hotelAdminGuestService';
 import { Guest } from '@/types';
+import { mockBookings } from '@/data/mockData';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -38,6 +39,11 @@ const GuestsPage = () => {
   const [selectedGuest, setSelectedGuest] = useState<Guest | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const guestBookings = useMemo(() => {
+    if (!selectedGuest) return [];
+    return mockBookings.filter(b => b.guestId === selectedGuest.id);
+  }, [selectedGuest]);
+
   // Form State
   const [formState, setFormState] = useState({
     name: '',
@@ -50,6 +56,10 @@ const GuestsPage = () => {
     vipStatus: false,
     totalBookings: '1',
     totalSpent: '0',
+    checkIn: '',
+    checkOut: '',
+    checkInTime: '12:00',
+    checkOutTime: '11:00',
   });
 
   // Advanced Filters State
@@ -148,12 +158,30 @@ const GuestsPage = () => {
       vipStatus: false,
       totalBookings: '1',
       totalSpent: '0',
+      checkIn: new Date().toISOString().split('T')[0],
+      checkOut: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+      checkInTime: '12:00',
+      checkOutTime: '11:00',
     });
     setIsAddEditModalOpen(true);
   };
 
   const handleEditOpen = (guest: Guest) => {
     setSelectedGuest(guest);
+    const convertTo24Hour = (timeStr?: string) => {
+      if (!timeStr) return '12:00';
+      if (!timeStr.includes('AM') && !timeStr.includes('PM')) return timeStr;
+      const [time, modifier] = timeStr.split(' ');
+      let [hours, minutes] = time.split(':');
+      if (hours === '12') {
+        hours = '00';
+      }
+      if (modifier === 'PM') {
+        hours = String(parseInt(hours, 10) + 12);
+      }
+      return `${hours.padStart(2, '0')}:${minutes.padStart(2, '0')}`;
+    };
+
     setFormState({
       name: guest.name,
       email: guest.email,
@@ -165,6 +193,10 @@ const GuestsPage = () => {
       vipStatus: guest.vipStatus,
       totalBookings: String(guest.totalBookings || 1),
       totalSpent: String(guest.totalSpent || 0),
+      checkIn: guest.checkIn || '',
+      checkOut: guest.checkOut || '',
+      checkInTime: convertTo24Hour(guest.checkInTime),
+      checkOutTime: convertTo24Hour(guest.checkOutTime),
     });
     setIsAddEditModalOpen(true);
   };
@@ -188,6 +220,17 @@ const GuestsPage = () => {
 
     setIsSubmitting(true);
     try {
+      const formatTimeToAMPM = (timeStr: string) => {
+        if (!timeStr) return '12:00 PM';
+        const [hoursStr, minutes] = timeStr.split(':');
+        let hours = parseInt(hoursStr, 10);
+        if (isNaN(hours)) return timeStr;
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12;
+        hours = hours ? hours : 12; // the hour '0' should be '12'
+        return `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+      };
+
       const payload: Partial<Guest> = {
         name: formState.name.trim(),
         email: formState.email.trim(),
@@ -199,6 +242,10 @@ const GuestsPage = () => {
         vipStatus: formState.vipStatus,
         totalBookings: parseInt(formState.totalBookings) || 1,
         totalSpent: parseFloat(formState.totalSpent) || 0,
+        checkIn: formState.checkIn,
+        checkOut: formState.checkOut,
+        checkInTime: formatTimeToAMPM(formState.checkInTime),
+        checkOutTime: formatTimeToAMPM(formState.checkOutTime),
       };
 
       if (selectedGuest) {
@@ -226,7 +273,7 @@ const GuestsPage = () => {
       toast({ title: 'No data to export', variant: 'destructive' });
       return;
     }
-    const headers = ['Guest ID', 'Name', 'Email', 'Phone', 'ID Type', 'ID Number', 'Nationality', 'Address', 'Stays/Bookings', 'Total Spent (₹)', 'VIP Status'];
+    const headers = ['Guest ID', 'Name', 'Email', 'Phone', 'ID Type', 'ID Number', 'Nationality', 'Address', 'Stays/Bookings', 'Total Spent (₹)', 'VIP Status', 'Check-In', 'Check-Out'];
     const csvContent = [
       headers.join(','),
       ...filteredGuests.map(g => [
@@ -240,7 +287,9 @@ const GuestsPage = () => {
         g.address || 'N/A',
         g.totalBookings || 0,
         g.totalSpent || 0,
-        g.vipStatus ? 'VIP' : 'Regular'
+        g.vipStatus ? 'VIP' : 'Regular',
+        g.checkIn || 'N/A',
+        g.checkOut || 'N/A'
       ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
     ].join('\n');
 
@@ -456,6 +505,14 @@ const GuestsPage = () => {
                   <span>Member Since</span>
                   <span>${new Date(guest.createdAt || Date.now()).toLocaleDateString()}</span>
                 </div>
+                <div class="profile-row">
+                  <span>Check-In</span>
+                  <span>${guest.checkIn ? new Date(guest.checkIn).toLocaleDateString() : 'N/A'}</span>
+                </div>
+                <div class="profile-row">
+                  <span>Check-Out</span>
+                  <span>${guest.checkOut ? new Date(guest.checkOut).toLocaleDateString() : 'N/A'}</span>
+                </div>
                 
                 <div class="stat-container">
                   <div class="stat-box stays">
@@ -512,6 +569,8 @@ const GuestsPage = () => {
         <td>${g.phone}</td>
         <td>${g.email}</td>
         <td>${g.nationality || 'N/A'}</td>
+        <td>${g.checkIn || 'N/A'}</td>
+        <td>${g.checkOut || 'N/A'}</td>
         <td style="text-align: center;">${g.totalBookings || 0}</td>
         <td style="text-align: right;">₹${(g.totalSpent || 0).toLocaleString()}</td>
         <td style="text-align: center;">
@@ -689,6 +748,8 @@ const GuestsPage = () => {
                 <th>Phone</th>
                 <th>Email</th>
                 <th>Nationality</th>
+                <th>Check-In</th>
+                <th>Check-Out</th>
                 <th style="text-align: center;">Stays</th>
                 <th style="text-align: right;">Total Revenue</th>
                 <th style="text-align: center;">Loyalty</th>
@@ -796,6 +857,34 @@ const GuestsPage = () => {
       )
     },
     {
+      key: 'stayDates',
+      header: 'Stay Period',
+      cell: (item: Guest) => (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-755 dark:text-slate-350">
+            <Calendar className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+            <span>
+              {item.checkIn 
+                ? new Date(item.checkIn).toLocaleDateString('en-US', {month: 'short', day: '2-digit', year: 'numeric'}) 
+                : 'N/A'}
+              {item.checkInTime && ` • ${item.checkInTime}`}
+            </span>
+            <span className="text-[9px] px-1 bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400 font-black rounded uppercase tracking-wider">In</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-755 dark:text-slate-350">
+            <Calendar className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+            <span>
+              {item.checkOut 
+                ? new Date(item.checkOut).toLocaleDateString('en-US', {month: 'short', day: '2-digit', year: 'numeric'}) 
+                : 'N/A'}
+              {item.checkOutTime && ` • ${item.checkOutTime}`}
+            </span>
+            <span className="text-[9px] px-1 bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400 font-black rounded uppercase tracking-wider">Out</span>
+          </div>
+        </div>
+      )
+    },
+    {
       key: 'actions',
       header: 'Control Console',
       cell: (item: Guest) => (
@@ -840,7 +929,7 @@ const GuestsPage = () => {
           <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintAll}>
+          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-blue-500 hover:text-blue-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintAll}>
             <Printer className="w-5 h-5 mr-2" /> Print Directory
           </Button>
         </div>
@@ -1072,7 +1161,7 @@ const GuestsPage = () => {
         onSubmit={handleSubmit}
         submitLabel={selectedGuest ? 'Update Profile' : 'Register Guest'}
         isLoading={isSubmitting}
-        size="md"
+        size="lg"
       >
         <div className="space-y-4 dark:text-slate-100">
           <div className="grid grid-cols-2 gap-4">
@@ -1190,6 +1279,53 @@ const GuestsPage = () => {
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-2">
+                <Label htmlFor="checkIn" className="dark:text-slate-300">Check-In Date</Label>
+                <Input
+                  id="checkIn"
+                  type="date"
+                  value={formState.checkIn}
+                  onChange={(e) => handleChange('checkIn', e.target.value)}
+                  className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="checkInTime" className="dark:text-slate-300">Time</Label>
+                <Input
+                  id="checkInTime"
+                  type="time"
+                  value={formState.checkInTime}
+                  onChange={(e) => handleChange('checkInTime', e.target.value)}
+                  className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-2">
+                <Label htmlFor="checkOut" className="dark:text-slate-300">Check-Out Date</Label>
+                <Input
+                  id="checkOut"
+                  type="date"
+                  value={formState.checkOut}
+                  onChange={(e) => handleChange('checkOut', e.target.value)}
+                  className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="checkOutTime" className="dark:text-slate-300">Time</Label>
+                <Input
+                  id="checkOutTime"
+                  type="time"
+                  value={formState.checkOutTime}
+                  onChange={(e) => handleChange('checkOutTime', e.target.value)}
+                  className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="address" className="dark:text-slate-300">Registered Home Address</Label>
             <Input
@@ -1205,7 +1341,7 @@ const GuestsPage = () => {
 
       {/* View Guest Dialog */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="w-full max-w-lg rounded-[2rem] border-none shadow-2xl overflow-hidden p-0 bg-white dark:bg-slate-900">
+        <DialogContent className="w-full max-w-2xl rounded-[2rem] border-none shadow-2xl overflow-hidden p-0 bg-white dark:bg-slate-900">
           <DialogHeader className="p-6 pb-4 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50">
             <div className="flex items-center gap-4">
               <Avatar className="w-16 h-16 border-2 border-white dark:border-slate-800 shadow-xl">
@@ -1250,6 +1386,31 @@ const GuestsPage = () => {
               <span className="text-lg font-black text-slate-800 dark:text-slate-200">{selectedGuest?.totalBookings} visit(s)</span>
             </div>
 
+            {/* Stay Timeline */}
+            <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-3">
+              <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest block">Stay Timeline</span>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Check-In</span>
+                  <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-800 dark:text-slate-200 animate-fade-in">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    {selectedGuest?.checkIn 
+                      ? `${new Date(selectedGuest.checkIn).toLocaleDateString('en-US', {month: 'short', day: '2-digit', year: 'numeric'})} • ${selectedGuest.checkInTime || '12:00 PM'}` 
+                      : 'N/A'}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Check-Out</span>
+                  <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-800 dark:text-slate-200 animate-fade-in">
+                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                    {selectedGuest?.checkOut 
+                      ? `${new Date(selectedGuest.checkOut).toLocaleDateString('en-US', {month: 'short', day: '2-digit', year: 'numeric'})} • ${selectedGuest.checkOutTime || '11:00 AM'}` 
+                      : 'N/A'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Personal Details */}
             <div className="space-y-3">
               <h5 className="font-extrabold text-xs text-slate-800 dark:text-slate-200 uppercase tracking-wider">Credentials & Profile</h5>
@@ -1286,6 +1447,55 @@ const GuestsPage = () => {
                     <MapPin className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
                     <span>Address: {selectedGuest.address}</span>
                   </div>
+                )}
+              </div>
+            </div>
+
+            {/* Stay History Logs */}
+            <div className="space-y-3 pt-2 border-t dark:border-slate-800">
+              <div className="flex justify-between items-center">
+                <h5 className="font-extrabold text-xs text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                  <History className="w-4 h-4 text-blue-500" /> Stay History & Logs
+                </h5>
+                <Badge variant="secondary" className="font-bold text-[10px] tracking-tight bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 rounded-md px-2 py-0.5">
+                  {guestBookings.length} records found
+                </Badge>
+              </div>
+              <div className="space-y-3 max-h-56 overflow-y-auto pr-1.5 no-scrollbar scroll-smooth">
+                {guestBookings.length === 0 ? (
+                  <p className="text-xs text-slate-400 dark:text-slate-500 font-semibold italic text-center py-6">No historical stays registered.</p>
+                ) : (
+                  guestBookings.map((b) => (
+                    <div key={b.id} className="p-3.5 bg-slate-50/50 dark:bg-slate-950/40 hover:bg-slate-50 dark:hover:bg-slate-950/60 rounded-2xl border border-slate-100 dark:border-slate-800/80 flex flex-col gap-2 shadow-sm transition-all">
+                      <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                          <span className="font-black text-xs text-slate-850 dark:text-slate-200 uppercase">Room {b.roomNumber}</span>
+                        </div>
+                        <Badge className={`text-[9px] font-black border-none px-2.5 py-0.5 rounded-full ${
+                          b.status === 'checked_out' ? 'bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400' :
+                          b.status === 'checked_in' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-400' :
+                          'bg-blue-100 text-blue-600 dark:bg-blue-950/20 dark:text-blue-400'
+                        }`}>
+                          {b.status.toUpperCase().replace('_', ' ')}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                        <div className="flex items-center gap-1">
+                          <span className="text-emerald-650 dark:text-emerald-500">In:</span>
+                          <span>{new Date(b.checkIn).toLocaleDateString('en-US', {month: 'short', day: '2-digit', year: 'numeric'})} {b.checkInTime || '12:00 PM'}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="text-amber-600 dark:text-amber-500">Out:</span>
+                          <span>{new Date(b.checkOut).toLocaleDateString('en-US', {month: 'short', day: '2-digit', year: 'numeric'})} {b.checkOutTime || '11:00 AM'}</span>
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center text-[10px] text-slate-400 dark:text-slate-500 font-semibold border-t border-slate-100 dark:border-slate-800/50 pt-2 mt-0.5">
+                        <span>ID: #{b.id.toUpperCase()}</span>
+                        <span className="font-black text-slate-800 dark:text-slate-200">Paid: ₹{b.totalAmount.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  ))
                 )}
               </div>
             </div>

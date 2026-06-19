@@ -29,7 +29,7 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { UserRole } from '@/types';
 import logo from '@/assets/logo.jpeg'
-import fullLogo from '@/assets/NP1full.png'
+ 
 
 export function AppSidebar() {
   const { user, logout } = useAuthStore();

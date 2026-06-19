@@ -146,55 +146,6 @@ export default function Hotels() {
     panNumber: '',
   });
 
-  const [filesState, setFilesState] = useState<{ [key: string]: File | null }>({
-    panCard: null,
-    aadharFront: null,
-    aadharBack: null,
-    gstCert: null,
-    policeVer: null,
-    draCert: null,
-    udyamAadhar: null
-  });
-
-  const handleFileChange = (key: string, file: File | null) => {
-    if (file && !file.name.toLowerCase().endsWith('.png') && file.type !== 'image/png') {
-      toast({ 
-        title: "Invalid File Type", 
-        description: "Only PNG format (.png) is allowed for uploads.", 
-        variant: "destructive" 
-      });
-      return;
-    }
-    setFilesState(prev => ({ ...prev, [key]: file }));
-  };
-
-  const filteredHotels = hotels.filter(hotel => {
-    if (hotel.status === 'suspended') return false;
-    return (
-      (searchName === '' || hotel.name.toLowerCase().includes(searchName.toLowerCase())) &&
-      (searchId === '' || hotel.id.includes(searchId)) &&
-      (searchMobile === '' || (hotel.mobile && hotel.mobile.includes(searchMobile)))
-    );
-  });
-
-  const handleExport = () => {
-    const exportData = filteredHotels.map(h => ({
-      'Hotel ID': h.id,
-      'Hotel Name': h.name,
-      'Code': h.code,
-      'Admin Name': h.adminName || 'N/A',
-      'Admin Email': h.adminEmail || 'N/A',
-      'City': h.city,
-      'State': h.state,
-      'Status': h.status,
-      'Total Amount (₹)': h.amount,
-      'Branches': h.hotelsCount,
-      'Staff Count': h.staffCount
-    }));
-    exportToCSV(exportData, 'Property_Directory');
-    toast({ title: 'Success', description: 'Hotel directory exported as CSV' });
-  };
-
   const handleViewDetails = (hotel: Hotel) => {
     setSelectedHotel(hotel);
     setIsDetailsModalOpen(true);
@@ -580,7 +531,31 @@ export default function Hotels() {
     }
   };
 
+  const handleExport = () => {
+    const exportData = filteredHotels.map(h => ({
+      'Hotel ID': h.id,
+      'Hotel Name': h.name,
+      'Code': h.code,
+      'Admin Name': h.adminName || 'N/A',
+      'Admin Email': h.adminEmail || 'N/A',
+      'City': h.city,
+      'State': h.state,
+      'Status': h.status,
+      'Total Amount (₹)': h.amount,
+      'Branches': h.hotelsCount,
+      'Staff Count': h.staffCount
+    }));
+    exportToCSV(exportData, 'Property_Directory');
+    toast({ title: 'Success', description: 'Hotel directory exported as CSV' });
+  };
 
+  const filteredHotels = hotels.filter(hotel => {
+    return (
+      (searchName === '' || hotel.name.toLowerCase().includes(searchName.toLowerCase())) &&
+      (searchId === '' || hotel.id.includes(searchId)) &&
+      (searchMobile === '' || (hotel.mobile && hotel.mobile.includes(searchMobile)))
+    );
+  });
 
   useEffect(() => {
     setCurrentPage(1);

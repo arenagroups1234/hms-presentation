@@ -216,39 +216,49 @@ export const mockRooms: Room[] = [
 
 // Guests (30+ Guests)
 export const mockGuests: Guest[] = [
-  { id: 'guest-1', name: 'John Smith', email: 'john.smith@email.com', phone: '+1 555 0101', idType: 'Passport', idNumber: 'AB123456', nationality: 'USA', address: '123 Main St, NY', totalBookings: 5, totalSpent: 35000, vipStatus: true, createdAt: '2023-01-15' },
-  { id: 'guest-2', name: 'Emma Johnson', email: 'emma.j@email.com', phone: '+1 555 0102', idType: 'Driver License', idNumber: 'DL789012', nationality: 'USA', address: '456 Oak Ave, CA', totalBookings: 3, totalSpent: 42000, vipStatus: true, createdAt: '2023-03-20' },
-  { id: 'guest-3', name: 'Michael Brown', email: 'michael.b@email.com', phone: '+1 555 0103', idType: 'Passport', idNumber: 'CD345678', nationality: 'UK', address: '789 High St, London', totalBookings: 1, totalSpent: 8500, vipStatus: false, createdAt: '2024-02-01' },
-  { id: 'guest-4', name: 'Sarah Davis', email: 'sarah.d@email.com', phone: '+1 555 0104', idType: 'Passport', idNumber: 'EF901234', nationality: 'Canada', address: '321 Maple Rd, Toronto', totalBookings: 2, totalSpent: 12000, vipStatus: false, createdAt: '2023-08-10' },
-  { id: 'guest-5', name: 'James Wilson', email: 'james.w@email.com', phone: '+1 555 0105', idType: 'Driver License', idNumber: 'GH567890', nationality: 'USA', address: '654 Pine Blvd, TX', totalBookings: 8, totalSpent: 125000, vipStatus: true, createdAt: '2022-11-25' },
-  { id: 'guest-6', name: 'Rahul Sharma', email: 'rahul.s@example.in', phone: '+91 9876543210', idType: 'Aadhaar', idNumber: '1234 5678 9012', nationality: 'India', address: 'Sector 15, Gurgaon', totalBookings: 4, totalSpent: 28000, vipStatus: false, createdAt: '2023-05-12' },
-  { id: 'guest-7', name: 'Priya Patel', email: 'priya.p@example.in', phone: '+91 9876543211', idType: 'Aadhaar', idNumber: '2345 6789 0123', nationality: 'India', address: 'Andheri West, Mumbai', totalBookings: 12, totalSpent: 156000, vipStatus: true, createdAt: '2022-09-05' },
-  { id: 'guest-8', name: 'David Miller', email: 'david.m@example.com', phone: '+44 7700 900123', idType: 'Passport', idNumber: 'P1234567', nationality: 'UK', address: 'Manchester, UK', totalBookings: 2, totalSpent: 18000, vipStatus: false, createdAt: '2023-11-20' },
-  { id: 'guest-9', name: 'Yuki Tanaka', email: 'yuki.t@example.jp', phone: '+81 90 1234 5678', idType: 'Passport', idNumber: 'T9876543', nationality: 'Japan', address: 'Shibuya, Tokyo', totalBookings: 1, totalSpent: 45000, vipStatus: false, createdAt: '2024-01-10' },
-  { id: 'guest-10', name: 'Sophia Mueller', email: 'sophia.m@example.de', phone: '+49 151 23456789', idType: 'Passport', idNumber: 'M5544332', nationality: 'Germany', address: 'Berlin, Germany', totalBookings: 3, totalSpent: 32000, vipStatus: true, createdAt: '2023-04-15' },
-  ...Array.from({ length: 20 }).map((_, i) => ({
-    id: `guest-${11 + i}`,
-    name: ['Robert', 'Linda', 'William', 'Elizabeth', 'Richard', 'Susan', 'Joseph', 'Jessica', 'Thomas', 'Sarah'][i % 10] + ' ' + ['Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez', 'Hernandez'][i % 10],
-    email: `guest${11 + i}@example.com`,
-    phone: `+1 555 ${1000 + i}`,
-    idType: i % 2 === 0 ? 'Passport' : 'Driver License',
-    idNumber: `ID${5000 + i}`,
-    nationality: i % 3 === 0 ? 'USA' : (i % 3 === 1 ? 'UK' : 'Canada'),
-    address: `${100 + i} Street, City`,
-    totalBookings: i % 5 + 1,
-    totalSpent: (i % 5 + 1) * 5000,
-    vipStatus: i % 7 === 0,
-    createdAt: '2023-10-01'
-  })),
+  { id: 'guest-1', name: 'John Smith', email: 'john.smith@email.com', phone: '+1 555 0101', idType: 'Passport', idNumber: 'AB123456', nationality: 'USA', address: '123 Main St, NY', totalBookings: 5, totalSpent: 35000, vipStatus: true, createdAt: '2023-01-15', checkIn: '2026-06-15', checkOut: '2026-06-20', checkInTime: '12:30 PM', checkOutTime: '11:00 AM' },
+  { id: 'guest-2', name: 'Emma Johnson', email: 'emma.j@email.com', phone: '+1 555 0102', idType: 'Driver License', idNumber: 'DL789012', nationality: 'USA', address: '456 Oak Ave, CA', totalBookings: 3, totalSpent: 42000, vipStatus: true, createdAt: '2023-03-20', checkIn: '2026-06-16', checkOut: '2026-06-21', checkInTime: '02:15 PM', checkOutTime: '10:30 AM' },
+  { id: 'guest-3', name: 'Michael Brown', email: 'michael.b@email.com', phone: '+1 555 0103', idType: 'Passport', idNumber: 'CD345678', nationality: 'UK', address: '789 High St, London', totalBookings: 1, totalSpent: 8500, vipStatus: false, createdAt: '2024-02-01', checkIn: '2026-06-18', checkOut: '2026-06-22', checkInTime: '01:00 PM', checkOutTime: '11:30 AM' },
+  { id: 'guest-4', name: 'Sarah Davis', email: 'sarah.d@email.com', phone: '+1 555 0104', idType: 'Passport', idNumber: 'EF901234', nationality: 'Canada', address: '321 Maple Rd, Toronto', totalBookings: 2, totalSpent: 12000, vipStatus: false, createdAt: '2023-08-10', checkIn: '2026-06-10', checkOut: '2026-06-14', checkInTime: '11:45 AM', checkOutTime: '10:00 AM' },
+  { id: 'guest-5', name: 'James Wilson', email: 'james.w@email.com', phone: '+1 555 0105', idType: 'Driver License', idNumber: 'GH567890', nationality: 'USA', address: '654 Pine Blvd, TX', totalBookings: 8, totalSpent: 125000, vipStatus: true, createdAt: '2022-11-25', checkIn: '2026-06-14', checkOut: '2026-06-22', checkInTime: '03:00 PM', checkOutTime: '12:00 PM' },
+  { id: 'guest-6', name: 'Rahul Sharma', email: 'rahul.s@example.in', phone: '+91 9876543210', idType: 'Aadhaar', idNumber: '1234 5678 9012', nationality: 'India', address: 'Sector 15, Gurgaon', totalBookings: 4, totalSpent: 28000, vipStatus: false, createdAt: '2023-05-12', checkIn: '2026-06-17', checkOut: '2026-06-19', checkInTime: '12:30 PM', checkOutTime: '11:00 AM' },
+  { id: 'guest-7', name: 'Priya Patel', email: 'priya.p@example.in', phone: '+91 9876543211', idType: 'Aadhaar', idNumber: '2345 6789 0123', nationality: 'India', address: 'Andheri West, Mumbai', totalBookings: 12, totalSpent: 156000, vipStatus: true, createdAt: '2022-09-05', checkIn: '2026-06-18', checkOut: '2026-06-25', checkInTime: '02:00 PM', checkOutTime: '11:30 AM' },
+  { id: 'guest-8', name: 'David Miller', email: 'david.m@example.com', phone: '+44 7700 900123', idType: 'Passport', idNumber: 'P1234567', nationality: 'UK', address: 'Manchester, UK', totalBookings: 2, totalSpent: 18000, vipStatus: false, createdAt: '2023-11-20', checkIn: '2026-06-12', checkOut: '2026-06-16', checkInTime: '01:15 PM', checkOutTime: '10:45 AM' },
+  { id: 'guest-9', name: 'Yuki Tanaka', email: 'yuki.t@example.jp', phone: '+81 90 1234 5678', idType: 'Passport', idNumber: 'T9876543', nationality: 'Japan', address: 'Shibuya, Tokyo', totalBookings: 1, totalSpent: 45000, vipStatus: false, createdAt: '2024-01-10', checkIn: '2026-06-19', checkOut: '2026-06-21', checkInTime: '12:00 PM', checkOutTime: '11:00 AM' },
+  { id: 'guest-10', name: 'Sophia Mueller', email: 'sophia.m@example.de', phone: '+49 151 23456789', idType: 'Passport', idNumber: 'M5544332', nationality: 'Germany', address: 'Berlin, Germany', totalBookings: 3, totalSpent: 32000, vipStatus: true, createdAt: '2023-04-15', checkIn: '2026-06-20', checkOut: '2026-06-24', checkInTime: '02:30 PM', checkOutTime: '10:15 AM' },
+  ...Array.from({ length: 20 }).map((_, i) => {
+    const checkInDay = (i % 20) + 1;
+    const checkOutDay = checkInDay + 4;
+    const checkInStr = `2026-06-${checkInDay.toString().padStart(2, '0')}`;
+    const checkOutStr = `2026-06-${checkOutDay.toString().padStart(2, '0')}`;
+    return {
+      id: `guest-${11 + i}`,
+      name: ['Robert', 'Linda', 'William', 'Elizabeth', 'Richard', 'Susan', 'Joseph', 'Jessica', 'Thomas', 'Sarah'][i % 10] + ' ' + ['Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez', 'Hernandez'][i % 10],
+      email: `guest${11 + i}@example.com`,
+      phone: `+1 555 ${1000 + i}`,
+      idType: i % 2 === 0 ? 'Passport' : 'Driver License',
+      idNumber: `ID${5000 + i}`,
+      nationality: i % 3 === 0 ? 'USA' : (i % 3 === 1 ? 'UK' : 'Canada'),
+      address: `${100 + i} Street, City`,
+      totalBookings: i % 5 + 1,
+      totalSpent: (i % 5 + 1) * 5000,
+      vipStatus: i % 7 === 0,
+      createdAt: '2023-10-01',
+      checkIn: checkInStr,
+      checkOut: checkOutStr,
+      checkInTime: '12:00 PM',
+      checkOutTime: '11:00 AM'
+    };
+  }),
 ];
 
 // Bookings (40+ Bookings)
 export const mockBookings: Booking[] = [
-  { id: 'book-1', guestId: 'guest-1', guestName: 'John Smith', roomId: 'room-102', roomNumber: '102', checkIn: '2024-02-01', checkOut: '2024-02-05', status: 'checked_in', paymentStatus: 'paid', totalAmount: 10000, paidAmount: 10000, adults: 2, children: 0, hotelId: 'hotel-1', createdAt: '2024-01-25' },
-  { id: 'book-2', guestId: 'guest-2', guestName: 'Emma Johnson', roomId: 'room-301', roomNumber: '301', checkIn: '2024-02-03', checkOut: '2024-02-07', status: 'confirmed', paymentStatus: 'partial', totalAmount: 34000, paidAmount: 15000, adults: 4, children: 2, hotelId: 'hotel-1', createdAt: '2024-01-28' },
-  { id: 'book-3', guestId: 'guest-3', guestName: 'Michael Brown', roomId: 'room-201', roomNumber: '201', checkIn: '2024-02-10', checkOut: '2024-02-12', status: 'pending', paymentStatus: 'pending', totalAmount: 9000, paidAmount: 0, adults: 2, children: 1, hotelId: 'hotel-1', createdAt: '2024-02-01' },
-  { id: 'book-4', guestId: 'guest-4', guestName: 'Sarah Davis', roomId: 'room-104', roomNumber: '104', checkIn: '2024-01-28', checkOut: '2024-01-30', status: 'checked_out', paymentStatus: 'paid', totalAmount: 5000, paidAmount: 5000, adults: 1, children: 0, hotelId: 'hotel-1', createdAt: '2024-01-20' },
-  { id: 'book-5', guestId: 'guest-5', guestName: 'James Wilson', roomId: 'room-203', roomNumber: '203', checkIn: '2024-02-01', checkOut: '2024-02-08', status: 'checked_in', paymentStatus: 'paid', totalAmount: 31500, paidAmount: 31500, adults: 3, children: 1, hotelId: 'hotel-1', createdAt: '2024-01-22' },
+  { id: 'book-1', guestId: 'guest-1', guestName: 'John Smith', roomId: 'room-102', roomNumber: '102', checkIn: '2024-02-01', checkOut: '2024-02-05', status: 'checked_in', paymentStatus: 'paid', totalAmount: 10000, paidAmount: 10000, adults: 2, children: 0, hotelId: 'hotel-1', createdAt: '2024-01-25', checkInTime: '12:30 PM', checkOutTime: '11:00 AM' },
+  { id: 'book-2', guestId: 'guest-2', guestName: 'Emma Johnson', roomId: 'room-301', roomNumber: '301', checkIn: '2024-02-03', checkOut: '2024-02-07', status: 'confirmed', paymentStatus: 'partial', totalAmount: 34000, paidAmount: 15000, adults: 4, children: 2, hotelId: 'hotel-1', createdAt: '2024-01-28', checkInTime: '02:15 PM', checkOutTime: '10:30 AM' },
+  { id: 'book-3', guestId: 'guest-3', guestName: 'Michael Brown', roomId: 'room-201', roomNumber: '201', checkIn: '2024-02-10', checkOut: '2024-02-12', status: 'pending', paymentStatus: 'pending', totalAmount: 9000, paidAmount: 0, adults: 2, children: 1, hotelId: 'hotel-1', createdAt: '2024-02-01', checkInTime: '01:00 PM', checkOutTime: '11:30 AM' },
+  { id: 'book-4', guestId: 'guest-4', guestName: 'Sarah Davis', roomId: 'room-104', roomNumber: '104', checkIn: '2024-01-28', checkOut: '2024-01-30', status: 'checked_out', paymentStatus: 'paid', totalAmount: 5000, paidAmount: 5000, adults: 1, children: 0, hotelId: 'hotel-1', createdAt: '2024-01-20', checkInTime: '11:45 AM', checkOutTime: '10:00 AM' },
+  { id: 'book-5', guestId: 'guest-5', guestName: 'James Wilson', roomId: 'room-203', roomNumber: '203', checkIn: '2024-02-01', checkOut: '2024-02-08', status: 'checked_in', paymentStatus: 'paid', totalAmount: 31500, paidAmount: 31500, adults: 3, children: 1, hotelId: 'hotel-1', createdAt: '2024-01-22', checkInTime: '03:00 PM', checkOutTime: '12:00 PM' },
   ...Array.from({ length: 35 }).map((_, i) => ({
     id: `book-${6 + i}`,
     guestId: `guest-${(i % 30) + 1}`,
@@ -264,7 +274,9 @@ export const mockBookings: Booking[] = [
     adults: (i % 3) + 1,
     children: (i % 2),
     hotelId: i % 12 === 0 ? 'hotel-1' : `hotel-${(i % 12) + 1}`,
-    createdAt: '2024-01-15'
+    createdAt: '2024-01-15',
+    checkInTime: '12:00 PM',
+    checkOutTime: '11:00 AM'
   })),
 ];
 

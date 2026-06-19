@@ -45,6 +45,9 @@ import GlobalMenuManagement from "./pages/MenuManagement";
 import TableReservations from "./pages/TableReservations";
 import UsersManagement from "./pages/UsersManagement";
 import Roles from "./pages/Roles";
+import StandardRooms from "./pages/StandardRooms";
+import DeluxeRooms from "./pages/DeluxeRooms";
+import Suites from "./pages/Suites";
 import RoomStatus from "./pages/RoomStatus";
 import AttendancePage from "./pages/Attendance";
 import Leaves from "./pages/Leaves";
@@ -106,6 +109,9 @@ const App = () => {
           {/* Hotel Admin & Manager Routes */}
           <Route path="/users" element={<ProtectedRoute allowedRoles={['super_admin', 'hotel_admin']}><DashboardLayout><UsersManagement /></DashboardLayout></ProtectedRoute>} />
           <Route path="/rooms" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Rooms /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/standard-rooms" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><StandardRooms /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/deluxe-rooms" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><DeluxeRooms /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/suites" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Suites /></DashboardLayout></ProtectedRoute>} />
           <Route path="/room-types" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><RoomTypes /></DashboardLayout></ProtectedRoute>} />
           <Route path="/room-status" element={<ProtectedRoute allowedRoles={['staff', 'manager', 'super_admin']}><DashboardLayout><RoomStatus /></DashboardLayout></ProtectedRoute>} />
           <Route path="/amenities" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Amenities /></DashboardLayout></ProtectedRoute>} />
