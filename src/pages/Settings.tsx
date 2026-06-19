@@ -74,6 +74,52 @@ export default function Settings() {
     }, 800);
   };
 
+  const handleExportConfig = () => {
+    const configData = {
+      hotelName: "Grand Palace Luxury Resort",
+      gstNumber: "27AAAAA0000A1Z5",
+      email: "contact@grandpalace.com",
+      phone: "+1 (555) 012-3456",
+      website: "https://grandpalace.com",
+      address: "123 Elite Avenue, Diamond District, NY 10001",
+      currency: "USD",
+      timezone: "Eastern Standard Time (EST)",
+      notifications: {
+        email: true,
+        sms: true,
+        whatsapp: true,
+        push: true
+      },
+      security: {
+        mfaEnabled: false,
+        sessionTimeoutMinutes: 30,
+        passwordComplexity: "high"
+      },
+      preferences: {
+        theme: theme,
+        animationsEnabled: true,
+        realtimeUpdatesEnabled: true,
+        language: "en",
+        dateFormat: "dd-mm-yyyy"
+      }
+    };
+
+    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
+      JSON.stringify(configData, null, 2)
+    )}`;
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", jsonString);
+    downloadAnchor.setAttribute("download", `hms_settings_config_${new Date().toISOString().split('T')[0]}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    document.body.removeChild(downloadAnchor);
+
+    toast({
+      title: 'Configuration Exported',
+      description: 'System configuration downloaded as JSON file.'
+    });
+  };
+
   const SidebarItem = ({ id, label, icon: Icon }: { id: SettingsCategory, label: string, icon: any }) => (
     <button
       onClick={() => setActiveCategory(id)}
@@ -98,7 +144,7 @@ export default function Settings() {
         description="Global settings and enterprise management controls"
       >
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => toast({ title: 'Config Exported' })}>
+          <Button variant="outline" size="sm" onClick={handleExportConfig}>
             <Download className="h-4 w-4 mr-2" /> Export
           </Button>
           <Button className="h-9 shadow-lg bg-emerald-600 hover:bg-emerald-700" onClick={handleSave} disabled={isSaving}>

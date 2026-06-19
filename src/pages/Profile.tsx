@@ -15,7 +15,10 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  TooltipProvider,
 } from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
   User,
@@ -26,6 +29,7 @@ import {
   Key,
   Eye,
   EyeOff,
+  RefreshCw,
 } from "lucide-react";
 import { getRoleLabel } from "@/config/navigation";
 import { useState, useEffect } from "react";
