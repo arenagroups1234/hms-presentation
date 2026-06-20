@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { 
@@ -52,6 +52,43 @@ const Landing = () => {
   const { toast } = useToast();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeDashboard, setActiveDashboard] = useState('pms');
+
+  useEffect(() => {
+    const rootEl = document.getElementById('root');
+    
+    // Save original styles
+    const originalHtmlOverflow = document.documentElement.style.overflow;
+    const originalBodyOverflow = document.body.style.overflow;
+    const originalHtmlHeight = document.documentElement.style.height;
+    const originalBodyHeight = document.body.style.height;
+    
+    const originalRootOverflow = rootEl ? rootEl.style.overflow : '';
+    const originalRootHeight = rootEl ? rootEl.style.height : '';
+
+    // Set scrollable styles
+    document.documentElement.style.overflow = 'unset';
+    document.body.style.overflow = 'unset';
+    document.documentElement.style.height = 'auto';
+    document.body.style.height = 'auto';
+    
+    if (rootEl) {
+      rootEl.style.overflow = 'unset';
+      rootEl.style.height = 'auto';
+    }
+
+    return () => {
+      // Revert styles on unmount
+      document.documentElement.style.overflow = originalHtmlOverflow;
+      document.body.style.overflow = originalBodyOverflow;
+      document.documentElement.style.height = originalHtmlHeight;
+      document.body.style.height = originalBodyHeight;
+      
+      if (rootEl) {
+        rootEl.style.overflow = originalRootOverflow;
+        rootEl.style.height = originalRootHeight;
+      }
+    };
+  }, []);
 
   const handleContactSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -123,7 +160,7 @@ const Landing = () => {
           </div>
 
           <div className="hidden lg:flex items-center gap-8">
-            {['Home', 'Modules', 'Showcase', 'Pricing', 'Contact'].map((item) => (
+            {['Home', 'Modules', 'Showcase', 'Contact'].map((item) => (
               <a 
                 key={item} 
                 href={`#${item.toLowerCase()}`} 
@@ -159,7 +196,7 @@ const Landing = () => {
             className="fixed inset-0 z-[90] bg-white pt-20 px-6 lg:hidden"
           >
             <div className="flex flex-col gap-6 items-center pt-10">
-              {['Home', 'Modules', 'Showcase', 'Pricing', 'Contact'].map((item) => (
+              {['Home', 'Modules', 'Showcase', 'Contact'].map((item) => (
                 <a 
                   key={item} 
                   href={`#${item.toLowerCase()}`} 
@@ -584,6 +621,7 @@ const Landing = () => {
       </section>
 
       {/* Pricing Section */}
+      {/* 
       <section id="pricing" className="py-24 px-4 sm:px-6 bg-slate-50">
         <div className="max-w-7xl mx-auto text-center">
           <h2 className="text-3xl sm:text-6xl font-black text-slate-900 mb-16 tracking-tight uppercase">SaaS <span className="text-orange-600">Investment</span></h2>
@@ -609,6 +647,7 @@ const Landing = () => {
           </div>
         </div>
       </section>
+      */}
 
       {/* Testimonials - Upgraded with Logos and Spacing */}
       <section id="testimonials" className="py-32 px-4 sm:px-6 bg-slate-900 text-white relative overflow-hidden">
@@ -771,7 +810,7 @@ const Landing = () => {
                 <li><a href="#home" className="hover:text-orange-600 transition-colors">About Company</a></li>
                 <li><a href="#testimonials" className="hover:text-orange-600 transition-colors">Testimonials</a></li>
                 <li><a href="#security" className="hover:text-orange-600 transition-colors">Security Policy</a></li>
-                <li><a href="#pricing" className="hover:text-orange-600 transition-colors">Investment</a></li>
+                {/* <li><a href="#pricing" className="hover:text-orange-600 transition-colors">Investment</a></li> */}
                 <li><a href="#contact" className="hover:text-orange-600 transition-colors">Contact Support</a></li>
               </ul>
             </div>
@@ -794,6 +833,37 @@ const Landing = () => {
           </div>
         </div>
       </footer>
+
+      {/* Floating Contact Widget */}
+      <div className="fixed bottom-6 right-6 z-[9999] flex flex-col gap-4">
+        {/* WhatsApp Button */}
+        <a
+          href="https://wa.me/919119169822?text=Hello%20Team%2C%20I%20am%20interested%20in%20HMS.%20Please%20share%20more%20details."
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group relative flex items-center justify-center w-14 h-14 bg-emerald-500 text-white rounded-full shadow-[0_8px_30px_rgba(16,185,129,0.4)] hover:shadow-[0_8px_30px_rgba(16,185,129,0.6)] hover:bg-emerald-600 transition-all duration-300 hover:scale-110 active:scale-95"
+          title="Chat on WhatsApp"
+        >
+          <span className="absolute right-16 bg-slate-900 text-white text-[10px] font-black tracking-wider uppercase py-2 px-4 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none whitespace-nowrap shadow-md border border-white/10">
+            Chat on WhatsApp
+          </span>
+          <svg className="w-7 h-7 fill-current" viewBox="0 0 24 24">
+            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.455L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.965C16.528 2.006 14.058.98 11.43.98c-5.437 0-9.863 4.371-9.867 9.8.001 1.97.517 3.888 1.498 5.618l-.991 3.62 3.733-.969zm10.702-7.467c-.29-.145-1.716-.848-1.976-.942-.26-.096-.45-.144-.64.145-.19.288-.73.94-.895 1.13-.166.187-.332.21-.622.065-.29-.145-1.228-.453-2.338-1.446-.864-.771-1.447-1.724-1.617-2.014-.17-.29-.018-.447.127-.592.13-.13.29-.34.435-.508.145-.168.193-.288.29-.48.097-.193.048-.36-.024-.505-.072-.145-.64-1.54-.877-2.112-.23-.553-.464-.477-.64-.486-.164-.008-.352-.01-.54-.01-.19 0-.498.07-.76.36-.26.29-1 .978-1 2.387 0 1.41 1.024 2.77 1.168 2.964.145.19 2.015 3.077 4.883 4.316.682.295 1.214.47 1.63.602.686.218 1.312.187 1.807.114.55-.082 1.716-.7 1.958-1.378.24-.678.24-1.26.17-1.378-.073-.118-.26-.19-.55-.335z" />
+          </svg>
+        </a>
+
+        {/* Calling Button */}
+        <a
+          href="tel:+919119169822"
+          className="group relative flex items-center justify-center w-14 h-14 bg-orange-600 text-white rounded-full shadow-[0_8px_30px_rgba(234,88,12,0.4)] hover:shadow-[0_8px_30px_rgba(234,88,12,0.6)] hover:bg-orange-700 transition-all duration-300 hover:scale-110 active:scale-95"
+          title="Call Us"
+        >
+          <span className="absolute right-16 bg-slate-900 text-white text-[10px] font-black tracking-wider uppercase py-2 px-4 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none whitespace-nowrap shadow-md border border-white/10">
+            Call Support
+          </span>
+          <Phone size={24} />
+        </a>
+      </div>
     </div>
   );
 };
