@@ -64,9 +64,23 @@ import MyPlans from "./pages/MyPlans";
 import SupportCenter from "./pages/SupportCenter";
 import SendMessage from "./pages/SendMessage";
 import EventManagement from "./pages/EventManagement";
+ 
+
 
 import { useUIStore } from "./stores/uiStore";
 import { useEffect } from "react";
+import AddStandardRoomPage from "./pages/AddStandardRoomPage";
+import AddDeluxeRoomPage from "./pages/AddDeluxeRoomPage";
+import AddSuiteRoomPage from "./pages/AddSuiteRoomPage";
+import EditSuiteRoomPage from "./pages/EditSuiteRoomPage";
+import EditDeluxeRoomPage from "./pages/EditDeluxeRoomPage";
+import EditStandardRoomPage from "./pages/EditStandardRoomPage"; 
+import EditBookingPage from "./pages/EditBookingPage";
+import NewBookiingPage from "./pages/NewBookingPage"
+import NewGuestPage from "./pages/NewGuestPage";
+import EditGuestPage from "./pages/EditGuestPage";
+import RestaurantNewOrder from "./pages/RestaurantNewOrder";
+import AddMenuItem from "./pages/AddMenuItem";
 
 const queryClient = new QueryClient();
 
@@ -111,14 +125,23 @@ const App = () => {
           <Route path="/users" element={<ProtectedRoute allowedRoles={['super_admin', 'hotel_admin']}><DashboardLayout><UsersManagement /></DashboardLayout></ProtectedRoute>} />
           <Route path="/rooms" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Rooms /></DashboardLayout></ProtectedRoute>} />
           <Route path="/standard-rooms" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><StandardRooms /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/add-standard-room" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><AddStandardRoomPage /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/edit-standard-room/:id" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><EditStandardRoomPage /></DashboardLayout></ProtectedRoute>} />
           <Route path="/deluxe-rooms" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><DeluxeRooms /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/add-deluxe-room" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><AddDeluxeRoomPage /></DashboardLayout></ProtectedRoute>} />
+          <Route  path="/edit-deluxe-room/:id" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><EditDeluxeRoomPage /></DashboardLayout></ProtectedRoute>} />
           <Route path="/suites" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Suites /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/add-suite-room" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><AddSuiteRoomPage /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/edit-suite/:id" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><EditSuiteRoomPage /></DashboardLayout></ProtectedRoute>} />
           <Route path="/room-types" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><RoomTypes /></DashboardLayout></ProtectedRoute>} />
           <Route path="/room-status" element={<ProtectedRoute allowedRoles={['staff', 'manager', 'super_admin']}><DashboardLayout><RoomStatus /></DashboardLayout></ProtectedRoute>} />
           <Route path="/amenities" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Amenities /></DashboardLayout></ProtectedRoute>} />
           <Route path="/bookings" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'super_admin']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/bookings/new" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'super_admin']}><DashboardLayout><Bookings /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/guests" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'super_admin']}><DashboardLayout><Guests /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/new-booking" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'super_admin']}><DashboardLayout><NewBookiingPage /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/edit-booking/:id" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'super_admin']}><DashboardLayout><EditBookingPage /></DashboardLayout></ProtectedRoute>} />
+           <Route path="/guests" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'super_admin']}><DashboardLayout><Guests /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/guests/new" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'super_admin']}><DashboardLayout><NewGuestPage /></DashboardLayout></ProtectedRoute>} />
+          <Route  path="/guests/edit/:id" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'super_admin']}><DashboardLayout><EditGuestPage /></DashboardLayout></ProtectedRoute>} />
           <Route path="/inventory" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Inventory /></DashboardLayout></ProtectedRoute>} />
           <Route path="/inventory-categories" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><InventoryCategories /></DashboardLayout></ProtectedRoute>} />
           <Route path="/vendors" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'super_admin']}><DashboardLayout><Vendors /></DashboardLayout></ProtectedRoute>} />
@@ -135,7 +158,9 @@ const App = () => {
 
           {/* Restaurant Management (Admin Perspective) */}
           <Route path="/restaurant-orders" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><RestaurantOrders /></DashboardLayout></ProtectedRoute>} />
+          <Route  path="/restaurant/new-order" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><RestaurantNewOrder /></DashboardLayout></ProtectedRoute>} />
           <Route path="/menu-management" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><GlobalMenuManagement /></DashboardLayout></ProtectedRoute>} />    
+          <Route path="/add-menu-item" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><AddMenuItem /></DashboardLayout></ProtectedRoute>} />
           <Route path="/table-reservations" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><TableReservations /></DashboardLayout></ProtectedRoute>} />
 
           {/* Restaurant App Routes */}

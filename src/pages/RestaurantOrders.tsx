@@ -20,6 +20,7 @@ import { getMenuItems } from '@/services/restaurantAdminMenuService';
 import { Order, MenuItem } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useNavigate } from "react-router-dom";
 import { 
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu';
@@ -32,6 +33,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 const RestaurantOrders = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState<Order[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -295,6 +297,21 @@ const RestaurantOrders = () => {
       status: 'all',
     });
   };
+  const handleUpdatePaymentStatus = async (
+  id: string,
+  paymentStatus: 'paid' | 'pending' | 'failed'
+) => {
+  setOrders(prev =>
+    prev.map(o =>
+      o.id === id ? { ...o, paymentStatus } : o
+    )
+  );
+
+  toast({
+    title: 'Payment Updated',
+    description: `Payment marked as ${paymentStatus.toUpperCase()}`
+  });
+};
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
@@ -695,6 +712,26 @@ const RestaurantOrders = () => {
               <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'completed')} className="font-bold text-xs text-blue-600">Serve Order</DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'cancelled')} className="font-bold text-xs text-red-600"><XCircle className="w-4 h-4 mr-2" /> Cancel Order</DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleDeleteOrder(item.id)} className="font-bold text-xs text-red-600"><Trash2 className="w-4 h-4 mr-2" /> Delete Record</DropdownMenuItem>
+              <DropdownMenuItem
+  onClick={() => handleUpdatePaymentStatus(item.id, 'paid')}
+>
+  <CreditCard className="w-4 h-4 mr-2 text-green-500" />
+  Mark Paid
+</DropdownMenuItem>
+
+<DropdownMenuItem
+  onClick={() => handleUpdatePaymentStatus(item.id, 'pending')}
+>
+  <Clock className="w-4 h-4 mr-2 text-orange-500" />
+  Mark Pending
+</DropdownMenuItem>
+
+<DropdownMenuItem
+  onClick={() => handleUpdatePaymentStatus(item.id, 'failed')}
+>
+  <XCircle className="w-4 h-4 mr-2 text-red-500" />
+  Mark Failed
+</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -715,7 +752,7 @@ const RestaurantOrders = () => {
         />
         <div className="flex flex-wrap gap-4">
           <Button 
-            onClick={handleNewOrderClick}
+            onClick={() => navigate("/restaurant/new-order")}
             className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]"
           >
             <Plus className="w-6 h-6 mr-2" /> New Order
@@ -1005,16 +1042,16 @@ const RestaurantOrders = () => {
       {/* View Order Details Modal */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
         <DialogContent className="w-full max-w-md rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0">
-          <DialogHeader className="p-8 pb-6 bg-slate-900 text-white relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 blur-3xl rounded-full -mr-16 -mt-16" />
+          <DialogHeader className="p-8 pb-6 bg-slate-400 text-black relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 blur-3xl rounded-full -mr-16 -mt-16" />
             <div className="flex items-center justify-between relative z-10">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center backdrop-blur-md border border-white/10">
-                  <UtensilsCrossed className="w-6 h-6 text-orange-400" />
+                  <UtensilsCrossed className="w-6 h-6 text-orange-500" />
                 </div>
                 <div>
                   <DialogTitle className="text-xl font-black tracking-tighter uppercase">{selectedOrder?.kotNumber}</DialogTitle>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{selectedOrder?.type.replace('_', ' ')}</p>
+                  <p className="text-[10px] font-bold text-slate-900 uppercase tracking-widest">{selectedOrder?.type.replace('_', ' ')}</p>
                 </div>
               </div>
               <Badge className="bg-emerald-500 text-white border-none font-black text-[10px] uppercase px-3">{selectedOrder?.status}</Badge>

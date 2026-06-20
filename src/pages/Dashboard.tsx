@@ -67,7 +67,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-2 sm:p-4 text-slate-800 dark:text-slate-100 animate-fade-in    dark:bg-slate-950/50 bg-blue-100">
       <PageHeader
         title={`Welcome back, ${user?.name?.split(' ')[0] || 'User'}!`}
         description={`You're logged in as ${getRoleLabel(user?.role || 'hotel_admin')}. Here's what's happening today.`}
