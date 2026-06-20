@@ -56,7 +56,7 @@ export function AppSidebar() {
 
   // Styles based on Super Admin role (light navy color theme)
   const sidebarBgClass = isSuperAdmin 
-    ? 'bg-[#1E2A3A] border-slate-700/50 text-slate-200' 
+    ? 'bg-[#1E2A3A] border-slate-700 text-slate-800' 
     : 'bg-sidebar border-sidebar-border';
 
   const logoBorderClass = isSuperAdmin

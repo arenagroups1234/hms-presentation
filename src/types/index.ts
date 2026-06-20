@@ -129,6 +129,7 @@ export interface Guest {
   id: string;
   name: string;
   email: string;
+  city?: string; 
   phone: string;
   idType: string;
   idNumber: string;

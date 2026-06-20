@@ -965,7 +965,7 @@ const RoomsPage = () => {
           <div className="p-10 flex flex-col items-center justify-center space-y-8">
             <div className="p-6 bg-white rounded-[2rem] shadow-2xl border-4 border-slate-50 relative group">
               <QRCodeSVG 
-                value={`http://localhost:8080/restaurant-orders?room_number=${qrRoomNumber}`}
+                value={`http://localhost:8080/restaurant/new-order?room_number=${qrRoomNumber}`}
                 size={200}
                 level="H"
                 includeMargin={true}
@@ -978,7 +978,7 @@ const RoomsPage = () => {
             <div className="w-full space-y-4">
               <div className="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-2xl border-2 border-blue-100 dark:border-blue-800 text-center">
                 <p className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1">Target URL</p>
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">/restaurant-orders?room_number={qrRoomNumber}</p>
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">/restaurant/new-order?room_number={qrRoomNumber}</p>
               </div>
               
               <Button 

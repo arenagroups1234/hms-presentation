@@ -5,6 +5,7 @@ import {
   Flame, Star, CheckCircle2, Info, ChevronRight, TrendingUp,
   ShoppingBag, Zap, Heart, Sparkles, Download, Printer
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +31,7 @@ const GlobalMenuManagement = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
+  const navigate = useNavigate();
 
   // Filters State
   const [foodTypeFilter, setFoodTypeFilter] = useState('all');
@@ -392,7 +394,7 @@ const GlobalMenuManagement = () => {
           className="p-0 border-none bg-transparent"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-14 px-8 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-lg font-black shadow-xl shadow-orange-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddClick}>
+          <Button className="h-14 px-8 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-lg font-black shadow-xl shadow-orange-200 rounded-2xl transition-all active:scale-[0.98]" onClick={() => navigate("/add-menu-item")}>
             <Plus className="w-6 h-6 mr-2" /> Add Dish
           </Button>
           <Button variant="outline" className="h-14 px-6 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>

@@ -24,9 +24,11 @@ import { ModalForm } from '@/components/common/ModalForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrCode } from 'lucide-react';
+import { useNavigate } from "react-router-dom";
 
 const StandardRoomsPage = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [roomTypes, setRoomTypes] = useState<RoomTypeDetail[]>([]);
   const [loading, setLoading] = useState(true);
@@ -296,7 +298,7 @@ const StandardRoomsPage = () => {
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="h-9 w-9 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewQR(item.room_number)} title="View QR"><QrCode className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-all hover:scale-110"  onClick={() => navigate(`/edit-standard-room/${item.id}`)}><Edit2 className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
         </div>
       )
@@ -314,8 +316,8 @@ const StandardRoomsPage = () => {
   const totalStandard = rooms.filter(r => r.room_type === TYPE_FILTER).length;
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[2.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
+    <div className="p-4 space-y-6 bg-blue-100 dark:bg-slate-950/50 min-h-screen pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-3 rounded-[.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
         <PageHeader 
           title="Standard Rooms" 
           description="Manage and monitor standard category rooms and occupancy."
@@ -323,10 +325,10 @@ const StandardRoomsPage = () => {
           className="p-0 border-none bg-transparent"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddOpen}>
+          <Button className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]"  onClick={() => navigate("/add-standard-room")}>
             <Plus className="w-6 h-6 mr-2" /> Add Room
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-emerald-400" onClick={handleExport}>
+          <Button variant="outline" className="h-10 px-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-emerald-400" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
         </div>
@@ -671,7 +673,7 @@ const StandardRoomsPage = () => {
           <div className="p-10 flex flex-col items-center justify-center space-y-8">
             <div className="p-6 bg-white rounded-[2rem] shadow-2xl border-4 border-slate-50 relative group">
               <QRCodeSVG 
-                value={`http://localhost:8080/restaurant-orders?room_number=${qrRoomNumber}`}
+                value={`http://localhost:8080/restaurant/new-order?room_number=${qrRoomNumber}`}
                 size={200}
                 level="H"
                 includeMargin={true}
@@ -684,7 +686,7 @@ const StandardRoomsPage = () => {
             <div className="w-full space-y-4">
               <div className="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-2xl border-2 border-blue-100 dark:border-blue-800 text-center">
                 <p className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1">Target URL</p>
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">/restaurant-orders?room_number={qrRoomNumber}</p>
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">/restaurant/new-order?room_number={qrRoomNumber}</p>
               </div>
               
               <Button 

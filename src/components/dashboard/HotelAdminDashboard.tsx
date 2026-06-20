@@ -8,14 +8,9 @@ import {
   Users,
   IndianRupee,
   TrendingUp,
-  LogIn,
-  LogOut,
-  AlertCircle,
   Loader2,
   Building2,
-  Sparkles,
   ShieldCheck,
-  LayoutDashboard,
   CheckCircle2,
 } from 'lucide-react';
 import {
@@ -118,9 +113,9 @@ export default function HotelAdminDashboard() {
   const urgentRooms = data.urgent_rooms || [];
 
   return (
-    <div className="space-y-6">
+     <div className="p-30 sm:p-4 text-slate-800 dark:text-slate-100 animate-fade-in space-y-2 space-x-2  bg-blue-100 dark:bg-slate-950/50">
       {/* Primary Stats Grid - CUSTOMER, BOOKINGS, REVENUE, PLAN */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Customers"
           value={metrics.total_guests?.toLocaleString()}

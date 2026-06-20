@@ -25,13 +25,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Label } from '@/components/ui/label';
 import { ModalForm } from '@/components/common/ModalForm';
-
+import { useNavigate } from 'react-router-dom';
 const GuestsPage = () => {
   const { toast } = useToast();
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+  const navigate = useNavigate();
 
   // Modal / Form States
   const [isAddEditModalOpen, setIsAddEditModalOpen] = useState(false);
@@ -47,11 +48,10 @@ const GuestsPage = () => {
   // Form State
   const [formState, setFormState] = useState({
     name: '',
-    email: '',
+    city: '',
     phone: '',
     idType: 'Passport',
     idNumber: '',
-    nationality: 'USA',
     address: '',
     vipStatus: false,
     totalBookings: '1',
@@ -64,7 +64,7 @@ const GuestsPage = () => {
 
   // Advanced Filters State
   const [filters, setFilters] = useState({
-    nationality: 'all',
+     city: 'all',
     idType: 'all',
     minSpent: '',
     maxSpent: '',
@@ -85,17 +85,17 @@ const GuestsPage = () => {
 
   const filteredGuests = useMemo(() => {
     return guests.filter(guest => {
-      const matchesSearch = 
-        guest.name.toLowerCase().includes(search.toLowerCase()) || 
-        guest.email.toLowerCase().includes(search.toLowerCase()) ||
-        guest.phone.includes(search);
+     const matchesSearch =
+  guest.name.toLowerCase().includes(search.toLowerCase()) ||
+  guest.city?.toLowerCase().includes(search.toLowerCase()) ||
+  guest.phone.includes(search);
       if (!matchesSearch) return false;
       
       const matchesType = typeFilter === 'all' || 
                          (typeFilter === 'vip' ? guest.vipStatus : !guest.vipStatus);
       if (!matchesType) return false;
       
-      if (filters.nationality !== 'all' && guest.nationality !== filters.nationality) {
+      if (filters. city !== 'all' && guest. city !== filters. city) {
         return false;
       }
       
@@ -119,7 +119,7 @@ const GuestsPage = () => {
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
-    if (filters.nationality !== 'all') count++;
+    if (filters. city !== 'all') count++;
     if (filters.idType !== 'all') count++;
     if (filters.minSpent !== '') count++;
     if (filters.maxSpent !== '') count++;
@@ -128,17 +128,17 @@ const GuestsPage = () => {
 
   const handleResetFilters = () => {
     setFilters({
-      nationality: 'all',
+      city: 'all',
       idType: 'all',
       minSpent: '',
       maxSpent: '',
     });
   };
 
-  const nationalities = useMemo(() => {
-    const list = guests.map(g => g.nationality);
-    return Array.from(new Set(list)).filter(Boolean);
-  }, [guests]);
+  const cities = useMemo(() => {
+  const list = guests.map(g => g.city || 'Unknown');
+  return Array.from(new Set(list)).filter(Boolean);
+}, [guests]);
 
   const idTypes = useMemo(() => {
     const list = guests.map(g => g.idType || 'Passport');
@@ -149,11 +149,10 @@ const GuestsPage = () => {
     setSelectedGuest(null);
     setFormState({
       name: '',
-      email: '',
       phone: '',
       idType: 'Passport',
       idNumber: '',
-      nationality: 'USA',
+      city: 'USA',
       address: '',
       vipStatus: false,
       totalBookings: '1',
@@ -184,11 +183,10 @@ const GuestsPage = () => {
 
     setFormState({
       name: guest.name,
-      email: guest.email,
       phone: guest.phone,
       idType: guest.idType || 'Passport',
       idNumber: guest.idNumber || '',
-      nationality: guest.nationality || 'USA',
+       city: guest. city || 'Jaipur',
       address: guest.address || '',
       vipStatus: guest.vipStatus,
       totalBookings: String(guest.totalBookings || 1),
@@ -213,8 +211,8 @@ const GuestsPage = () => {
   };
 
   const handleSubmit = async () => {
-    if (!formState.name.trim() || !formState.email.trim() || !formState.phone.trim()) {
-      toast({ title: 'Validation Error', description: 'Name, Email, and Phone are required.', variant: 'destructive' });
+    if (!formState.name.trim() || !formState.phone.trim()) {
+      toast({ title: 'Validation Error', description: 'Name and Phone are required.', variant: 'destructive' });
       return;
     }
 
@@ -233,11 +231,10 @@ const GuestsPage = () => {
 
       const payload: Partial<Guest> = {
         name: formState.name.trim(),
-        email: formState.email.trim(),
         phone: formState.phone.trim(),
         idType: formState.idType,
         idNumber: formState.idNumber.trim(),
-        nationality: formState.nationality.trim(),
+        city: formState. city.trim(),
         address: formState.address.trim(),
         vipStatus: formState.vipStatus,
         totalBookings: parseInt(formState.totalBookings) || 1,
@@ -273,17 +270,16 @@ const GuestsPage = () => {
       toast({ title: 'No data to export', variant: 'destructive' });
       return;
     }
-    const headers = ['Guest ID', 'Name', 'Email', 'Phone', 'ID Type', 'ID Number', 'Nationality', 'Address', 'Stays/Bookings', 'Total Spent (₹)', 'VIP Status', 'Check-In', 'Check-Out'];
+    const headers = ['Guest ID', 'Name', 'Email', 'Phone', 'ID Type', 'ID Number', ' city', 'Address', 'Stays/Bookings', 'Total Spent (₹)', 'VIP Status', 'Check-In', 'Check-Out'];
     const csvContent = [
       headers.join(','),
       ...filteredGuests.map(g => [
         g.id,
         g.name,
-        g.email,
         g.phone,
         g.idType || 'N/A',
         g.idNumber || 'N/A',
-        g.nationality || 'N/A',
+        g. city || 'N/A',
         g.address || 'N/A',
         g.totalBookings || 0,
         g.totalSpent || 0,
@@ -478,8 +474,8 @@ const GuestsPage = () => {
                   <span>${guest.name}</span>
                 </div>
                 <div class="profile-row">
-                  <span>Nationality</span>
-                  <span>${guest.nationality || 'N/A'}</span>
+                  <span> city</span>
+                  <span>${guest. city || 'N/A'}</span>
                 </div>
                 <div class="profile-row">
                   <span>Identity Proof</span>
@@ -568,7 +564,7 @@ const GuestsPage = () => {
         <td>${g.name} ${g.vipStatus ? '★' : ''}</td>
         <td>${g.phone}</td>
         <td>${g.email}</td>
-        <td>${g.nationality || 'N/A'}</td>
+        <td>${g. city || 'N/A'}</td>
         <td>${g.checkIn || 'N/A'}</td>
         <td>${g.checkOut || 'N/A'}</td>
         <td style="text-align: center;">${g.totalBookings || 0}</td>
@@ -747,7 +743,7 @@ const GuestsPage = () => {
                 <th>Guest Profile</th>
                 <th>Phone</th>
                 <th>Email</th>
-                <th>Nationality</th>
+                <th> city</th>
                 <th>Check-In</th>
                 <th>Check-Out</th>
                 <th style="text-align: center;">Stays</th>
@@ -812,7 +808,7 @@ const GuestsPage = () => {
               {item.vipStatus && <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />}
             </div>
             <div className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-1">
-               <Globe className="w-2.5 h-2.5" /> {item.nationality}
+               <Globe className="w-2.5 h-2.5" /> {item.city}
             </div>
           </div>
         </div>
@@ -820,15 +816,17 @@ const GuestsPage = () => {
     },
     { 
       key: 'contact', 
-      header: 'Communication', 
+      header: 'Contact',
       cell: (item: Guest) => (
         <div className="flex flex-col gap-0.5">
            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400">
               <Phone className="w-3.5 h-3.5 text-slate-400" /> {item.phone}
            </div>
-           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400">
-              <Mail className="w-3.5 h-3.5 text-slate-400" /> {item.email}
-           </div>
+           <div className="flex items-center gap-1.5 text-xs font-bold">
+      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+      {item.city}
+    </div>
+          
         </div>
       )
     },
@@ -890,7 +888,11 @@ const GuestsPage = () => {
       cell: (item: Guest) => (
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 rounded-xl transition-all hover:scale-110" onClick={() =>
+  navigate(`/guests/edit/${item.id}`, {
+    state: { guest: item },
+  })
+}><Edit2 className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all hover:scale-110" onClick={() => handlePrintGuest(item)}><Printer className="w-4 h-4" /></Button>
           <Button 
             variant="ghost" 
@@ -914,34 +916,34 @@ const GuestsPage = () => {
   if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" /></div>;
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 dark:bg-slate-950/50 min-h-screen pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[2.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
+  <div className="p-4 space-y-4 bg-blue-100 dark:bg-slate-950/50 min-h-screen pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
         <PageHeader 
           title="Guest Management" 
-          description="Centralized intelligence for guest profiles, stay history, and loyalty recognition."
+          description="Centralized intelligence for guest profiles, stay history ."
           icon={Users}
           className="p-0 border-none bg-transparent dark:text-slate-100"
         />
-        <div className="flex flex-wrap gap-4">
-          <Button className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 dark:shadow-blue-950/20 rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddOpen}>
+        <div className="flex flex-wrap gap-2 ">
+          <Button className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 dark:shadow-blue-950/20 rounded-2xl transition-all active:scale-[0.98]"  onClick={() => navigate("/guests/new")}>
             <Plus className="w-6 h-6 mr-2" /> Add Guest
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
+          <Button variant="outline" className="h-10 px-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-blue-500 hover:text-blue-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintAll}>
+          <Button variant="outline" className="h-10 px-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 hover:text-blue-600 dark:text-slate-200 dark:hover:text-blue-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintAll}>
             <Printer className="w-5 h-5 mr-2" /> Print Directory
           </Button>
         </div>
       </div>
 
       {/* Guest Intelligence Dashboard */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Database', value: guests.length, icon: Users, color: 'blue' },
-          { label: 'In-House Guests', value: 156, icon: UserCheck, color: 'emerald' },
+          { label: 'Total Guests', value: guests.length, icon: Users, color: 'blue' },
+         
           { label: 'VIP Members', value: guests.filter(g => g.vipStatus).length, icon: Star, color: 'indigo' },
-          { label: 'New This Month', value: 42, icon: UserPlus, color: 'amber' },
+          { label: 'New This Month', value: 12, icon: UserPlus, color: 'amber' },
           { label: 'Check-Outs Today', value: 18, icon: UserMinus, color: 'slate' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
@@ -1025,20 +1027,20 @@ const GuestsPage = () => {
                         )}
                      </div>
 
-                     {/* Nationality */}
+                     {/* City */}
                      <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Nationality</label>
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">City</label>
                         <Select 
-                           value={filters.nationality}
-                           onValueChange={(val) => setFilters(prev => ({ ...prev, nationality: val }))}
+                           value={filters.city}
+                           onValueChange={(val) => setFilters(prev => ({ ...prev, city: val }))}
                         >
                            <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
-                             <SelectValue placeholder="All Nationalities" />
+                             <SelectValue placeholder="All Cities" />
                            </SelectTrigger>
                            <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
-                             <SelectItem value="all">All Nationalities</SelectItem>
-                             {nationalities.map(n => (
-                               <SelectItem key={n} value={n}>{n}</SelectItem>
+                             <SelectItem value="all">All Cities</SelectItem>
+                             {cities.map(c => (
+                               <SelectItem key={c} value={c}>{c}</SelectItem>
                              ))}
                            </SelectContent>
                         </Select>
@@ -1157,7 +1159,7 @@ const GuestsPage = () => {
         open={isAddEditModalOpen}
         onOpenChange={setIsAddEditModalOpen}
         title={selectedGuest ? `Edit Profile - ${selectedGuest.name}` : 'Add New Guest Profile'}
-        description={selectedGuest ? 'Update guest profile contact parameters, nationality and VIP loyalty tier.' : 'Register a new guest profile details in the CRM loyalty databases.'}
+        description={selectedGuest ? 'Update guest profile contact parameters,  city and VIP loyalty tier.' : 'Register a new guest profile details in the CRM loyalty databases.'}
         onSubmit={handleSubmit}
         submitLabel={selectedGuest ? 'Update Profile' : 'Register Guest'}
         isLoading={isSubmitting}
@@ -1176,11 +1178,11 @@ const GuestsPage = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="nationality" className="dark:text-slate-300">Nationality</Label>
+              <Label htmlFor=" city" className="dark:text-slate-300"> city</Label>
               <Input
-                id="nationality"
-                value={formState.nationality}
-                onChange={(e) => handleChange('nationality', e.target.value)}
+                id=" city"
+                value={formState. city}
+                onChange={(e) => handleChange(' city', e.target.value)}
                 placeholder="e.g. USA"
                 className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
               />
@@ -1188,17 +1190,7 @@ const GuestsPage = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="email" className="dark:text-slate-300">Email Address</Label>
-              <Input
-                id="email"
-                type="email"
-                value={formState.email}
-                onChange={(e) => handleChange('email', e.target.value)}
-                placeholder="e.g. john.doe@email.com"
-                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
-              />
-            </div>
+             
             <div className="space-y-2">
               <Label htmlFor="phone" className="dark:text-slate-300">Phone Number</Label>
               <Input
@@ -1417,7 +1409,7 @@ const GuestsPage = () => {
               <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-slate-650 dark:text-slate-400">
                 <div className="flex items-center gap-2">
                   <Globe className="w-4 h-4 text-slate-400" />
-                  <span>Nationality: {selectedGuest?.nationality || 'N/A'}</span>
+                  <span> city: {selectedGuest?. city || 'N/A'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-slate-400" />
