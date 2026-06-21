@@ -203,7 +203,7 @@ export default function Subscriptions() {
 
   if (isFormOpen) {
     return (
-      <div className="p-6 space-y-6 animate-scale-in">
+      <div className="p-6 space-y-6 animate-scale-in bg-blue-100 dark:bg-slate-950/50">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
           <div className="flex items-center gap-3">
             <Landmark className="h-6 w-6 text-slate-700" />
@@ -417,7 +417,7 @@ export default function Subscriptions() {
   }
 
   return (
-    <div className="p-3 space-y-3 animate-fade-in">
+    <div className="p-3 space-y-3 animate-fade-in bg-blue-100 dark:bg-slate-950/50">
       {/* Title Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-card p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
         <div className="flex items-center gap-3">

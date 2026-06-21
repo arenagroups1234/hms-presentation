@@ -255,7 +255,7 @@ export default function RestaurantNotifications() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto   bg-blue-100 dark:bg-slate-950/50 ">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <PageHeader
           title="Notifications"

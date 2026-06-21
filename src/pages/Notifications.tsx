@@ -194,7 +194,7 @@ const Notifications = () => {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto font-sans text-foreground animate-fade-in">
+    <div className="p-6 max-w-5xl mx-auto font-sans text-foreground animate-fade-in bg-blue-100 dark:bg-slate-950/50">
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-foreground mb-2">Notifications</h1>

@@ -367,7 +367,13 @@ const GlobalMenuManagement = () => {
       cell: (item: MenuItem) => (
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 rounded-xl transition-all hover:scale-110 shrink-0" onClick={() => setViewingItem(item)}><Eye className="w-4 h-4" /></Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110 shrink-0" onClick={() => handleEditClick(item)}><Edit2 className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all hover:scale-110 shrink-0" onClick={() =>
+  navigate(`/edit-menu-item/${item.id}`, {
+    state: {
+      menuItem: item,
+    },
+  })
+}><Edit2 className="w-4 h-4" /></Button>
           <Button 
             variant="ghost" 
             size="icon" 
@@ -384,9 +390,9 @@ const GlobalMenuManagement = () => {
   if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500" /></div>;
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20 animate-fade-in">
+    <div className="p-6 space-y-8  bg-blue-100 dark:bg-slate-950/50  min-h-screen pb-20 animate-fade-in">
       {/* Premium Glass Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-6 rounded-[.5rem] border border-white shadow-2xl backdrop-blur-xl">
         <PageHeader 
           title="Enterprise Menu Management" 
           description="Master control for all restaurant offerings, seasonal specials, and pricing strategies"
@@ -394,20 +400,20 @@ const GlobalMenuManagement = () => {
           className="p-0 border-none bg-transparent"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-14 px-8 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-lg font-black shadow-xl shadow-orange-200 rounded-2xl transition-all active:scale-[0.98]" onClick={() => navigate("/add-menu-item")}>
+          <Button className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl  rounded-2xl transition-all active:scale-[0.98]" onClick={() => navigate("/add-menu-item")}>
             <Plus className="w-6 h-6 mr-2" /> Add Dish
           </Button>
-          <Button variant="outline" className="h-14 px-6 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
+          <Button variant="outline" className="h-10 px-6 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
-          <Button variant="outline" className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-orange-500 hover:text-orange-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintReport}>
+          <Button variant="outline" className="h-10 px-6 bg-white border-2 border-slate-200 hover:border-orange-500 hover:text-orange-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintReport}>
             <Printer className="w-5 h-5 mr-2" /> Print Menu
           </Button>
         </div>
       </div>
 
       {/* Menu Intelligence Dashboard */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
         <Card className="border-none shadow-2xl bg-white/70 backdrop-blur-md overflow-hidden relative group">
           <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform duration-500"><ShoppingBag className="w-20 h-20 text-orange-500" /></div>
           <CardContent className="p-6">
@@ -446,14 +452,7 @@ const GlobalMenuManagement = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-none shadow-2xl bg-gradient-to-br from-indigo-600 to-blue-800 text-white overflow-hidden relative group">
-          <div className="absolute top-0 right-0 p-4 opacity-20"><TrendingUp className="w-20 h-20" /></div>
-          <CardContent className="p-6">
-            <p className="text-xs font-black text-blue-200 uppercase tracking-tighter mb-2">Digital Performance</p>
-            <h3 className="text-4xl font-black">92%</h3>
-            <p className="text-[10px] text-blue-100 mt-2 font-bold uppercase tracking-widest">Revenue Optimization: ON</p>
-          </CardContent>
-        </Card>
+         
       </div>
 
       <div className="space-y-6">
@@ -559,7 +558,7 @@ const GlobalMenuManagement = () => {
             </div>
          </div>
 
-         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
+         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 backdrop-blur-3xl overflow-hidden rounded-[.5rem]">
             <CardContent className="p-0">
                 <DataTable 
                   columns={columns}

@@ -218,7 +218,7 @@ const SendMessage = () => {
   if (loading) return <div className="p-6">Loading...</div>;
 
   return (
-    <div className="p-6 space-y-6 bg-slate-50/50 min-h-screen">
+    <div className="p-6 space-y-6 bg-blue-100 dark:bg-slate-950/50 min-h-screen">
       <PageHeader 
         title="Broadcast Center" 
         description="Send bulk announcements via Push Notifications, SMS, and Email"

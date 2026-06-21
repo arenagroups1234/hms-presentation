@@ -48,7 +48,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }
 
   return (
-    <div className="h-screen w-screen bg-background overflow-hidden relative">
+    <div className="h-screen w-screen  bg-blue-100 dark:bg-slate-950/50 text-black dark:text-back overflow-hidden relative">
       <AppSidebar />
       <TopNav />
       <main

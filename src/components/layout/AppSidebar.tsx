@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { UserRole } from '@/types';
-import logo from '@/assets/logo.jpeg'
+import logo from '@/assets/HotelLogo.png';
  
 
 export function AppSidebar() {
@@ -56,16 +56,16 @@ export function AppSidebar() {
 
   // Styles based on Super Admin role (light navy color theme)
   const sidebarBgClass = isSuperAdmin 
-    ? 'bg-[#1E2A3A] border-slate-700 text-slate-800' 
-    : 'bg-sidebar border-sidebar-border';
+    ? 'bg-[#383f93] border-slate-700 text-slate-800' 
+    : 'bg-[#383f93] border-slate-700 text-slate-800';
 
   const logoBorderClass = isSuperAdmin
     ? 'border-slate-700/50'
-    : 'border-sidebar-border';
+    : 'border-slate-700/50';
 
   const toggleBtnClass = isSuperAdmin
     ? 'text-slate-300 hover:bg-slate-800 hover:text-white border-slate-700/50'
-    : 'text-sidebar-foreground hover:bg-sidebar-accent border';
+    : 'text-slate-100 hover:bg-slate-800 hover:text-white border-slate-700/50';
 
   const itemClass = (isActive: boolean) => {
     if (isSuperAdmin) {
@@ -74,8 +74,8 @@ export function AppSidebar() {
         : 'text-slate-300 hover:bg-slate-800/80 hover:text-white';
     }
     return isActive
-      ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-      : 'text-sidebar-foreground hover:bg-sidebar-accent';
+      ? 'bg-slate-700 text-white font-medium shadow-sm'
+      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white';
   };
 
   const childItemClass = (isActive: boolean) => {
@@ -85,21 +85,21 @@ export function AppSidebar() {
         : 'text-slate-400 hover:text-white hover:bg-slate-800/50';
     }
     return isActive
-      ? 'bg-sidebar-primary text-sidebar-primary-foreground font-medium'
-      : 'text-sidebar-muted hover:text-sidebar-foreground hover:bg-sidebar-accent';
+      ? 'bg-slate-700 text-white font-medium'
+      : 'text-slate-400 hover:text-white hover:bg-slate-800/50';
   };
 
   const groupBtnClass = isSuperAdmin
     ? 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
-    : 'text-sidebar-foreground hover:bg-sidebar-accent';
+    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white';
 
   const footerBorderClass = isSuperAdmin
     ? 'border-slate-700/50'
-    : 'border-sidebar-border';
+    : 'border-slate-700/50';
 
   const userBtnClass = isSuperAdmin
     ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
-    : 'text-sidebar-foreground hover:bg-sidebar-accent';
+    : 'text-slate-300 hover:bg-slate-800 hover:text-white';
 
   return (    <>
       {/* Mobile Overlay */}
@@ -120,10 +120,10 @@ export function AppSidebar() {
         )}
       >
         {/* Logo */}
-        <div className={cn("flex items-center justify-between h-16 px-4 border-b", logoBorderClass)}>
+        <div className={cn("flex items-center justify-between h-25 p-4 border-b", logoBorderClass)}>
           {(!sidebarCollapsed || isMobile) && (
             <div className="flex items-center gap-2">
-              <img src={logo} alt="Company Logo" className="h-18 w-auto object-contain" />
+              <img src={logo} alt="Company Logo" className="h-25 w-auto object-contain" />
             </div>
           )}
           <Button
@@ -144,7 +144,7 @@ export function AppSidebar() {
 
         {/* Navigation */}
         <ScrollArea className="flex-1 px-3 py-4">
-          <nav className="space-y-1">
+          <nav className=" space-y-1">
             {navigation.map((group, index) => (
               <div key={`${group.title}-${index}`}>
                 <ul className="space-y-1">

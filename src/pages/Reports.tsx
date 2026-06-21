@@ -413,10 +413,11 @@ export default function Reports() {
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="p-3 space-y-3 pb-6 animate-fade-in"
+      className="p-3 space-y-3 pb-6 animate-fade-in bg-blue-100 dark:bg-slate-950/50"
+
     >
       {/* Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-3 p-4 bg-white dark:bg-card rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-3 p-4 bg-white dark:bg-card rounded-xl shadow-sm border border-slate-100 dark:border-border/40">
         <div>
           <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground uppercase">Reports & Analytics</h1>
           <p className="text-xs text-muted-foreground mt-0.5">Comprehensive operational intelligence and financial insights</p>
@@ -449,13 +450,13 @@ export default function Reports() {
               value={stat.value} 
               icon={<IconComponent className={stat.colorClass} />} 
               trend={stat.trend} 
-              className="border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-2xl" 
+              className="border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-xl" 
             />
           );
         })}
       </div>
 
-      <Card className="border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-2xl">
+      <Card className="border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-xl">
         <CardContent className="p-4">
           <div className="grid gap-4 md:grid-cols-5">
             <div>
@@ -506,7 +507,7 @@ export default function Reports() {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2 border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-2xl">
+        <Card className="lg:col-span-2 border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between p-4 pb-0">
             <div>
               <CardTitle className="text-base font-black uppercase tracking-tight">{currentConfig.title}</CardTitle>
@@ -542,7 +543,7 @@ export default function Reports() {
         </Card>
 
         <div className="space-y-4">
-          <Card className="border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-2xl">
+          <Card className="border border-slate-100 dark:border-border/40 shadow-sm bg-white dark:bg-card rounded-xl">
             <CardHeader className="p-4 pb-0"><CardTitle className="text-xs font-black uppercase tracking-widest">{currentConfig.pieTitle}</CardTitle></CardHeader>
             <CardContent className="h-[260px] p-4">
               <ResponsiveContainer width="100%" height="100%">

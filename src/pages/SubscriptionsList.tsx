@@ -180,9 +180,9 @@ export default function SubscriptionsList() {
   ];
 
   return (
-    <div className="p-6 space-y-6 text-slate-700">
+    <div className="p-6 space-y-6 text-slate-700 bg-blue-100 dark:bg-slate-950/50">
       {/* Title Header Section */}
-      <div className="flex items-center justify-between pb-2">
+      <div className="flex items-center justify-between pb-2 bg-white space-normal p-4 rounded-xl">
         <div className="flex items-center gap-2 text-slate-800">
           <span className="text-lg">👤</span>
           <h1 className="text-xl font-medium tracking-tight">Hotels Payment Info</h1>
@@ -190,7 +190,7 @@ export default function SubscriptionsList() {
       </div>
 
       {/* Filter Section */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 max-w-6xl">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 max-w-6xl bg-white p-4 rounded-xl">
         <div className="space-y-1">
           <Label className="text-xs font-semibold text-slate-600">From :</Label>
           <Input 

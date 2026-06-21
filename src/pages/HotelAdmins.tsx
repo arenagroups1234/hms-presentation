@@ -425,7 +425,7 @@ export default function HotelAdmins() {
 
   if (isModalOpen) {
     return (
-      <div className="space-y-6 p-4 sm:p-6 bg-white min-h-screen animate-fade-in">
+      <div className="space-y-6 p-4 sm:p-6  bg-blue-100 dark:bg-slate-950/50 min-h-screen animate-fade-in">
         <div className="flex items-center gap-4 bg-white p-4 rounded-xl border-b border-slate-100 mb-6">
           <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(false)} className="rounded-full h-10 w-10 border border-slate-200">
             <ChevronLeft className="h-6 w-6" />
@@ -530,9 +530,9 @@ export default function HotelAdmins() {
   }
 
   return (
-    <div className="p-6 space-y-6 animate-fade-in bg-white min-h-screen">
+    <div className="p-6 space-y-6 animate-fade-in  bg-blue-100 dark:bg-slate-950/50  min-h-screen">
       {/* Title Header Section */}
-      <div className="flex items-center justify-between pb-2">
+      <div className="flex items-center bg-white justify-between p-4 rounded-xl">
         <div className="flex items-center gap-2 text-slate-800">
           <span className="text-lg">👤</span>
           <h1 className="text-xl font-black uppercase tracking-tight">User List</h1>

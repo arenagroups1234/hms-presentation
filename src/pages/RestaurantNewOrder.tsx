@@ -118,11 +118,11 @@ const grandTotal = subtotal + gst;
 };
 
   return (
-    <div className="p-6 min-h-screen bg-slate-50">
+    <div className="p-6 min-h-screen  bg-blue-100 dark:bg-slate-950/50">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-black">
+          <h1 className="text-2xl font-black">
             Create New Order
           </h1>
           <p className="text-slate-500">

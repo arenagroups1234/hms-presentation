@@ -81,6 +81,10 @@ import NewGuestPage from "./pages/NewGuestPage";
 import EditGuestPage from "./pages/EditGuestPage";
 import RestaurantNewOrder from "./pages/RestaurantNewOrder";
 import AddMenuItem from "./pages/AddMenuItem";
+import EditMenuItem from "./pages/EditMenuItem";
+import AddTable from "./pages/AddTable";
+import EditTable from "./pages/EditTable";
+import TableReservationsForm from "./pages/TableReservationForm";
 
 const queryClient = new QueryClient();
 
@@ -161,7 +165,11 @@ const App = () => {
           <Route  path="/restaurant/new-order" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><RestaurantNewOrder /></DashboardLayout></ProtectedRoute>} />
           <Route path="/menu-management" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><GlobalMenuManagement /></DashboardLayout></ProtectedRoute>} />    
           <Route path="/add-menu-item" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><AddMenuItem /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/edit-menu-item/:id" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><EditMenuItem /></DashboardLayout></ProtectedRoute>} />
           <Route path="/table-reservations" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><TableReservations /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/add-table" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><AddTable /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/edit-table/:id" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><EditTable /></DashboardLayout></ProtectedRoute>} />
+          <Route path="/table-reservation" element={<ProtectedRoute allowedRoles={['hotel_admin', 'restaurant_admin', 'super_admin']}><DashboardLayout><TableReservationsForm /></DashboardLayout></ProtectedRoute>} />
 
           {/* Restaurant App Routes */}
           <Route path="/restaurant/dashboard" element={<ProtectedRoute allowedRoles={['restaurant_admin', 'super_admin']}><DashboardLayout><RestaurantDashboard /></DashboardLayout></ProtectedRoute>} />

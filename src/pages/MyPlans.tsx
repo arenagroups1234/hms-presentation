@@ -248,7 +248,7 @@ const MyPlans = () => {
   if (loading) return <div className="p-6">Loading...</div>;
 
   return (
-    <div className="p-6 space-y-6 bg-slate-50/50 min-h-screen">
+    <div className="p-6 space-y-6  bg-blue-100 dark:bg-slate-950/50 min-h-screen">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <PageHeader 
           title="Account Intelligence & Subscriptions" 
