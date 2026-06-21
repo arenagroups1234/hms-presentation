@@ -366,7 +366,7 @@ export default function SuperAdminDashboard() {
   }
 
   return (
-    <div className="p-3 sm:p-4 text-slate-800 dark:text-slate-100 animate-fade-in">
+    <div className="p-3 sm:p-4 text-slate-800 dark:text-slate-100 animate-fade-in  bg-blue-100 dark:bg-slate-950/50">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4 p-3 bg-white dark:bg-card rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
         <div>

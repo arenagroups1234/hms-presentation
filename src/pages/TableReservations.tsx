@@ -1,10 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
+import { CalendarCheck, QrCode } from "lucide-react";
+import { useNavigate,useLocation  } from 'react-router-dom'; 
+import { QRCodeSVG } from "qrcode.react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { 
-  Utensils, Plus, Layout, List, Eye, Edit2, Trash2, 
+  Utensils, Plus, Layout, List, Eye, Edit2, Trash2,  Pencil,CheckCircle,
+  XCircle,
   Users, MapPin, CheckCircle2, Clock, AlertCircle, 
   Image as ImageIcon, Info, Search, Filter, Layers
 } from 'lucide-react';
+ 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +35,7 @@ import { cn } from '@/lib/utils';
 
 const TableReservations = () => {
   const { toast } = useToast();
-
+  const navigate = useNavigate();
   const getChairColor = (status: string) => {
     switch (status) {
       case 'available': return 'bg-emerald-400 dark:bg-emerald-600 shadow-emerald-100/50';
@@ -34,6 +45,14 @@ const TableReservations = () => {
       default: return 'bg-slate-400 dark:bg-slate-600';
     }
   };
+  const [isQRModalOpen, setIsQRModalOpen] = useState(false);
+const [qrTableNumber, setQrTableNumber] = useState("");
+const handleViewQR = (tableNumber: string) => {
+  setQrTableNumber(tableNumber);
+  setIsQRModalOpen(true);
+};
+
+const qrUrl = `/restaurant/new-order?table_number=${qrTableNumber}`;
 
   const renderChairs = (capacity: number, isRound: boolean, status: RestaurantTable['status']) => {
     const chairsCount = Math.min(capacity, 10);
@@ -177,6 +196,139 @@ const TableReservations = () => {
     document.addEventListener('mouseup', handleMouseUp);
   };
   const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [reservations, setReservations] = useState([
+  {
+    id: 1,
+    guestName: "Rahul Sharma",
+    mobile: "9876543210",
+    email: "rahul@gmail.com",
+    tableNumber: "101",
+    guests: 2,
+    date: "2026-06-22",
+    time: "07:30 PM",
+    occasion: "Birthday",
+    specialRequest: "Window Seat",
+    status: "Confirmed",
+  },
+  {
+    id: 2,
+    guestName: "Priya Verma",
+    mobile: "9876543211",
+    email: "priya@gmail.com",
+    tableNumber: "102",
+    guests: 4,
+    date: "2026-06-22",
+    time: "08:00 PM",
+    occasion: "Anniversary",
+    specialRequest: "Cake Arrangement",
+    status: "Confirmed",
+  },
+  {
+    id: 3,
+    guestName: "Amit Singh",
+    mobile: "9876543212",
+    email: "amit@gmail.com",
+    tableNumber: "103",
+    guests: 6,
+    date: "2026-06-23",
+    time: "01:00 PM",
+    occasion: "Business Meeting",
+    specialRequest: "Quiet Area",
+    status: "Confirmed",
+  },
+  {
+    id: 4,
+    guestName: "Neha Sharma",
+    mobile: "9876543213",
+    email: "neha@gmail.com",
+    tableNumber: "104",
+    guests: 3,
+    date: "2026-06-23",
+    time: "07:00 PM",
+    occasion: "Family Dinner",
+    specialRequest: "Baby Chair",
+    status: "Pending",
+  },
+  {
+    id: 5,
+    guestName: "Rohit Gupta",
+    mobile: "9876543214",
+    email: "rohit@gmail.com",
+    tableNumber: "105",
+    guests: 8,
+    date: "2026-06-24",
+    time: "08:30 PM",
+    occasion: "Birthday Party",
+    specialRequest: "Decoration",
+    status: "Confirmed",
+  },
+  {
+    id: 6,
+    guestName: "Karan Mehta",
+    mobile: "9876543215",
+    email: "karan@gmail.com",
+    tableNumber: "106",
+    guests: 2,
+    date: "2026-06-24",
+    time: "06:30 PM",
+    occasion: "Date Night",
+    specialRequest: "Corner Table",
+    status: "Confirmed",
+  },
+  {
+    id: 7,
+    guestName: "Sneha Jain",
+    mobile: "9876543216",
+    email: "sneha@gmail.com",
+    tableNumber: "107",
+    guests: 5,
+    date: "2026-06-25",
+    time: "07:45 PM",
+    occasion: "Friends Gathering",
+    specialRequest: "Extra Chairs",
+    status: "Confirmed",
+  },
+  {
+    id: 8,
+    guestName: "Vikas Yadav",
+    mobile: "9876543217",
+    email: "vikas@gmail.com",
+    tableNumber: "108",
+    guests: 4,
+    date: "2026-06-25",
+    time: "09:00 PM",
+    occasion: "Corporate Dinner",
+    specialRequest: "Projector Setup",
+    status: "Pending",
+  },
+  {
+    id: 9,
+    guestName: "Anjali Sharma",
+    mobile: "9876543218",
+    email: "anjali@gmail.com",
+    tableNumber: "109",
+    guests: 2,
+    date: "2026-06-26",
+    time: "07:00 PM",
+    occasion: "Anniversary",
+    specialRequest: "Rose Decoration",
+    status: "Confirmed",
+  },
+  {
+    id: 10,
+    guestName: "Deepak Kumar",
+    mobile: "9876543219",
+    email: "deepak@gmail.com",
+    tableNumber: "110",
+    guests: 10,
+    date: "2026-06-26",
+    time: "08:00 PM",
+    occasion: "Team Party",
+    specialRequest: "Large Table Setup",
+    status: "Confirmed",
+  },
+]);
+
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [search, setSearch] = useState('');
@@ -317,6 +469,36 @@ const TableReservations = () => {
       default: return <Badge>{status}</Badge>;
     }
   };
+  const updateReservationStatus = (
+  id: number,
+  status: string
+) => {
+  setReservations((prev) =>
+    prev.map((reservation) =>
+      reservation.id === id
+        ? { ...reservation, status }
+        : reservation
+    )
+  );
+};
+
+const deleteReservation = (id: number) => {
+  if (window.confirm("Delete this reservation?")) {
+    setReservations((prev) =>
+      prev.filter(
+        (reservation) => reservation.id !== id
+      )
+    );
+  }
+};
+
+const handleEditReservation = (item: any) => {
+  navigate(`/edit-reservation/${item.id}`, {
+    state: {
+      reservation: item,
+    },
+  });
+};
 
   const columns = useMemo(() => [
     { key: 'number', header: 'Table #', cell: (item: RestaurantTable) => <span className="font-bold text-slate-700">{item.number}</span> },
@@ -348,6 +530,14 @@ const TableReservations = () => {
       header: 'Actions',
       cell: (item: RestaurantTable) => (
         <div className="flex items-center gap-2">
+          <Button
+  variant="ghost"
+  size="icon"
+  className="h-8 w-8 text-emerald-600 hover:bg-emerald-50"
+  onClick={() => handleViewQR(item.number)}
+>
+  <QrCode className="w-4 h-4" />
+</Button>
           <Button 
             variant="ghost" 
             size="icon" 
@@ -360,10 +550,15 @@ const TableReservations = () => {
             variant="ghost" 
             size="icon" 
             className="h-8 w-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
-            onClick={() => handleEditClick(item)}
+              onClick={() =>
+                        navigate(`/edit-table/${item.id}`, {
+                      state: { table: item },
+                  })
+              }
           >
             <Edit2 className="w-4 h-4" />
           </Button>
+          
           <Button 
             variant="ghost" 
             size="icon" 
@@ -376,12 +571,109 @@ const TableReservations = () => {
       )
     }
   ], [tables]);
+  const reservationColumns = [
+  {
+    key: "guestName",
+    header: "Customer Name",
+    cell: (item: any) => item.guestName,
+  },
+  {
+    key: "mobile",
+    header: "Mobile",
+    cell: (item: any) => item.mobile,
+  },
+  {
+    key: "tableNumber",
+    header: "Table No",
+    cell: (item: any) => item.tableNumber,
+  },
+  {
+    key: "guests",
+    header: "Guests",
+    cell: (item: any) => item.guests,
+  },
+  {
+    key: "date",
+    header: "Reservation Date",
+    cell: (item: any) => item.date,
+  },
+  {
+    key: "time",
+    header: "Reservation Time",
+    cell: (item: any) => item.time,
+  },
+  {
+    key: "occasion",
+    header: "Occasion",
+    cell: (item: any) => item.occasion,
+  },
+   {
+  key: "status",
+  header: "Status",
+  cell: (item: any) => {
+    const statusStyles = {
+      Confirmed: "bg-green-100 text-green-700 border-green-200",
+      Pending: "bg-yellow-100 text-yellow-700 border-yellow-200",
+      Cancelled: "bg-red-100 text-red-700 border-red-200",
+      Completed: "bg-blue-100 text-blue-700 border-blue-200",
+    };
+
+    return (
+      <Badge
+        className={`rounded-full px-3 py-1 border ${
+          statusStyles[item.status as keyof typeof statusStyles]
+        }`}
+      >
+        {item.status}
+      </Badge>
+    );
+  },
+},
+{
+  key: "actions",
+  header: "Actions",
+  cell: (item: any) => (
+    <div className="flex items-center gap-2">
+
+       
+
+      <Button
+        variant="ghost"
+        size="icon"
+        className="text-green-600"
+        onClick={() => updateReservationStatus(item.id, "Confirmed")}
+      >
+        <CheckCircle className="w-4 h-4" />
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="icon"
+        className="text-orange-600"
+        onClick={() => updateReservationStatus(item.id, "Pending")}
+      >
+        <XCircle className="w-4 h-4" />
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="icon"
+        className="text-red-600"
+        onClick={() => deleteReservation(item.id)}
+      >
+        <Trash2 className="w-4 h-4" />
+      </Button>
+
+    </div>
+  ),
+}
+];
 
   if (loading) return <div className="p-6">Loading table configuration...</div>;
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2rem] border border-white shadow-xl backdrop-blur-md">
+    <div className="p-6 space-y-8  bg-blue-100 dark:bg-slate-950/50 min-h-screen">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-4 rounded-[0.5rem] border border-white shadow-xl backdrop-blur-md">
         <PageHeader 
           title="Restaurant Table Management" 
           description="Add, organize, and monitor restaurant tables to ensure smooth reservation and seating operations."
@@ -389,19 +681,23 @@ const TableReservations = () => {
           className="p-0 border-none bg-transparent"
         />
         <div className="flex flex-wrap gap-4">
+            <Button
+    onClick={() => navigate("/table-reservation")}
+    className="h-10 px-6 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-lg font-black shadow-xl rounded-2xl transition-all active:scale-[0.98]"
+  >
+    <CalendarCheck className="w-6 h-6 mr-2" />
+    Reserve Table
+  </Button>
           <Button 
-            onClick={() => {
-              handleCancelEdit();
-              setIsFormOpen(true);
-            }}
-            className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]"
+            onClick={() => navigate("/add-table")}
+            className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-lg font-black  rounded-2xl transition-all active:scale-[0.98]"
           >
             <Plus className="w-6 h-6 mr-2" /> Add New Table
           </Button>
           <Button 
             variant="outline"
             onClick={handleSaveConfig}
-            className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all"
+            className="h-10 px-6 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all"
           >
             <div className="mr-2">💾</div> Save Table Configuration
           </Button>
@@ -416,6 +712,10 @@ const TableReservations = () => {
               <TabsList className="bg-white/50 backdrop-blur-md border p-1 rounded-xl h-12">
                 <TabsTrigger value="list" className="rounded-lg px-8 data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <List className="w-4 h-4 mr-2" /> Management List
+                </TabsTrigger>
+                <TabsTrigger value="reserved">
+                  <CalendarCheck className="w-4 h-4 mr-2" />
+                      Reserved Tables
                 </TabsTrigger>
                 <TabsTrigger value="layout" className="rounded-lg px-8 data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   <Layout className="w-4 h-4 mr-2" /> Floor Visualizer
@@ -508,6 +808,26 @@ const TableReservations = () => {
                 </CardContent>
               </Card>
             </TabsContent>
+            <TabsContent value="reserved">
+  <Card className="border-none shadow-2xl bg-white/70 backdrop-blur-md">
+    <CardHeader>
+      <CardTitle>
+        Reserved Tables
+      </CardTitle>
+
+      <CardDescription>
+        Customer reservations with booking details
+      </CardDescription>
+    </CardHeader>
+
+    <CardContent>
+      <DataTable
+        columns={reservationColumns}
+        data={reservations}
+      />
+    </CardContent>
+  </Card>
+</TabsContent>
 
             <TabsContent value="layout" className="mt-0">
                <Card className="border-none shadow-2xl bg-white/70 backdrop-blur-md overflow-hidden min-h-[650px] relative">
@@ -582,7 +902,13 @@ const TableReservations = () => {
                                    size="icon" 
                                    className="h-7 w-7 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950 dark:hover:bg-blue-900 action-button"
                                    onMouseDown={(e) => e.stopPropagation()}
-                                   onClick={(e) => { e.stopPropagation(); handleEditClick(table); }}
+                                  onClick={() =>
+  navigate(`/edit-table/${table.id}`, {
+    state: {
+      table: table,
+    },
+  })
+}
                                  >
                                    <Edit2 className="w-3.5 h-3.5" />
                                  </Button>
@@ -791,6 +1117,33 @@ const TableReservations = () => {
           </div>
         </div>
       </ModalForm>
+      <Dialog open={isQRModalOpen} onOpenChange={setIsQRModalOpen}>
+  <DialogContent className="max-w-md rounded-3xl">
+    <DialogHeader>
+      <DialogTitle className="text-2xl font-black">
+        TABLE QR CODE
+      </DialogTitle>
+    </DialogHeader>
+
+    <div className="flex flex-col items-center gap-6 py-4">
+      <div className="p-6 bg-white rounded-3xl shadow-lg">
+        <QRCodeSVG
+          value={`/restaurant/new-order?table_number=${qrTableNumber}`}
+          size={220}
+        />
+      </div>
+
+      <div className="w-full p-4 rounded-2xl bg-blue-50 border">
+        <p className="text-xs font-bold text-center text-blue-600">
+          TARGET URL
+        </p>
+        <p className="text-center font-semibold">
+          /restaurant/new-order?table_number={qrTableNumber}
+        </p>
+      </div>
+    </div>
+  </DialogContent>
+</Dialog>
     </div>
   );
 };

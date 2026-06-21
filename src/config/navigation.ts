@@ -159,7 +159,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
         { title: 'Send Message', href: '/send-message', icon: Bell },
         // { title: 'Events', href: '/events', icon: CalendarCheck },
         { title: 'Reports', href: '/reports', icon: BarChart3 },
-        { title: 'Settings', href: '/settings', icon: Settings },
+        // { title: 'Settings', href: '/settings', icon: Settings },
       ],
     },
   ],

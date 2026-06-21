@@ -325,7 +325,7 @@ const StandardRoomsPage = () => {
           className="p-0 border-none bg-transparent"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]"  onClick={() => navigate("/add-standard-room")}>
+          <Button className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl rounded-2xl transition-all active:scale-[0.98]"  onClick={() => navigate("/add-standard-room")}>
             <Plus className="w-6 h-6 mr-2" /> Add Room
           </Button>
           <Button variant="outline" className="h-10 px-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-emerald-400" onClick={handleExport}>
@@ -397,7 +397,7 @@ const StandardRoomsPage = () => {
             </div>
          </div>
 
-         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
+         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[.5rem]">
             <CardContent className="p-0">
                 <DataTable 
                   columns={columns}
@@ -410,7 +410,7 @@ const StandardRoomsPage = () => {
 
       {/* Intelligence Module */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-         <Card className="border-none shadow-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-[2.5rem] overflow-hidden group">
+         <Card className="border-none shadow-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-[.5rem] overflow-hidden group">
             <CardContent className="p-10 relative">
                <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-500"><TrendingUp className="w-32 h-32" /></div>
                <div className="flex items-center gap-3 mb-8">
@@ -437,7 +437,7 @@ const StandardRoomsPage = () => {
             </CardContent>
          </Card>
 
-         <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-[2.5rem] overflow-hidden group">
+         <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-[.5rem] overflow-hidden group">
             <CardContent className="p-10 flex flex-col justify-between h-full">
                <div className="flex items-center justify-between mb-8">
                   <div className="flex items-center gap-3">
@@ -664,7 +664,7 @@ const StandardRoomsPage = () => {
       </Dialog>
       {/* QR Code Modal */}
       <Dialog open={isQRModalOpen} onOpenChange={setIsQRModalOpen}>
-        <DialogContent className="w-full max-w-sm rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0 bg-white dark:bg-slate-900">
+        <DialogContent className="w-full max-w-sm rounded-[.5rem] border-none shadow-2xl overflow-hidden p-0 bg-white dark:bg-slate-900">
           <DialogHeader className="p-8 pb-4 text-center">
             <DialogTitle className="text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Room QR Code</DialogTitle>
             <DialogDescription className="font-bold text-slate-500 dark:text-slate-400">Scan to initialize restaurant orders for Room {qrRoomNumber}</DialogDescription>

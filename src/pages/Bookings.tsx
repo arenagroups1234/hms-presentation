@@ -841,7 +841,7 @@ const BookingsPage = () => {
             </div>
          </div>
 
-         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
+         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[.5rem]">
             <CardContent className="p-0">
                 <DataTable 
                   columns={columns}
@@ -857,7 +857,7 @@ const BookingsPage = () => {
 
       {/* View Booking Details Modal */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="w-full max-w-md rounded-[2.5rem] border-none shadow-2xl p-6 bg-white dark:bg-slate-900 overflow-hidden">
+        <DialogContent className="w-full max-w-md rounded-[.5rem] border-none shadow-2xl p-6 bg-white dark:bg-slate-900 overflow-hidden">
           <DialogHeader className="pb-4 border-b dark:border-slate-800">
             <div className="flex justify-between items-start">
               <div>

@@ -589,7 +589,7 @@ export default function Hotels() {
 
   if (isModalOpen) {
     return (
-      <div className="space-y-6 p-4 sm:p-6 bg-white min-h-screen animate-fade-in">
+      <div className="space-y-6 p-4 sm:p-6  bg-blue-100 dark:bg-slate-950/50 min-h-screen animate-fade-in">
         <div className="flex items-center gap-4 bg-white p-4 rounded-xl border-b border-slate-100 mb-6">
           <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(false)} className="rounded-full h-10 w-10 border border-slate-200">
             <ChevronLeft className="h-6 w-6" />
@@ -1104,7 +1104,7 @@ export default function Hotels() {
   }
 
   return (
-    <div className="space-y-6 p-0 sm:p-2 bg-white min-h-screen animate-fade-in">
+    <div className="space-y-6 p-0 sm:p-2  bg-blue-100 dark:bg-slate-950/50 min-h-screen animate-fade-in">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-4 rounded-xl border-b border-slate-100">
         <div className="space-y-1">
           <h1 className="text-3xl font-black tracking-tight text-slate-900">HOTEL DIRECTORY</h1>

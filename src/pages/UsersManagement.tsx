@@ -140,7 +140,7 @@ export default function UsersManagement() {
   };
 
   return (
-    <div className="space-y-6 p-0 sm:p-2 bg-white min-h-screen animate-fade-in">
+    <div className="space-y-6 p-0 sm:p-2  bg-blue-100 dark:bg-slate-950/50 min-h-screen animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 bg-white p-4 rounded-xl border-b border-slate-100">
         <div className="space-y-2">
           <h1 className="text-4xl font-black tracking-tight text-slate-900 uppercase">USER CONTROL PANEL</h1>

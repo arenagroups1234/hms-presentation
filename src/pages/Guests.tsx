@@ -1090,7 +1090,7 @@ const GuestsPage = () => {
                <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl dark:text-slate-200" onClick={handlePrintAll}><Printer className="w-5 h-5" /></Button>
             </div>
          </div>
-         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
+         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[.5rem]">
             <CardContent className="p-0">
                 <DataTable 
                   columns={columns}
@@ -1103,7 +1103,7 @@ const GuestsPage = () => {
 
       {/* Guest Insights Module */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-         <Card className="border-none shadow-2xl bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-[2.5rem] overflow-hidden group">
+         <Card className="border-none shadow-2xl bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-[.5rem] overflow-hidden group">
             <CardContent className="p-10 relative">
                <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-500"><TrendingUp className="w-32 h-32" /></div>
                <div className="flex items-center gap-3 mb-8">
@@ -1130,7 +1130,7 @@ const GuestsPage = () => {
             </CardContent>
          </Card>
 
-         <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-[2.5rem] overflow-hidden group">
+         <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-[.5rem] overflow-hidden group">
             <CardContent className="p-10 flex flex-col justify-between h-full">
                <div className="flex items-center justify-between mb-8">
                   <div className="flex items-center gap-3">
@@ -1430,10 +1430,7 @@ const GuestsPage = () => {
                   <Phone className="w-4 h-4 text-slate-400" />
                   <span>Phone: {selectedGuest?.phone}</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-slate-400" />
-                  <span>Email: {selectedGuest?.email}</span>
-                </div>
+                 
                 {selectedGuest?.address && (
                   <div className="flex items-start gap-2 col-span-1">
                     <MapPin className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />

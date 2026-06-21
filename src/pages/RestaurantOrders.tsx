@@ -742,8 +742,8 @@ const RestaurantOrders = () => {
   if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" /></div>;
 
   return (
-    <div className="p-6 space-y-8 bg-slate-50/50 min-h-screen pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-8 rounded-[2.5rem] border border-white shadow-2xl backdrop-blur-xl">
+    <div className="p-6 space-y-8  bg-blue-100 dark:bg-slate-950/50  min-h-screen pb-20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 p-6 rounded-[.5rem] border border-white shadow-2xl backdrop-blur-xl">
         <PageHeader 
           title="Restaurant Orders Management" 
           description="Track kitchen operations, manage customer orders, and monitor daily restaurant revenue from a single dashboard."
@@ -753,14 +753,14 @@ const RestaurantOrders = () => {
         <div className="flex flex-wrap gap-4">
           <Button 
             onClick={() => navigate("/restaurant/new-order")}
-            className="h-14 px-8 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 rounded-2xl transition-all active:scale-[0.98]"
+            className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl  rounded-2xl transition-all active:scale-[0.98]"
           >
             <Plus className="w-6 h-6 mr-2" /> New Order
           </Button>
           <Button 
             variant="outline" 
             onClick={() => setIsReportOpen(true)}
-            className="h-14 px-8 bg-white border-2 border-slate-200 hover:border-blue-500 hover:text-blue-600 text-lg font-black shadow-lg rounded-2xl transition-all"
+            className="h-10 px-6 bg-white border-2 border-slate-200 hover:border-blue-500 hover:text-blue-600 text-lg font-black shadow-lg rounded-2xl transition-all"
           >
             <History className="w-5 h-5 mr-2" /> View Reports
           </Button>
@@ -901,7 +901,7 @@ const RestaurantOrders = () => {
               </div>
            </div>
 
-           <Card className="w-full min-w-0 border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 backdrop-blur-3xl overflow-hidden rounded-[2.5rem]">
+           <Card className="w-full min-w-0 border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 backdrop-blur-3xl overflow-hidden rounded-[.5rem]">
               <CardContent className="p-0 w-full overflow-hidden">
                   <DataTable 
                     columns={columns}
@@ -1041,7 +1041,7 @@ const RestaurantOrders = () => {
 
       {/* View Order Details Modal */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="w-full max-w-md rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0">
+        <DialogContent className="w-full max-w-md rounded-[.5rem] border-none shadow-2xl overflow-hidden p-0">
           <DialogHeader className="p-8 pb-6 bg-slate-400 text-black relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 blur-3xl rounded-full -mr-16 -mt-16" />
             <div className="flex items-center justify-between relative z-10">
@@ -1131,21 +1131,20 @@ const RestaurantOrders = () => {
                 </div>
                 <div>
                   <DialogTitle className="text-lg font-black tracking-tighter uppercase text-white">Culinary Performance & Sales Report</DialogTitle>
-                  <DialogDescription className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">NP Digital Solutions Culinary Analytics</DialogDescription>
-                </div>
+                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Button 
                   onClick={handlePrintReport} 
                   variant="outline" 
-                  className="bg-white/10 hover:bg-white/20 border-white/10 text-white font-black text-[9px] uppercase rounded-lg h-8 px-3"
+                  className="bg-white/10  border-white/10 text-white font-black text-[9px] uppercase rounded-lg h-8 px-3"
                 >
                   <Printer className="w-3.5 h-3.5 mr-1.5" /> Print
                 </Button>
                 <Button 
                   onClick={handleExportReportCSV} 
                   variant="outline" 
-                  className="bg-white/10 hover:bg-white/20 border-white/10 text-white font-black text-[9px] uppercase rounded-lg h-8 px-3"
+                  className="bg-white/10 border-white/10 text-white font-black text-[9px] uppercase rounded-lg h-8 px-3"
                 >
                   <Download className="w-3.5 h-3.5 mr-1.5" /> Export CSV
                 </Button>
