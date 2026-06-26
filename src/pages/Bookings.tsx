@@ -1,8 +1,8 @@
- import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
-import { 
-  Calendar, Plus, Search, Filter, Eye, Edit2, XCircle, 
-  CheckCircle2, Printer, Download, Clock, User, 
+import {
+  Calendar, Plus, Search, Filter, Eye, Edit2, XCircle,
+  CheckCircle2, Printer, Download, Clock, User,
   CreditCard, Hotel, Globe, MoreVertical, ChevronRight,
   TrendingUp, BarChart3, ShoppingBag, Zap, History,
   LogOut, LogIn, FileText, Trash2
@@ -10,23 +10,23 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { 
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue 
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
- import { getBookings, updateBooking, deleteBooking } from '@/services/bookingService';
- import { getRoomTypes, getRooms } from '@/services/roomService';
+import { getBookings, updateBooking, deleteBooking } from '@/services/bookingService';
+import { getRoomTypes, getRooms } from '@/services/roomService';
 import { Booking, RoomTypeDetail, Room } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { useNavigate } from "react-router-dom";
-import { 
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger 
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { 
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter 
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter
 } from '@/components/ui/dialog';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 
@@ -38,12 +38,12 @@ const BookingsPage = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
- const navigate = useNavigate();
+  const navigate = useNavigate();
   // Modal / Form States
-   
+
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-    
+
   // Filters State
   const [filters, setFilters] = useState({
     roomType: 'all',
@@ -52,19 +52,19 @@ const BookingsPage = () => {
     maxAmount: '',
   });
 
-   
-   
-  
+
+
+
 
   const handleViewBookingClick = (booking: Booking) => {
     setSelectedBooking(booking);
     setIsViewOpen(true);
-  };const handlePrintReport = () => {
-  const printWindow = window.open('', '_blank');
+  }; const handlePrintReport = () => {
+    const printWindow = window.open('', '_blank');
 
-  if (!printWindow) return;
+    if (!printWindow) return;
 
-  printWindow.document.write(`
+    printWindow.document.write(`
     <html>
       <head>
         <title>Bookings Report</title>
@@ -103,8 +103,8 @@ const BookingsPage = () => {
           </thead>
           <tbody>
             ${filteredBookings
-              .map(
-                booking => `
+        .map(
+          booking => `
                   <tr>
                     <td>${booking.id}</td>
                     <td>${booking.guestName}</td>
@@ -115,19 +115,19 @@ const BookingsPage = () => {
                     <td>₹${booking.totalAmount}</td>
                   </tr>
                 `
-              )
-              .join('')}
+        )
+        .join('')}
           </tbody>
         </table>
       </body>
     </html>
   `);
 
-  printWindow.document.close();
-  printWindow.print();
-};
+    printWindow.document.close();
+    printWindow.print();
+  };
 
-   
+
   const handleDeleteBooking = async (id: string) => {
     await deleteBooking(id);
     setBookings(prev => prev.filter(b => b.id !== id));
@@ -416,7 +416,7 @@ const BookingsPage = () => {
         </body>
       </html>
     `;
-    
+
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -504,9 +504,14 @@ const BookingsPage = () => {
           getRoomTypes(),
           getRooms()
         ]);
-        setBookings(bookingsData);
-        setRoomTypes(typesData);
-        setRooms(roomsData);
+        const bData = Array.isArray(bookingsData) ? bookingsData : (bookingsData as any)?.results ?? [];
+        const tData = Array.isArray(typesData) ? typesData : (typesData as any)?.results ?? [];
+        const rData = Array.isArray(roomsData) ? roomsData : (roomsData as any)?.results ?? [];
+        setBookings(bData);
+        setRoomTypes(tData);
+        setRooms(rData);
+      } catch (err: any) {
+        toast({ title: 'Failed to load bookings', description: err?.response?.data?.detail || 'Server error', variant: 'destructive' });
       } finally {
         setLoading(false);
       }
@@ -517,19 +522,19 @@ const BookingsPage = () => {
   const handleUpdateStatus = async (id: string, status: Booking['status']) => {
     await updateBooking(id, { status });
     setBookings(prev => prev.map(b => b.id === id ? { ...b, status } : b));
-    toast({ 
-      title: "Booking Updated", 
-      description: `Status changed to ${status.toUpperCase()}` 
+    toast({
+      title: "Booking Updated",
+      description: `Status changed to ${status.toUpperCase()}`
     });
   };
 
   const filteredBookings = useMemo(() => {
     return bookings.filter(b => {
-      const matchesSearch = 
-        b.guestName.toLowerCase().includes(search.toLowerCase()) || 
+      const matchesSearch =
+        b.guestName.toLowerCase().includes(search.toLowerCase()) ||
         b.id.toLowerCase().includes(search.toLowerCase()) ||
         b.roomNumber.toLowerCase().includes(search.toLowerCase());
-      
+
       if (!matchesSearch) return false;
 
       const matchesStatus = statusFilter === 'all' || b.status === statusFilter;
@@ -571,9 +576,9 @@ const BookingsPage = () => {
   };
 
   const columns = useMemo(() => [
-    { 
-      key: 'id', 
-      header: 'Reservation', 
+    {
+      key: 'id',
+      header: 'Reservation',
       cell: (item: Booking) => (
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-slate-500 dark:text-slate-400 text-[10px] shadow-inner">
@@ -582,46 +587,46 @@ const BookingsPage = () => {
           <div>
             <div className="font-extrabold text-slate-800 dark:text-slate-200 text-sm uppercase">{item.guestName}</div>
             <div className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-1">
-               <Globe className="w-2.5 h-2.5" /> Direct Booking
+              <Globe className="w-2.5 h-2.5" /> Direct Booking
             </div>
           </div>
         </div>
       )
     },
     {
-  key: 'room',
-  header: 'Stay Details',
-  cell: (item: Booking) => {
-    const roomObj = rooms.find(
-      r => r.room_number === item.roomNumber
-    );
+      key: 'room',
+      header: 'Stay Details',
+      cell: (item: Booking) => {
+        const roomObj = rooms.find(
+          r => r.room_number === item.roomNumber
+        );
 
-    const roomType =
-      roomTypes.find(
-        t => t.id === roomObj?.room_type
-      )?.name || "Standard Room";
+        const roomType =
+          roomTypes.find(
+            t => t.id === roomObj?.room_type
+          )?.name || "Standard Room";
 
-    return (
-      <div className="flex flex-col">
-        <span className="font-bold text-slate-700 text-xs">
-          Room {item.roomNumber}
-        </span>
+        return (
+          <div className="flex flex-col">
+            <span className="font-bold text-slate-700 text-xs">
+              Room {item.roomNumber}
+            </span>
 
-        <span className="text-[10px] text-blue-600 font-bold">
-          {roomType}
-        </span>
+            <span className="text-[10px] text-blue-600 font-bold">
+              {roomType}
+            </span>
 
-        <span className="text-[9px] font-black text-slate-400 uppercase">
-          {new Date(item.checkIn).toLocaleDateString()} -
-          {new Date(item.checkOut).toLocaleDateString()}
-        </span>
-      </div>
-    );
-  }
-},
-    { 
-      key: 'amount', 
-      header: 'Financials', 
+            <span className="text-[9px] font-black text-slate-400 uppercase">
+              {new Date(item.checkIn).toLocaleDateString()} -
+              {new Date(item.checkOut).toLocaleDateString()}
+            </span>
+          </div>
+        );
+      }
+    },
+    {
+      key: 'amount',
+      header: 'Financials',
       cell: (item: Booking) => (
         <div className="flex flex-col">
           <span className="font-black text-slate-900 dark:text-slate-100">₹{item.totalAmount.toLocaleString()}</span>
@@ -631,9 +636,9 @@ const BookingsPage = () => {
         </div>
       )
     },
-    { 
-      key: 'status', 
-      header: 'Status', 
+    {
+      key: 'status',
+      header: 'Status',
       cell: (item: Booking) => getStatusBadge(item.status)
     },
     {
@@ -650,19 +655,19 @@ const BookingsPage = () => {
             <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
               {item.status === 'confirmed' && <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'checked_in')} className="font-bold text-xs"><LogIn className="w-4 h-4 mr-2 text-blue-600" /> Check-In</DropdownMenuItem>}
               {item.status === 'checked_in' && <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'checked_out')} className="font-bold text-xs"><LogOut className="w-4 h-4 mr-2 text-orange-600" /> Check-Out</DropdownMenuItem>}
- <DropdownMenuItem
-   onClick={() =>
-  navigate(`/edit-booking/${item.id}`, {
-    state: {
-      booking: item,
-    },
-  })
-}
-  className="font-bold text-xs"
->
-  <Edit2 className="w-4 h-4 mr-2" />
-  Edit Stay
-</DropdownMenuItem>              {item.status !== 'cancelled' && <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'cancelled')} className="font-bold text-xs text-red-600"><XCircle className="w-4 h-4 mr-2" /> Cancel</DropdownMenuItem>}
+              <DropdownMenuItem
+                onClick={() =>
+                  navigate(`/edit-booking/${item.id}`, {
+                    state: {
+                      booking: item,
+                    },
+                  })
+                }
+                className="font-bold text-xs"
+              >
+                <Edit2 className="w-4 h-4 mr-2" />
+                Edit Stay
+              </DropdownMenuItem>              {item.status !== 'cancelled' && <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'cancelled')} className="font-bold text-xs text-red-600"><XCircle className="w-4 h-4 mr-2" /> Cancel</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => handleDeleteBooking(item.id)} className="font-bold text-xs text-red-600"><Trash2 className="w-4 h-4 mr-2" /> Delete booking</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -676,8 +681,8 @@ const BookingsPage = () => {
   return (
     <div className="p-4 space-y-4 bg-blue-100 dark:bg-slate-950/50 min-h-screen pb-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
-        <PageHeader 
-          title="Booking Management" 
+        <PageHeader
+          title="Booking Management"
           description="Manage hotel  with a modern dashboard."
           icon={Calendar}
           className="p-0 border-none bg-transparent dark:text-slate-100"
@@ -706,154 +711,154 @@ const BookingsPage = () => {
           { label: 'Cancelled', value: bookings.filter(b => b.status === 'cancelled').length, icon: XCircle, color: 'red' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
-             <CardContent className="p-5">
-                <div className={`p-2 w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
-                   <stat.icon className={`w-5 h-5 text-slate-600 dark:text-slate-400`} />
-                </div>
-                <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{stat.label}</p>
-                <h3 className="text-xl font-black mt-1 text-slate-800 dark:text-slate-200">{stat.value}</h3>
-                <Progress value={(stat.value / bookings.length) * 100} className="h-1 mt-3" />
-             </CardContent>
+            <CardContent className="p-5">
+              <div className={`p-2 w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
+                <stat.icon className={`w-5 h-5 text-slate-600 dark:text-slate-400`} />
+              </div>
+              <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{stat.label}</p>
+              <h3 className="text-xl font-black mt-1 text-slate-800 dark:text-slate-200">{stat.value}</h3>
+              <Progress value={(stat.value / bookings.length) * 100} className="h-1 mt-3" />
+            </CardContent>
           </Card>
         ))}
       </div>
 
       <div className="space-y-6">
-         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-2 border-white dark:border-slate-800 p-1.5 rounded-2xl shadow-xl overflow-x-auto no-scrollbar">
-              <Button 
-                variant={statusFilter === 'all' ? 'default' : 'ghost'} 
-                onClick={() => setStatusFilter('all')}
-                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${statusFilter === 'all' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-2 border-white dark:border-slate-800 p-1.5 rounded-2xl shadow-xl overflow-x-auto no-scrollbar">
+            <Button
+              variant={statusFilter === 'all' ? 'default' : 'ghost'}
+              onClick={() => setStatusFilter('all')}
+              className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${statusFilter === 'all' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
+            >
+              All Bookings
+            </Button>
+            {['confirmed', 'checked_in', 'pending', 'cancelled'].map(status => (
+              <Button
+                key={status}
+                variant={statusFilter === status ? 'default' : 'ghost'}
+                onClick={() => setStatusFilter(status)}
+                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 capitalize ${statusFilter === status ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
               >
-                All Bookings
+                {status.replace('_', ' ')}
               </Button>
-              {['confirmed', 'checked_in', 'pending', 'cancelled'].map(status => (
-                <Button 
-                  key={status}
-                  variant={statusFilter === status ? 'default' : 'ghost'} 
-                  onClick={() => setStatusFilter(status)}
-                  className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 capitalize ${statusFilter === status ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
-                >
-                  {status.replace('_', ' ')}
+            ))}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="relative group">
+              <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+              <Input
+                placeholder="Search by ID, Guest or Room..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-12 h-12 w-80 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold dark:text-white"
+              />
+            </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl relative flex items-center justify-center transition-all hover:scale-105 active:scale-95">
+                  <Filter className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+                  {activeFiltersCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white animate-scale-in">
+                      {activeFiltersCount}
+                    </span>
+                  )}
                 </Button>
-              ))}
-            </div>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 rounded-2xl border-none shadow-2xl p-5 bg-white/95 dark:bg-slate-900/95 dark:text-white backdrop-blur-md space-y-4">
+                <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <h4 className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider text-xs flex items-center gap-2">
+                    <Filter className="w-4 h-4 text-blue-500" /> Filter Bookings
+                  </h4>
+                  {activeFiltersCount > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleResetFilters}
+                      className="h-8 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 font-black text-[10px] uppercase tracking-wider rounded-lg"
+                    >
+                      Reset All
+                    </Button>
+                  )}
+                </div>
 
-            <div className="flex items-center gap-3">
-               <div className="relative group">
-                  <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
-                  <Input 
-                    placeholder="Search by ID, Guest or Room..." 
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="pl-12 h-12 w-80 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold dark:text-white" 
-                  />
-               </div>
-               <Popover>
-                  <PopoverTrigger asChild>
-                     <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl relative flex items-center justify-center transition-all hover:scale-105 active:scale-95">
-                        <Filter className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-                        {activeFiltersCount > 0 && (
-                          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white animate-scale-in">
-                            {activeFiltersCount}
-                          </span>
-                        )}
-                     </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-80 rounded-2xl border-none shadow-2xl p-5 bg-white/95 dark:bg-slate-900/95 dark:text-white backdrop-blur-md space-y-4">
-                     <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
-                        <h4 className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider text-xs flex items-center gap-2">
-                           <Filter className="w-4 h-4 text-blue-500" /> Filter Bookings
-                        </h4>
-                        {activeFiltersCount > 0 && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            onClick={handleResetFilters}
-                            className="h-8 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 font-black text-[10px] uppercase tracking-wider rounded-lg"
-                          >
-                            Reset All
-                          </Button>
-                        )}
-                     </div>
+                {/* Room Category */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Room Type</label>
+                  <Select
+                    value={filters.roomType}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, roomType: val }))}
+                  >
+                    <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
+                      <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+                      <SelectItem value="all">All Room Types</SelectItem>
+                      {roomTypes.map(t => (
+                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                     {/* Room Category */}
-                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Room Type</label>
-                        <Select 
-                           value={filters.roomType}
-                           onValueChange={(val) => setFilters(prev => ({ ...prev, roomType: val }))}
-                        >
-                           <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
-                             <SelectValue placeholder="All Categories" />
-                           </SelectTrigger>
-                           <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
-                             <SelectItem value="all">All Room Types</SelectItem>
-                             {roomTypes.map(t => (
-                               <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                             ))}
-                           </SelectContent>
-                        </Select>
-                     </div>
+                {/* Payment Status */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Payment Status</label>
+                  <Select
+                    value={filters.paymentStatus}
+                    onValueChange={(val) => setFilters(prev => ({ ...prev, paymentStatus: val }))}
+                  >
+                    <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
+                      <SelectValue placeholder="All Statuses" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+                      <SelectItem value="all">All Payment Statuses</SelectItem>
+                      <SelectItem value="paid">Paid</SelectItem>
+                      <SelectItem value="partial">Partial</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                     {/* Payment Status */}
-                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Payment Status</label>
-                        <Select 
-                           value={filters.paymentStatus}
-                           onValueChange={(val) => setFilters(prev => ({ ...prev, paymentStatus: val }))}
-                        >
-                           <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
-                             <SelectValue placeholder="All Statuses" />
-                           </SelectTrigger>
-                           <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
-                             <SelectItem value="all">All Payment Statuses</SelectItem>
-                             <SelectItem value="paid">Paid</SelectItem>
-                             <SelectItem value="partial">Partial</SelectItem>
-                             <SelectItem value="pending">Pending</SelectItem>
-                           </SelectContent>
-                        </Select>
-                     </div>
+                {/* Total Amount Range */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Amount Range (₹)</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      type="number"
+                      placeholder="Min"
+                      value={filters.minAmount}
+                      onChange={(e) => setFilters(prev => ({ ...prev, minAmount: e.target.value }))}
+                      className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
+                    />
+                    <Input
+                      type="number"
+                      placeholder="Max"
+                      value={filters.maxAmount}
+                      onChange={(e) => setFilters(prev => ({ ...prev, maxAmount: e.target.value }))}
+                      className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
+                    />
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+        </div>
 
-                     {/* Total Amount Range */}
-                     <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Amount Range (₹)</label>
-                        <div className="grid grid-cols-2 gap-2">
-                           <Input 
-                             type="number"
-                             placeholder="Min"
-                             value={filters.minAmount}
-                             onChange={(e) => setFilters(prev => ({ ...prev, minAmount: e.target.value }))}
-                             className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
-                           />
-                           <Input 
-                             type="number"
-                             placeholder="Max"
-                             value={filters.maxAmount}
-                             onChange={(e) => setFilters(prev => ({ ...prev, maxAmount: e.target.value }))}
-                             className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
-                           />
-                        </div>
-                     </div>
-                  </PopoverContent>
-               </Popover>
-            </div>
-         </div>
-
-         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[.5rem]">
-            <CardContent className="p-0">
-                <DataTable 
-                  columns={columns}
-                  data={filteredBookings}
-                  searchPlaceholder="Live filtering..."
-                />
-            </CardContent>
-         </Card>
+        <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[.5rem]">
+          <CardContent className="p-0">
+            <DataTable
+              columns={columns}
+              data={filteredBookings}
+              searchPlaceholder="Live filtering..."
+            />
+          </CardContent>
+        </Card>
       </div>
 
       {/* Add/Edit Booking Modal */}
-       
+
 
       {/* View Booking Details Modal */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
@@ -882,24 +887,24 @@ const BookingsPage = () => {
                   <span className="font-bold text-slate-800 dark:text-slate-200">Room {selectedBooking?.roomNumber}</span>
                 </div>
                 <div>
-  <span className="text-[10px] text-slate-400 block font-bold">
-    ROOM TYPE
-  </span>
+                  <span className="text-[10px] text-slate-400 block font-bold">
+                    ROOM TYPE
+                  </span>
 
-  <span className="font-bold text-slate-800">
-    {
-      roomTypes.find(
-        t =>
-          t.id ===
-          rooms.find(
-            r =>
-              r.room_number ===
-              selectedBooking?.roomNumber
-          )?.room_type
-      )?.name || "Standard Room"
-    }
-  </span>
-</div>
+                  <span className="font-bold text-slate-800">
+                    {
+                      roomTypes.find(
+                        t =>
+                          t.id ===
+                          rooms.find(
+                            r =>
+                              r.room_number ===
+                              selectedBooking?.roomNumber
+                          )?.room_type
+                      )?.name || "Standard Room"
+                    }
+                  </span>
+                </div>
                 <div>
                   <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold">TOTAL OCCUPANCY</span>
                   <span className="font-bold text-slate-800 dark:text-slate-200">{selectedBooking?.adults} Adults {selectedBooking?.children ? `, ${selectedBooking.children} Kids` : ''}</span>

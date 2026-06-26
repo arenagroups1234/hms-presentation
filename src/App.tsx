@@ -62,7 +62,7 @@ import Terms from "./pages/Terms";
 import { ProtectedRoute } from "./components/common/ProtectedRoute";
 import MyPlans from "./pages/MyPlans";
 import SupportCenter from "./pages/SupportCenter";
-import SendMessage from "./pages/SendMessage";
+// import SendMessage from "./pages/SendMessage"; // temporarily hidden
 import EventManagement from "./pages/EventManagement";
  
 
@@ -204,7 +204,7 @@ const App = () => {
           {/* Hotel Admin Specific Routes */}
           <Route path="/my-plans" element={<ProtectedRoute allowedRoles={['hotel_admin', 'super_admin']}><DashboardLayout><MyPlans /></DashboardLayout></ProtectedRoute>} />
           <Route path="/support-center" element={<ProtectedRoute allowedRoles={['hotel_admin', 'super_admin']}><DashboardLayout><SupportCenter /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/send-message" element={<ProtectedRoute allowedRoles={['hotel_admin', 'super_admin']}><DashboardLayout><SendMessage /></DashboardLayout></ProtectedRoute>} />
+          {/* <Route path="/send-message" element={<ProtectedRoute allowedRoles={['hotel_admin', 'super_admin']}><DashboardLayout><SendMessage /></DashboardLayout></ProtectedRoute>} /> */}
           <Route path="/events" element={<ProtectedRoute allowedRoles={['hotel_admin', 'super_admin']}><DashboardLayout><EventManagement /></DashboardLayout></ProtectedRoute>} />
 
           {/* System Routes */}

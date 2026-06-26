@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -22,10 +22,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { getTables, createReservation } from "@/services/restaurantAdminTableService";
+import { RestaurantTable } from "@/types";
 
 const TableReservationForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [tables, setTables] = useState<RestaurantTable[]>([]);
 
   const [formData, setFormData] = useState({
     guestName: "",
@@ -42,10 +48,65 @@ const TableReservationForm = () => {
     notes: "",
   });
 
-  const handleSubmit = () => {
-    console.log(formData);
+  useEffect(() => {
+    const fetchTablesData = async () => {
+      try {
+        const data = await getTables();
+        setTables(data);
+        if (id) {
+          const tbl = data.find(t => t.id === id || t.number === id);
+          if (tbl) {
+            setFormData(prev => ({ ...prev, tableNumber: tbl.number }));
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching tables:", err);
+      }
+    };
+    fetchTablesData();
+  }, [id]);
 
-    navigate("/table-reservations");
+  const handleSubmit = async () => {
+    if (!formData.guestName.trim() || !formData.mobile.trim() || !formData.reservationDate || !formData.tableNumber) {
+      toast({
+        title: "Validation Error",
+        description: "Guest Name, Mobile, Date, and Table Number are required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const combinedDateTime = `${formData.reservationDate}T${formData.reservationTime || "12:00"}:00`;
+      
+      const payload = {
+        customerName: formData.guestName.trim(),
+        customerPhone: formData.mobile.trim(),
+        dateTime: combinedDateTime,
+        numberOfGuests: parseInt(formData.guests),
+        inputTableNumber: formData.tableNumber,
+        status: formData.status,
+        notes: [formData.specialRequest, formData.notes].filter(Boolean).join(" | "),
+      };
+
+      await createReservation(payload);
+
+      toast({
+        title: "Reservation Confirmed!",
+        description: `Reservation for ${formData.guestName} has been successfully created.`,
+      });
+      navigate("/table-reservations");
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Error",
+        description: "Failed to create reservation. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -217,13 +278,31 @@ const TableReservationForm = () => {
 
                   <div>
                     <label className="font-semibold text-sm mb-2 block">
-                      Table Number
+                      Table Number *
                     </label>
-
-                    <Input
-                      value={formData.tableNumber}
-                      readOnly
-                    />
+                    {id ? (
+                      <Input
+                        value={formData.tableNumber}
+                        readOnly
+                        className="bg-slate-50"
+                      />
+                    ) : (
+                      <Select
+                        value={formData.tableNumber}
+                        onValueChange={(val) => setFormData(prev => ({ ...prev, tableNumber: val }))}
+                      >
+                        <SelectTrigger className="h-10">
+                          <SelectValue placeholder="Select a Table" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {tables.map((t) => (
+                            <SelectItem key={t.id} value={t.number}>
+                              Table {t.number} ({t.name || t.type}) - {t.status}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                   </div>
 
                 </div>
@@ -344,8 +423,9 @@ const TableReservationForm = () => {
                   <Button
                     className="w-full h-12 rounded-xl"
                     onClick={handleSubmit}
+                    disabled={isSubmitting}
                   >
-                    Confirm Reservation
+                    {isSubmitting ? "Confirming..." : "Confirm Reservation"}
                   </Button>
 
                   <Button
@@ -354,6 +434,7 @@ const TableReservationForm = () => {
                     onClick={() =>
                       navigate("/table-reservations")
                     }
+                    disabled={isSubmitting}
                   >
                     Cancel
                   </Button>

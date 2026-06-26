@@ -161,6 +161,8 @@ const GlobalMenuManagement = () => {
       try {
         const data = await getMenuItems();
         setMenuItems(data);
+      } catch (err: any) {
+        toast({ title: 'Failed to load menu', description: err?.response?.data?.detail || 'Server error', variant: 'destructive' });
       } finally {
         setLoading(false);
       }
@@ -229,6 +231,11 @@ const GlobalMenuManagement = () => {
         toast({ title: "Item Added!", description: `${name} has been added to the master menu.` });
       }
       setIsAddEditModalOpen(false);
+    } catch (err: any) {
+      const msg = err?.response?.data
+        ? Object.entries(err.response.data).map(([k, v]) => `${k}: ${v}`).join(' | ')
+        : 'Something went wrong.';
+      toast({ title: 'Operation Failed', description: msg, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
