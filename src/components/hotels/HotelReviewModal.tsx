@@ -49,7 +49,7 @@ export default function HotelReviewModal({ hotel, plans, onClose, onApprove, onR
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-card rounded-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="p-6 border-b border-gray-200 flex items-center justify-between bg-gray-50">
           <div>
@@ -151,7 +151,7 @@ export default function HotelReviewModal({ hotel, plans, onClose, onApprove, onR
                   <select
                     value={selectedPlan}
                     onChange={(e) => setSelectedPlan(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-3 appearance-none bg-white focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    className="w-full border border-gray-300 rounded-lg px-4 py-3 appearance-none bg-card focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                   >
                     {plans.map((plan) => (
                       <option key={plan.id} value={plan.id}>

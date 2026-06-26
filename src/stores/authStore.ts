@@ -26,16 +26,32 @@ export const useAuthStore = create<AuthState>()(
       // 🔥 LOGIN FUNCTION
       login: async (email: string, password: string) => {
         set({ isLoading: true });
+        const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
         // 🛠️ MOCK LOGIN FOR DEVELOPMENT
         const mockUsers: Record<string, any> = {
           'superadmin@hms.com': { role: 'super_admin', name: 'Super Admin', id: 'mock-sa-1' },
           'hoteladmin@hms.com': { role: 'hotel_admin', name: 'Hotel Admin', id: 'mock-ha-1' },
-          'manager@hms.com': { role: 'manager', name: 'Hotel Manager', id: 'mock-hm-1' }
+          'manager@hms.com': { role: 'manager', name: 'Hotel Manager', id: 'mock-hm-1' },
+          'staff@hms.com': { role: 'staff', name: 'Hotel Staff', id: 'mock-st-1' },
+          'receptionist@hms.com': { role: 'receptionist', name: 'Receptionist', id: 'mock-re-1' },
+          'vendor@hms.com': { role: 'vendor', name: 'Vendor User', id: 'mock-vn-1' },
+          'hr@hms.com': { role: 'hr', name: 'HR Manager', id: 'mock-hr-1' },
         };
 
-        if (password === 'admin123' && mockUsers[email.toLowerCase()]) {
-          const mock = mockUsers[email.toLowerCase()];
+        let mock = mockUsers[email.toLowerCase()];
+        if (!mock && USE_MOCK) {
+          // Dynamic mock login support for admin impersonation
+          const namePart = email.split('@')[0];
+          const displayName = namePart.charAt(0).toUpperCase() + namePart.slice(1).replace(/[-_.]/g, ' ');
+          mock = { 
+            role: 'hotel_admin', 
+            name: displayName + ' (Admin)', 
+            id: `mock-dynamic-${Date.now()}` 
+          };
+        }
+
+        if (USE_MOCK && mock) {
           const user: User = {
             id: mock.id,
             email: email.toLowerCase(),
@@ -60,6 +76,11 @@ export const useAuthStore = create<AuthState>()(
             isLoading: false,
           });
           return true;
+        }
+
+        if (USE_MOCK) {
+          set({ isLoading: false });
+          return false;
         }
 
         try {
@@ -187,21 +208,18 @@ export const useAuthStore = create<AuthState>()(
       logout: async () => {
         const token = localStorage.getItem(AUTH_TOKEN_KEY);
 
+        // Fire and forget logout request
         if (token) {
-          try {
-            await fetch(`${API_BASE_URL}/api/accounts/logout/`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Token ${token}`,
-              },
-            });
-          } catch (e) {
-            console.warn('Logout API failed');
-          }
+          fetch(`${API_BASE_URL}/api/accounts/logout/`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+          }).catch(() => {});
         }
 
-        // 🧹 Clean up ALL keys
+        // 🧹 Clean up ALL keys IMMEDIATELY
         localStorage.removeItem(AUTH_TOKEN_KEY);
         localStorage.removeItem('token');
         localStorage.removeItem(ACTIVE_ORG_KEY);

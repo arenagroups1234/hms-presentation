@@ -10,7 +10,8 @@ type StatusType =
   | 'approved' | 'delivered'
   | 'in_progress' | 'completed'
   | 'preparing' | 'ready' | 'served'
-  | 'present' | 'absent' | 'late';
+  | 'present' | 'absent' | 'late'
+  | 'initialize' | 'expired';
 
 const statusConfig: Record<StatusType, { label: string; className: string }> = {
   // Generic
@@ -19,6 +20,8 @@ const statusConfig: Record<StatusType, { label: string; className: string }> = {
   error: { label: 'Error', className: 'bg-destructive/10 text-destructive border-destructive/20' },
   info: { label: 'Info', className: 'bg-info/10 text-info border-info/20' },
   default: { label: 'Default', className: 'bg-muted text-muted-foreground border-border' },
+  initialize: { label: 'Initialize', className: 'bg-info/10 text-info border-info/20' },
+  expired: { label: 'Expired', className: 'bg-destructive/10 text-destructive border-destructive/20' },
   
   // Room Status
   available: { label: 'Available', className: 'bg-success/10 text-success border-success/20' },

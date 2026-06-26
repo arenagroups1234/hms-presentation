@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import apiClient from '@/api/client';
 
 interface Notification {
   id: string;
@@ -33,10 +34,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
   fetchNotifications: async () => {
     const authData = localStorage.getItem('hotel-auth-storage');
-    const token = localStorage.getItem('auth-token');
-    const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-
-    if (!token || !authData) return;
+    if (!authData) return;
 
     let user = null;
     try {
@@ -47,24 +45,12 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       return;
     }
 
-    const apiUrl =
-      user?.role === 'super_admin'
-        ? `${BASE_URL}/api/superadmin/notifications/`
-        : `${BASE_URL}/api/notifications/`;
-
-    const headers = {
-      'Content-Type': 'application/json',
-      Authorization: `Token ${token}`,
-    };
+    const apiUrl = '/communication/notifications/';
 
     set({ loading: true });
     try {
-      const res = await fetch(apiUrl, {
-        method: 'GET',
-        headers,
-      });
-
-      const data = await res.json();
+      const res = await apiClient.get(apiUrl);
+      const data = res.data;
       const notifications = Array.isArray(data) ? data : data?.data || data?.results || [];
       
       const unreadCount = notifications.filter((n: any) => !n.is_read).length;

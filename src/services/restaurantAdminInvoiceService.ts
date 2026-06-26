@@ -12,21 +12,18 @@ export interface RestaurantInvoice {
 }
 
 export const getInvoices = async (params?: any): Promise<RestaurantInvoice[]> => {
-  const response = await apiClient.get('/restaurant-admin/invoices/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
-};
-
-export const createInvoice = async (data: Partial<RestaurantInvoice>): Promise<RestaurantInvoice> => {
-  const response = await apiClient.post('/restaurant-admin/invoices/', data);
+  const response = await apiClient.get('/restaurant/invoices/', { params });
   return response.data;
 };
 
 export const getInvoiceById = async (id: string): Promise<RestaurantInvoice> => {
-  const response = await apiClient.get(`/restaurant-admin/invoices/${id}/`);
+  const orderId = id.replace('inv-', '');
+  const response = await apiClient.get(`/restaurant/invoices/${orderId}/`);
   return response.data;
 };
 
-export const addPayment = async (id: string, paymentData: any): Promise<any> => {
-  const response = await apiClient.post(`/restaurant-admin/invoices/${id}/add_payment/`, paymentData);
+export const addPayment = async (id: string, paymentData: any): Promise<RestaurantInvoice> => {
+  const orderId = id.replace('inv-', '');
+  const response = await apiClient.post(`/restaurant/invoices/${orderId}/add-payment/`, paymentData);
   return response.data;
 };

@@ -1,319 +1,344 @@
 import { useState, useEffect, useCallback } from 'react';
-import { PageHeader } from '@/components/common/PageHeader';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Check, Zap, Shield, Crown, Plus, X, Pencil, Loader2, Gauge, ListChecks, LayoutGrid } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
-import { ModalForm } from '@/components/common/ModalForm';
-import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { motion } from 'framer-motion';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Landmark, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import {
+  getHotels,
+  getSubscriptions,
+  createSubscription,
+  updateSubscription,
+  deleteSubscription,
+  type Hotel,
+  type Subscription,
+  type SubscriptionPayload,
+} from '@/services/subscriptionService';
 
-// Mock Types
-interface MembershipPlan {
-  id?: string;
-  name: string;
-  code: string;
-  plan_type: 'hotel' | 'restaurant' | 'both';
-  price: number;
-  duration_days: number;
-  description: string;
-  is_active: boolean;
-  features: { feature_code: string; feature_name?: string; is_enabled: boolean }[];
-  limits: { limit_code: string; limit_name?: string; limit_value: number }[];
-}
+const PACKAGE_OPTIONS = ['Monthly', 'Quarterly', 'Half Yearly', 'Yearly'];
+const STATUS_OPTIONS = ['Initialized', 'Paid', 'Unpaid', 'Pending', 'Succeeded', 'Failed', 'Expired'];
+
+const emptyForm = {
+  hotel: '',
+  package_name: 'Monthly',
+  description: '',
+  start_date: new Date().toISOString().split('T')[0],
+  end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+  due_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+  amount: '',
+  no_of_repo_agents: '',
+  no_of_office_staff: '',
+  per_repo_agent_amount: '',
+  status: 'Paid',
+};
+
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return 'N/A';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-GB', { month: 'short', day: '2-digit', year: 'numeric' });
+};
 
 export default function Subscriptions() {
-  const [plans, setPlans] = useState<MembershipPlan[]>([]);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [hotels, setHotels] = useState<Hotel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [editingPlan, setEditingPlan] = useState<MembershipPlan | null>(null);
-  
-  const [formState, setFormState] = useState({ 
-    name: '', 
-    code: '',
-    price: '', 
-    description: '', 
-    duration_days: 365,
-    plan_type: 'hotel' as 'hotel' | 'restaurant' | 'both'
-  });
-
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formState, setFormState] = useState(emptyForm);
   const { toast } = useToast();
 
-  const mockFeatureCodes = [
-    { code: 'booking_engine', name: 'Booking Engine' },
-    { code: 'inventory_mgmt', name: 'Inventory Management' },
-    { code: 'pos_system', name: 'Point of Sale (POS)' },
-    { code: 'housekeeping', name: 'Housekeeping Module' },
-    { code: 'analytics', name: 'Advanced Analytics' },
-    { code: 'hrms', name: 'HRMS & Payroll' },
-  ];
-
-  const mockLimitCodes = [
-    { code: 'max_users', name: 'Max Staff Users' },
-    { code: 'max_rooms', name: 'Max Rooms' },
-    { code: 'max_orders', name: 'Monthly Orders' },
-  ];
-
-  const fetchData = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
+    setIsLoading(true);
     try {
-      setIsLoading(true);
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      const mockPlans: MembershipPlan[] = [
-        {
-          id: '1',
-          name: 'Starter',
-          code: 'starter_plan',
-          plan_type: 'hotel',
-          price: 2999,
-          duration_days: 30,
-          description: 'Essential tools for boutique hotels and guest houses.',
-          is_active: true,
-          features: [
-            { feature_code: 'booking_engine', is_enabled: true },
-            { feature_code: 'housekeeping', is_enabled: true }
-          ],
-          limits: [
-            { limit_code: 'max_users', limit_value: 5 },
-            { limit_code: 'max_rooms', limit_value: 20 }
-          ]
-        },
-        {
-          id: '2',
-          name: 'Business',
-          code: 'business_growth',
-          plan_type: 'both',
-          price: 6999,
-          duration_days: 30,
-          description: 'Advanced scaling for growing hotel chains and restaurants.',
-          is_active: true,
-          features: [
-            { feature_code: 'booking_engine', is_enabled: true },
-            { feature_code: 'inventory_mgmt', is_enabled: true },
-            { feature_code: 'pos_system', is_enabled: true },
-            { feature_code: 'analytics', is_enabled: true }
-          ],
-          limits: [
-            { limit_code: 'max_users', limit_value: 25 },
-            { limit_code: 'max_rooms', limit_value: 100 }
-          ]
-        },
-        {
-          id: '3',
-          name: 'Enterprise',
-          code: 'enterprise_pro',
-          plan_type: 'both',
-          price: 14999,
-          duration_days: 365,
-          description: 'Full-throttle power for global hospitality enterprises.',
-          is_active: true,
-          features: mockFeatureCodes.map(f => ({ feature_code: f.code, is_enabled: true })),
-          limits: mockLimitCodes.map(l => ({ limit_code: l.code, limit_value: -1 }))
-        }
-      ];
-      
-      setPlans(mockPlans);
+      const [subs, hotelList] = await Promise.all([getSubscriptions(), getHotels()]);
+      setSubscriptions(subs);
+      setHotels(hotelList);
     } catch (error: any) {
-      toast({ title: "Failed to fetch data", variant: "destructive" });
+      toast({ title: 'Failed to load data', description: error?.response?.data?.detail || 'Server error', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
   }, [toast]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  const handleOpenModal = (plan?: MembershipPlan) => {
-    if (plan) {
-      setEditingPlan(plan);
+  const handleOpenForm = (sub?: Subscription) => {
+    if (sub) {
+      setEditingId(sub.id);
       setFormState({
-        name: plan.name,
-        code: plan.code,
-        price: plan.price.toString(),
-        description: plan.description || '',
-        duration_days: plan.duration_days,
-        plan_type: plan.plan_type
+        hotel: sub.hotel,
+        package_name: sub.package_name,
+        description: sub.description || '',
+        start_date: sub.start_date,
+        end_date: sub.end_date,
+        due_date: sub.due_date,
+        amount: sub.amount,
+        no_of_repo_agents: String(sub.no_of_repo_agents),
+        no_of_office_staff: String(sub.no_of_office_staff),
+        per_repo_agent_amount: sub.per_repo_agent_amount,
+        status: sub.status,
       });
     } else {
-      setEditingPlan(null);
-      setFormState({ name: '', code: '', price: '', description: '', duration_days: 365, plan_type: 'both' });
+      setEditingId(null);
+      setFormState(emptyForm);
     }
-    setIsModalOpen(true);
+    setIsFormOpen(true);
   };
 
   const handleSubmit = async () => {
-    setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    const newPlan: MembershipPlan = {
-      id: editingPlan ? editingPlan.id : Math.random().toString(36).substr(2, 9),
-      name: formState.name,
-      code: formState.code || formState.name.toLowerCase().replace(/\s+/g, '_'),
-      plan_type: formState.plan_type,
-      price: Number(formState.price),
-      duration_days: Number(formState.duration_days),
-      description: formState.description,
-      is_active: true,
-      features: editingPlan ? editingPlan.features : [],
-      limits: editingPlan ? editingPlan.limits : []
-    };
-
-    if (editingPlan) {
-      setPlans(prev => prev.map(p => p.id === editingPlan.id ? newPlan : p));
-    } else {
-      setPlans(prev => [newPlan, ...prev]);
+    if (!formState.hotel || !formState.amount) {
+      toast({ title: 'Validation Error', description: 'Hotel and Amount are required.', variant: 'destructive' });
+      return;
     }
-
-    setIsSubmitting(false);
-    setIsModalOpen(false);
-    toast({ title: "Success", description: "Subscription plan updated." });
+    setIsSubmitting(true);
+    const payload: SubscriptionPayload = {
+      hotel: formState.hotel,
+      package_name: formState.package_name,
+      description: formState.description,
+      start_date: formState.start_date,
+      end_date: formState.end_date,
+      due_date: formState.due_date,
+      amount: parseFloat(formState.amount) || 0,
+      no_of_repo_agents: parseInt(formState.no_of_repo_agents) || 0,
+      no_of_office_staff: parseInt(formState.no_of_office_staff) || 0,
+      per_repo_agent_amount: parseFloat(formState.per_repo_agent_amount) || 0,
+      status: formState.status,
+      is_active: formState.status === 'Paid' || formState.status === 'Succeeded',
+    };
+    try {
+      if (editingId) {
+        await updateSubscription(editingId, payload);
+        toast({ title: 'Updated', description: 'Subscription updated successfully.' });
+      } else {
+        await createSubscription(payload);
+        toast({ title: 'Created', description: 'Subscription created successfully.' });
+      }
+      setIsFormOpen(false);
+      fetchAll();
+    } catch (error: any) {
+      const msg = error?.response?.data ? JSON.stringify(error.response.data) : 'Failed to save.';
+      toast({ title: 'Error', description: msg, variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleDeletePlan = (id: string) => {
-    if (!window.confirm('Delete this plan tier?')) return;
-    setPlans(prev => prev.filter(p => p.id !== id));
-    toast({ title: "Plan removed" });
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Delete this subscription?')) return;
+    try {
+      await deleteSubscription(id);
+      toast({ title: 'Deleted', description: 'Subscription removed.' });
+      setSubscriptions(prev => prev.filter(s => s.id !== id));
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'Failed to delete.', variant: 'destructive' });
+    }
   };
+
+  const field = (label: string, children: React.ReactNode, required = false) => (
+    <div className="grid grid-cols-12 gap-4 items-center">
+      <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+        {label}{required && ' *'}
+      </label>
+      <div className="col-span-12 md:col-span-9">{children}</div>
+    </div>
+  );
+
+  const inputCls = 'h-11 rounded-xl border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold';
+  const selectCls = 'h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold bg-white dark:bg-slate-900';
+
+  if (isFormOpen) {
+    return (
+      <div className="p-6 space-y-6 animate-scale-in bg-blue-100 dark:bg-slate-950/50">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
+          <div className="flex items-center gap-3">
+            <Landmark className="h-6 w-6 text-slate-700" />
+            <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+              {editingId ? 'Edit Subscription' : 'Add Subscription'}
+            </h1>
+          </div>
+          <Button variant="outline" onClick={() => setIsFormOpen(false)}
+            className="h-10 px-6 rounded-full border border-slate-200 font-bold text-xs">
+            Cancel & Go Back
+          </Button>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+          <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6 max-w-3xl mx-auto">
+
+            {field('Hotel *',
+              <Select value={formState.hotel} onValueChange={v => setFormState({ ...formState, hotel: v })}>
+                <SelectTrigger className={selectCls}>
+                  <SelectValue placeholder="Select Hotel" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-200 bg-white dark:bg-slate-900">
+                  {hotels.map(h => (
+                    <SelectItem key={h.id} value={h.id} className="text-sm font-semibold">{h.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>, true
+            )}
+
+            {field('Package Name *',
+              <Select value={formState.package_name} onValueChange={v => setFormState({ ...formState, package_name: v, description: `${v} Package` })}>
+                <SelectTrigger className={selectCls}><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-200 bg-white dark:bg-slate-900">
+                  {PACKAGE_OPTIONS.map(p => <SelectItem key={p} value={p} className="text-sm font-semibold">{p}</SelectItem>)}
+                </SelectContent>
+              </Select>, true
+            )}
+
+            {field('Description',
+              <Input value={formState.description} onChange={e => setFormState({ ...formState, description: e.target.value })}
+                className={inputCls} placeholder="e.g. Monthly Package" />
+            )}
+
+            {field('Start Date',
+              <Input type="date" value={formState.start_date} onChange={e => setFormState({ ...formState, start_date: e.target.value })} className={inputCls} />
+            )}
+
+            {field('End Date',
+              <Input type="date" value={formState.end_date} onChange={e => setFormState({ ...formState, end_date: e.target.value })} className={inputCls} />
+            )}
+
+            {field('Due Date',
+              <Input type="date" value={formState.due_date} onChange={e => setFormState({ ...formState, due_date: e.target.value })} className={inputCls} />
+            )}
+
+            {field('Amount (INR) *',
+              <Input type="number" value={formState.amount} onChange={e => setFormState({ ...formState, amount: e.target.value })}
+                className={inputCls} placeholder="6000" required />, true
+            )}
+
+            {field('No. of Repo Agents',
+              <Input type="number" value={formState.no_of_repo_agents} onChange={e => setFormState({ ...formState, no_of_repo_agents: e.target.value })}
+                className={inputCls} placeholder="80" />
+            )}
+
+            {field('No. of Office Staff',
+              <Input type="number" value={formState.no_of_office_staff} onChange={e => setFormState({ ...formState, no_of_office_staff: e.target.value })}
+                className={inputCls} placeholder="20" />
+            )}
+
+            {field('Per Repo Agent Amount',
+              <Input type="number" value={formState.per_repo_agent_amount} onChange={e => setFormState({ ...formState, per_repo_agent_amount: e.target.value })}
+                className={inputCls} placeholder="120" />
+            )}
+
+            {field('Status',
+              <Select value={formState.status} onValueChange={v => setFormState({ ...formState, status: v })}>
+                <SelectTrigger className={selectCls}><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded border-slate-200 bg-white dark:bg-slate-900">
+                  {STATUS_OPTIONS.map(s => <SelectItem key={s} value={s} className="text-sm font-semibold">{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+
+            <div className="grid grid-cols-12 gap-4 pt-6 border-t border-border/40">
+              <div className="col-span-12 md:col-span-3" />
+              <div className="col-span-12 md:col-span-9 flex gap-3">
+                <Button type="submit" disabled={isSubmitting}
+                  className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (editingId ? 'Update' : 'Save')}
+                </Button>
+                <Button type="button" onClick={() => setIsFormOpen(false)} disabled={isSubmitting}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 space-y-8 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-        <div>
-          <h1 className="text-4xl font-black tracking-tight text-foreground">Subscription Plans</h1>
-          <p className="text-muted-foreground font-medium text-lg">Architect the billing structure and feature availability.</p>
+    <div className="p-3 space-y-3 animate-fade-in bg-blue-100 dark:bg-slate-950/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-card p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
+        <div className="flex items-center gap-3">
+          <Landmark className="h-6 w-6 text-slate-700" />
+          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Hotel Subscription List</h1>
         </div>
-        <Button onClick={() => handleOpenModal()} className="h-14 px-8 rounded-2xl font-black text-lg shadow-xl hover:scale-105 transition-all">
-          <Plus className="mr-2 h-6 w-6" />
-          Create New Plan
+        <Button onClick={() => handleOpenForm()}
+          className="h-10 px-6 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded-full font-bold text-xs uppercase tracking-wider">
+          Add New Subscription
         </Button>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center p-40">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <div className="flex justify-center py-40">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
         </div>
       ) : (
-        <div className="grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-          {plans.map((plan, index) => {
-            const isPopular = plan.name.toLowerCase().includes('enterprise') || plan.name.toLowerCase().includes('business');
-            return (
-              <Card key={plan.id} className={cn(
-                "relative flex flex-col transition-all duration-500 rounded-[2.5rem] border-white/5 shadow-2xl overflow-hidden bg-card hover:-translate-y-2 group",
-                isPopular && "ring-2 ring-primary"
-              )}>
-                {isPopular && (
-                  <div className="absolute top-6 right-6">
-                    <Badge className="bg-primary text-white font-black text-[10px] px-4 py-1 rounded-full uppercase tracking-widest">Enterprise</Badge>
-                  </div>
-                )}
-                
-                <CardHeader className="pt-12 text-center">
-                  <div className={cn(
-                    "w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 transition-all group-hover:scale-110",
-                    isPopular ? "bg-primary text-white shadow-xl shadow-primary/20" : "bg-muted text-muted-foreground"
-                  )}>
-                    {plan.name.toLowerCase().includes('starter') ? <Zap size={32} /> : plan.name.toLowerCase().includes('business') ? <Shield size={32} /> : <Crown size={32} />}
-                  </div>
-                  <CardTitle className="text-3xl font-black">{plan.name}</CardTitle>
-                  <CardDescription className="font-medium mt-2">{plan.description}</CardDescription>
-                </CardHeader>
-
-                <CardContent className="flex-1 px-8 space-y-6">
-                  <div className="bg-muted/30 p-6 rounded-[2rem] text-center">
-                    <div className="flex items-baseline justify-center gap-1">
-                      <span className="text-xl font-bold text-muted-foreground">₹</span>
-                      <span className="text-5xl font-black tracking-tighter">{plan.price.toLocaleString()}</span>
-                    </div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mt-2">Validity: {plan.duration_days} Days</p>
-                  </div>
-
-                  <ul className="space-y-4">
-                    {plan.features.slice(0, 4).map((f, i) => (
-                      <li key={i} className="flex items-center gap-3">
-                        <div className="h-5 w-5 rounded-full bg-emerald-500/10 flex items-center justify-center">
-                          <Check className="h-3 w-3 text-emerald-500 stroke-[4px]" />
-                        </div>
-                        <span className="text-sm font-bold text-foreground/80">
-                          {mockFeatureCodes.find(mc => mc.code === f.feature_code)?.name || f.feature_code}
+        <div className="bg-card rounded-2xl overflow-hidden border border-border shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-muted/10 text-muted-foreground text-[10px] font-black uppercase tracking-widest text-left border-b border-border">
+                  <th className="px-6 py-5 w-16 text-center">#</th>
+                  <th className="px-6 py-5">Hotel Name</th>
+                  <th className="px-6 py-5">Package</th>
+                  <th className="px-6 py-5">Description</th>
+                  <th className="px-6 py-5">Start Date</th>
+                  <th className="px-6 py-5">End Date</th>
+                  <th className="px-6 py-5">Due Date</th>
+                  <th className="px-6 py-5 text-right">Amount</th>
+                  <th className="px-6 py-5 text-center">Is Active</th>
+                  <th className="px-6 py-5 text-center w-28">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {subscriptions.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
+                      No subscription records found.
+                    </td>
+                  </tr>
+                ) : (
+                  subscriptions.map((sub, idx) => (
+                    <tr key={sub.id} className="group hover:bg-slate-50/50 transition-colors">
+                      <td className="px-6 py-4 text-center font-bold text-slate-700 text-sm">{idx + 1}</td>
+                      <td className="px-6 py-4 font-bold text-slate-800 text-sm">{sub.hotel_details?.name ?? '—'}</td>
+                      <td className="px-6 py-4 font-bold text-indigo-600 dark:text-indigo-400 text-sm">{sub.package_name}</td>
+                      <td className="px-6 py-4 text-slate-500 font-bold text-sm">{sub.description || '—'}</td>
+                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">{formatDate(sub.start_date)}</td>
+                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">{formatDate(sub.end_date)}</td>
+                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">{formatDate(sub.due_date)}</td>
+                      <td className="px-6 py-4 text-right font-black text-slate-800 text-sm">
+                        {parseFloat(sub.amount).toLocaleString('en-IN')}
+                      </td>
+                      <td className="px-6 py-4 text-center font-bold text-sm">
+                        <span className={`px-2 py-1 rounded-full text-xs ${sub.is_active ? 'bg-green-100 text-green-700' : 'bg-rose-100 text-rose-600'}`}>
+                          {sub.is_active ? 'Yes' : 'No'}
                         </span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-
-                <CardFooter className="p-8 pt-0 flex gap-3">
-                  <Button variant="secondary" onClick={() => handleOpenModal(plan)} className="flex-1 h-12 rounded-xl font-black text-xs uppercase tracking-widest">Edit Plan</Button>
-                  <Button variant="destructive" size="icon" onClick={() => handleDeletePlan(plan.id!)} className="h-12 w-12 rounded-xl shadow-lg">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </CardFooter>
-              </Card>
-            );
-          })}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center justify-center gap-2">
+                          <Button variant="ghost" size="icon"
+                            className="h-8 w-8 rounded bg-[#3a3a3a] hover:bg-[#4a4a4a] text-white"
+                            onClick={() => handleOpenForm(sub)} title="Edit">
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon"
+                            className="h-8 w-8 rounded bg-rose-50 hover:bg-rose-100 border border-transparent hover:border-rose-200 text-rose-600"
+                            onClick={() => handleDelete(sub.id)} title="Delete">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="text-center py-4 border-t border-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            {subscriptions.length} records found
+          </div>
         </div>
       )}
-
-      <ModalForm
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        title={editingPlan ? "Edit Plan Tier" : "Create New Tier"}
-        description="Define pricing and operational limits for this subscription."
-        onSubmit={handleSubmit}
-        isLoading={isSubmitting}
-      >
-        <div className="space-y-6 py-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Plan Name</Label>
-              <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-white/5" />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Price (INR)</Label>
-              <Input type="number" value={formState.price} onChange={(e) => setFormState({...formState, price: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-white/5" />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Validity (Days)</Label>
-              <Input type="number" value={formState.duration_days} onChange={(e) => setFormState({...formState, duration_days: Number(e.target.value)})} className="h-12 rounded-xl bg-muted/50 border-white/5" />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Plan Type</Label>
-              <Select value={formState.plan_type} onValueChange={(v: any) => setFormState({...formState, plan_type: v})}>
-                <SelectTrigger className="h-12 rounded-xl bg-muted/50 border-white/5">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="hotel">Hotel Only</SelectItem>
-                  <SelectItem value="restaurant">Restaurant Only</SelectItem>
-                  <SelectItem value="both">Hybrid (Both)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Description</Label>
-            <Textarea value={formState.description} onChange={(e) => setFormState({...formState, description: e.target.value})} className="rounded-xl bg-muted/50 border-white/5" />
-          </div>
-        </div>
-      </ModalForm>
     </div>
   );
 }
-
-const Trash2 = ({ size, className }: { size?: number, className?: string }) => <X size={size} className={className} />;

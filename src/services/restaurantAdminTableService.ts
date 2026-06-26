@@ -1,88 +1,55 @@
+import { RestaurantTable, Reservation } from '@/types';
 import apiClient from '@/api/client';
 
-export interface Table {
-  id?: string;
-  table_number: string;
-  capacity: number;
-  status: 'AVAILABLE' | 'OCCUPIED' | 'RESERVED';
-}
-
-export interface TableReservation {
-  id?: string;
-  customer_name: string;
-  customer_phone?: string;
-  table: string;
-  reservation_time: string;
-  number_of_guests: number;
-  status: 'CONFIRMED' | 'CHECKED_IN' | 'CANCELLED';
-}
-
 // Tables
-export const getTables = async (params?: any): Promise<Table[]> => {
-  const response = await apiClient.get('/restaurant-admin/tables/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
-};
-
-export const createTable = async (data: Partial<Table>): Promise<Table> => {
-  const response = await apiClient.post('/restaurant-admin/tables/', data);
+export const getTables = async (params?: any): Promise<RestaurantTable[]> => {
+  const response = await apiClient.get('/restaurant/tables/', { params });
   return response.data;
 };
 
-export const getTableById = async (id: string): Promise<Table> => {
-  const response = await apiClient.get(`/restaurant-admin/tables/${id}/`);
+export const createTable = async (data: Partial<RestaurantTable>): Promise<RestaurantTable> => {
+  const response = await apiClient.post('/restaurant/tables/', data);
   return response.data;
 };
 
-export const updateTable = async (id: string, data: Partial<Table>): Promise<Table> => {
-  const response = await apiClient.put(`/restaurant-admin/tables/${id}/`, data);
-  return response.data;
-};
-
-export const partialUpdateTable = async (id: string, data: Partial<Table>): Promise<Table> => {
-  const response = await apiClient.patch(`/restaurant-admin/tables/${id}/`, data);
+export const updateTable = async (id: string, data: Partial<RestaurantTable>): Promise<RestaurantTable> => {
+  const response = await apiClient.put(`/restaurant/tables/${id}/`, data);
   return response.data;
 };
 
 export const deleteTable = async (id: string): Promise<void> => {
-  await apiClient.delete(`/restaurant-admin/tables/${id}/`);
+  await apiClient.delete(`/restaurant/tables/${id}/`);
+};
+
+export const updateTableStatus = async (id: string, status: RestaurantTable['status']): Promise<RestaurantTable> => {
+  const response = await apiClient.patch(`/restaurant/tables/${id}/`, { status });
+  return response.data;
 };
 
 // Reservations
-export const getTableReservations = async (params?: any): Promise<TableReservation[]> => {
-  const response = await apiClient.get('/restaurant-admin/table-reservations/', { params });
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
-};
-
-export const createReservation = async (data: Partial<TableReservation>): Promise<TableReservation> => {
-  const response = await apiClient.post('/restaurant-admin/table-reservations/', data);
+export const getTableReservations = async (params?: any): Promise<Reservation[]> => {
+  const response = await apiClient.get('/restaurant/reservations/', { params });
   return response.data;
 };
 
-export const getTableReservationById = async (id: string): Promise<TableReservation> => {
-  const response = await apiClient.get(`/restaurant-admin/table-reservations/${id}/`);
+export const createReservation = async (data: Partial<Reservation>): Promise<Reservation> => {
+  const response = await apiClient.post('/restaurant/reservations/', data);
   return response.data;
 };
 
-export const updateReservation = async (id: string, data: Partial<TableReservation>): Promise<TableReservation> => {
-  const response = await apiClient.put(`/restaurant-admin/table-reservations/${id}/`, data);
+export const updateReservation = async (id: string, data: Partial<Reservation>): Promise<Reservation> => {
+  const response = await apiClient.put(`/restaurant/reservations/${id}/`, data);
   return response.data;
 };
 
-export const partialUpdateTableReservation = async (id: string, data: Partial<TableReservation>): Promise<TableReservation> => {
-  const response = await apiClient.patch(`/restaurant-admin/table-reservations/${id}/`, data);
-  return response.data;
+export const cancelReservation = async (id: string): Promise<void> => {
+  await apiClient.patch(`/restaurant/reservations/${id}/`, { status: 'cancelled' });
 };
 
-export const deleteTableReservation = async (id: string): Promise<void> => {
-  await apiClient.delete(`/restaurant-admin/table-reservations/${id}/`);
+export const checkInReservation = async (id: string): Promise<void> => {
+  await apiClient.patch(`/restaurant/reservations/${id}/`, { status: 'completed' });
 };
 
-export const cancelReservation = async (id: string): Promise<TableReservation> => {
-  const response = await apiClient.post(`/restaurant-admin/table-reservations/${id}/cancel/`);
-  return response.data;
-};
-
-export const checkInReservation = async (id: string): Promise<TableReservation> => {
-  const response = await apiClient.post(`/restaurant-admin/table-reservations/${id}/check_in/`);
-  return response.data;
+export const deleteReservation = async (id: string): Promise<void> => {
+  await apiClient.delete(`/restaurant/reservations/${id}/`);
 };

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Building2, CheckCircle2, Plus, X, Edit2, Trash2, ChevronDown, 
-  Gauge, ListChecks, Check, Loader2, Zap, Shield, Crown, Pencil
+  Gauge, ListChecks, Check, Loader2, Zap, Shield, Crown, Pencil,
+  Calendar, Clock, IndianRupee, Users
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -50,65 +51,83 @@ interface PlanManagementProps {
 // --- Components ---
 
 const PlanCard = ({ plan, onEdit, onDelete }: { plan: any; onEdit: (p: any) => void; onDelete: (id: string) => void }) => {
-  const isPopular = plan.name.toLowerCase().includes('enterprise') || plan.name.toLowerCase().includes('pro');
+  const isActive = plan.status === 'active';
+  const isExpired = plan.status === 'expired';
 
   return (
-    <div className={`relative rounded-xl border-2 p-5 transition-all duration-200 ease-in-out hover:-translate-y-1 hover:shadow-lg ${
-      isPopular 
-        ? 'border-orange-500 bg-orange-50/30 dark:bg-orange-500/10 dark:border-orange-500' 
-        : 'border-gray-200 bg-white dark:bg-slate-800/50 dark:border-slate-800'
-    }`}>
-      {isPopular && (
-        <span className="absolute -top-3 left-4 bg-orange-500 text-white text-[10px] font-black tracking-widest px-3 py-1 rounded-full uppercase shadow-lg shadow-orange-500/20">
-          Most Popular
-        </span>
-      )}
-
-      <div className="flex items-center justify-between mb-4">
-        <h4 className="font-black text-gray-900 dark:text-white text-lg tracking-tight">{plan.name}</h4>
+    <div className={cn(
+      "relative rounded-[2rem] border p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-card dark:bg-slate-900",
+      isActive ? "border-emerald-100 shadow-emerald-100/20" : "border-slate-100"
+    )}>
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className={cn(
+            "p-2.5 rounded-2xl",
+            isActive ? "bg-emerald-50 text-emerald-600" : "bg-muted text-slate-400"
+          )}>
+            <Building2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className="font-black text-foreground dark:text-white text-lg leading-none">{plan.name}</h4>
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mt-1">Subscription #{plan.id?.substring(0, 6)}</p>
+          </div>
+        </div>
         <div className="flex items-center gap-1">
-          <button onClick={() => onEdit(plan)} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors group">
-            <Edit2 className="w-4 h-4 text-gray-400 dark:text-slate-500 group-hover:text-indigo-500 transition-colors" />
+          <button onClick={() => onEdit(plan)} className="p-2 hover:bg-muted rounded-xl transition-colors">
+            <Edit2 className="w-4 h-4 text-slate-400 hover:text-primary" />
           </button>
-          <button onClick={() => onDelete(plan.id)} className="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors group">
-            <Trash2 className="w-4 h-4 text-gray-400 dark:text-slate-500 group-hover:text-red-500 transition-colors" />
+          <button onClick={() => onDelete(plan.id)} className="p-2 hover:bg-rose-50 rounded-xl transition-colors">
+            <Trash2 className="w-4 h-4 text-slate-400 hover:text-rose-500" />
           </button>
         </div>
       </div>
 
-      <div className="mb-6">
-        <div className="flex items-baseline gap-1">
-          <span className="text-3xl font-black text-gray-900 dark:text-white">₹{Number(plan.price).toLocaleString()}</span>
-          <span className="text-sm text-gray-500 dark:text-slate-400 font-medium">/{plan.duration_days} days</span>
+      <div className="mb-6 bg-muted/50 dark:bg-slate-800/50 p-4 rounded-2xl space-y-4">
+        <div className="flex justify-between items-end">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Billing Amount</p>
+            <span className="text-3xl font-black text-foreground dark:text-white">₹{Number(plan.price).toLocaleString()}</span>
+          </div>
+          <Badge className={cn(
+            "rounded-lg font-black uppercase text-[9px] px-3 py-1",
+            isActive ? "bg-emerald-500 text-white" : isExpired ? "bg-rose-500 text-white" : "bg-amber-500 text-white"
+          )}>
+            {plan.status || 'Active'}
+          </Badge>
         </div>
-        <p className="text-xs text-gray-400 dark:text-slate-500 font-medium mt-1 uppercase tracking-wider">Plan Code: {plan.code}</p>
+
+        <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-700">
+          <div>
+            <p className="text-[9px] font-black uppercase text-slate-400">Hotels</p>
+            <p className="font-bold text-sm">{plan.num_hotels || 0} Units</p>
+          </div>
+          <div>
+            <p className="text-[9px] font-black uppercase text-slate-400">Staff</p>
+            <p className="font-bold text-sm">{plan.num_staff || 0} Seats</p>
+          </div>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2 mb-6 p-3 rounded-xl bg-gray-50 dark:bg-slate-900/50 border border-gray-100 dark:border-slate-800">
-        <div className="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">
-          <Building2 className="w-4 h-4 text-orange-500" />
+      <div className="space-y-3">
+        <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2 text-slate-400 font-bold uppercase tracking-widest text-[9px]">
+            <Calendar className="w-3.5 h-3.5" /> Start
+          </div>
+          <span className="font-black text-slate-700 dark:text-slate-300">{plan.start_date || '-'}</span>
         </div>
-        <span className="font-bold text-gray-700 dark:text-slate-300 text-sm uppercase">{plan.plan_type} Type</span>
+        <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2 text-slate-400 font-bold uppercase tracking-widest text-[9px]">
+            <Calendar className="w-3.5 h-3.5" /> End
+          </div>
+          <span className="font-black text-slate-700 dark:text-slate-300">{plan.end_date || '-'}</span>
+        </div>
+        <div className="flex items-center justify-between text-xs pt-2 border-t border-dashed border-border dark:border-slate-700">
+          <div className="flex items-center gap-2 text-rose-400 font-bold uppercase tracking-widest text-[9px]">
+            <Clock className="w-3.5 h-3.5" /> Due Date
+          </div>
+          <span className="font-black text-rose-500">{plan.due_date || '-'}</span>
+        </div>
       </div>
-
-      <ul className="space-y-3 mb-2">
-        {plan.limits?.slice(0, 2).map((l: any, i: number) => (
-          <li key={i} className="flex items-start gap-3 text-sm text-gray-600 dark:text-slate-400">
-            <div className="mt-1 p-0.5 rounded-full bg-blue-50 dark:bg-blue-500/10">
-              <Gauge className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-            </div>
-            <span className="font-medium leading-tight">{l.limit_name}: {l.limit_value === -1 ? 'Unlimited' : l.limit_value}</span>
-          </li>
-        ))}
-        {plan.features?.slice(0, 2).map((f: any, i: number) => (
-          <li key={i} className="flex items-start gap-3 text-sm text-gray-600 dark:text-slate-400">
-            <div className="mt-1 p-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            </div>
-            <span className="font-medium leading-tight">{f.feature_name}</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 };
@@ -118,36 +137,30 @@ export default function PlanManagement({ plans: initialPlans, onSave }: PlanMana
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [options, setOptions] = useState<AvailableOptions>({ feature_codes: [], limit_codes: [] });
   const [isLoading, setIsLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingPlan, setEditingPlan] = useState<MembershipPlan | null>(null);
   const { toast } = useToast();
 
   const [formState, setFormState] = useState({ 
-    name: '', 
-    code: '',
-    price: '', 
-    description: '', 
-    duration_days: 365,
-    plan_type: 'hotel' as 'hotel' | 'restaurant' | 'both'
+    hotelName: '', 
+    startDate: '',
+    endDate: '',
+    dueDate: '',
+    amount: '',
+    numHotels: '',
+    numStaff: '',
+    status: 'active'
   });
-
-  const [featureSearch, setFeatureSearch] = useState('');
-  const [limitSearch, setLimitSearch] = useState('');
-  const [selectedFeatures, setSelectedFeatures] = useState<{ feature_code: string; is_enabled: boolean }[]>([]);
-  const [selectedLimits, setSelectedLimits] = useState<{ limit_code: string; limit_value: number }[]>([]);
 
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const [plansData, optionsData] = await Promise.all([
-        getMembershipPlans(),
-        getAvailableOptions()
-      ]);
-      setPlans(plansData);
-      setOptions(optionsData);
+      const plansData = await getMembershipPlans();
+      setPlans(plansData || []);
     } catch (error) {
       console.error("Fetch Data Error:", error);
+      setPlans([]);
     } finally {
       setIsLoading(false);
     }
@@ -157,71 +170,64 @@ export default function PlanManagement({ plans: initialPlans, onSave }: PlanMana
     fetchData();
   }, []);
 
-  const handleOpenModal = (plan?: MembershipPlan) => {
+  const handleOpenForm = (plan?: any) => {
     if (plan) {
       setEditingPlan(plan);
       setFormState({
-        name: plan.name,
-        code: plan.code,
-        price: plan.price.toString(),
-        description: plan.description || '',
-        duration_days: plan.duration_days,
-        plan_type: plan.plan_type
+        hotelName: plan.name || '',
+        startDate: plan.start_date || '',
+        endDate: plan.end_date || '',
+        dueDate: plan.due_date || '',
+        amount: plan.price?.toString() || '',
+        numHotels: plan.num_hotels?.toString() || '',
+        numStaff: plan.num_staff?.toString() || '',
+        status: plan.status || 'active'
       });
-      setSelectedFeatures(plan.features || []);
-      setSelectedLimits(plan.limits || []);
     } else {
       setEditingPlan(null);
-      setFormState({ name: '', code: '', price: '', description: '', duration_days: 365, plan_type: 'both' });
-      setSelectedFeatures([]);
-      setSelectedLimits([]);
+      setFormState({ 
+        hotelName: '', 
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: '',
+        dueDate: '',
+        amount: '',
+        numHotels: '',
+        numStaff: '',
+        status: 'active'
+      });
     }
-    setIsModalOpen(true);
-  };
-
-  const toggleFeature = (featureCode: string) => {
-    setSelectedFeatures(prev => {
-      const exists = prev.find(f => f.feature_code === featureCode);
-      return exists ? prev.filter(f => f.feature_code !== featureCode) : [...prev, { feature_code: featureCode, is_enabled: true }];
-    });
-  };
-
-  const handleLimitChange = (limitCode: string, value: number) => {
-    setSelectedLimits(prev => {
-      const exists = prev.find(l => l.limit_code === limitCode);
-      return exists ? prev.map(l => l.limit_code === limitCode ? { ...l, limit_value: value } : l) : [...prev, { limit_code: limitCode, limit_value: value }];
-    });
+    setIsFormOpen(true);
   };
 
   const handleSubmit = async () => {
     try {
-      if (!formState.name || !formState.price) {
-        toast({ title: "Name and Price are required", variant: "destructive" });
+      if (!formState.hotelName || !formState.amount) {
+        toast({ title: "Hotel Name and Amount are required", variant: "destructive" });
         return;
       }
       setIsSubmitting(true);
 
-      const payload: MembershipPlan = {
-        name: formState.name,
-        code: formState.code || formState.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_"),
-        plan_type: formState.plan_type,
-        price: Number(formState.price),
-        duration_days: Number(formState.duration_days),
-        description: formState.description,
-        is_active: true,
-        features: selectedFeatures.map(f => ({ ...f, feature_name: options.feature_codes.find(opt => opt.code === f.feature_code)?.name || f.feature_code })),
-        limits: selectedLimits.map(l => ({ ...l, limit_name: options.limit_codes.find(opt => opt.code === l.limit_code)?.name || l.limit_code }))
+      const payload: any = {
+        name: formState.hotelName,
+        price: Number(formState.amount),
+        start_date: formState.startDate,
+        end_date: formState.endDate,
+        due_date: formState.dueDate,
+        num_hotels: Number(formState.numHotels),
+        num_staff: Number(formState.numStaff),
+        status: formState.status,
+        is_active: formState.status === 'active'
       };
 
       if (editingPlan?.id) {
         await updateMembershipPlan(editingPlan.id, payload);
-        toast({ title: "Plan updated successfully" });
+        toast({ title: "Subscription updated successfully" });
       } else {
         await createMembershipPlan(payload);
-        toast({ title: "Plan created successfully" });
+        toast({ title: "Subscription created successfully" });
       }
 
-      setIsModalOpen(false);
+      setIsFormOpen(false);
       fetchData();
     } catch (error) {
       toast({ title: "Operation failed", variant: "destructive" });
@@ -231,10 +237,10 @@ export default function PlanManagement({ plans: initialPlans, onSave }: PlanMana
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure?')) {
+    if (confirm('Are you sure you want to delete this subscription?')) {
       try {
         await deleteMembershipPlan(id);
-        toast({ title: "Plan deleted" });
+        toast({ title: "Subscription deleted" });
         fetchData();
       } catch (error) {
         toast({ title: "Delete failed", variant: "destructive" });
@@ -242,124 +248,215 @@ export default function PlanManagement({ plans: initialPlans, onSave }: PlanMana
     }
   };
 
-  if (isLoading) return <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto" /></div>;
+  if (isLoading) return <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto text-primary" /></div>;
+
+  if (isFormOpen) {
+    return (
+      <div className="bg-card dark:bg-slate-900 rounded-[2.5rem] border border-gray-200 dark:border-slate-800 p-4 sm:p-6 md:p-8 shadow-sm animate-scale-in">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 pb-6 border-b border-border/40">
+          <div className="space-y-1">
+            <h3 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+              {editingPlan ? "Edit Hotel Subscription" : "Create New Subscription"}
+            </h3>
+            <p className="text-sm text-gray-500 dark:text-slate-400 font-medium">
+              {editingPlan ? "Modify subscription parameters for the property." : "Initialize a new billing cycle for a hotel property."}
+            </p>
+          </div>
+          <Button 
+            variant="outline" 
+            onClick={() => setIsFormOpen(false)}
+            className="rounded-xl border border-slate-200 dark:border-slate-700 px-6 font-bold h-12"
+          >
+            <X className="w-4 h-4 mr-2" />
+            Cancel & Go Back
+          </Button>
+        </div>
+
+        <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Hotel Name - Full Width */}
+            <div className="md:col-span-2 space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Hotel Identity *</Label>
+              <div className="relative">
+                <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input 
+                  value={formState.hotelName} 
+                  onChange={(e) => setFormState({ ...formState, hotelName: e.target.value })} 
+                  className="h-12 pl-12 rounded-xl bg-muted border-none font-bold placeholder:text-slate-300 text-foreground dark:text-white"
+                  placeholder="e.g. Grand Plaza Resort"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Start Date */}
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Activation Date</Label>
+              <div className="relative">
+                <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input 
+                  type="date" 
+                  value={formState.startDate} 
+                  onChange={(e) => setFormState({ ...formState, startDate: e.target.value })} 
+                  className="h-12 pl-12 rounded-xl bg-muted border-none font-bold text-foreground dark:text-white"
+                />
+              </div>
+            </div>
+
+            {/* End Date */}
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Expiry Date</Label>
+              <div className="relative">
+                <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input 
+                  type="date" 
+                  value={formState.endDate} 
+                  onChange={(e) => setFormState({ ...formState, endDate: e.target.value })} 
+                  className="h-12 pl-12 rounded-xl bg-muted border-none font-bold text-foreground dark:text-white"
+                />
+              </div>
+            </div>
+
+            {/* Due Date */}
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Payment Due Date</Label>
+              <div className="relative">
+                <Clock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input 
+                  type="date" 
+                  value={formState.dueDate} 
+                  onChange={(e) => setFormState({ ...formState, dueDate: e.target.value })} 
+                  className="h-12 pl-12 rounded-xl bg-muted border-none font-bold text-foreground dark:text-white"
+                />
+              </div>
+            </div>
+
+            {/* Amount */}
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Subscription Amount (INR)</Label>
+              <div className="relative">
+                <IndianRupee className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input 
+                  type="number" 
+                  value={formState.amount} 
+                  onChange={(e) => setFormState({ ...formState, amount: e.target.value })} 
+                  className="h-12 pl-12 rounded-xl bg-muted border-none font-bold text-foreground dark:text-white"
+                  placeholder="0.00"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Property Limit */}
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Property Limit</Label>
+              <div className="relative">
+                <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input 
+                  type="number" 
+                  value={formState.numHotels} 
+                  onChange={(e) => setFormState({ ...formState, numHotels: e.target.value })} 
+                  className="h-12 pl-12 rounded-xl bg-muted border-none font-bold text-foreground dark:text-white"
+                  placeholder="Total Hotels"
+                />
+              </div>
+            </div>
+
+            {/* Staff Limit */}
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Staff Access Limit</Label>
+              <div className="relative">
+                <Users className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input 
+                  type="number" 
+                  value={formState.numStaff} 
+                  onChange={(e) => setFormState({ ...formState, numStaff: e.target.value })} 
+                  className="h-12 pl-12 rounded-xl bg-muted border-none font-bold text-foreground dark:text-white"
+                  placeholder="Max Staff"
+                />
+              </div>
+            </div>
+
+            {/* Status - Full Width */}
+            <div className="md:col-span-2 space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-1">Account Status</Label>
+              <Select 
+                value={formState.status} 
+                onValueChange={(val) => setFormState({ ...formState, status: val })}
+              >
+                <SelectTrigger className="h-12 rounded-xl bg-muted border-none font-bold px-4 text-foreground dark:text-white">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-100 dark:border-slate-800 shadow-2xl dark:bg-slate-900">
+                  <SelectItem value="active" className="font-bold">Active</SelectItem>
+                  <SelectItem value="inactive" className="font-bold">Inactive</SelectItem>
+                  <SelectItem value="pending" className="font-bold">Pending</SelectItem>
+                  <SelectItem value="expired" className="font-bold text-destructive">Expired</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-4 pt-6 border-t border-border/40">
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => setIsFormOpen(false)}
+              className="h-12 px-6 rounded-xl font-bold border border-slate-200 dark:border-slate-700 dark:text-white"
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              disabled={isSubmitting}
+              className="h-12 px-8 rounded-xl font-bold bg-black text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200"
+            >
+              {isSubmitting ? (
+                <Loader2 className="w-5 h-5 animate-spin mr-2" />
+              ) : null}
+              {editingPlan ? "Update Subscription" : "Save Subscription"}
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-8 shadow-sm">
+    <div className="bg-card dark:bg-slate-900 rounded-[2.5rem] border border-gray-200 dark:border-slate-800 p-4 sm:p-6 md:p-8 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 mb-10">
         <div className="space-y-1">
           <h3 className="text-2xl font-black text-gray-900 dark:text-white flex items-center gap-3 tracking-tight">
-            Subscription Plans
+            Hotel Subscriptions
           </h3>
-          <p className="text-sm text-gray-500 dark:text-slate-400 font-medium">Manage pricing tiers, room limits, and platform features.</p>
+          <p className="text-sm text-gray-500 dark:text-slate-400 font-medium">Manage active subscriptions and billing cycles for your properties.</p>
         </div>
         <Button 
-          onClick={() => handleOpenModal()}
-          className="bg-orange-500 hover:bg-orange-600 text-white font-bold h-12 px-6 rounded-xl shadow-lg shadow-orange-500/20 transition-all active:scale-95"
+          onClick={() => handleOpenForm()}
+          className="bg-black hover:bg-slate-800 text-white dark:bg-white dark:text-black dark:hover:bg-slate-200 font-black h-14 px-8 rounded-2xl shadow-xl shadow-slate-200 dark:shadow-none transition-all active:scale-95 uppercase tracking-widest text-xs"
         >
           <Plus className="w-5 h-5 mr-2" />
-          Add New Plan
+          Add Subscription
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {plans.map((plan) => (
-          <PlanCard 
-            key={plan.id} 
-            plan={plan} 
-            onEdit={handleOpenModal}
-            onDelete={handleDelete}
-          />
-        ))}
-      </div>
-
-      <ModalForm
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        title={editingPlan ? "Edit Subscription Tier" : "Architect New Tier"}
-        onSubmit={handleSubmit}
-        submitLabel={editingPlan ? "Update Tier" : "Publish Tier"}
-        isLoading={isSubmitting}
-        className="max-w-3xl"
-      >
-        <Tabs defaultValue="basic" className="w-full">
-          <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 w-full grid grid-cols-3 mb-8">
-            <TabsTrigger value="basic" className="rounded-xl font-black">01 BASIC INFO</TabsTrigger>
-            <TabsTrigger value="features" className="rounded-xl font-black">02 FEATURES</TabsTrigger>
-            <TabsTrigger value="limits" className="rounded-xl font-black">03 USAGE LIMITS</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="basic" className="space-y-6">
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Plan Display Name *</Label>
-                <Input value={formState.name} onChange={(e) => setFormState({ ...formState, name: e.target.value })} className="h-12 rounded-xl" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Unique Plan Code *</Label>
-                <Input value={formState.code} onChange={(e) => setFormState({ ...formState, code: e.target.value })} className="h-12 rounded-xl" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-6">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Plan Type *</Label>
-                <Select value={formState.plan_type} onValueChange={(val: any) => setFormState({...formState, plan_type: val})}>
-                   <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
-                   <SelectContent>
-                      <SelectItem value="hotel">Hotel Only</SelectItem>
-                      <SelectItem value="restaurant">Restaurant Only</SelectItem>
-                      <SelectItem value="both">Both (Hybrid)</SelectItem>
-                   </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Pricing (INR) *</Label>
-                <Input type="number" value={formState.price} onChange={(e) => setFormState({ ...formState, price: e.target.value })} className="h-12 rounded-xl" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Duration (Days)</Label>
-                <Input type="number" value={formState.duration_days} onChange={(e) => setFormState({ ...formState, duration_days: parseInt(e.target.value) || 365 })} className="h-12 rounded-xl" />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Plan Description</Label>
-              <Textarea value={formState.description} onChange={(e) => setFormState({ ...formState, description: e.target.value })} className="rounded-2xl min-h-[100px]" />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="features" className="space-y-6">
-            <div className="grid grid-cols-2 gap-4 max-h-[400px] overflow-y-auto">
-              {options.feature_codes.map((feature) => (
-                <div key={feature.code} className="flex items-center justify-between p-3 rounded-xl border">
-                  <span className="text-sm font-black">{feature.name}</span>
-                  <Switch checked={selectedFeatures.some(f => f.feature_code === feature.code)} onCheckedChange={() => toggleFeature(feature.code)} />
-                </div>
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="limits" className="space-y-6">
-            <div className="grid grid-cols-2 gap-4 max-h-[400px] overflow-y-auto">
-              {options.limit_codes.map((limit) => {
-                const selectedLimit = selectedLimits.find(l => l.limit_code === limit.code);
-                return (
-                  <div key={limit.code} className="p-4 rounded-xl border">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="font-black text-sm">{limit.name}</span>
-                      <Switch checked={!!selectedLimit} onCheckedChange={(checked) => handleLimitChange(limit.code, checked ? 10 : 0)} />
-                    </div>
-                    {selectedLimit && (
-                      <Input type="number" value={selectedLimit.limit_value} onChange={(e) => handleLimitChange(limit.code, parseInt(e.target.value) || 0)} />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </TabsContent>
-        </Tabs>
-      </ModalForm>
+      {plans.length === 0 ? (
+        <div className="text-center py-12 bg-slate-50 dark:bg-slate-900/20 border border-dashed border-gray-200 dark:border-slate-800 rounded-3xl">
+          <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">No Active Hotel Subscriptions</p>
+          <p className="text-xs text-slate-400 mt-1">Click "Add Subscription" above to create the first billing cycle.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {plans.map((plan) => (
+            <PlanCard 
+              key={plan.id} 
+              plan={plan} 
+              onEdit={handleOpenForm}
+              onDelete={handleDelete}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,719 +1,955 @@
- // Bookings.tsx
-
-import {
-  useState,
-  useMemo,
-  useEffect,
-} from 'react';
-
-import { useLocation } from 'react-router-dom';
-
+ import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
-
-import {
-  DataTable,
-  Column,
-} from '@/components/common/DataTable';
-
-import { StatusBadge } from '@/components/common/StatusBadge';
-
-import { ModalForm } from '@/components/common/ModalForm';
-
-import {
-  getBookings,
-  createBooking,
-  updateBooking,
-  deleteBooking,
-  bookingCheckIn,
-  bookingCheckOut,
-  type Booking as BookingType,
-} from '@/services/bookingService';
-
-import { Button } from '@/components/ui/button';
-
-import { Input } from '@/components/ui/input';
-
-import { Label } from '@/components/ui/label';
-
-import { Textarea } from '@/components/ui/textarea';
-
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-
-import {
-  Calendar as CalendarIcon,
-  IndianRupee,
-  Users,
-  Loader2,
-  Trash2,
-  Pencil,
-  Building2,
-  List,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Printer,
+import { 
+  Calendar, Plus, Search, Filter, Eye, Edit2, XCircle, 
+  CheckCircle2, Printer, Download, Clock, User, 
+  CreditCard, Hotel, Globe, MoreVertical, ChevronRight,
+  TrendingUp, BarChart3, ShoppingBag, Zap, History,
+  LogOut, LogIn, FileText, Trash2
 } from 'lucide-react';
-
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { 
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue 
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { DataTable } from '@/components/common/DataTable';
+ import { getBookings, updateBooking, deleteBooking } from '@/services/bookingService';
+ import { getRoomTypes, getRooms } from '@/services/roomService';
+import { Booking, RoomTypeDetail, Room } from '@/types';
 import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Progress } from '@/components/ui/progress';
+import { useNavigate } from "react-router-dom";
+import { 
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import { 
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter 
+} from '@/components/ui/dialog';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 
-import { StatCard } from '@/components/common/StatCard';
-
-import {
-  getRooms,
-  getRoomTypes,
-  type Room,
-  type RoomType,
-} from '@/services/roomService';
-
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { format, addDays, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isWithinInterval, startOfDay } from 'date-fns';
-
-export default function Bookings() {
-  const [view, setView] = useState<'table' | 'calendar'>('table');
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [bookings, setBookings] = useState<BookingType[]>([]);
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedBooking, setSelectedBooking] = useState<BookingType | null>(null);
+const BookingsPage = () => {
   const { toast } = useToast();
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [roomTypes, setRoomTypes] = useState<RoomTypeDetail[]>([]);
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+ const navigate = useNavigate();
+  // Modal / Form States
+   
+  const [isViewOpen, setIsViewOpen] = useState(false);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+    
+  // Filters State
+  const [filters, setFilters] = useState({
+    roomType: 'all',
+    paymentStatus: 'all',
+    minAmount: '',
+    maxAmount: '',
+  });
 
-  const initialFormData = {
-    guest: {
-      first_name: '',
-      last_name: '',
-      phone: '',
-      email: '',
-      id_type: 'aadhaar' as any,
-      id_number: '',
-      address: '',
-      is_deleted: false,
-    },
-    booking_rooms: [
-      {
-        room: '',
-        price_per_night: 0,
-        nights: 1,
-        total_price: 0,
-        is_deleted: false,
-      },
-    ],
-    check_in_date: '',
-    check_out_date: '',
-    adults: 1,
-    children: 0,
-    status: 'reserved' as any,
-    total_amount: 0,
-    remarks: '',
-    is_deleted: false,
+   
+   
+  
+
+  const handleViewBookingClick = (booking: Booking) => {
+    setSelectedBooking(booking);
+    setIsViewOpen(true);
+  };const handlePrintReport = () => {
+  const printWindow = window.open('', '_blank');
+
+  if (!printWindow) return;
+
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>Bookings Report</title>
+        <style>
+          body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+          }
+          th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+          }
+          th {
+            background: #f5f5f5;
+          }
+        </style>
+      </head>
+      <body>
+        <h2>Bookings Report</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Guest</th>
+              <th>Room</th>
+              <th>Check In</th>
+              <th>Check Out</th>
+              <th>Status</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredBookings
+              .map(
+                booking => `
+                  <tr>
+                    <td>${booking.id}</td>
+                    <td>${booking.guestName}</td>
+                    <td>${booking.roomNumber}</td>
+                    <td>${booking.checkIn}</td>
+                    <td>${booking.checkOut}</td>
+                    <td>${booking.status}</td>
+                    <td>₹${booking.totalAmount}</td>
+                  </tr>
+                `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+  printWindow.print();
+};
+
+   
+  const handleDeleteBooking = async (id: string) => {
+    await deleteBooking(id);
+    setBookings(prev => prev.filter(b => b.id !== id));
+    toast({ title: 'Booking Deleted', description: 'Booking removed successfully.' });
   };
 
-  const [formData, setFormData] = useState(initialFormData);
+  const handlePrint = (booking: Booking) => {
+    const roomObj = rooms.find(r => r.room_number === booking.roomNumber);
+    const roomTypeName = roomTypes.find(t => t.id === roomObj?.room_type)?.name || 'Standard Room';
 
-  // Calendar Logic
-  const daysInMonth = useMemo(() => {
-    const start = startOfMonth(currentDate);
-    const end = endOfMonth(currentDate);
-    return eachDayOfInterval({ start, end });
-  }, [currentDate]);
+    const checkInDate = new Date(booking.checkIn);
+    const checkOutDate = new Date(booking.checkOut);
+    const timeDiff = Math.abs(checkOutDate.getTime() - checkInDate.getTime());
+    const nights = Math.ceil(timeDiff / (1000 * 60 * 60 * 24)) || 1;
 
-  const availableRooms = useMemo(() => {
-    if (!formData.check_in_date || !formData.check_out_date) {
-      return rooms;
+    const receiptHtml = `
+      <html>
+        <head>
+          <title>Reservation Receipt - #${booking.id.toUpperCase()}</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+            body {
+              font-family: 'Outfit', sans-serif;
+              color: #1e293b;
+              margin: 0;
+              padding: 40px;
+              background-color: #ffffff;
+            }
+            .receipt-container {
+              max-width: 800px;
+              margin: 0 auto;
+              border: 1px solid #e2e8f0;
+              border-radius: 24px;
+              padding: 40px;
+              box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            }
+            .header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 2px solid #f1f5f9;
+              padding-bottom: 30px;
+              margin-bottom: 30px;
+            }
+            .logo-section h1 {
+              font-size: 24px;
+              font-weight: 900;
+              color: #1e3a8a;
+              margin: 0;
+              text-transform: uppercase;
+              letter-spacing: -1px;
+            }
+            .logo-section p {
+              font-size: 10px;
+              font-weight: 700;
+              color: #94a3b8;
+              margin: 5px 0 0 0;
+              text-transform: uppercase;
+              letter-spacing: 2px;
+            }
+            .invoice-title {
+              text-align: right;
+            }
+            .invoice-title h2 {
+              font-size: 28px;
+              font-weight: 900;
+              color: #0f172a;
+              margin: 0;
+              text-transform: uppercase;
+              letter-spacing: -1px;
+            }
+            .invoice-title p {
+              font-size: 12px;
+              font-weight: 600;
+              color: #64748b;
+              margin: 5px 0 0 0;
+            }
+            .meta-grid {
+              display: grid;
+              grid-template-cols: 1fr 1fr;
+              gap: 30px;
+              margin-bottom: 40px;
+            }
+            .meta-card {
+              background-color: #f8fafc;
+              border: 1px solid #f1f5f9;
+              border-radius: 16px;
+              padding: 20px;
+            }
+            .meta-card h3 {
+              font-size: 11px;
+              font-weight: 800;
+              color: #64748b;
+              margin: 0 0 15px 0;
+              text-transform: uppercase;
+              letter-spacing: 1.5px;
+              border-bottom: 1px dashed #e2e8f0;
+              padding-bottom: 8px;
+            }
+            .meta-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 8px;
+              font-size: 13px;
+              font-weight: 600;
+            }
+            .meta-row span:first-child {
+              color: #64748b;
+            }
+            .meta-row span:last-child {
+              color: #0f172a;
+              font-weight: 700;
+            }
+            .ledger-table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 40px;
+            }
+            .ledger-table th {
+              background-color: #f8fafc;
+              font-size: 11px;
+              font-weight: 800;
+              color: #64748b;
+              text-transform: uppercase;
+              letter-spacing: 1.5px;
+              padding: 12px 16px;
+              text-align: left;
+              border-bottom: 2px solid #e2e8f0;
+            }
+            .ledger-table td {
+              padding: 16px;
+              font-size: 14px;
+              font-weight: 600;
+              border-bottom: 1px solid #f1f5f9;
+            }
+            .summary-section {
+              display: flex;
+              justify-content: flex-end;
+            }
+            .summary-card {
+              width: 320px;
+              background-color: #f8fafc;
+              border: 1px solid #e2e8f0;
+              border-radius: 16px;
+              padding: 20px;
+            }
+            .summary-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 10px;
+              font-size: 14px;
+              font-weight: 600;
+            }
+            .summary-row.total {
+              border-top: 2px solid #e2e8f0;
+              padding-top: 10px;
+              margin-top: 10px;
+              font-size: 18px;
+              font-weight: 900;
+              color: #1e3a8a;
+            }
+            .summary-row.paid {
+              color: #16a34a;
+            }
+            .summary-row.due {
+              color: #ea580c;
+              font-weight: 800;
+            }
+            .footer {
+              text-align: center;
+              margin-top: 50px;
+              border-top: 2px dashed #f1f5f9;
+              padding-top: 30px;
+              font-size: 12px;
+              color: #94a3b8;
+              font-weight: 600;
+            }
+            @media print {
+              body {
+                padding: 0;
+              }
+              .receipt-container {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="receipt-container">
+            <div class="header">
+              <div class="logo-section" style="flex: 1;">
+                <h1>NP Digital Solutions</h1>
+                <p>Hotel Management Systems</p>
+              </div>
+              <div class="invoice-title">
+                <h2>Receipt</h2>
+                <p>Booking ID: #${booking.id.toUpperCase()}</p>
+              </div>
+            </div>
+
+            <div class="meta-grid">
+              <div class="meta-card">
+                <h3>Guest & Stay Info</h3>
+                <div class="meta-row">
+                  <span>Guest Name</span>
+                  <span>${booking.guestName}</span>
+                </div>
+                <div class="meta-row">
+                  <span>Room Allocation</span>
+                  <span>Room ${booking.roomNumber} (${roomTypeName})</span>
+                </div>
+                <div class="meta-row">
+                  <span>Total Occupants</span>
+                  <span>${booking.adults} Adults ${booking.children ? `, ${booking.children} Kids` : ''}</span>
+                </div>
+              </div>
+
+              <div class="meta-card">
+                <h3>Duration of Stay</h3>
+                <div class="meta-row">
+                  <span>Check-In Date</span>
+                  <span>${new Date(booking.checkIn).toLocaleDateString()}</span>
+                </div>
+                <div class="meta-row">
+                  <span>Check-Out Date</span>
+                  <span>${new Date(booking.checkOut).toLocaleDateString()}</span>
+                </div>
+                <div class="meta-row">
+                  <span>Total Duration</span>
+                  <span>${nights} Night(s)</span>
+                </div>
+              </div>
+            </div>
+
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Item Description</th>
+                  <th style="text-align: center;">Qty (Nights)</th>
+                  <th style="text-align: right;">Unit Price (₹)</th>
+                  <th style="text-align: right;">Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Room Reservation Charges (${roomTypeName})</td>
+                  <td style="text-align: center;">${nights}</td>
+                  <td style="text-align: right;">₹${(booking.totalAmount / nights).toFixed(2)}</td>
+                  <td style="text-align: right;">₹${booking.totalAmount.toLocaleString()}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="summary-section">
+              <div class="summary-card">
+                <div class="summary-row">
+                  <span>Subtotal</span>
+                  <span>₹${booking.totalAmount.toLocaleString()}</span>
+                </div>
+                <div class="summary-row">
+                  <span>Service Tax (CGST/SGST 0%)</span>
+                  <span>₹0.00</span>
+                </div>
+                <div class="summary-row total">
+                  <span>Grand Total</span>
+                  <span>₹${booking.totalAmount.toLocaleString()}</span>
+                </div>
+                <div class="summary-row paid">
+                  <span>Amount Paid</span>
+                  <span>₹${booking.paidAmount.toLocaleString()}</span>
+                </div>
+                <div class="summary-row due">
+                  <span>Balance Due</span>
+                  <span>₹${(booking.totalAmount - booking.paidAmount).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="footer">
+              <p>Thank you for choosing NP Digital Solutions. We hope you have a pleasant stay!</p>
+              <p>Generated on ${new Date().toLocaleString()} • Systems Powered by Antigravity</p>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+    
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.open();
+      doc.write(receiptHtml);
+      doc.close();
+
+      setTimeout(() => {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        }
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+        }, 500);
+      }, 500);
     }
+  };
 
-    const start = new Date(formData.check_in_date);
-    const end = new Date(formData.check_out_date);
+  const handleExport = () => {
+    if (filteredBookings.length === 0) {
+      toast({ title: 'No data to export', variant: 'destructive' });
+      return;
+    }
+    const headers = ['Booking ID', 'Guest Name', 'Room Number', 'Check-In', 'Check-Out', 'Total Amount', 'Paid Amount', 'Status', 'Payment Status'];
+    const csvContent = [
+      headers.join(','),
+      ...filteredBookings.map(b => [
+        b.id,
+        b.guestName,
+        b.roomNumber,
+        b.checkIn,
+        b.checkOut,
+        b.totalAmount,
+        b.paidAmount,
+        b.status,
+        b.paymentStatus,
+      ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
 
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) return rooms;
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Bookings_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Bookings exported successfully.' });
+  };
 
-    return rooms.filter(room => {
-      if (room.status?.toLowerCase() === 'maintenance' || room.status?.toLowerCase() === 'cleaning') {
-        if (selectedBooking?.booking_rooms?.[0]?.room !== room.id) {
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (filters.roomType !== 'all') count++;
+    if (filters.paymentStatus !== 'all') count++;
+    if (filters.minAmount !== '') count++;
+    if (filters.maxAmount !== '') count++;
+    return count;
+  }, [filters]);
+
+  const handleResetFilters = () => {
+    setFilters({
+      roomType: 'all',
+      paymentStatus: 'all',
+      minAmount: '',
+      maxAmount: '',
+    });
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const [bookingsData, typesData, roomsData] = await Promise.all([
+          getBookings(),
+          getRoomTypes(),
+          getRooms()
+        ]);
+        setBookings(bookingsData);
+        setRoomTypes(typesData);
+        setRooms(roomsData);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const handleUpdateStatus = async (id: string, status: Booking['status']) => {
+    await updateBooking(id, { status });
+    setBookings(prev => prev.map(b => b.id === id ? { ...b, status } : b));
+    toast({ 
+      title: "Booking Updated", 
+      description: `Status changed to ${status.toUpperCase()}` 
+    });
+  };
+
+  const filteredBookings = useMemo(() => {
+    return bookings.filter(b => {
+      const matchesSearch = 
+        b.guestName.toLowerCase().includes(search.toLowerCase()) || 
+        b.id.toLowerCase().includes(search.toLowerCase()) ||
+        b.roomNumber.toLowerCase().includes(search.toLowerCase());
+      
+      if (!matchesSearch) return false;
+
+      const matchesStatus = statusFilter === 'all' || b.status === statusFilter;
+      if (!matchesStatus) return false;
+
+      if (filters.roomType !== 'all') {
+        const roomObj = rooms.find(r => r.room_number === b.roomNumber);
+        if (roomObj && roomObj.room_type !== filters.roomType) {
           return false;
         }
       }
 
-      const isBooked = bookings.some(booking => {
-        if (selectedBooking && booking.id === selectedBooking.id) return false;
-        if (booking.status === 'cancelled') return false;
+      if (filters.paymentStatus !== 'all') {
+        if (b.paymentStatus !== filters.paymentStatus) return false;
+      }
 
-        const bStart = new Date(booking.check_in_date);
-        const bEnd = new Date(booking.check_out_date);
+      if (filters.minAmount !== '') {
+        const min = parseFloat(filters.minAmount);
+        if (!isNaN(min) && b.totalAmount < min) return false;
+      }
+      if (filters.maxAmount !== '') {
+        const max = parseFloat(filters.maxAmount);
+        if (!isNaN(max) && b.totalAmount > max) return false;
+      }
 
-        if (isNaN(bStart.getTime()) || isNaN(bEnd.getTime())) return false;
-
-        const hasRoom = booking.booking_rooms?.some(br => 
-          String(br.room) === String(room.id) || String(br.room) === String(room.room_number)
-        );
-        
-        if (!hasRoom) return false;
-        return bStart < end && bEnd > start;
-      });
-
-      return !isBooked;
+      return true;
     });
-  }, [rooms, bookings, formData.check_in_date, formData.check_out_date, selectedBooking]);
+  }, [bookings, search, statusFilter, filters, rooms]);
 
-  const fetchBookings = async () => {
-    try {
-      setIsLoading(true);
-      const [bookingData, roomData, roomTypeData] = await Promise.all([
-        getBookings(),
-        getRooms(),
-        getRoomTypes(),
-      ]);
-      setBookings(bookingData);
-      setRooms(roomData);
-      setRoomTypes(roomTypeData);
-    } catch (error) {
-      console.error('Error fetching bookings:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to load bookings',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'confirmed': return <Badge className="bg-emerald-500 shadow-sm shadow-emerald-100">CONFIRMED</Badge>;
+      case 'checked_in': return <Badge className="bg-blue-500 shadow-sm shadow-blue-100">IN-HOUSE</Badge>;
+      case 'checked_out': return <Badge className="bg-slate-400">CHECKED-OUT</Badge>;
+      case 'cancelled': return <Badge className="bg-red-500 shadow-sm shadow-red-100">CANCELLED</Badge>;
+      case 'pending': return <Badge className="bg-amber-500 shadow-sm shadow-amber-100">PENDING</Badge>;
+      default: return <Badge>{status.toUpperCase()}</Badge>;
     }
   };
 
-  useEffect(() => {
-    fetchBookings();
-  }, []);
-
-  const calculateNights = (checkIn: string, checkOut: string) => {
-    if (!checkIn || !checkOut) return 1;
-    const start = new Date(checkIn);
-    const end = new Date(checkOut);
-    const diff = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-    return diff > 0 ? diff : 1;
-  };
-
-  const handleRoomSelect = (roomId: string) => {
-    const selectedRoom = rooms.find(r => r.id === roomId);
-    if (selectedRoom) {
-      const roomType = roomTypes.find(rt => rt.id === selectedRoom.room_type || rt.name === selectedRoom.room_type);
-      const price = roomType?.base_price || 0;
-      
-      const nights = calculateNights(formData.check_in_date, formData.check_out_date);
-      const totalPrice = price * nights;
-
-      setFormData({
-        ...formData,
-        booking_rooms: [
-          {
-            ...formData.booking_rooms[0],
-            room: roomId,
-            price_per_night: price,
-            nights: nights,
-            total_price: totalPrice
-          }
-        ],
-        total_amount: totalPrice
-      });
-    }
-  };
-
-  useEffect(() => {
-    if (formData.check_in_date && formData.check_out_date && formData.booking_rooms[0].room) {
-      const nights = calculateNights(formData.check_in_date, formData.check_out_date);
-      const price = formData.booking_rooms[0].price_per_night;
-      const totalPrice = price * nights;
-      
-      const roomId = formData.booking_rooms[0].room;
-      const isStillAvailable = availableRooms.some(r => r.id === roomId);
-      
-      if (!isStillAvailable && rooms.length > 0) {
-        toast({
-          title: 'Room Unavailable',
-          description: 'The selected room is already booked for these dates.',
-          variant: 'destructive'
-        });
-        setFormData(prev => ({
-          ...prev,
-          booking_rooms: [
-            {
-              ...prev.booking_rooms[0],
-              room: '',
-              nights: nights,
-              total_price: 0
-            }
-          ],
-          total_amount: 0
-        }));
-      } else {
-        setFormData(prev => ({
-          ...prev,
-          booking_rooms: [
-            {
-              ...prev.booking_rooms[0],
-              nights: nights,
-              total_price: totalPrice
-            }
-          ],
-          total_amount: totalPrice
-        }));
-      }
-    }
-  }, [formData.check_in_date, formData.check_out_date, availableRooms]);
-
-  const handleCheckIn = async (id: string) => {
-    try {
-      await bookingCheckIn(id);
-      toast({ title: 'Success', description: 'Guest checked in successfully' });
-      fetchBookings();
-    } catch (error) {
-      toast({ title: 'Error', description: 'Failed to check in', variant: 'destructive' });
-    }
-  };
-
-  const handleCheckOut = async (id: string) => {
-    try {
-      await bookingCheckOut(id);
-      toast({ title: 'Success', description: 'Guest checked out successfully' });
-      fetchBookings();
-    } catch (error) {
-      toast({ title: 'Error', description: 'Failed to check out', variant: 'destructive' });
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteBooking(id);
-      toast({ title: 'Success', description: 'Booking deleted successfully' });
-      fetchBookings();
-    } catch (error) {
-      toast({ title: 'Error', description: 'Failed to delete booking', variant: 'destructive' });
-    }
-  };
-
-  const handleEdit = (booking: BookingType) => {
-    setSelectedBooking(booking);
-    setFormData({
-      guest: {
-        first_name: booking.guest?.first_name || '',
-        last_name: booking.guest?.last_name || '',
-        phone: booking.guest?.phone || '',
-        email: booking.guest?.email || '',
-        id_type: booking.guest?.id_type || 'aadhaar',
-        id_number: booking.guest?.id_number || '',
-        address: booking.guest?.address || '',
-        is_deleted: false,
-      },
-      booking_rooms: booking.booking_rooms?.length > 0 ? booking.booking_rooms.map(br => ({
-        room: br.room,
-        price_per_night: br.price_per_night,
-        nights: br.nights,
-        total_price: br.total_price,
-        is_deleted: false,
-      })) : [
-        {
-          room: '',
-          price_per_night: 0,
-          nights: 1,
-          total_price: 0,
-          is_deleted: false,
-        }
-      ],
-      check_in_date: booking.check_in_date || '',
-      check_out_date: booking.check_out_date || '',
-      adults: booking.adults || 1,
-      children: booking.children || 0,
-      status: booking.status || 'reserved',
-      total_amount: booking.total_amount || 0,
-      remarks: booking.remarks || '',
-      is_deleted: false,
-    });
-    setIsModalOpen(true);
-  };
-
-  const handlePrintInvoice = (booking: BookingType) => {
-    // Basic invoice printing
-    const printContent = `
-      <html>
-        <head><title>Invoice - ${booking.id}</title></head>
-        <body style="font-family: sans-serif; padding: 40px;">
-          <h1>HOTEL INVOICE</h1>
-          <p><strong>Booking ID:</strong> ${booking.id}</p>
-          <p><strong>Guest:</strong> ${booking.guest?.first_name} ${booking.guest?.last_name}</p>
-          <p><strong>Check-in:</strong> ${booking.check_in_date}</p>
-          <p><strong>Check-out:</strong> ${booking.check_out_date}</p>
-          <hr/>
-          <table style="width: 100%; border-collapse: collapse;">
-            <thead>
-              <tr style="border-bottom: 2px solid #eee;">
-                <th style="text-align: left; padding: 10px;">Description</th>
-                <th style="text-align: right; padding: 10px;">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td style="padding: 10px;">Accommodation (Room ${booking.booking_rooms?.[0]?.room})</td>
-                <td style="text-align: right; padding: 10px;">₹${booking.total_amount}</td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr style="border-top: 2px solid #eee; font-weight: bold;">
-                <td style="padding: 10px;">TOTAL</td>
-                <td style="text-align: right; padding: 10px;">₹${booking.total_amount}</td>
-              </tr>
-            </tfoot>
-          </table>
-          <p style="margin-top: 50px; text-align: center; color: #666;">Thank you for staying with us!</p>
-        </body>
-      </html>
-    `;
-    const win = window.open('', '_blank');
-    win?.document.write(printContent);
-    win?.document.close();
-    win?.print();
-  };
-
-  const columns: Column<BookingType>[] = [
-    {
-      key: 'id',
-      header: 'Booking ID',
-      cell: (booking) => (
-        <span className="font-mono text-sm">
-          {booking.id?.substring(0, 8).toUpperCase()}
-        </span>
-      ),
-    },
-    {
-      key: 'guest',
-      header: 'Guest',
-      cell: (booking) => (
-        <span>{booking.guest?.first_name} {booking.guest?.last_name}</span>
-      ),
-    },
-    {
-      key: 'room',
-      header: 'Room',
-      cell: (booking) => (
-        <span>Room {booking.booking_rooms?.[0]?.room}</span>
-      ),
-    },
-    {
-      key: 'dates',
-      header: 'Dates',
-      cell: (booking) => (
-        <div className="text-sm">
-          <p>{booking.check_in_date}</p>
-          <p className="text-muted-foreground">{booking.check_out_date}</p>
+  const columns = useMemo(() => [
+    { 
+      key: 'id', 
+      header: 'Reservation', 
+      cell: (item: Booking) => (
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-black text-slate-500 dark:text-slate-400 text-[10px] shadow-inner">
+            #{item.id.slice(-4).toUpperCase()}
+          </div>
+          <div>
+            <div className="font-extrabold text-slate-800 dark:text-slate-200 text-sm uppercase">{item.guestName}</div>
+            <div className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-1">
+               <Globe className="w-2.5 h-2.5" /> Direct Booking
+            </div>
+          </div>
         </div>
-      ),
+      )
     },
     {
-      key: 'amount',
-      header: 'Amount',
-      cell: (booking) => (
-        <span>₹{booking.total_amount}</span>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      cell: (booking) => (
-        <StatusBadge status={booking.status} />
-      ),
-    },
-    {
-      key: 'actions',
-      header: '',
-      cell: (booking) => (
-        <div className="flex gap-2">
-          <Button variant="ghost" size="icon" title="Print Invoice" onClick={() => handlePrintInvoice(booking)}>
-            <Printer className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" onClick={() => handleEdit(booking)}>
-            <Pencil className="h-4 w-4" />
-          </Button>
-          {booking.status === 'reserved' && booking.id && (
-            <Button size="sm" onClick={() => handleCheckIn(booking.id!)}>Check In</Button>
-          )}
-          {booking.status === 'checked_in' && booking.id && (
-            <Button size="sm" variant="outline" onClick={() => handleCheckOut(booking.id!)}>Check Out</Button>
-          )}
-          <Button variant="destructive" size="icon" onClick={() => handleDelete(booking.id!)}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  key: 'room',
+  header: 'Stay Details',
+  cell: (item: Booking) => {
+    const roomObj = rooms.find(
+      r => r.room_number === item.roomNumber
+    );
 
-  const handleSubmit = async () => {
-    try {
-      if (!formData.guest.first_name || !formData.guest.last_name || !formData.guest.email) {
-        toast({ title: 'Validation Error', description: 'Guest name and email are required', variant: 'destructive' });
-        return;
-      }
-      if (!formData.check_in_date || !formData.check_out_date) {
-        toast({ title: 'Validation Error', description: 'Dates are required', variant: 'destructive' });
-        return;
-      }
-      if (!formData.booking_rooms[0]?.room) {
-        toast({ title: 'Validation Error', description: 'Please select a room', variant: 'destructive' });
-        return;
-      }
+    const roomType =
+      roomTypes.find(
+        t => t.id === roomObj?.room_type
+      )?.name || "Standard Room";
 
-      const payload = {
-        ...formData,
-        booking_rooms: formData.booking_rooms.map(br => ({
-          room: br.room,
-          price_per_night: br.price_per_night,
-          nights: br.nights,
-          total_price: br.total_price,
-        })),
-      };
-
-      if (selectedBooking?.id) {
-        await updateBooking(selectedBooking.id, payload);
-        toast({ title: 'Success', description: 'Booking updated successfully' });
-      } else {
-        await createBooking(payload);
-        toast({ title: 'Success', description: 'Booking created successfully' });
-      }
-      setIsModalOpen(false);
-      fetchBookings();
-    } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error?.response?.data ? JSON.stringify(error.response.data) : 'Failed to save booking',
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const stats = {
-    total: bookings.length,
-    reserved: bookings.filter(b => b.status === 'reserved').length,
-    checkedIn: bookings.filter(b => b.status === 'checked_in').length,
-    checkedOut: bookings.filter(b => b.status === 'checked_out').length,
-  };
-
-  if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex flex-col">
+        <span className="font-bold text-slate-700 text-xs">
+          Room {item.roomNumber}
+        </span>
+
+        <span className="text-[10px] text-blue-600 font-bold">
+          {roomType}
+        </span>
+
+        <span className="text-[9px] font-black text-slate-400 uppercase">
+          {new Date(item.checkIn).toLocaleDateString()} -
+          {new Date(item.checkOut).toLocaleDateString()}
+        </span>
       </div>
     );
   }
+},
+    { 
+      key: 'amount', 
+      header: 'Financials', 
+      cell: (item: Booking) => (
+        <div className="flex flex-col">
+          <span className="font-black text-slate-900 dark:text-slate-100">₹{item.totalAmount.toLocaleString()}</span>
+          <Badge variant="outline" className={`text-[8px] h-4 font-black border-none p-0 ${item.paymentStatus === 'paid' ? 'text-emerald-600 dark:text-emerald-400' : 'text-orange-500'}`}>
+            {item.paymentStatus.toUpperCase()}
+          </Badge>
+        </div>
+      )
+    },
+    { 
+      key: 'status', 
+      header: 'Status', 
+      cell: (item: Booking) => getStatusBadge(item.status)
+    },
+    {
+      key: 'actions',
+      header: 'Control',
+      cell: (item: Booking) => (
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-xl transition-all hover:scale-110" onClick={() => handleViewBookingClick(item)}><Eye className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all hover:scale-110" onClick={() => handlePrint(item)}><Printer className="w-4 h-4" /></Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl"><MoreVertical className="w-4 h-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+              {item.status === 'confirmed' && <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'checked_in')} className="font-bold text-xs"><LogIn className="w-4 h-4 mr-2 text-blue-600" /> Check-In</DropdownMenuItem>}
+              {item.status === 'checked_in' && <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'checked_out')} className="font-bold text-xs"><LogOut className="w-4 h-4 mr-2 text-orange-600" /> Check-Out</DropdownMenuItem>}
+ <DropdownMenuItem
+   onClick={() =>
+  navigate(`/edit-booking/${item.id}`, {
+    state: {
+      booking: item,
+    },
+  })
+}
+  className="font-bold text-xs"
+>
+  <Edit2 className="w-4 h-4 mr-2" />
+  Edit Stay
+</DropdownMenuItem>              {item.status !== 'cancelled' && <DropdownMenuItem onClick={() => handleUpdateStatus(item.id, 'cancelled')} className="font-bold text-xs text-red-600"><XCircle className="w-4 h-4 mr-2" /> Cancel</DropdownMenuItem>}
+              <DropdownMenuItem onClick={() => handleDeleteBooking(item.id)} className="font-bold text-xs text-red-600"><Trash2 className="w-4 h-4 mr-2" /> Delete booking</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )
+    }
+  ], [bookings]);
+
+  if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600" /></div>;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Bookings"
-        description="Manage hotel bookings"
-        action={{ label: 'New Booking', onClick: () => { setSelectedBooking(null); setFormData(initialFormData); setIsModalOpen(true); } }}
-      />
-
-      <div className="grid gap-4 md:grid-cols-4">
-        <StatCard title="Total" value={stats.total} icon={<CalendarIcon className="h-5 w-5 text-primary" />} />
-        <StatCard title="Reserved" value={stats.reserved} icon={<CalendarIcon className="h-5 w-5 text-success" />} />
-        <StatCard title="Checked In" value={stats.checkedIn} icon={<Users className="h-5 w-5 text-info" />} />
-        <StatCard title="Checked Out" value={stats.checkedOut} icon={<IndianRupee className="h-5 w-5 text-warning" />} />
+    <div className="p-4 space-y-4 bg-blue-100 dark:bg-slate-950/50 min-h-screen pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white/40 dark:bg-slate-900/40 p-8 rounded-[.5rem] border border-white dark:border-slate-800 shadow-2xl backdrop-blur-xl">
+        <PageHeader 
+          title="Booking Management" 
+          description="Manage hotel  with a modern dashboard."
+          icon={Calendar}
+          className="p-0 border-none bg-transparent dark:text-slate-100"
+        />
+        <div className="flex flex-wrap gap-2 ">
+          <Button className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl shadow-blue-200 dark:shadow-blue-950/20 rounded-2xl transition-all active:scale-[0.98]" onClick={() => navigate("/new-booking")}>
+            <Plus className="w-6 h-6 mr-2" /> New Booking
+          </Button>
+          <Button variant="outline" className="h-10 px-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-600 dark:text-slate-200 dark:hover:text-emerald-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
+            <Download className="w-5 h-5 mr-2" /> Export Data
+          </Button>
+          <Button variant="outline" className="h-10 px-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-600 dark:text-slate-200 dark:hover:text-emerald-500 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintReport}>
+            <Printer className="w-5 h-5 mr-2" /> Print Bookings
+          </Button>
+        </div>
       </div>
 
-      <Tabs value={view} onValueChange={(v) => setView(v as any)} className="w-full">
-        <div className="flex justify-between items-center mb-4">
-          <TabsList>
-            <TabsTrigger value="table" className="flex items-center gap-2">
-              <List className="h-4 w-4" /> List
-            </TabsTrigger>
-            <TabsTrigger value="calendar" className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4" /> Timeline
-            </TabsTrigger>
-          </TabsList>
-          
-          {view === 'calendar' && (
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="icon" onClick={() => setCurrentDate(addDays(currentDate, -30))}>
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="text-sm font-medium w-32 text-center">
-                {format(currentDate, 'MMMM yyyy')}
-              </span>
-              <Button variant="outline" size="icon" onClick={() => setCurrentDate(addDays(currentDate, 30))}>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-        </div>
-
-        <TabsContent value="table">
-          <DataTable data={bookings} columns={columns} searchPlaceholder="Search booking..." searchKey="id" />
-        </TabsContent>
-
-        <TabsContent value="calendar">
-          <div className="border rounded-xl bg-card overflow-hidden">
-            <div className="overflow-x-auto">
-              <div className="min-w-[1200px]">
-                {/* Header: Days */}
-                <div className="grid grid-cols-[150px_repeat(31,1fr)] border-bottom bg-muted/30">
-                  <div className="p-3 font-bold border-r">Rooms</div>
-                  {daysInMonth.map((day) => (
-                    <div key={day.toISOString()} className={cn(
-                      "p-2 text-center text-xs border-r",
-                      isSameDay(day, new Date()) && "bg-primary/20 font-bold text-primary"
-                    )}>
-                      <div>{format(day, 'dd')}</div>
-                      <div className="text-[10px] text-muted-foreground">{format(day, 'EEE')}</div>
-                    </div>
-                  ))}
+      {/* Booking Intelligence Dashboard */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        {[
+          { label: 'Total Bookings', value: bookings.length, icon: Calendar, color: 'blue' },
+          { label: 'Today Check-Ins', value: 8, icon: LogIn, color: 'emerald' },
+          { label: 'Today Check-Outs', value: 5, icon: LogOut, color: 'orange' },
+          { label: 'Confirmed', value: bookings.filter(b => b.status === 'confirmed').length, icon: CheckCircle2, color: 'indigo' },
+          { label: 'Pending', value: bookings.filter(b => b.status === 'pending').length, icon: Clock, color: 'amber' },
+          { label: 'Cancelled', value: bookings.filter(b => b.status === 'cancelled').length, icon: XCircle, color: 'red' },
+        ].map((stat) => (
+          <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
+             <CardContent className="p-5">
+                <div className={`p-2 w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
+                   <stat.icon className={`w-5 h-5 text-slate-600 dark:text-slate-400`} />
                 </div>
+                <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{stat.label}</p>
+                <h3 className="text-xl font-black mt-1 text-slate-800 dark:text-slate-200">{stat.value}</h3>
+                <Progress value={(stat.value / bookings.length) * 100} className="h-1 mt-3" />
+             </CardContent>
+          </Card>
+        ))}
+      </div>
 
-                {/* Rows: Rooms */}
-                <div className="divide-y">
-                  {rooms.map((room) => (
-                    <div key={room.id} className="grid grid-cols-[150px_repeat(31,1fr)] h-12">
-                      <div className="p-2 border-r text-sm font-medium flex items-center bg-muted/5">
-                        Room {room.room_number}
-                      </div>
-                      {daysInMonth.map((day) => {
-                        const booking = bookings.find(b => {
-                          if (b.status === 'cancelled') return false;
-                          const hasRoom = b.booking_rooms?.some(br => 
-                            String(br.room) === String(room.id) || String(br.room) === String(room.room_number)
-                          );
-                          if (!hasRoom) return false;
+      <div className="space-y-6">
+         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-2 border-white dark:border-slate-800 p-1.5 rounded-2xl shadow-xl overflow-x-auto no-scrollbar">
+              <Button 
+                variant={statusFilter === 'all' ? 'default' : 'ghost'} 
+                onClick={() => setStatusFilter('all')}
+                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${statusFilter === 'all' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
+              >
+                All Bookings
+              </Button>
+              {['confirmed', 'checked_in', 'pending', 'cancelled'].map(status => (
+                <Button 
+                  key={status}
+                  variant={statusFilter === status ? 'default' : 'ghost'} 
+                  onClick={() => setStatusFilter(status)}
+                  className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 capitalize ${statusFilter === status ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-lg' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
+                >
+                  {status.replace('_', ' ')}
+                </Button>
+              ))}
+            </div>
 
-                          const start = startOfDay(new Date(b.check_in_date));
-                          const end = startOfDay(new Date(b.check_out_date));
-                          return isWithinInterval(startOfDay(day), { start, end });
-                        });
+            <div className="flex items-center gap-3">
+               <div className="relative group">
+                  <Search className="absolute left-4 top-3.5 h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+                  <Input 
+                    placeholder="Search by ID, Guest or Room..." 
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-12 h-12 w-80 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl focus:border-blue-500 transition-all font-bold dark:text-white" 
+                  />
+               </div>
+               <Popover>
+                  <PopoverTrigger asChild>
+                     <Button variant="outline" className="h-12 w-12 bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 rounded-2xl shadow-xl relative flex items-center justify-center transition-all hover:scale-105 active:scale-95">
+                        <Filter className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+                        {activeFiltersCount > 0 && (
+                          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white animate-scale-in">
+                            {activeFiltersCount}
+                          </span>
+                        )}
+                     </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80 rounded-2xl border-none shadow-2xl p-5 bg-white/95 dark:bg-slate-900/95 dark:text-white backdrop-blur-md space-y-4">
+                     <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-800">
+                        <h4 className="font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider text-xs flex items-center gap-2">
+                           <Filter className="w-4 h-4 text-blue-500" /> Filter Bookings
+                        </h4>
+                        {activeFiltersCount > 0 && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={handleResetFilters}
+                            className="h-8 px-2 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 font-black text-[10px] uppercase tracking-wider rounded-lg"
+                          >
+                            Reset All
+                          </Button>
+                        )}
+                     </div>
 
-                        return (
-                          <div key={day.toISOString()} className="border-r relative">
-                            {booking && (
-                              <div 
-                                className={cn(
-                                  "absolute inset-y-1 inset-x-0.5 rounded text-[8px] flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity",
-                                  booking.status === 'checked_in' ? "bg-info/80 text-info-foreground" : 
-                                  booking.status === 'checked_out' ? "bg-muted text-muted-foreground" : "bg-primary/80 text-primary-foreground"
-                                )}
-                                onClick={() => handleEdit(booking)}
-                                title={`${booking.guest?.first_name} ${booking.guest?.last_name}`}
-                              >
-                                {isSameDay(day, new Date(booking.check_in_date)) && (
-                                  <span className="truncate px-1 font-bold">
-                                    {booking.guest?.first_name}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ))}
+                     {/* Room Category */}
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Room Type</label>
+                        <Select 
+                           value={filters.roomType}
+                           onValueChange={(val) => setFilters(prev => ({ ...prev, roomType: val }))}
+                        >
+                           <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
+                             <SelectValue placeholder="All Categories" />
+                           </SelectTrigger>
+                           <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+                             <SelectItem value="all">All Room Types</SelectItem>
+                             {roomTypes.map(t => (
+                               <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                             ))}
+                           </SelectContent>
+                        </Select>
+                     </div>
+
+                     {/* Payment Status */}
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Payment Status</label>
+                        <Select 
+                           value={filters.paymentStatus}
+                           onValueChange={(val) => setFilters(prev => ({ ...prev, paymentStatus: val }))}
+                        >
+                           <SelectTrigger className="h-10 bg-slate-50/50 dark:bg-slate-950/50 font-bold border-slate-200 dark:border-slate-800 rounded-xl dark:text-white">
+                             <SelectValue placeholder="All Statuses" />
+                           </SelectTrigger>
+                           <SelectContent className="rounded-xl border-none shadow-2xl dark:bg-slate-900 dark:border-slate-800">
+                             <SelectItem value="all">All Payment Statuses</SelectItem>
+                             <SelectItem value="paid">Paid</SelectItem>
+                             <SelectItem value="partial">Partial</SelectItem>
+                             <SelectItem value="pending">Pending</SelectItem>
+                           </SelectContent>
+                        </Select>
+                     </div>
+
+                     {/* Total Amount Range */}
+                     <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Amount Range (₹)</label>
+                        <div className="grid grid-cols-2 gap-2">
+                           <Input 
+                             type="number"
+                             placeholder="Min"
+                             value={filters.minAmount}
+                             onChange={(e) => setFilters(prev => ({ ...prev, minAmount: e.target.value }))}
+                             className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
+                           />
+                           <Input 
+                             type="number"
+                             placeholder="Max"
+                             value={filters.maxAmount}
+                             onChange={(e) => setFilters(prev => ({ ...prev, maxAmount: e.target.value }))}
+                             className="h-10 bg-slate-50/50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 rounded-xl font-bold dark:text-white"
+                           />
+                        </div>
+                     </div>
+                  </PopoverContent>
+               </Popover>
+            </div>
+         </div>
+
+         <Card className="border-none shadow-[0_32px_64px_-12px_rgba(0,0,0,0.14)] bg-white/70 dark:bg-slate-900/70 backdrop-blur-3xl overflow-hidden rounded-[.5rem]">
+            <CardContent className="p-0">
+                <DataTable 
+                  columns={columns}
+                  data={filteredBookings}
+                  searchPlaceholder="Live filtering..."
+                />
+            </CardContent>
+         </Card>
+      </div>
+
+      {/* Add/Edit Booking Modal */}
+       
+
+      {/* View Booking Details Modal */}
+      <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
+        <DialogContent className="w-full max-w-md rounded-[.5rem] border-none shadow-2xl p-6 bg-white dark:bg-slate-900 overflow-hidden">
+          <DialogHeader className="pb-4 border-b dark:border-slate-800">
+            <div className="flex justify-between items-start">
+              <div>
+                <DialogTitle className="text-xl font-black text-slate-800 dark:text-slate-100 uppercase">{selectedBooking?.guestName}</DialogTitle>
+                <DialogDescription className="text-xs text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mt-1">
+                  Booking Reference: #{selectedBooking?.id.slice(-6).toUpperCase()}
+                </DialogDescription>
+              </div>
+              <div>
+                {selectedBooking && getStatusBadge(selectedBooking.status)}
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="py-4 space-y-4 text-sm">
+            {/* Stay Information */}
+            <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-2.5">
+              <h5 className="font-extrabold text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-widest">Stay Specifications</h5>
+              <div className="grid grid-cols-2 gap-3 text-slate-600 dark:text-slate-400 font-medium">
+                <div>
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold">ROOM NUMBER</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">Room {selectedBooking?.roomNumber}</span>
+                </div>
+                <div>
+  <span className="text-[10px] text-slate-400 block font-bold">
+    ROOM TYPE
+  </span>
+
+  <span className="font-bold text-slate-800">
+    {
+      roomTypes.find(
+        t =>
+          t.id ===
+          rooms.find(
+            r =>
+              r.room_number ===
+              selectedBooking?.roomNumber
+          )?.room_type
+      )?.name || "Standard Room"
+    }
+  </span>
+</div>
+                <div>
+                  <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold">TOTAL OCCUPANCY</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">{selectedBooking?.adults} Adults {selectedBooking?.children ? `, ${selectedBooking.children} Kids` : ''}</span>
+                </div>
+                <div className="col-span-2 border-t pt-2 mt-2 dark:border-slate-800 flex justify-between">
+                  <div>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold">CHECK-IN</span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">{selectedBooking && new Date(selectedBooking.checkIn).toLocaleDateString()}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold">CHECK-OUT</span>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">{selectedBooking && new Date(selectedBooking.checkOut).toLocaleDateString()}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </TabsContent>
-      </Tabs>
 
-      <ModalForm
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        title={selectedBooking ? 'Update Booking' : 'New Booking'}
-        onSubmit={handleSubmit}
-        size="lg"
-      >
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>First Name</Label>
-              <Input value={formData.guest.first_name} onChange={(e) => setFormData({ ...formData, guest: { ...formData.guest, first_name: e.target.value } })} />
-            </div>
-            <div className="space-y-2">
-              <Label>Last Name</Label>
-              <Input value={formData.guest.last_name} onChange={(e) => setFormData({ ...formData, guest: { ...formData.guest, last_name: e.target.value } })} />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Phone</Label>
-              <Input value={formData.guest.phone} onChange={(e) => setFormData({ ...formData, guest: { ...formData.guest, phone: e.target.value } })} />
-            </div>
-            <div className="space-y-2">
-              <Label>Email</Label>
-              <Input value={formData.guest.email} onChange={(e) => setFormData({ ...formData, guest: { ...formData.guest, email: e.target.value } })} />
+            {/* Financial Ledger */}
+            <div className="p-4 bg-blue-50/50 dark:bg-blue-950/20 rounded-2xl border border-blue-100/30 dark:border-blue-900/30 space-y-2.5">
+              <h5 className="font-extrabold text-[10px] text-blue-700/70 dark:text-blue-400/70 uppercase tracking-widest">Financial Summary</h5>
+              <div className="flex justify-between items-center">
+                <div>
+                  <span className="text-[10px] text-blue-600/70 dark:text-blue-400/70 block font-bold">TOTAL CHARGES</span>
+                  <span className="font-black text-slate-800 dark:text-slate-100 text-lg">₹{selectedBooking?.totalAmount.toLocaleString()}</span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-blue-600/70 dark:text-blue-400/70 block font-bold">PAID TO DATE</span>
+                  <span className="font-black text-emerald-600 dark:text-emerald-400 text-lg">₹{selectedBooking?.paidAmount.toLocaleString()}</span>
+                </div>
+              </div>
+              <div className="border-t border-blue-100/40 dark:border-blue-900/40 pt-2 flex justify-between items-center text-xs font-bold text-slate-600 dark:text-slate-400">
+                <span>Payment Mode: Credit/Online</span>
+                <span className="uppercase text-[10px] px-2.5 py-0.5 rounded bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900">{selectedBooking?.paymentStatus}</span>
+              </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Check In</Label>
-              <Input type="date" value={formData.check_in_date} onChange={(e) => setFormData({ ...formData, check_in_date: e.target.value })} />
-            </div>
-            <div className="space-y-2">
-              <Label>Check Out</Label>
-              <Input type="date" value={formData.check_out_date} onChange={(e) => setFormData({ ...formData, check_out_date: e.target.value })} />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label>Room</Label>
-            <Select value={formData.booking_rooms[0].room} onValueChange={handleRoomSelect}>
-              <SelectTrigger>
-                <SelectValue placeholder={formData.check_in_date && formData.check_out_date ? "Select room" : "Select dates first"} />
-              </SelectTrigger>
-              <SelectContent>
-                {availableRooms.map((room) => (
-                  <SelectItem key={room.id} value={room.id || ''}>
-                    {room.room_number} ({room.room_type_detail?.name || room.room_type}) - ₹{room.room_type_detail?.base_price || '0'}
-                  </SelectItem>
-                ))}
-                {availableRooms.length === 0 && (
-                  <div className="p-2 text-sm text-muted-foreground text-center">
-                    No rooms available for selected dates
-                  </div>
-                )}
-              </SelectContent>
-            </Select>
-            {!formData.check_in_date || !formData.check_out_date ? (
-              <p className="text-[10px] text-warning flex items-center gap-1">
-                <CalendarIcon className="h-3 w-3" /> Select check-in/out dates to see available rooms
-              </p>
-            ) : null}
-          </div>
-           
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Total Amount</Label>
-              <Input type="number" value={formData.total_amount} onChange={(e) => setFormData({ ...formData, total_amount: Number(e.target.value) || 0 })} />
-            </div>
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Select value={formData.status} onValueChange={(val) => setFormData({ ...formData, status: val as any })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="reserved">Reserved</SelectItem>
-                  <SelectItem value="checked_in">Checked In</SelectItem>
-                  <SelectItem value="checked_out">Checked Out</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label>Remarks</Label>
-            <Textarea value={formData.remarks} onChange={(e) => setFormData({ ...formData, remarks: e.target.value })} />
-          </div>
-        </div>
-      </ModalForm>
+
+          <DialogFooter className="pt-2 border-t dark:border-slate-800">
+            <Button
+              type="button"
+              onClick={() => setIsViewOpen(false)}
+              className="rounded-xl px-6 w-full"
+            >
+              Dismiss
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
-}
+};
 
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(' ');
-}
+export default BookingsPage;

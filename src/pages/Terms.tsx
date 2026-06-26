@@ -5,13 +5,14 @@ import { FileText, ShieldCheck, Scale, Globe } from 'lucide-react';
 
 const Terms = () => {
   return (
-    <div className="p-6 space-y-6 animate-fade-in">
-      <div className="mb-8">
-        <h1 className="text-3xl font-black tracking-tight text-foreground">Terms and Conditions</h1>
-        <p className="text-muted-foreground">Legal framework and service level agreements for HMS Cloud.</p>
+    <div className="p-3 space-y-3 animate-fade-in">
+      {/* Header */}
+      <div className="mb-3 p-4 bg-white dark:bg-card rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
+        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">Terms and Conditions</h1>
+        <p className="text-xs text-muted-foreground mt-0.5">Legal framework and service level agreements for HMS Cloud.</p>
       </div>
 
-      <div className="grid lg:grid-cols-4 gap-6">
+      <div className="grid lg:grid-cols-4 gap-3">
         <div className="lg:col-span-1 space-y-4">
           {[
             { title: 'User Agreement', icon: FileText, active: true },
@@ -33,7 +34,7 @@ const Terms = () => {
             <CardTitle className="text-xl font-black">HMS Cloud Service Agreement</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <ScrollArea className="h-[600px] p-8">
+            <ScrollArea className="h-[460px] p-5">
               <div className="prose prose-invert max-w-none space-y-8">
                 <section className="space-y-4">
                   <h3 className="text-xl font-black text-foreground">1. Acceptance of Terms</h3>

@@ -1,29 +1,31 @@
-﻿import apiClient from '@/api/client';
-
-export interface User {
-  id?: string;
-  email: string;
-  name: string;
-  mobile: string;
-  password?: string;
-  is_active?: boolean;
-}
+import { User } from '@/types';
+import apiClient from '@/api/client';
 
 export const getUsers = async (): Promise<User[]> => {
-  const response = await apiClient.get('/accounts/users/');
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+  const response = await apiClient.get('/accounts/manage-admins/');
+  return response.data;
+};
+
+export const getUserById = async (id: string): Promise<User> => {
+  const response = await apiClient.get(`/accounts/manage-admins/${id}/`);
+  return response.data;
 };
 
 export const createUser = async (data: Partial<User>): Promise<User> => {
-  const response = await apiClient.post('/accounts/users/', data);
+  const response = await apiClient.post('/accounts/manage-admins/', data);
+  return response.data;
+};
+
+export const getCurrentUser = async (): Promise<User> => {
+  const response = await apiClient.get('/accounts/profile/');
   return response.data;
 };
 
 export const updateUser = async (id: string, data: Partial<User>): Promise<User> => {
-  const response = await apiClient.put(`/accounts/users/${id}/`, data);
+  const response = await apiClient.patch(`/accounts/manage-admins/${id}/`, data);
   return response.data;
 };
 
 export const deleteUser = async (id: string): Promise<void> => {
-  await apiClient.delete(`/accounts/users/${id}/`);
+  await apiClient.delete(`/accounts/manage-admins/${id}/`);
 };

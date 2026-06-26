@@ -1,33 +1,118 @@
 import apiClient from '@/api/client';
 
-export interface OwnerDashboardData {
-  overview: {
-    total_hotels: number;
-    total_restaurants: number;
-    total_staff: number;
-    total_admins: number;
-  };
-  activities: {
-    active_bookings: number;
-    pending_restaurant_orders: number;
-  };
-  revenue: {
-    total_revenue: number;
-    pending_revenue: number;
-    issued_invoices_count: number;
-  };
-  approvals_needed: {
-    pending_leaves: number;
-    pending_tasks: number;
-  };
+export interface RevenueDataPoint {
+  name: string;
+  rooms: number;
+  restaurant: number;
+  other: number;
 }
 
-export const getOwnerDashboard = async (): Promise<OwnerDashboardData> => {
-  const response = await apiClient.get('/owner/dashboard/');
-  return response.data;
+export interface OccupancyDataPoint {
+  name: string;
+  standard: number;
+  deluxe: number;
+  suite: number;
+  presidential: number;
+}
+
+export interface RoomDistributionItem {
+  name: string;
+  value: number;
+  color: string;
+}
+
+export interface PerformanceReport {
+  totalRevenue: number;
+  totalBookings: number;
+  avgOccupancy: number;
+  topRoomType: string;
+  foodSales?: number;
+}
+
+export interface SuperAdminStats {
+  totalRevenue: number;
+  totalBookings: number;
+  occupancyRate: number;
+  totalHotels: number;
+  totalHotelAdmins: number;
+  revenueOverview: { month: string; revenue: number; bookings: number }[];
+}
+
+// ── Revenue report: last 7 days per-day breakdown ──────────────────────────
+export const getRevenueReport = async (): Promise<RevenueDataPoint[]> => {
+  try {
+    const response = await apiClient.get('/reports/revenue/');
+    return response.data ?? [];
+  } catch {
+    return [];
+  }
 };
 
-export const getAvailableOptions = async () => {
-  const response = await apiClient.get('/superadmin/available-options/');
-  return response.data;
+// ── Occupancy report: last 7 days per room-type ────────────────────────────
+export const getOccupancyReport = async (): Promise<OccupancyDataPoint[]> => {
+  try {
+    const response = await apiClient.get('/reports/occupancy/');
+    return response.data ?? [];
+  } catch {
+    return [];
+  }
+};
+
+// ── Pie chart: room distribution by type ──────────────────────────────────
+export const getRoomDistributionReport = async (): Promise<RoomDistributionItem[]> => {
+  try {
+    const response = await apiClient.get('/reports/room-distribution/');
+    return (response.data ?? []).map((d: any) => ({
+      name: d.name,
+      value: d.value,
+      color: d.color ?? d.fill ?? '#3b82f6',
+    }));
+  } catch {
+    return [];
+  }
+};
+
+// ── Performance stats for hotel-admin (uses hotel context) ────────────────
+export const getPerformanceReport = async (): Promise<PerformanceReport> => {
+  try {
+    const response = await apiClient.get('/reports/performance/');
+    return response.data;
+  } catch {
+    return { totalRevenue: 0, totalBookings: 0, avgOccupancy: 0, topRoomType: 'N/A', foodSales: 0 };
+  }
+};
+
+// ── SuperAdmin dashboard stats (no hotel context needed) ──────────────────
+export const getSuperAdminStats = async (): Promise<SuperAdminStats> => {
+  try {
+    const response = await apiClient.get('/reports/dashboard/super/');
+    const d = response.data;
+    return {
+      totalRevenue: d.stats?.revenue ?? d.superadmin_metrics?.total_revenue ?? 0,
+      totalBookings: d.stats?.totalBookings ?? 0,
+      occupancyRate: d.stats?.occupancyRate ?? 0,
+      totalHotels: d.superadmin_metrics?.total_hotels ?? 0,
+      totalHotelAdmins: d.superadmin_metrics?.total_hotel_admins ?? 0,
+      revenueOverview: d.revenue_overview ?? [],
+    };
+  } catch {
+    return { totalRevenue: 0, totalBookings: 0, occupancyRate: 0, totalHotels: 0, totalHotelAdmins: 0, revenueOverview: [] };
+  }
+};
+
+// ── Hotel-admin full dashboard (has hotel context) ────────────────────────
+export const getHotelAdminDashboardStats = async (): Promise<PerformanceReport> => {
+  try {
+    const response = await apiClient.get('/reports/dashboard/hotel/');
+    const m = response.data?.metrics ?? {};
+    return {
+      totalRevenue: m.revenue_mtd ?? 0,
+      totalBookings: m.total_bookings_mtd ?? 0,
+      avgOccupancy: m.occupancy_rate ?? 0,
+      topRoomType: 'N/A',
+      foodSales: m.today_revenue ?? 0,
+    };
+  } catch {
+    return { totalRevenue: 0, totalBookings: 0, avgOccupancy: 0, topRoomType: 'N/A', foodSales: 0 };
+  }
 };

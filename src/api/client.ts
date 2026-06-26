@@ -1,8 +1,11 @@
- import axios from 'axios';
+import axios from 'axios';
+import * as mockData from '@/data/mockData';
 
 // ✅ Base URL
 const BASE_URL =
   (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '') + '/api';
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 // ✅ Axios instance
 export const apiClient = axios.create({
@@ -13,93 +16,146 @@ export const apiClient = axios.create({
   },
 });
 
-// ✅ REQUEST INTERCEPTOR
+// ✅ MOCK INTERCEPTOR
+if (USE_MOCK) {
+  apiClient.interceptors.request.use(async (config) => {
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    const url = config.url || '';
+    let data: any = null;
+
+    // SuperAdmin Mock Endpoints
+    if (url.includes('/support/inquiries/')) {
+      if (config.method === 'post') {
+        const payload = JSON.parse(config.data || '{}');
+        const newInquiry = {
+          id: `inq-${Math.random().toString(36).substr(2, 9)}`,
+          fullName: payload.fullName || 'Anonymous User',
+          hotelName: payload.hotelName || 'No Property',
+          email: payload.email || 'no-email@example.com',
+          message: payload.message || '',
+          created_at: new Date().toISOString()
+        };
+        const localInquiries = localStorage.getItem('hms-landing-inquiries');
+        const inquiries = localInquiries ? JSON.parse(localInquiries) : [];
+        inquiries.unshift(newInquiry);
+        localStorage.setItem('hms-landing-inquiries', JSON.stringify(inquiries));
+        data = newInquiry;
+      } else {
+        const localInquiries = localStorage.getItem('hms-landing-inquiries');
+        data = localInquiries ? JSON.parse(localInquiries) : [
+          { id: 'inq-1', fullName: 'Ramesh Patel', hotelName: 'Royal Palace', email: 'ramesh@royalpalace.com', message: 'I want a quote for 25 rooms POS plan.', created_at: new Date().toISOString() },
+          { id: 'inq-2', fullName: 'Sophia Loren', hotelName: 'Paradise Suites', email: 'sophia@paradise.com', message: 'Do you support multi-currency invoices?', created_at: new Date().toISOString() }
+        ];
+      }
+    } else if (url.includes('/superadmin/subscription-plans/')) {
+      data = mockData.mockSubscriptionPlans;
+    } else if (url.includes('/superadmin/available-options/')) {
+      data = {
+        feature_codes: [
+          { code: 'ROOM_MGMT', name: 'Room Management' },
+          { code: 'RESTAURANT', name: 'Restaurant POS' },
+          { code: 'INVENTORY', name: 'Inventory Control' },
+          { code: 'HRMS', name: 'Staff & HRMS' }
+        ],
+        limit_codes: [
+          { code: 'MAX_ROOMS', name: 'Max Rooms' },
+          { code: 'MAX_STAFF', name: 'Max Staff' },
+          { code: 'MAX_HOTELS', name: 'Max Hotels' }
+        ]
+      };
+    } else if (url.includes('/superadmin/stats/')) {
+      data = {
+        total_hotels: mockData.mockHotels.length,
+        total_hotel_admins: 12,
+        total_subscription_plans: mockData.mockSubscriptionPlans.length,
+        total_revenue: 1250000
+      };
+    }
+    
+    // Hotel Admin Mock Endpoints
+    else if (url.includes('/hotels/')) {
+      data = mockData.mockHotels;
+    } else if (url.includes('/rooms/')) {
+      data = mockData.mockRooms;
+    } else if (url.includes('/bookings/')) {
+      data = mockData.mockBookings;
+    } else if (url.includes('/guests/')) {
+      data = mockData.mockGuests;
+    } else if (url.includes('/inventory/')) {
+      data = mockData.mockInventory;
+    } else if (url.includes('/staff/')) {
+      data = mockData.mockStaff;
+    } else if (url.includes('/attendance/')) {
+      data = mockData.mockAttendance;
+    } else if (url.includes('/dashboard/stats/')) {
+      data = mockData.mockDashboardStats;
+    } else if (url.includes('/notifications/') || url.includes('/superadmin/notifications/')) {
+      const localNotifs = localStorage.getItem('hms-notifications');
+      let notifs = [];
+      if (localNotifs) {
+        notifs = JSON.parse(localNotifs);
+      } else {
+        notifs = [
+          { id: '1', title: 'System Update', message: 'The HMS grid has been updated to version 2.4.', level: 'info', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'info' },
+          { id: '2', title: 'New Booking', message: 'A new reservation has been confirmed for Grand Plaza.', level: 'success', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'order' },
+          { id: '3', title: 'Security Alert', message: 'Multiple failed login attempts detected in Sector 7.', level: 'warning', is_read: true, created_at: new Date().toISOString(), hotelId: 'hotel-2', type: 'inventory' }
+        ];
+        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
+      }
+
+      const authData = localStorage.getItem('hotel-auth-storage');
+      let currentUser = null;
+      if (authData) {
+        try {
+          currentUser = JSON.parse(authData)?.state?.user;
+        } catch (e) {}
+      }
+
+      if (currentUser && currentUser.role !== 'super_admin') {
+        const userHotelId = currentUser.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
+        data = notifs.filter((n: any) => !n.hotelId || n.hotelId === userHotelId);
+      } else {
+        data = notifs;
+      }
+    }
+
+    // Default Fallback
+    if (!data) {
+      data = [];
+    }
+
+    // Return a resolved promise with the mock data to skip the actual request
+    return Promise.reject({
+      config,
+      response: {
+        data,
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config
+      },
+      isMock: true
+    });
+  }, (error) => Promise.reject(error));
+}
+
+// ✅ REQUEST INTERCEPTOR (Real Backend)
 apiClient.interceptors.request.use(
   (config) => {
     const headers = new axios.AxiosHeaders(config.headers || {});
     config.headers = headers;
 
-    // 🔐 Token
-    const token =
-      localStorage.getItem('auth-token') ||
-      localStorage.getItem('token');
+    const token = localStorage.getItem('auth-token') || localStorage.getItem('token');
+    const orgId = localStorage.getItem('organization_id') || localStorage.getItem('active-org-id');
+    const branchId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
 
-    // 🏢 Organization ID
-    const orgId =
-      localStorage.getItem('organization_id') ||
-      localStorage.getItem('orgId') ||
-      localStorage.getItem('active-org-id') ||
-      localStorage.getItem('organization_Id');
+    if (token) config.headers.Authorization = `Bearer ${token}`;
+    if (orgId) config.headers['X-Organization-Id'] = String(orgId);
+    if (branchId) config.headers['X-Hotel-Id'] = String(branchId);
 
-    // 🏨 Branch / Hotel ID
-    const branchId =
-      localStorage.getItem('active-branch-id') ||
-      localStorage.getItem('hotelId');
-
-    // 🍽️ Restaurant ID
-    const restaurantId = localStorage.getItem('restaurantId');
-
-    // ✅ Authorization Header
-    if (token) {
-      config.headers.Authorization = `Token ${token}`;
-    }
-
-    // ✅ Organization Header
-    if (
-      orgId &&
-      orgId !== 'null' &&
-      orgId !== 'undefined'
-    ) {
-      const orgValue = String(orgId);
-
-      // ONLY ONE HEADER
-      config.headers['X-Organization-Id'] = orgValue;
-
-      // Optional query param
-      if (
-        config.method?.toLowerCase() === 'get' &&
-        !config.params?.organization
-      ) {
-        config.params = {
-          ...(config.params || {}),
-          organization: orgValue,
-        };
-      }
-    }
-
-    // ✅ Hotel Header
-    if (
-      branchId &&
-      branchId !== 'null' &&
-      branchId !== 'undefined'
-    ) {
-      const branchValue = String(branchId);
-
-      // ONLY ONE HEADER
-      config.headers['X-Hotel-Id'] = branchValue;
-    }
-
-    // ✅ Restaurant Header
-    if (
-      restaurantId &&
-      restaurantId !== 'null' &&
-      restaurantId !== 'undefined'
-    ) {
-      config.headers['X-Restaurant-Id'] = String(restaurantId);
-    }
-
-    // 🔍 Debug Logs
-    console.log(
-      `📡 [${config.method?.toUpperCase()}] ${config.url}`,
-      {
-        hasToken: !!token,
-        orgId,
-        branchId,
-        restaurantId,
-        params: config.params,
-      }
-    );
-
+    console.log(`📡 [${config.method?.toUpperCase()}] ${config.url}`, { params: config.params });
     return config;
   },
   (error) => Promise.reject(error)
@@ -109,32 +165,16 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
+    // If it's a mock response, resolve it instead of rejecting
+    if (error.isMock) {
+      return Promise.resolve(error.response);
+    }
+
     const status = error.response?.status;
-
     if (status === 401) {
-      console.error(
-        '🔴 401 Unauthorized - Redirecting to login'
-      );
-
-      // Clear auth data
-      localStorage.removeItem('auth-token');
-      localStorage.removeItem('token');
-      localStorage.removeItem('organization_id');
-      localStorage.removeItem('active-org-id');
-      localStorage.removeItem('orgId');
-      localStorage.removeItem('active-branch-id');
-      localStorage.removeItem('hotelId');
-      localStorage.removeItem('restaurantId');
-
+      localStorage.clear();
       window.location.href = '/login';
     }
-
-    if (status === 403) {
-      console.error(
-        '🟠 403 Forbidden - Permission or role issue'
-      );
-    }
-
     return Promise.reject(error);
   }
 );

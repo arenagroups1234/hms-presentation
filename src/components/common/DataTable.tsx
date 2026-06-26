@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -22,7 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export interface Column<T> {
   key: string;
   header: string;
-  cell: (item: T) => React.ReactNode;
+  cell: (item: T, index: number) => React.ReactNode;
   sortable?: boolean;
   className?: string;
 }
@@ -51,6 +51,11 @@ export function DataTable<T extends { id?: string | number }>({
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(defaultPageSize);
+
+  // Reset page when data changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [data]);
 
   // Filter data
   const filteredData = searchKey
@@ -123,7 +128,7 @@ export function DataTable<T extends { id?: string | number }>({
       )}
 
       {/* Table */}
-      <div className="rounded-lg border bg-card overflow-hidden">
+      <div className="rounded-lg border bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50">
@@ -150,7 +155,7 @@ export function DataTable<T extends { id?: string | number }>({
                 >
                   {columns.map((column) => (
                     <TableCell key={column.key} className={column.className}>
-                      {column.cell(item)}
+                      {column.cell(item, index)}
                     </TableCell>
                   ))}
                 </TableRow>
@@ -162,8 +167,8 @@ export function DataTable<T extends { id?: string | number }>({
 
       {/* Pagination */}
       {filteredData.length > 0 && (
-        <div className="flex items-center justify-center sm:justify-between  ">
-          <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground dark:text-slate-100">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 py-3.5 px-4 border-t border-slate-200/60 dark:border-slate-800/80 mt-2.5">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-slate-100">
             <span>Rows per page:</span>
             <Select
               value={String(pageSize)}

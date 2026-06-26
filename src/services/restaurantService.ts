@@ -1,4 +1,4 @@
-import apiClient from '@/api/client';
+import { mockHotels } from '@/data/mockData';
 
 export interface Restaurant {
   id?: string;
@@ -15,31 +15,45 @@ export interface Restaurant {
   is_active?: boolean;
 }
 
+const mapMockHotelToRestaurant = (hotel: any): Restaurant => ({
+  id: hotel.id,
+  name: hotel.name,
+  email: hotel.email,
+  phone_number: hotel.phone,
+  address: hotel.address,
+  city: hotel.city,
+  state: hotel.city, // Mock state as city
+  country: hotel.country,
+  pincode: '123456',
+  code: hotel.id.toUpperCase(),
+  organization: 'org-1',
+  is_active: hotel.status === 'active',
+});
+
 export const getRestaurants = async (): Promise<Restaurant[]> => {
-  const response = await apiClient.get('/owner/restaurants/');
-  return Array.isArray(response.data) ? response.data : (response.data.results || []);
+  return Promise.resolve(mockHotels.map(mapMockHotelToRestaurant));
 };
 
 export const getRestaurantById = async (id: string): Promise<Restaurant> => {
-  const response = await apiClient.get(`/owner/restaurants/${id}/`);
-  return response.data;
+  const hotel = mockHotels.find(h => h.id === id) || mockHotels[0];
+  return Promise.resolve(mapMockHotelToRestaurant(hotel));
 };
 
 export const createRestaurant = async (data: Partial<Restaurant>): Promise<Restaurant> => {
-  const response = await apiClient.post('/owner/restaurants/', data);
-  return response.data;
+  const newRestaurant = { ...mapMockHotelToRestaurant(mockHotels[0]), ...data, id: `rest-${Date.now()}` };
+  return Promise.resolve(newRestaurant);
 };
 
 export const updateRestaurant = async (id: string, data: Partial<Restaurant>): Promise<Restaurant> => {
-  const response = await apiClient.put(`/owner/restaurants/${id}/`, data);
-  return response.data;
+  const hotel = mockHotels.find(h => h.id === id) || mockHotels[0];
+  return Promise.resolve({ ...mapMockHotelToRestaurant(hotel), ...data });
 };
 
 export const partialUpdateRestaurant = async (id: string, data: Partial<Restaurant>): Promise<Restaurant> => {
-  const response = await apiClient.patch(`/owner/restaurants/${id}/`, data);
-  return response.data;
+  const hotel = mockHotels.find(h => h.id === id) || mockHotels[0];
+  return Promise.resolve({ ...mapMockHotelToRestaurant(hotel), ...data });
 };
 
 export const deleteRestaurant = async (id: string): Promise<void> => {
-  await apiClient.delete(`/owner/restaurants/${id}/`);
+  return Promise.resolve();
 };

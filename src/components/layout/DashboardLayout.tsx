@@ -12,7 +12,7 @@ interface DashboardLayoutProps {
 }
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
-  const { isAuthenticated, isLoading } = useAuthStore();
+  const { user, isAuthenticated, isLoading } = useAuthStore();
   const { sidebarCollapsed, setSidebarCollapsed } = useUIStore();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -30,21 +30,35 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     }
   }, [isMobile, setSidebarCollapsed]);
 
+  // Manage Super Admin Theme Body Class
+  useEffect(() => {
+    const isSuperAdmin = user?.role === 'super_admin';
+    if (isSuperAdmin) {
+      document.body.classList.add('super-admin-theme');
+    } else {
+      document.body.classList.remove('super-admin-theme');
+    }
+    return () => {
+      document.body.classList.remove('super-admin-theme');
+    };
+  }, [user]);
+
   if (!isAuthenticated) {
     return null;
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="h-screen w-screen  bg-blue-100 dark:bg-slate-950/50 text-black dark:text-back overflow-hidden relative">
       <AppSidebar />
       <TopNav />
       <main
         className={cn(
-          'pt-16 min-h-screen transition-all duration-300',
+          'h-screen pt-16 transition-[padding-left] duration-300 ease-in-out overflow-y-auto overflow-x-hidden',
           isMobile ? 'pl-0' : (sidebarCollapsed ? 'pl-16' : 'pl-64')
         )}
+        style={{ scrollbarGutter: 'stable', overscrollBehaviorY: 'contain' }}
       >
-        <div className="p-4 md:p-6 animate-fade-in">{children}</div>
+        <div className="animate-fade-in">{children}</div>
       </main>
     </div>
   );

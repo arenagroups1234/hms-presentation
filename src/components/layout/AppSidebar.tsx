@@ -13,9 +13,7 @@ import {
   ChevronDown,
   ChevronUp,
   LogOut, 
-  Building2,
-  Moon,
-  Sun,
+  BookOpen,
   X,
   User as UserIcon,
   Settings as SettingsIcon,
@@ -30,8 +28,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { UserRole } from '@/types';
-import logo from '@/assets/favicon1.png'
-import fullLogo from '@/assets/NP1full.png'
+import logo from '@/assets/HotelLogo.png';
+ 
 
 export function AppSidebar() {
   const { user, logout } = useAuthStore();
@@ -54,6 +52,55 @@ export function AppSidebar() {
     );
   };
 
+  const isSuperAdmin = user?.role === 'super_admin';
+
+  // Styles based on Super Admin role (light navy color theme)
+  const sidebarBgClass = isSuperAdmin 
+    ? 'bg-[#383f93] border-slate-700 text-slate-800' 
+    : 'bg-[#383f93] border-slate-700 text-slate-800';
+
+  const logoBorderClass = isSuperAdmin
+    ? 'border-slate-700/50'
+    : 'border-slate-700/50';
+
+  const toggleBtnClass = isSuperAdmin
+    ? 'text-slate-300 hover:bg-slate-800 hover:text-white border-slate-700/50'
+    : 'text-slate-100 hover:bg-slate-800 hover:text-white border-slate-700/50';
+
+  const itemClass = (isActive: boolean) => {
+    if (isSuperAdmin) {
+      return isActive
+        ? 'bg-slate-700 text-white font-medium shadow-sm'
+        : 'text-slate-300 hover:bg-slate-800/80 hover:text-white';
+    }
+    return isActive
+      ? 'bg-slate-700 text-white font-medium shadow-sm'
+      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white';
+  };
+
+  const childItemClass = (isActive: boolean) => {
+    if (isSuperAdmin) {
+      return isActive
+        ? 'bg-slate-700 text-white font-medium'
+        : 'text-slate-400 hover:text-white hover:bg-slate-800/50';
+    }
+    return isActive
+      ? 'bg-slate-700 text-white font-medium'
+      : 'text-slate-400 hover:text-white hover:bg-slate-800/50';
+  };
+
+  const groupBtnClass = isSuperAdmin
+    ? 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white';
+
+  const footerBorderClass = isSuperAdmin
+    ? 'border-slate-700/50'
+    : 'border-slate-700/50';
+
+  const userBtnClass = isSuperAdmin
+    ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
+    : 'text-slate-300 hover:bg-slate-800 hover:text-white';
+
   return (    <>
       {/* Mobile Overlay */}
       {isMobile && !sidebarCollapsed && (
@@ -65,27 +112,25 @@ export function AppSidebar() {
 
       <aside
         className={cn(
-          'fixed left-0 top-0 z-50 h-screen bg-sidebar transition-all duration-300 flex flex-col border-r border-sidebar-border',
+          'fixed left-0 top-0 z-50 h-screen transition-[width,transform] duration-300 ease-in-out flex flex-col border-r',
+          sidebarBgClass,
           isMobile 
             ? (sidebarCollapsed ? '-translate-x-full w-64' : 'translate-x-0 w-64')
             : (sidebarCollapsed ? 'w-16' : 'w-64')
         )}
       >
         {/* Logo */}
-        <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
+        <div className={cn("flex items-center justify-between h-25 p-4 border-b", logoBorderClass)}>
           {(!sidebarCollapsed || isMobile) && (
-            <div className="flex items-center gap-1">
-              <div className="p-1.5 rounded-lg gradient-primary">
-                <Building2 className="h-5 w-5 text-sidebar-primary-foreground" />
-              </div>
-              <span className="font-bold text-[15px] text-sidebar-foreground ">HotelHub</span>
+            <div className="flex items-center gap-2">
+              <img src={logo} alt="Company Logo" className="h-25 w-auto object-contain" />
             </div>
           )}
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleSidebar}
-            className="h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent border"
+            className={cn("h-8 w-8", toggleBtnClass)}
           >
             {isMobile ? (
               <X className="h-4 w-4" />
@@ -99,14 +144,9 @@ export function AppSidebar() {
 
         {/* Navigation */}
         <ScrollArea className="flex-1 px-3 py-4">
-          <nav className="space-y-6">
+          <nav className=" space-y-1">
             {navigation.map((group, index) => (
               <div key={`${group.title}-${index}`}>
-                {(!sidebarCollapsed || isMobile) && group.title.trim() !== '' && (
-                  <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-muted">
-                    {group.title}
-                  </p>
-                )}
                 <ul className="space-y-1">
                   {group.items.map((item) => {
                     const hasChildren = item.children && item.children.length > 0;
@@ -119,7 +159,8 @@ export function AppSidebar() {
                           <button
                             onClick={() => toggleExpand(item.title)}
                             className={cn(
-                              'flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-sidebar-foreground hover:bg-sidebar-accent'
+                              'flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                              groupBtnClass
                             )}
                           >
                             <div className="flex items-center gap-3">
@@ -139,9 +180,7 @@ export function AppSidebar() {
                                     onClick={() => isMobile && toggleSidebar()}
                                     className={cn(
                                       'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                                      location.pathname === child.href
-                                        ? 'bg-sidebar-primary text-sidebar-primary-foreground font-medium'
-                                        : 'text-sidebar-muted hover:text-sidebar-foreground hover:bg-sidebar-accent'
+                                      childItemClass(location.pathname === child.href)
                                     )}
                                   >
                                     {child.icon && <child.icon className="h-4 w-4" />}
@@ -162,9 +201,7 @@ export function AppSidebar() {
                           onClick={() => isMobile && toggleSidebar()}
                           className={cn(
                             'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                            isActive
-                              ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                              : 'text-sidebar-foreground hover:bg-sidebar-accent'
+                            itemClass(isActive)
                           )}
                         >
                           <item.icon className="h-5 w-5 flex-shrink-0" />
@@ -179,76 +216,56 @@ export function AppSidebar() {
           </nav>
         </ScrollArea>
 
-      {/* Footer */}
-      <div className="p-3 border-t border-sidebar-border space-y-2">
-        {/* Theme Toggle */}
-        <Button
-          variant="ghost"
-          size={(sidebarCollapsed && !isMobile) ? 'icon' : 'default'}
-          onClick={toggleTheme}
-          className={cn(
-            'text-sidebar-foreground hover:bg-sidebar-accent',
-            (!sidebarCollapsed || isMobile) && 'w-full justify-start'
-          )}
-        >
-          {theme === 'dark' ? (
-            <Sun className="h-5 w-5" />
-          ) : (
-            <Moon className="h-5 w-5" />
-          )}
-          {(!sidebarCollapsed || isMobile) && (
-            <span className="ml-3">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
-          )}
-        </Button>
-
-        {/* User Menu */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              className={cn(
-                'text-sidebar-foreground hover:bg-sidebar-accent',
-                (sidebarCollapsed && !isMobile) ? 'w-10 h-10 p-0' : 'w-full justify-start px-2'
-              )}
-            >
-              <Avatar className="h-8 w-8">
-                <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground text-xs">
-                  {user.name.split(' ').map((n) => n[0]).join('')}
-                </AvatarFallback>
-              </Avatar>
-              {(!sidebarCollapsed || isMobile) && (
-                <div className="ml-3 text-left">
-                  <p className="text-sm font-medium truncate">{user.name}</p>
-                  <p className="text-xs text-sidebar-muted truncate">{roleLabel}</p>
+        {/* Footer */}
+        <div className={cn("p-3 border-t space-y-2", footerBorderClass)}>
+          {/* User Menu */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className={cn(
+                  userBtnClass,
+                  (sidebarCollapsed && !isMobile) ? 'w-10 h-10 p-0' : 'w-full justify-start px-2'
+                )}
+              >
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className={cn("text-xs font-bold", isSuperAdmin ? "bg-white/20 text-white" : "bg-sidebar-primary text-sidebar-primary-foreground")}>
+                    {user.name.split(' ').map((n) => n[0]).join('')}
+                  </AvatarFallback>
+                </Avatar>
+                {(!sidebarCollapsed || isMobile) && (
+                  <div className="ml-3 text-left">
+                    <p className="text-sm font-medium truncate">{user.name}</p>
+                    <p className={cn("text-xs truncate", isSuperAdmin ? "text-slate-400" : "text-sidebar-muted")}>{roleLabel}</p>
+                  </div>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>
+                <div>
+                  <p className="font-medium">{user.name}</p>
+                  <p className="text-xs text-muted-foreground">{user.email}</p>
                 </div>
-              )}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>
-              <div>
-                <p className="font-medium">{user.name}</p>
-                <p className="text-xs text-muted-foreground">{user.email}</p>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate('/profile')}>
-              <UserIcon className="mr-2 h-4 w-4" />
-              Profile
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate('/settings')}>
-              <SettingsIcon className="mr-2 h-4 w-4" />
-              Settings
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={logout} className="text-destructive">
-              <LogOut className="mr-2 h-4 w-4" />
-              Log out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </aside>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => navigate('/profile')}>
+                <UserIcon className="mr-2 h-4 w-4" />
+                Profile
+              </DropdownMenuItem>
+              {/* <DropdownMenuItem onClick={() => navigate('/settings')}>
+                <SettingsIcon className="mr-2 h-4 w-4" />
+                Settings
+              </DropdownMenuItem> */}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={logout} className="text-destructive">
+                <LogOut className="mr-2 h-4 w-4" />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </aside>
     </>
   );
 }
