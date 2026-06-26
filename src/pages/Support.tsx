@@ -73,12 +73,11 @@ const Support = () => {
     // 2. Fetch inquiries
     apiClient.get('/support/inquiries/')
       .then(res => {
-        if (res.data && Array.isArray(res.data)) {
-          setInquiries(res.data);
-        }
+        const data = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
+        setInquiries(data);
       })
       .catch(err => {
-        console.warn("Could not fetch landing inquiries from API, using mock.", err);
+        console.warn("Could not fetch landing inquiries from API.", err);
       });
   }, []);
 
@@ -121,69 +120,61 @@ const Support = () => {
     setIsModalOpen(true);
   };
 
-  const handleAccept = (ticketId: string) => {
-    setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: 'Accepted' } : t));
-    if (selectedTicket?.id === ticketId) {
-      setSelectedTicket(prev => prev ? { ...prev, status: 'Accepted' } : null);
-    }
+  const handleAccept = async (ticketId: string) => {
+    try {
+      await apiClient.post(`/support/${ticketId}/accept/`);
+      setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: 'Accepted' } : t));
+      if (selectedTicket?.id === ticketId) {
+        setSelectedTicket((prev: any) => prev ? { ...prev, status: 'Accepted' } : null);
+      }
 
-    // Find the ticket to get details for notification
-    const ticket = tickets.find(t => t.id === ticketId);
-    if (ticket) {
-      const heading = "Support Request Accepted";
-      const message = `Your support request ${ticket.id} (${ticket.subject}) has been accepted by the Super Admin.`;
-      const hotelId = ticket.hotelId || 'hotel-1';
-      const hotelName = ticket.hotelName || 'Grand Palace Hotel';
-      
-      const payload = {
-        title: heading,
-        message: message,
-        level: "success",
-        send_to: "specific",
-        target_hotel: hotelId
-      };
+      // Send notification
+      const ticket = tickets.find(t => t.id === ticketId);
+      if (ticket) {
+        const heading = "Support Request Accepted";
+        const message = `Your support request ${ticket.id} (${ticket.subject}) has been accepted by the Super Admin.`;
+        const hotelId = ticket.hotelId || 'hotel-1';
 
-      const token = localStorage.getItem("auth-token");
-      const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-      const headers = {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      };
-
-      fetch(`${BASE_URL}/api/communication/notifications/`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload)
-      })
-      .then(res => {
-        if (!res.ok) throw new Error();
-        console.log("Notification sent successfully to server");
-      })
-      .catch(err => {
-        console.warn("API call failed, saving notification to local storage", err);
-      })
-      .finally(() => {
-        const localNotifs = localStorage.getItem('hms-notifications');
-        const notifs = localNotifs ? JSON.parse(localNotifs) : [];
-        const newNotif = {
-          id: `notif-${Math.floor(Math.random() * 100000)}`,
+        const payload = {
           title: heading,
           message: message,
           level: "success",
-          is_read: false,
-          created_at: new Date().toISOString(),
-          hotelId: hotelId,
-          type: "staff"
+          send_to: "specific",
+          target_hotel: hotelId
         };
-        notifs.unshift(newNotif);
-        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
+
+        apiClient.post('/communication/notifications/', payload)
+          .then(() => console.log("Notification sent successfully to server"))
+          .catch(err => console.warn("Notification API call failed", err))
+          .finally(() => {
+            const localNotifs = localStorage.getItem('hms-notifications');
+            const notifs = localNotifs ? JSON.parse(localNotifs) : [];
+            notifs.unshift({
+              id: `notif-${Math.floor(Math.random() * 100000)}`,
+              title: heading,
+              message: message,
+              level: "success",
+              is_read: false,
+              created_at: new Date().toISOString(),
+              hotelId: hotelId,
+              type: "staff"
+            });
+            localStorage.setItem('hms-notifications', JSON.stringify(notifs));
+          });
+      }
+
+      toast({ 
+        title: 'Request Accepted', 
+        description: 'The support request has been accepted. A notification has been sent to the user.' 
+      });
+    } catch (err: any) {
+      console.error("Failed to accept ticket:", err);
+      toast({ 
+        title: 'Error', 
+        description: err?.response?.data?.detail || 'Failed to accept the request. Please try again.', 
+        variant: 'destructive' 
       });
     }
-
-    toast({ 
-      title: 'Request Accepted', 
-      description: 'The support request has been accepted. A notification has been sent to the user.' 
-    });
   };
 
   const handleRejectClick = (ticket: any) => {
@@ -192,38 +183,57 @@ const Support = () => {
     setRejectionReason('');
   };
 
-  const handleConfirmReject = () => {
+  const handleConfirmReject = async () => {
     if (!rejectionReason.trim()) {
       toast({ title: 'Reason Required', description: 'Please provide a reason for rejection.', variant: 'destructive' });
       return;
     }
 
     const ticketId = selectedTicket.id;
-    setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: 'Rejected', rejectionReason: rejectionReason } : t));
-    if (selectedTicket?.id === ticketId) {
-      setSelectedTicket(prev => prev ? { ...prev, status: 'Rejected', rejectionReason: rejectionReason } : null);
+    try {
+      await apiClient.post(`/support/${ticketId}/reject/`, { rejection_reason: rejectionReason });
+      setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: 'Rejected', rejectionReason: rejectionReason } : t));
+      if (selectedTicket?.id === ticketId) {
+        setSelectedTicket((prev: any) => prev ? { ...prev, status: 'Rejected', rejectionReason: rejectionReason } : null);
+      }
+      setIsRejectModalOpen(false);
+      toast({ 
+        title: 'Request Rejected', 
+        description: 'The request has been rejected with the provided reason.', 
+        variant: 'destructive' 
+      });
+    } catch (err: any) {
+      console.error("Failed to reject ticket:", err);
+      toast({ 
+        title: 'Error', 
+        description: err?.response?.data?.detail || 'Failed to reject the request. Please try again.', 
+        variant: 'destructive' 
+      });
     }
-    
-    setIsRejectModalOpen(false);
-    toast({ 
-      title: 'Request Rejected', 
-      description: 'The request has been rejected with the provided reason.', 
-      variant: 'destructive' 
-    });
   };
 
-  const handleNextStatus = (ticketId: string, currentStatus: string) => {
+  const handleNextStatus = async (ticketId: string, currentStatus: string) => {
     let nextStatus = '';
     if (currentStatus === 'Accepted') nextStatus = 'In Progress';
     else if (currentStatus === 'In Progress') nextStatus = 'Solved';
     else if (currentStatus === 'Solved' || currentStatus === 'Rejected') nextStatus = 'Closed';
 
-    if (nextStatus) {
+    if (!nextStatus) return;
+
+    try {
+      await apiClient.post(`/support/${ticketId}/next_status/`);
       setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: nextStatus } : t));
       if (selectedTicket?.id === ticketId) {
-        setSelectedTicket(prev => prev ? { ...prev, status: nextStatus } : null);
+        setSelectedTicket((prev: any) => prev ? { ...prev, status: nextStatus } : null);
       }
       toast({ title: 'Status Updated', description: `Request status updated to ${nextStatus}.` });
+    } catch (err: any) {
+      console.error("Failed to update ticket status:", err);
+      toast({ 
+        title: 'Error', 
+        description: err?.response?.data?.detail || 'Failed to update status. Please try again.', 
+        variant: 'destructive' 
+      });
     }
   };
 

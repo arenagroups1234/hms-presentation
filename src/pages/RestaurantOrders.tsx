@@ -74,8 +74,10 @@ const RestaurantOrders = () => {
           getOrders(),
           getMenuItems()
         ]);
-        setOrders(ordersData);
-        setMenuItems(itemsData);
+        const oData = Array.isArray(ordersData) ? ordersData : (ordersData as any)?.results ?? [];
+        const mData = Array.isArray(itemsData) ? itemsData : (itemsData as any)?.results ?? [];
+        setOrders(oData);
+        setMenuItems(mData);
 
         // Check for room parameters to auto-open order form
         const roomNumber = searchParams.get('room_number');
@@ -87,11 +89,10 @@ const RestaurantOrders = () => {
             customerName: `Guest Room ${roomNumber}`
           }));
           setIsFormOpen(true);
-          toast({
-            title: "Welcome!",
-            description: `Initializing room service for Room ${roomNumber}`,
-          });
+          toast({ title: "Welcome!", description: `Initializing room service for Room ${roomNumber}` });
         }
+      } catch (err: any) {
+        toast({ title: 'Failed to load orders', description: err?.response?.data?.detail || 'Server error', variant: 'destructive' });
       } finally {
         setLoading(false);
       }
@@ -148,22 +149,23 @@ const RestaurantOrders = () => {
     setIsSubmitting(true);
     try {
       const totalAmount = formState.items.reduce((sum, i) => sum + (i.price * i.quantity), 0);
-      const payload: Partial<Order> = {
-        ...formState,
-        totalAmount,
-        kotNumber: `KOT-${Math.floor(1000 + Math.random() * 9000)}`,
-        status: 'pending',
+      const created = await createOrder({
+        customerName: formState.customerName,
+        type: formState.type,
+        tableNumber: formState.tableNumber,
+        roomNumber: formState.roomNumber,
+        items: formState.items,
         paymentStatus: 'pending',
-        createdAt: new Date().toISOString(),
         estimatedTime: 20,
-      };
-
-      const created = await createOrder(payload);
+      });
       setOrders(prev => [created, ...prev]);
-      toast({ title: 'Order Placed', description: `Order ${payload.kotNumber} created successfully.` });
+      toast({ title: 'Order Placed', description: `Order ${created.kotNumber} created successfully.` });
       setIsFormOpen(false);
-    } catch (err) {
-      toast({ title: 'Error', description: 'Failed to create order', variant: 'destructive' });
+    } catch (err: any) {
+      const msg = err?.response?.data
+        ? Object.entries(err.response.data).map(([k, v]) => `${k}: ${v}`).join(' | ')
+        : 'Failed to create order';
+      toast({ title: 'Error', description: msg, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -936,26 +938,32 @@ const RestaurantOrders = () => {
             </div>
             <ScrollArea className="h-[400px] pr-4">
               <div className="grid grid-cols-1 gap-2">
-                {menuItems.map(item => (
-                  <div 
-                    key={item.id} 
-                    onClick={() => handleAddItemToOrder(item)}
-                    className="flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:border-blue-500 hover:bg-blue-50/30 transition-all cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-100">
-                        <img src={item.image} alt="" className="w-full h-full object-cover" />
-                      </div>
-                      <div>
-                        <p className="font-bold text-sm text-slate-800">{item.name}</p>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase">₹{item.price}</p>
-                      </div>
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                      <Plus className="w-4 h-4" />
-                    </div>
+                {menuItems.filter(item => item.available).length === 0 ? (
+                  <div className="text-center py-10 text-slate-400 text-sm font-semibold">
+                    No available menu items found.
                   </div>
-                ))}
+                ) : (
+                  menuItems.filter(item => item.available).map(item => (
+                    <div 
+                      key={item.id} 
+                      onClick={() => handleAddItemToOrder(item)}
+                      className="flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:border-blue-500 hover:bg-blue-50/30 transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-100">
+                          <img src={item.image} alt="" className="w-full h-full object-cover" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-sm text-slate-800">{item.name}</p>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase">₹{item.price}</p>
+                        </div>
+                      </div>
+                      <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                        <Plus className="w-4 h-4" />
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </ScrollArea>
           </div>

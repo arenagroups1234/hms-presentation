@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
 import { 
   MessageSquare, Send, Paperclip, Phone, Mail, MapPin, 
@@ -42,6 +43,8 @@ const SupportCenter = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
 
+  const location = useLocation();
+
   useEffect(() => {
     const fetchData = async () => {
       const [tkts, contact] = await Promise.all([
@@ -54,6 +57,14 @@ const SupportCenter = () => {
     };
     fetchData();
   }, []);
+
+  // Auto-fill form if navigated with pre-filled state (e.g., from Upgrade Plan)
+  useEffect(() => {
+    const state = location.state as any;
+    if (state?.subject) setSubject(state.subject);
+    if (state?.priority) setPriority(state.priority);
+    if (state?.message) setMessage(state.message);
+  }, [location.state]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -165,15 +176,19 @@ const SupportCenter = () => {
     { 
       key: 'status', 
       header: 'Status',
-      cell: (item: SupportTicket) => (
-        <Badge className={`
-          ${item.status === 'open' ? 'bg-blue-500' : ''}
-          ${item.status === 'in_progress' ? 'bg-orange-500' : ''}
-          ${item.status === 'resolved' ? 'bg-emerald-500' : ''}
-        `}>
-          {item.status.replace('_', ' ').toUpperCase()}
-        </Badge>
-      )
+      cell: (item: SupportTicket) => {
+        const statusConfig: Record<string, { label: string; className: string }> = {
+          pending:     { label: 'Pending',     className: 'bg-amber-500' },
+          accepted:    { label: 'Accepted',    className: 'bg-blue-500' },
+          rejected:    { label: 'Rejected',    className: 'bg-rose-500' },
+          in_progress: { label: 'In Progress', className: 'bg-orange-500' },
+          resolved:    { label: 'Solved',      className: 'bg-emerald-500' },
+          closed:      { label: 'Closed',      className: 'bg-slate-500' },
+          open:        { label: 'Open',        className: 'bg-blue-500' },
+        };
+        const cfg = statusConfig[item.status] || { label: item.status, className: 'bg-slate-400' };
+        return <Badge className={cfg.className}>{cfg.label}</Badge>;
+      }
     },
     { key: 'createdAt', header: 'Created At', cell: (item: SupportTicket) => item.createdAt },
     { key: 'lastReply', header: 'Last Reply', cell: (item: SupportTicket) => item.lastReply || 'Pending' },
@@ -334,7 +349,7 @@ const SupportCenter = () => {
 
           <div className="grid grid-cols-3 gap-4">
             <Card className="border-none shadow-lg bg-white/80 backdrop-blur-md p-4 text-center">
-              <p className="text-2xl font-bold text-blue-600">{tickets.filter(t => t.status === 'open').length}</p>
+              <p className="text-2xl font-bold text-amber-500">{tickets.filter(t => t.status === 'pending' || t.status === 'accepted').length}</p>
               <p className="text-xs text-slate-500 font-medium">Open Tickets</p>
             </Card>
             <Card className="border-none shadow-lg bg-white/80 backdrop-blur-md p-4 text-center">
@@ -342,7 +357,7 @@ const SupportCenter = () => {
               <p className="text-xs text-slate-500 font-medium">In Progress</p>
             </Card>
             <Card className="border-none shadow-lg bg-white/80 backdrop-blur-md p-4 text-center">
-              <p className="text-2xl font-bold text-emerald-500">{tickets.filter(t => t.status === 'resolved').length}</p>
+              <p className="text-2xl font-bold text-emerald-500">{tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length}</p>
               <p className="text-xs text-slate-500 font-medium">Resolved</p>
             </Card>
           </div>
@@ -359,14 +374,17 @@ const SupportCenter = () => {
           </div>
           <div className="flex gap-2">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-32 bg-white/50 h-9">
+              <SelectTrigger className="w-36 bg-white/50 h-9">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
-                <SelectItem value="open">Open</SelectItem>
+                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="accepted">Accepted</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
                 <SelectItem value="in_progress">In Progress</SelectItem>
-                <SelectItem value="resolved">Resolved</SelectItem>
+                <SelectItem value="resolved">Solved</SelectItem>
+                <SelectItem value="closed">Closed</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline" size="sm" onClick={handleExport} className="bg-white/50 gap-2">
@@ -419,17 +437,22 @@ const SupportCenter = () => {
             </div>
             <div className="space-y-2">
               <Label>Status</Label>
-              <Select 
-                value={selectedTicket.status} 
-                onValueChange={(val: any) => setSelectedTicket({ ...selectedTicket, status: val })}
-              >
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="open">Open</SelectItem>
-                  <SelectItem value="in_progress">In Progress</SelectItem>
-                  <SelectItem value="resolved">Resolved</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <p className="text-xs text-slate-500 mb-1">Current Status (managed by Super Admin)</p>
+                <Badge className={`
+                  ${selectedTicket.status === 'pending' ? 'bg-amber-500' : ''}
+                  ${selectedTicket.status === 'accepted' ? 'bg-blue-500' : ''}
+                  ${selectedTicket.status === 'rejected' ? 'bg-rose-500' : ''}
+                  ${selectedTicket.status === 'in_progress' ? 'bg-orange-500' : ''}
+                  ${selectedTicket.status === 'resolved' ? 'bg-emerald-500' : ''}
+                  ${selectedTicket.status === 'closed' ? 'bg-slate-500' : ''}
+                `}>
+                  {selectedTicket.status.replace('_', ' ').toUpperCase()}
+                </Badge>
+                {selectedTicket.rejectionReason && (
+                  <p className="mt-2 text-xs text-rose-600 font-medium">Reason: {selectedTicket.rejectionReason}</p>
+                )}
+              </div>
             </div>
           </div>
         )}

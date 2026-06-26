@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
 import { CreditCard, CheckCircle2, Clock, Calendar, Download, Zap, FileText, Printer } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -13,6 +14,7 @@ import { ModalForm } from '@/components/common/ModalForm';
 import { cn, exportToCSV } from '@/lib/utils';
 
 const MyPlans = () => {
+  const navigate = useNavigate();
   const [activeSub, setActiveSub] = useState<any>(null);
   const [history, setHistory] = useState<SubscriptionHistory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -337,7 +339,17 @@ const MyPlans = () => {
             </ul>
             <Button 
               className="w-full mt-8 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg shadow-blue-200"
-              onClick={() => setIsUpgradeModalOpen(true)}
+              onClick={() => {
+                const planName = activeSub?.plan?.name || 'Current Plan';
+                const planPrice = activeSub?.plan?.price ? `₹${activeSub.plan.price}` : '';
+                navigate('/support-center', {
+                  state: {
+                    subject: 'Plan Upgrade Request',
+                    priority: 'high',
+                    message: `Hello,\n\nI would like to upgrade my current subscription plan.\n\nCurrent Plan: ${planName}${planPrice ? ` (${planPrice}/month)` : ''}\n\nPlease contact me to discuss the available upgrade options and pricing. I am interested in exploring higher-tier plans that better suit my hotel's growing needs.\n\nKindly reach out at the earliest convenience.\n\nThank you.`,
+                  }
+                });
+              }}
             >
               Upgrade Plan
             </Button>

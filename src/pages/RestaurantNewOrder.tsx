@@ -1,120 +1,114 @@
-import { ArrowLeft,ShoppingCart , Search, Plus, Trash2 } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import { ArrowLeft, ShoppingCart, Search, Plus, Trash2, Loader2 } from "lucide-react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
- 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import { getMenuItems } from "@/services/restaurantAdminMenuService";
+import { createOrder } from "@/services/restaurantAdminOrderService";
+import { MenuItem } from "@/types";
 
 
 export default function RestaurantNewOrder() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { toast } = useToast();
+
   const [search, setSearch] = useState("");
+  const [cart, setCart] = useState<any[]>([]);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [loadingMenu, setLoadingMenu] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-const [cart, setCart] = useState<any[]>([]);
+  // Order form state
+  const [customerName, setCustomerName] = useState('');
+  const [serviceType, setServiceType] = useState('dine_in');
+  const [tableRoom, setTableRoom] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [paymentStatus, setPaymentStatus] = useState('pending');
+  const [specialNotes, setSpecialNotes] = useState('');
 
-const menuItems = [
-  {
-    id: 1,
-    name: "Signature Burger",
-    price: 250,
-    image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200",
-  },
-  {
-    id: 2,
-    name: "Avocado Toast",
-    price: 450,
-    image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200",
-  },
-  {
-    id: 3,
-    name: "Dragon Roll",
-    price: 950,
-    image: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=200",
-  },
-  {
-    id: 4,
-    name: "Garden Pizza",
-    price: 800,
-    image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=200",
-  },
-  {
-    id: 5,
-    name: "Paneer Tikka",
-    price: 550,
-    image: "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=200",
-  },
-  {
-    id: 6,
-    name: "Cheesecake",
-    price: 300,
-    image: "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?w=200",
-  },
-];
-const addToCart = (item: any) => {
-  const exist = cart.find((x) => x.id === item.id);
+  // Auto-fill room number if coming from QR
+  useEffect(() => {
+    const roomNumber = searchParams.get('room_number');
+    if (roomNumber) {
+      setServiceType('room_service');
+      setTableRoom(roomNumber);
+      setCustomerName(`Guest Room ${roomNumber}`);
+    }
+  }, [searchParams]);
 
-  if (exist) {
-    setCart(
-      cart.map((x) =>
-        x.id === item.id
-          ? { ...x, quantity: x.quantity + 1 }
-          : x
-      )
-    );
-  } else {
-    setCart([...cart, { ...item, quantity: 1 }]);
-  }
-};
+  // Fetch available menu items from backend
+  useEffect(() => {
+    const load = async () => {
+      setLoadingMenu(true);
+      try {
+        const items = await getMenuItems();
+        setMenuItems(items.filter(i => i.available));
+      } catch {
+        toast({ title: 'Failed to load menu', variant: 'destructive' });
+      } finally {
+        setLoadingMenu(false);
+      }
+    };
+    load();
+  }, []);
 
-const removeFromCart = (id: number) => {
-  setCart(cart.filter((item) => item.id !== id));
-};
-
-const filteredMenu = useMemo(() => {
-  return menuItems.filter((item) =>
-    item.name.toLowerCase().includes(search.toLowerCase())
-  );
-}, [search]);
-
-const subtotal = cart.reduce(
-  (sum, item) => sum + item.price * item.quantity,
-  0
-);
-
-const gst = subtotal * 0.05;
-const grandTotal = subtotal + gst;
-
- const handlePlaceOrder = () => {
-  if (!cart.length) {
-    alert("Please add menu items first");
-    return;
-  }
-
-  const orderData = {
-    items: cart,
-    subtotal,
-    gst,
-    total: grandTotal,
-    createdAt: new Date(),
+  const addToCart = (item: MenuItem) => {
+    const exist = cart.find((x) => x.id === item.id);
+    if (exist) {
+      setCart(cart.map((x) => x.id === item.id ? { ...x, quantity: x.quantity + 1 } : x));
+    } else {
+      setCart([...cart, { ...item, quantity: 1 }]);
+    }
   };
 
-  console.log("ORDER:", orderData);
+  const removeFromCart = (id: string) => {
+    setCart(cart.filter((item) => item.id !== id));
+  };
 
-  alert("Order Placed Successfully ✅");
+  const filteredMenu = useMemo(() =>
+    menuItems.filter((item) => item.name.toLowerCase().includes(search.toLowerCase())),
+    [search, menuItems]
+  );
 
-  setCart([]);
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const gst = subtotal * 0.05;
+  const grandTotal = subtotal + gst;
 
-  navigate("/restaurant-orders");
+ const handlePlaceOrder = async () => {
+  if (!cart.length) {
+    toast({ title: "Add Items", description: "Please add menu items first.", variant: "destructive" });
+    return;
+  }
+  setSubmitting(true);
+  try {
+    await createOrder({
+      customerName: customerName || 'Walk-in',
+      type: serviceType as any,
+      tableNumber: serviceType === 'dine_in' ? tableRoom : '',
+      roomNumber: serviceType === 'room_service' ? tableRoom : '',
+      items: cart.map(i => ({ menuItemId: i.id, name: i.name, quantity: i.quantity, price: i.price, notes: specialNotes || '' })),
+      paymentStatus: paymentStatus as any,
+      estimatedTime: 20,
+    });
+    toast({ title: "Order Placed!", description: "Order has been sent to kitchen." });
+    setCart([]);
+    navigate("/restaurant-orders");
+  } catch (err: any) {
+    const msg = err?.response?.data
+      ? Object.entries(err.response.data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join(' | ')
+      : 'Failed to place order.';
+    toast({ title: "Error", description: msg, variant: "destructive" });
+  } finally {
+    setSubmitting(false);
+  }
 };
 
   return (
@@ -161,37 +155,37 @@ const grandTotal = subtotal + gst;
 
            <ScrollArea className="h-[650px]">
   <div className="space-y-2">
-
-    {filteredMenu.map((item) => (
-      <div
-        key={item.id}
-        className="flex items-center justify-between p-3 rounded-xl border hover:border-blue-500 cursor-pointer hover:bg-blue-50 transition"
-      >
-        <div className="flex items-center gap-3">
-          <img
-            src={item.image}
-            alt={item.name}
-            className="w-14 h-14 rounded-xl object-cover"
-          />
-
-          <div>
-            <p className="font-bold">{item.name}</p>
-            <p className="text-xs text-slate-500">
-              ₹{item.price}
-            </p>
-          </div>
-        </div>
-
-        <Button
-          size="icon"
-          onClick={() => addToCart(item)}
-          className="rounded-full"
-        >
-          <Plus className="w-4 h-4" />
-        </Button>
+    {loadingMenu ? (
+      <div className="flex justify-center py-10">
+        <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
       </div>
-    ))}
-
+    ) : filteredMenu.length === 0 ? (
+      <div className="text-center py-10 text-slate-400 text-sm font-semibold">
+        {search ? 'No items match your search.' : 'No available menu items found.'}
+      </div>
+    ) : (
+      filteredMenu.map((item) => (
+        <div
+          key={item.id}
+          className="flex items-center justify-between p-3 rounded-xl border hover:border-blue-500 cursor-pointer hover:bg-blue-50 transition"
+        >
+          <div className="flex items-center gap-3">
+            <img
+              src={item.image || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=200'}
+              alt={item.name}
+              className="w-14 h-14 rounded-xl object-cover"
+            />
+            <div>
+              <p className="font-bold">{item.name}</p>
+              <p className="text-xs text-slate-500">₹{item.price}</p>
+            </div>
+          </div>
+          <Button size="icon" onClick={() => addToCart(item)} className="rounded-full">
+            <Plus className="w-4 h-4" />
+          </Button>
+        </div>
+      ))
+    )}
   </div>
 </ScrollArea>
         </div>
@@ -207,38 +201,28 @@ const grandTotal = subtotal + gst;
 
             <div>
               <Label>Customer Name</Label>
-              <Input placeholder="John Wick" />
+              <Input placeholder="John Wick" value={customerName} onChange={e => setCustomerName(e.target.value)} />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
 
               <div>
                 <Label>Service Type</Label>
-
-                <Select>
+                <Select value={serviceType} onValueChange={setServiceType}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select" />
                   </SelectTrigger>
-
                   <SelectContent>
-                    <SelectItem value="dine_in">
-                      Dine In
-                    </SelectItem>
-
-                    <SelectItem value="room_service">
-                      Room Service
-                    </SelectItem>
-
-                    <SelectItem value="takeaway">
-                      Takeaway
-                    </SelectItem>
+                    <SelectItem value="dine_in">Dine In</SelectItem>
+                    <SelectItem value="room_service">Room Service</SelectItem>
+                    <SelectItem value="takeaway">Takeaway</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div>
                 <Label>Table / Room</Label>
-                <Input placeholder="101" />
+                <Input placeholder="101" value={tableRoom} onChange={e => setTableRoom(e.target.value)} />
               </div>
 
             </div>
@@ -247,47 +231,29 @@ const grandTotal = subtotal + gst;
 
               <div>
                 <Label>Payment Method</Label>
-
-                <Select>
+                <Select value={paymentMethod} onValueChange={setPaymentMethod}>
                   <SelectTrigger>
                     <SelectValue placeholder="Cash" />
                   </SelectTrigger>
-
                   <SelectContent>
-                    <SelectItem value="cash">
-                      Cash
-                    </SelectItem>
-                    <SelectItem value="upi">
-                      UPI
-                    </SelectItem>
-                    <SelectItem value="card">
-                      Card
-                    </SelectItem>
-                    <SelectItem value="room_charge">
-                      Room Charge
-                    </SelectItem>
+                    <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="upi">UPI</SelectItem>
+                    <SelectItem value="card">Card</SelectItem>
+                    <SelectItem value="room_charge">Room Charge</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div>
                 <Label>Payment Status</Label>
-
-                <Select>
+                <Select value={paymentStatus} onValueChange={setPaymentStatus}>
                   <SelectTrigger>
                     <SelectValue placeholder="Pending" />
                   </SelectTrigger>
-
                   <SelectContent>
-                    <SelectItem value="pending">
-                      Pending
-                    </SelectItem>
-                    <SelectItem value="paid">
-                      Paid
-                    </SelectItem>
-                    <SelectItem value="failed">
-                      Failed
-                    </SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="paid">Paid</SelectItem>
+                    <SelectItem value="partial">Partial</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -296,8 +262,7 @@ const grandTotal = subtotal + gst;
 
             <div>
               <Label>Special Notes</Label>
-
-              <Input placeholder="Extra cheese..." />
+              <Input placeholder="Extra cheese..." value={specialNotes} onChange={e => setSpecialNotes(e.target.value)} />
             </div>
 
             {/* Cart */}
@@ -413,9 +378,10 @@ const grandTotal = subtotal + gst;
 
                <Button
   onClick={handlePlaceOrder}
-  disabled={cart.length === 0}
+  disabled={cart.length === 0 || submitting}
 >
-  Place Order
+  {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+  {submitting ? 'Placing...' : 'Place Order'}
 </Button>
             </div>
 

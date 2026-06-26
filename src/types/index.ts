@@ -466,10 +466,11 @@ export interface SupportTicket {
   id: string;
   subject: string;
   priority: 'low' | 'medium' | 'high' | 'urgent';
-  status: 'open' | 'in_progress' | 'resolved';
+  status: 'pending' | 'accepted' | 'rejected' | 'in_progress' | 'resolved' | 'closed' | 'open';
   createdAt: string;
   lastReply?: string;
   message: string;
+  rejectionReason?: string;
 }
 
 // Report Types

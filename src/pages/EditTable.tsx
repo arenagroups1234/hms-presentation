@@ -14,12 +14,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { getTables, updateTable } from "@/services/restaurantAdminTableService";
 
 const EditTable = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
-const tableData = location.state?.table;
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const tableData = location.state?.table;
 
   const [formData, setFormData] = useState({
     number: "",
@@ -32,26 +37,99 @@ const tableData = location.state?.table;
   });
 
   useEffect(() => {
-  if (tableData) {
-    setFormData({
-      number: tableData.number || "",
-      name: tableData.name || "",
-      capacity: String(tableData.capacity || "2"),
-      type: tableData.type || "indoor",
-      floorZone: tableData.floorZone || "",
-      status: tableData.status || "available",
-      notes: tableData.notes || "",
-    });
-  }
-}, [tableData]);
+    const loadTable = async () => {
+      if (tableData) {
+        setFormData({
+          number: tableData.number || "",
+          name: tableData.name || "",
+          capacity: String(tableData.capacity || "2"),
+          type: tableData.type || "indoor",
+          floorZone: tableData.floorZone || "",
+          status: tableData.status || "available",
+          notes: tableData.notes || "",
+        });
+        return;
+      }
 
-  const handleUpdate = () => {
-    console.log(formData);
+      if (id) {
+        setLoading(true);
+        try {
+          const allTables = await getTables();
+          const match = allTables.find(t => t.id === id);
+          if (match) {
+            setFormData({
+              number: match.number || "",
+              name: match.name || "",
+              capacity: String(match.capacity || "2"),
+              type: match.type || "indoor",
+              floorZone: match.floorZone || "",
+              status: match.status || "available",
+              notes: match.notes || "",
+            });
+          }
+        } catch (error) {
+          console.error(error);
+          toast({
+            title: "Error",
+            description: "Failed to load table details.",
+            variant: "destructive",
+          });
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
 
-    // Update API
+    loadTable();
+  }, [id, tableData]);
 
-    navigate("/table-reservations");
+  const handleUpdate = async () => {
+    if (!formData.number || !formData.name) {
+      toast({
+        title: "Validation Error",
+        description: "Table Number and Table Name are required",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!id) return;
+
+    setIsSubmitting(true);
+    try {
+      await updateTable(id, {
+        number: formData.number,
+        name: formData.name,
+        capacity: parseInt(formData.capacity),
+        type: formData.type as any,
+        floorZone: formData.floorZone,
+        status: formData.status as any,
+        notes: formData.notes,
+      } as any);
+
+      toast({
+        title: "Table Updated!",
+        description: `Table ${formData.number} has been updated successfully.`,
+      });
+      navigate("/table-reservations");
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Error",
+        description: "Failed to update table.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="p-12 flex justify-center items-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500" />
+      </div>
+    );
+  }
 
   return (
         <div className="min-h-screen   bg-blue-100 dark:bg-slate-950/50 p-6">
@@ -307,15 +385,17 @@ const tableData = location.state?.table;
                 onClick={() =>
                   navigate("/table-reservations")
                 }
+                disabled={isSubmitting}
               >
                 Cancel
               </Button>
 
               <Button
                 onClick={handleUpdate}
+                disabled={isSubmitting}
                 className="bg-black hover:bg-black/90 px-8"
               >
-                Update Table
+                {isSubmitting ? "Updating..." : "Update Table"}
               </Button>
 
             </div>

@@ -26,8 +26,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { createTable } from "@/services/restaurantAdminTableService";
+import { useToast } from "@/hooks/use-toast";
+
 const AddTable = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     tableNumber: "",
@@ -43,14 +48,45 @@ const AddTable = () => {
     notes: "",
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.tableNumber || !formData.tableName) {
+      toast({
+        title: "Validation Error",
+        description: "Table Number and Table Name are required",
+        variant: "destructive",
+      });
+      return;
+    }
 
-    console.log(formData);
+    setIsSubmitting(true);
+    try {
+      await createTable({
+        number: formData.tableNumber,
+        name: formData.tableName,
+        capacity: parseInt(formData.capacity),
+        type: formData.tableType as any,
+        floorZone: formData.floorZone,
+        status: formData.status as any,
+        notes: formData.notes,
+        position: { x: 0, y: 0 }
+      } as any);
 
-    // API Call
-
-    navigate("/table-reservations");
+      toast({
+        title: "Table Added!",
+        description: `Table ${formData.tableNumber} has been added successfully.`,
+      });
+      navigate("/table-reservations");
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Error",
+        description: "Failed to add table. Please check if table number is unique.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -424,8 +460,9 @@ const AddTable = () => {
                 <Button
                   type="submit"
                   className="px-8"
+                  disabled={isSubmitting}
                 >
-                  Add Table
+                  {isSubmitting ? "Adding..." : "Add Table"}
                 </Button>
 
               </div>

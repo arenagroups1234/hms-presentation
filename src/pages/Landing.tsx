@@ -93,29 +93,36 @@ const Landing = () => {
 
   const handleContactSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
+    const form = e.currentTarget;  // save reference before async
+    const formData = new FormData(form);
     const fullName = formData.get('fullName') as string;
     const hotelName = formData.get('hotelName') as string;
     const email = formData.get('email') as string;
     const message = formData.get('message') as string;
 
     try {
-      await apiClient.post('/support/inquiries/', {
-        fullName,
-        hotelName,
-        email,
-        message
+      const BASE = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+      const res = await fetch(`${BASE}/api/support/inquiries/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName, hotelName, email, message }),
       });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(JSON.stringify(errData) || `HTTP ${res.status}`);
+      }
+
       toast({
         title: "Inquiry Submitted!",
         description: "Thank you! Our team will contact you shortly.",
       });
-      e.currentTarget.reset();
-    } catch (error) {
-      console.error("Error submitting inquiry:", error);
+      form.reset();  // use saved reference
+    } catch (error: any) {
+      console.error("Inquiry submit error:", error);
       toast({
         title: "Inquiry Submission Failed",
-        description: "Something went wrong. Please try again later.",
+        description: error?.message || "Something went wrong. Please try again later.",
         variant: "destructive"
       });
     }
