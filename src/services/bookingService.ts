@@ -1,46 +1,41 @@
 import { Booking } from '@/types';
-import { mockBookings } from '@/data/mockData';
+import apiClient from '@/api/client';
 
 export const getBookings = async (params?: any): Promise<Booking[]> => {
-  console.log('Fetching mock bookings', params);
-  return Promise.resolve(mockBookings);
+  const response = await apiClient.get('/pms/bookings/', { params });
+  return response.data;
 };
 
 export const createBooking = async (data: Partial<Booking>): Promise<Booking> => {
-  const newBooking = {
-    ...mockBookings[0],
-    ...data,
-    id: `book-${Math.random().toString(36).substr(2, 9)}`,
-  };
-  return Promise.resolve(newBooking as Booking);
+  const response = await apiClient.post('/pms/bookings/', data);
+  return response.data;
 };
 
 export const getBookingById = async (id: string): Promise<Booking> => {
-  const b = mockBookings.find(b => b.id === id) || mockBookings[0];
-  return Promise.resolve(b);
+  const response = await apiClient.get(`/pms/bookings/${id}/`);
+  return response.data;
 };
 
 export const updateBooking = async (id: string, data: Partial<Booking>): Promise<Booking> => {
-  const b = mockBookings.find(b => b.id === id) || mockBookings[0];
-  return Promise.resolve({ ...b, ...data });
+  const response = await apiClient.put(`/pms/bookings/${id}/`, data);
+  return response.data;
 };
 
 export const partialUpdateBooking = async (id: string, data: Partial<Booking>): Promise<Booking> => {
-  const b = mockBookings.find(b => b.id === id) || mockBookings[0];
-  return Promise.resolve({ ...b, ...data });
+  const response = await apiClient.patch(`/pms/bookings/${id}/`, data);
+  return response.data;
 };
 
 export const deleteBooking = async (id: string): Promise<void> => {
-  console.log('Deleting mock booking', id);
-  return Promise.resolve();
+  await apiClient.delete(`/pms/bookings/${id}/`);
 };
 
 export const bookingCheckIn = async (id: string): Promise<Booking> => {
-  const b = mockBookings.find(b => b.id === id) || mockBookings[0];
-  return Promise.resolve({ ...b, status: 'checked_in' });
+  const response = await apiClient.post(`/pms/bookings/${id}/check-in/`);
+  return response.data;
 };
 
 export const bookingCheckOut = async (id: string): Promise<Booking> => {
-  const b = mockBookings.find(b => b.id === id) || mockBookings[0];
-  return Promise.resolve({ ...b, status: 'checked_out' });
+  const response = await apiClient.post(`/pms/bookings/${id}/check-out/`);
+  return response.data;
 };

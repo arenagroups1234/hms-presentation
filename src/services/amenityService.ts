@@ -1,40 +1,40 @@
-import { mockAmenities } from '@/data/mockData';
+import apiClient from '@/api/client';
 
 export interface Amenity {
   id?: string;
   name: string;
   icon: string;
+  category?: string;
   description?: string;
-  organization?: string;
+  status?: string;
+  displayOrder?: number;
 }
 
 export const getAmenities = async (params?: any): Promise<Amenity[]> => {
-  return [...mockAmenities] as Amenity[];
+  const response = await apiClient.get('/pms/amenities/', { params });
+  return response.data;
 };
 
 export const createAmenity = async (data: any): Promise<Amenity> => {
-  const newAmenity = {
-    ...data,
-    id: `amen-${Math.random().toString(36).substr(2, 9)}`,
-  };
-  return newAmenity;
+  const response = await apiClient.post('/pms/amenities/', data);
+  return response.data;
 };
 
 export const getAmenityById = async (id: string): Promise<Amenity> => {
-  const amenity = mockAmenities.find(a => a.id === id);
-  if (!amenity) throw new Error('Amenity not found');
-  return amenity as Amenity;
+  const response = await apiClient.get(`/pms/amenities/${id}/`);
+  return response.data;
 };
 
 export const updateAmenity = async (id: string, data: any): Promise<Amenity> => {
-  return { ...data, id };
+  const response = await apiClient.put(`/pms/amenities/${id}/`, data);
+  return response.data;
 };
 
 export const partialUpdateAmenity = async (id: string, data: Partial<Amenity>): Promise<Amenity> => {
-  const amenity = mockAmenities.find(a => a.id === id);
-  return { ...amenity, ...data, id } as Amenity;
+  const response = await apiClient.patch(`/pms/amenities/${id}/`, data);
+  return response.data;
 };
 
 export const deleteAmenity = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  await apiClient.delete(`/pms/amenities/${id}/`);
 };

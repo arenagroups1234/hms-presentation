@@ -108,7 +108,7 @@ const App = () => {
           {/* Dashboard & Profile */}
           <Route path="/dashboard" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'vendor', 'hr']}><DashboardLayout><Dashboard /></DashboardLayout></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute allowedRoles={['super_admin', 'hotel_admin', 'restaurant_admin', 'manager', 'staff', 'hr', 'receptionist', 'vendor']}><DashboardLayout><Profile /></DashboardLayout></ProtectedRoute>} />
-          <Route path="/settings" element={<ProtectedRoute allowedRoles={['super_admin', 'hotel_admin', 'restaurant_admin', 'manager', 'hr']}><DashboardLayout><Settings /></DashboardLayout></ProtectedRoute>} />
+          {/* <Route path="/settings" element={<ProtectedRoute allowedRoles={['super_admin', 'hotel_admin', 'restaurant_admin', 'manager', 'hr']}><DashboardLayout><Settings /></DashboardLayout></ProtectedRoute>} /> */}
           
           {/* Super Admin Routes */}
           <Route path="/superadmin" element={<ProtectedRoute allowedRoles={['super_admin']}><DashboardLayout><SuperAdminDashboard /></DashboardLayout></ProtectedRoute>} />

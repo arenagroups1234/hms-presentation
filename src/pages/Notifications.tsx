@@ -32,14 +32,11 @@ const Notifications = () => {
   // API Config
   const token = localStorage.getItem("auth-token");
   const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-  const isSuperAdmin = user?.role === "super_admin";
-  const apiUrl = isSuperAdmin
-    ? `${BASE_URL}/api/superadmin/notifications/`
-    : `${BASE_URL}/api/notifications/`;
+  const apiUrl = `${BASE_URL}/api/communication/notifications/`;
     
   const headers = {
     "Content-Type": "application/json",
-    Authorization: `Token ${token}`,
+    Authorization: `Bearer ${token}`,
   };
 
   const fetchNotifications = async () => {

@@ -40,6 +40,7 @@ import {
   Send
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import apiClient from '@/api/client';
 import logo from '@/assets/logo.jpeg';
 import dashboard1 from '@/assets/dashboard-1.png';
 import dashboard2 from '@/assets/dashboard-2.png';
@@ -90,13 +91,34 @@ const Landing = () => {
     };
   }, []);
 
-  const handleContactSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleContactSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    toast({
-      title: "Inquiry Submitted!",
-      description: "Thank you! Our team will contact you shortly.",
-    });
-    e.currentTarget.reset();
+    const formData = new FormData(e.currentTarget);
+    const fullName = formData.get('fullName') as string;
+    const hotelName = formData.get('hotelName') as string;
+    const email = formData.get('email') as string;
+    const message = formData.get('message') as string;
+
+    try {
+      await apiClient.post('/support/inquiries/', {
+        fullName,
+        hotelName,
+        email,
+        message
+      });
+      toast({
+        title: "Inquiry Submitted!",
+        description: "Thank you! Our team will contact you shortly.",
+      });
+      e.currentTarget.reset();
+    } catch (error) {
+      console.error("Error submitting inquiry:", error);
+      toast({
+        title: "Inquiry Submission Failed",
+        description: "Something went wrong. Please try again later.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleWhatsAppRedirect = (subject: string) => {
@@ -739,19 +761,19 @@ const Landing = () => {
             <form className="grid sm:grid-cols-2 gap-6 sm:gap-8" onSubmit={handleContactSubmit}>
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Full Name</label>
-                <input type="text" placeholder="ENTER YOUR NAME" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
+                <input type="text" name="fullName" placeholder="ENTER YOUR NAME" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Hotel Name</label>
-                <input type="text" placeholder="YOUR PROPERTY NAME" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
+                <input type="text" name="hotelName" placeholder="YOUR PROPERTY NAME" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
               </div>
               <div className="sm:col-span-2 space-y-2">
                 <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Email Address</label>
-                <input type="email" placeholder="EMAIL@EXAMPLE.COM" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
+                <input type="email" name="email" placeholder="EMAIL@EXAMPLE.COM" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
               </div>
               <div className="sm:col-span-2 space-y-2">
                 <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Your Message</label>
-                <textarea placeholder="HOW CAN WE HELP YOU?" rows={4} required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs resize-none transition-all"></textarea>
+                <textarea name="message" placeholder="HOW CAN WE HELP YOU?" rows={4} required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs resize-none transition-all"></textarea>
               </div>
               <div className="sm:col-span-2">
                 <button className="w-full bg-orange-600 text-white py-5 sm:py-6 rounded-xl sm:rounded-2xl font-black uppercase text-[10px] sm:text-xs hover:bg-orange-700 transition-all shadow-xl shadow-orange-600/20 flex items-center justify-center gap-3">

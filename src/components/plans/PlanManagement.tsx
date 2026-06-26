@@ -156,23 +156,11 @@ export default function PlanManagement({ plans: initialPlans, onSave }: PlanMana
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const [plansData] = await Promise.all([
-        getMembershipPlans().catch(() => [])
-      ]);
-      
-      if (plansData && plansData.length > 0) {
-        setPlans(plansData);
-      } else {
-        // Fallback to mock data for instant feel
-        const mockPlans: any[] = [
-          { id: 'mock-1', name: 'Starter Node', price: 19990, start_date: '2024-01-01', end_date: '2025-01-01', due_date: '2025-01-15', status: 'active', num_hotels: 10, num_staff: 25 },
-          { id: 'mock-2', name: 'Growth Engine', price: 49990, start_date: '2024-02-15', end_date: '2025-02-15', due_date: '2025-03-01', status: 'active', num_hotels: 50, num_staff: 100 },
-          { id: 'mock-3', name: 'Enterprise Core', price: 99990, start_date: '2024-03-10', end_date: '2025-03-10', due_date: '2025-03-10', status: 'active', num_hotels: 500, num_staff: 1000 }
-        ];
-        setPlans(mockPlans);
-      }
+      const plansData = await getMembershipPlans();
+      setPlans(plansData || []);
     } catch (error) {
       console.error("Fetch Data Error:", error);
+      setPlans([]);
     } finally {
       setIsLoading(false);
     }
@@ -452,16 +440,23 @@ export default function PlanManagement({ plans: initialPlans, onSave }: PlanMana
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {plans.map((plan) => (
-          <PlanCard 
-            key={plan.id} 
-            plan={plan} 
-            onEdit={handleOpenForm}
-            onDelete={handleDelete}
-          />
-        ))}
-      </div>
+      {plans.length === 0 ? (
+        <div className="text-center py-12 bg-slate-50 dark:bg-slate-900/20 border border-dashed border-gray-200 dark:border-slate-800 rounded-3xl">
+          <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">No Active Hotel Subscriptions</p>
+          <p className="text-xs text-slate-400 mt-1">Click "Add Subscription" above to create the first billing cycle.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {plans.map((plan) => (
+            <PlanCard 
+              key={plan.id} 
+              plan={plan} 
+              onEdit={handleOpenForm}
+              onDelete={handleDelete}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

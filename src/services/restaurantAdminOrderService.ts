@@ -1,42 +1,38 @@
 import { Order } from '@/types';
-import { mockOrders } from '@/data/mockData';
+import apiClient from '@/api/client';
 
 export type RestaurantOrder = Order;
 
-export const getOrders = async (): Promise<Order[]> => {
-  return Promise.resolve(mockOrders);
+export const getOrders = async (params?: any): Promise<Order[]> => {
+  const response = await apiClient.get('/restaurant/orders/', { params });
+  return response.data;
 };
 
 export const getOrderById = async (id: string): Promise<Order> => {
-  const order = mockOrders.find(o => o.id === id) || mockOrders[0];
-  return Promise.resolve(order);
+  const response = await apiClient.get(`/restaurant/orders/${id}/`);
+  return response.data;
 };
 
 export const createOrder = async (data: Partial<Order>): Promise<Order> => {
-  const newOrder = { 
-    ...mockOrders[0], 
-    ...data, 
-    id: `order-${Math.random().toString(36).substr(2, 9)}`,
-    createdAt: new Date().toISOString()
-  };
-  return Promise.resolve(newOrder as Order);
+  const response = await apiClient.post('/restaurant/orders/', data);
+  return response.data;
 };
 
 export const updateOrder = async (id: string, data: Partial<Order>): Promise<Order> => {
-  const order = mockOrders.find(o => o.id === id) || mockOrders[0];
-  return Promise.resolve({ ...order, ...data });
+  const response = await apiClient.put(`/restaurant/orders/${id}/`, data);
+  return response.data;
 };
 
 export const partialUpdateOrder = async (id: string, data: Partial<Order>): Promise<Order> => {
-  const order = mockOrders.find(o => o.id === id) || mockOrders[0];
-  return Promise.resolve({ ...order, ...data });
+  const response = await apiClient.patch(`/restaurant/orders/${id}/`, data);
+  return response.data;
 };
 
 export const updateOrderStatus = async (id: string, status: Order['status']): Promise<Order> => {
-  const order = mockOrders.find(o => o.id === id) || mockOrders[0];
-  return Promise.resolve({ ...order, status });
+  const response = await apiClient.patch(`/restaurant/orders/${id}/`, { status });
+  return response.data;
 };
 
 export const deleteOrder = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  await apiClient.delete(`/restaurant/orders/${id}/`);
 };

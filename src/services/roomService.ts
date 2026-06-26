@@ -1,68 +1,57 @@
 import { Room, RoomTypeDetail as RoomType } from '@/types';
-import { mockRooms, mockRoomTypes } from '@/data/mockData';
+import apiClient from '@/api/client';
 
-// Room Types
+// Room Categories / Types
 export const getRoomTypes = async (params?: any): Promise<RoomType[]> => {
-  console.log('Fetching mock room types', params);
-  return Promise.resolve(mockRoomTypes);
+  const response = await apiClient.get('/pms/room-types/', { params });
+  return response.data;
 };
 
 export const createRoomType = async (data: any): Promise<RoomType> => {
-  const newRoomType = { ...mockRoomTypes[0], ...data, id: `rt-${Math.random().toString(36).substr(2, 9)}` };
-  return Promise.resolve(newRoomType);
+  const response = await apiClient.post('/pms/room-types/', data);
+  return response.data;
 };
 
 export const updateRoomType = async (id: string, data: any): Promise<RoomType> => {
-  const roomType = mockRoomTypes.find(rt => rt.id === id) || mockRoomTypes[0];
-  return Promise.resolve({ ...roomType, ...data });
+  const response = await apiClient.put(`/pms/room-types/${id}/`, data);
+  return response.data;
 };
 
 export const partialUpdateRoomType = async (id: string, data: Partial<RoomType>): Promise<RoomType> => {
-  const roomType = mockRoomTypes.find(rt => rt.id === id) || mockRoomTypes[0];
-  return Promise.resolve({ ...roomType, ...data });
+  const response = await apiClient.patch(`/pms/room-types/${id}/`, data);
+  return response.data;
 };
 
 export const deleteRoomType = async (id: string): Promise<void> => {
-  console.log('Deleting mock room type', id);
-  return Promise.resolve();
+  await apiClient.delete(`/pms/room-types/${id}/`);
 };
 
 // Rooms
 export const getRooms = async (params?: any): Promise<Room[]> => {
-  console.log('Fetching mock rooms', params);
-  return Promise.resolve(mockRooms);
+  const response = await apiClient.get('/pms/rooms/', { params });
+  return Array.isArray(response.data) ? response.data : response.data?.results ?? [];
 };
 
-export const createRoom = async (data: Partial<Room>): Promise<Room> => {
-  const roomId = `room-${Math.random().toString(36).substr(2, 9)}`;
-  const baseUrl = window.location.origin;
-  const qrCodeUrl = `${baseUrl}/restaurant/new-orders?room_number=${data.room_number}&room_type=${data.room_type}&room_id=${roomId}`;
-  
-  const newRoom = { 
-    ...mockRooms[0], 
-    ...data, 
-    id: roomId,
-    qr_code_url: qrCodeUrl 
-  };
-  return Promise.resolve(newRoom as Room);
+export const createRoom = async (data: any): Promise<Room> => {
+  const response = await apiClient.post('/pms/rooms/', data);
+  return response.data;
 };
 
 export const getRoomById = async (id: string): Promise<Room> => {
-  const room = mockRooms.find(r => r.id === id) || mockRooms[0];
-  return Promise.resolve(room);
+  const response = await apiClient.get(`/pms/rooms/${id}/`);
+  return response.data;
 };
 
-export const updateRoom = async (id: string, data: Partial<Room>): Promise<Room> => {
-  const room = mockRooms.find(r => r.id === id) || mockRooms[0];
-  return Promise.resolve({ ...room, ...data });
+export const updateRoom = async (id: string, data: any): Promise<Room> => {
+  const response = await apiClient.put(`/pms/rooms/${id}/`, data);
+  return response.data;
 };
 
-export const partialUpdateRoom = async (id: string, data: Partial<Room>): Promise<Room> => {
-  const room = mockRooms.find(r => r.id === id) || mockRooms[0];
-  return Promise.resolve({ ...room, ...data });
+export const partialUpdateRoom = async (id: string, data: any): Promise<Room> => {
+  const response = await apiClient.patch(`/pms/rooms/${id}/`, data);
+  return response.data;
 };
 
 export const deleteRoom = async (id: string): Promise<void> => {
-  console.log('Deleting mock room', id);
-  return Promise.resolve();
+  await apiClient.delete(`/pms/rooms/${id}/`);
 };

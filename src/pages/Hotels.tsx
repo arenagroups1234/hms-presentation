@@ -52,6 +52,7 @@ import {
 } from '@/components/ui/dialog';
 
 import { useAuthStore } from '@/stores/authStore';
+import apiClient from '@/api/client';
 
 // Updated Hotel Type to match the new table layout requirements
 interface Hotel {
@@ -68,6 +69,8 @@ interface Hotel {
   amount: number;
   adminName?: string;
   adminEmail?: string;
+  adminId?: string;
+  subscriptionId?: string;
   mobile?: string;
   email?: string;
   address?: string;
@@ -85,8 +88,16 @@ interface Hotel {
   policeVerFileName?: string;
   draCertFileName?: string;
   udyamAadharFileName?: string;
+  panCardUrl?: string;
+  aadharFrontUrl?: string;
+  aadharBackUrl?: string;
+  gstCertUrl?: string;
+  policeVerUrl?: string;
+  draCertUrl?: string;
+  udyamAadharUrl?: string;
   midFeature?: boolean;
 }
+
 
 export default function Hotels() {
   const { toast } = useToast();
@@ -98,6 +109,7 @@ export default function Hotels() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingHotel, setEditingHotel] = useState<Hotel | null>(null);
+  const isEditing = !!editingHotel;
   
   // New States for Advanced Modals
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
@@ -193,56 +205,62 @@ export default function Hotels() {
     setSubFormState(prev => ({ ...prev, [key]: value }));
   };
 
-  const handleUpdateSubscription = () => {
+  const handleUpdateSubscription = async () => {
     if (!selectedHotel) return;
     
-    setHotels(prev => prev.map(h => {
-      if (h.id === selectedHotel.id) {
-        return {
-          ...h,
-          name: subFormState.agency,
-          joinedDate: subFormState.startDate,
-          endDate: subFormState.endDate,
-          amount: parseFloat(subFormState.amount) || 0,
-          status: subFormState.status.toLowerCase() === 'paid' ? 'active' : 'inactive',
-        };
+    try {
+      const payload = {
+        hotel: selectedHotel.id,
+        package_name: selectedHotel.plan || 'Growth',
+        start_date: subFormState.startDate,
+        end_date: subFormState.endDate,
+        due_date: subFormState.dueDate,
+        amount: parseFloat(subFormState.amount) || 0,
+        no_of_repo_agents: parseInt(subFormState.noOfRepoAgents) || 80,
+        no_of_office_staff: parseInt(subFormState.noOfOfficeStaff) || 20,
+        per_repo_agent_amount: parseFloat(subFormState.perRepoAgentAmount) || 120,
+        status: subFormState.status,
+        is_active: ['Paid', 'Succeeded'].includes(subFormState.status)
+      };
+
+      if (selectedHotel.subscriptionId) {
+        await apiClient.put(`/subscriptions/${selectedHotel.subscriptionId}/`, payload);
+      } else {
+        await apiClient.post('/subscriptions/', payload);
       }
-      return h;
-    }));
-    
-    toast({
-      title: "Subscription Updated",
-      description: `Subscription details for ${subFormState.agency} have been successfully updated.`,
-    });
-    
-    setIsAssignPlanModalOpen(false);
+
+      toast({
+        title: "Subscription Updated",
+        description: `Subscription details for ${subFormState.agency} have been successfully updated.`,
+      });
+      
+      await fetchHotelsData();
+      setIsAssignPlanModalOpen(false);
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: "Failed to update subscription", description: err.response?.data?.detail || "An error occurred.", variant: "destructive" });
+    }
   };
 
-  const handleSubscription = (hotel: Hotel) => {
+  const handleSubscription = async (hotel: Hotel) => {
     setEditingHotel(hotel);
-    const planName = hotel.plan || 'Growth';
-    const amountVal = hotel.amount || 25000;
-    const joined = hotel.joinedDate || '2023-08-15';
-    const expiry = hotel.endDate || '2024-08-15';
-    setHotelSubs([
-      { 
-        id: `SUB-${100 + parseInt(hotel.id || '1')}`, 
-        planName: `${planName} Plan`, 
-        startDate: joined, 
-        endDate: expiry, 
-        status: hotel.status === 'active' ? 'active' : 'expired', 
-        amount: amountVal 
-      },
-      { 
-        id: `SUB-${200 + parseInt(hotel.id || '1')}`, 
-        planName: 'Basic Trial Plan', 
-        startDate: new Date(new Date(joined).getTime() - 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], 
-        endDate: joined, 
-        status: 'expired', 
-        amount: 0 
-      }
-    ]);
-    setIsSubModalOpen(true);
+    try {
+      const response = await apiClient.get('/subscriptions/');
+      const hotelSubsData = (response.data || []).filter((s: any) => s.hotel === hotel.id);
+      
+      setHotelSubs(hotelSubsData.map((s: any) => ({
+        id: s.id,
+        planName: `${s.package_name} Plan`,
+        startDate: s.start_date,
+        endDate: s.end_date,
+        status: s.status?.toLowerCase(),
+        amount: parseFloat(s.amount) || 0,
+      })));
+      setIsSubModalOpen(true);
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: "Failed to fetch subscription history", variant: "destructive" });
+    }
   };
 
   const handleLoginManage = (hotel: Hotel) => {
@@ -259,16 +277,74 @@ export default function Hotels() {
   const fetchHotelsData = useCallback(async () => {
     try {
       setIsLoading(true);
-      // No delay for faster feel
-      const mockHotels: Hotel[] = [
-        { id: '1', name: 'Grand Plaza Hotel', code: 'GP-001', hotelsCount: 5, staffCount: 45, roomsCount: 150, city: 'Mumbai', state: 'Maharashtra', country: 'India', status: 'active', amount: 45000, mobile: '9876543210', email: 'amit@grandplaza.com', plan: 'Enterprise', joinedDate: '2023-05-12', endDate: '2024-05-12', adminName: 'Amit Sharma', adminEmail: 'amit@grandplaza.com', midFeature: true },
-        { id: '2', name: 'Seaside Resort', code: 'SR-002', hotelsCount: 3, staffCount: 28, roomsCount: 90, city: 'Goa', state: 'Goa', country: 'India', status: 'active', amount: 32000, mobile: '8765432109', email: 'suresh@seasideresort.com', plan: 'Growth', joinedDate: '2024-01-10', endDate: '2025-01-10', adminName: 'Suresh Raina', adminEmail: 'suresh@seasideresort.com', midFeature: false },
-        { id: '3', name: 'Mountain View Lodge', code: 'MV-003', hotelsCount: 2, staffCount: 15, roomsCount: 45, city: 'Shimla', state: 'Himachal Pradesh', country: 'India', status: 'active', amount: 18000, mobile: '7654321098', email: 'priya@mountainview.com', plan: 'Starter', joinedDate: '2024-03-22', endDate: '2025-03-22', adminName: 'Priya Singh', adminEmail: 'priya@mountainview.com', midFeature: true },
-        { id: '4', name: 'City Center Inn', code: 'CCI-004', hotelsCount: 4, staffCount: 32, roomsCount: 80, city: 'Delhi', state: 'Delhi', country: 'India', status: 'inactive', amount: 25000, mobile: '6543210987', email: 'vikram@cityinn.com', plan: 'Growth', joinedDate: '2023-11-05', endDate: '2024-11-05', adminName: 'Vikram Seth', adminEmail: 'vikram@cityinn.com', midFeature: false },
-        { id: '5', name: 'Royal Heritage Palace', code: 'RHP-005', hotelsCount: 6, staffCount: 85, roomsCount: 200, city: 'Jaipur', state: 'Rajasthan', country: 'India', status: 'active', amount: 65000, mobile: '5432109876', email: 'ananya@royalpalace.com', plan: 'Enterprise', joinedDate: '2023-08-15', endDate: '2024-08-15', adminName: 'Ananya Panday', adminEmail: 'ananya@royalpalace.com', midFeature: false },
-      ];
       
-      setHotels(mockHotels);
+      const [hotelsRes, adminsRes, subsRes] = await Promise.all([
+        apiClient.get('/core/hotels/'),
+        apiClient.get('/accounts/manage-admins/'),
+        apiClient.get('/subscriptions/'),
+      ]);
+
+      const hotelsData = hotelsRes.data || [];
+      const adminsData = adminsRes.data || [];
+      const subsData = subsRes.data || [];
+
+      // Local storage persist for mid features
+      const localMidActive = localStorage.getItem('hms-mid-active-hotels');
+      const midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
+
+      const mappedHotels: Hotel[] = hotelsData.map((h: any) => {
+        // Find admin user for this hotel
+        const admin = adminsData.find((a: any) => a.hotel === h.id);
+        
+        // Find subscriptions for this hotel
+        const hotelSubs = subsData.filter((s: any) => s.hotel === h.id);
+        const latestSub = hotelSubs.length > 0 ? hotelSubs[0] : null;
+
+        return {
+          id: h.id,
+          name: h.name,
+          code: h.code,
+          hotelsCount: 1,
+          staffCount: admin ? 1 : 0,
+          roomsCount: 50, // default placeholder
+          city: h.city,
+          state: h.state,
+          country: h.country || 'India',
+          status: h.status === 'active' ? 'active' : 'inactive',
+          amount: latestSub ? parseFloat(latestSub.amount) || 0 : 0,
+          adminName: admin ? admin.name : '',
+          adminEmail: admin ? admin.email : '',
+          adminId: admin ? admin.id : undefined,
+          subscriptionId: latestSub ? latestSub.id : undefined,
+          mobile: h.mobile || (admin ? admin.mobile : ''),
+          email: h.email || '',
+          address: h.address || '',
+          pincode: h.pincode || '',
+          plan: latestSub ? latestSub.package_name : 'Growth',
+          joinedDate: latestSub ? latestSub.start_date : h.joined_date || h.created_at?.split('T')[0],
+          endDate: latestSub ? latestSub.end_date : null,
+          gstNumber: h.gst_number || '',
+          aadharNumber: h.aadhar_number || '',
+          panNumber: h.pan_number || '',
+          panCardFileName: h.pan_card_url ? h.pan_card_url.split('/').pop() : '',
+          aadharFrontFileName: h.aadhar_front_url ? h.aadhar_front_url.split('/').pop() : '',
+          aadharBackFileName: h.aadhar_back_url ? h.aadhar_back_url.split('/').pop() : '',
+          gstCertFileName: h.gst_cert_url ? h.gst_cert_url.split('/').pop() : '',
+          policeVerFileName: h.police_verification_url ? h.police_verification_url.split('/').pop() : '',
+          draCertFileName: h.dra_cert_url ? h.dra_cert_url.split('/').pop() : '',
+          udyamAadharFileName: h.udyam_aadhar_url ? h.udyam_aadhar_url.split('/').pop() : '',
+          panCardUrl: h.pan_card_url || '',
+          aadharFrontUrl: h.aadhar_front_url || '',
+          aadharBackUrl: h.aadhar_back_url || '',
+          gstCertUrl: h.gst_cert_url || '',
+          policeVerUrl: h.police_verification_url || '',
+          draCertUrl: h.dra_cert_url || '',
+          udyamAadharUrl: h.udyam_aadhar_url || '',
+          midFeature: midActiveIds.includes(h.id),
+        };
+      });
+
+      setHotels(mappedHotels);
     } catch (err: any) {
       console.error(err);
       toast({ title: "Failed to fetch hotels", variant: "destructive" });
@@ -348,116 +424,196 @@ export default function Hotels() {
   };
 
   const handleImpersonateLogin = async (hotel: Hotel) => {
-    if (!hotel.adminEmail) {
-      toast({ title: "No Admin Email", description: "This hotel does not have an admin email associated.", variant: "destructive" });
+    if (!hotel.adminId) {
+      toast({ title: "No Admin Identified", description: "This hotel does not have an admin user associated.", variant: "destructive" });
       return;
     }
     
-    toast({ title: "Authorizing Session", description: `Redirecting to ${hotel.name} as ${hotel.adminName}...` });
-    
-    // Clear previous keys
-    localStorage.removeItem('auth-token');
-    localStorage.removeItem('token');
-    localStorage.removeItem('organization_id');
-    localStorage.removeItem('active-org-id');
-    localStorage.removeItem('orgId');
-    localStorage.removeItem('organization_Id');
-    localStorage.removeItem('active-branch-id');
-    localStorage.removeItem('hotelId');
-    localStorage.removeItem('restaurantId');
-    
-    // Set target hotel admin keys
-    localStorage.setItem('auth-token', 'mock-token-hotel_admin');
-    localStorage.setItem('organization_id', hotel.id);
-    localStorage.setItem('active-org-id', hotel.id);
-    localStorage.setItem('orgId', hotel.id);
-    localStorage.setItem('organization_Id', hotel.id);
-    localStorage.setItem('active-branch-id', hotel.id);
-    localStorage.setItem('hotelId', hotel.id);
-    
-    setUser({
-      id: `hotel-admin-${hotel.id}`,
-      email: hotel.adminEmail.toLowerCase(),
-      name: hotel.adminName || 'Hotel Admin',
-      role: 'hotel_admin',
-      hotelId: hotel.id,
-      organization_id: hotel.id,
-      createdAt: new Date().toISOString(),
-      mobile: hotel.mobile || '1234567890',
-      organizations: hotel.name,
-      organizationId: hotel.id,
-      bussinessType: 'Hotel',
-    });
-    
-    window.location.href = '/dashboard';
+    try {
+      toast({ title: "Authorizing Session", description: `Requesting impersonation token for ${hotel.name}...` });
+      
+      const response = await apiClient.post(`/accounts/manage-admins/${hotel.adminId}/impersonate/`);
+      const { token, user: adminUser } = response.data;
+      
+      // Clear previous keys
+      localStorage.removeItem('auth-token');
+      localStorage.removeItem('token');
+      localStorage.removeItem('organization_id');
+      localStorage.removeItem('active-org-id');
+      localStorage.removeItem('orgId');
+      localStorage.removeItem('organization_Id');
+      localStorage.removeItem('active-branch-id');
+      localStorage.removeItem('hotelId');
+      localStorage.removeItem('restaurantId');
+      
+      // Set target hotel admin keys
+      localStorage.setItem('auth-token', token);
+      localStorage.setItem('token', token);
+      localStorage.setItem('organization_id', hotel.id);
+      localStorage.setItem('active-org-id', hotel.id);
+      localStorage.setItem('orgId', hotel.id);
+      localStorage.setItem('organization_Id', hotel.id);
+      localStorage.setItem('active-branch-id', hotel.id);
+      localStorage.setItem('hotelId', hotel.id);
+      
+      setUser({
+        id: adminUser.id,
+        email: adminUser.email,
+        name: adminUser.name,
+        role: 'hotel_admin',
+        hotelId: hotel.id,
+        organization_id: hotel.id,
+        createdAt: adminUser.created_at,
+        mobile: adminUser.mobile || '',
+        organizations: hotel.name,
+        organizationId: hotel.id,
+        bussinessType: 'Hotel',
+      });
+      
+      toast({ title: "Success", description: "Impersonation session established. Redirecting..." });
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 800);
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: "Impersonation Failed", description: err.response?.data?.detail || "Could not authorize session.", variant: "destructive" });
+    }
   };
 
   const handleSuspend = async (id: string) => {
     if (!window.confirm('Are you sure you want to suspend this property?')) return;
-    setHotels(prev => prev.map(h => h.id === id ? { ...h, status: 'suspended' } : h));
-    toast({ title: "Property Suspended", description: "Hotel account suspended successfully." });
+    try {
+      await apiClient.patch(`/core/hotels/${id}/`, { status: 'inactive' });
+      toast({ title: "Property Suspended", description: "Hotel account suspended successfully." });
+      await fetchHotelsData();
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: "Failed to suspend property", description: err.response?.data?.detail || "An error occurred.", variant: "destructive" });
+    }
   };
 
   const handleSubmit = async () => {
-    if (!formState.name || !formState.email || !formState.address || !formState.state || !formState.password || !formState.adminName || !formState.phone_number || !formState.city || !formState.pincode) {
-      toast({ title: "Validation Error", description: "Please fill out all mandatory fields (*)", variant: "destructive" });
+    const missingFields: string[] = [];
+    if (!formState.name) missingFields.push("Hotel Name");
+    if (!formState.email) missingFields.push("Email Id");
+    if (!formState.address) missingFields.push("Address");
+    if (!formState.state) missingFields.push("State");
+    if (!isEditing && !formState.password) missingFields.push("Password");
+    if (!formState.adminName) missingFields.push("Owner Name");
+    if (!formState.phone_number) missingFields.push("Mobile");
+    if (!formState.city) missingFields.push("City");
+    if (!formState.pincode) missingFields.push("Zip Code");
+
+    if (missingFields.length > 0) {
+      toast({
+        title: "Validation Error",
+        description: `Please fill out all mandatory fields: ${missingFields.join(', ')}`,
+        variant: "destructive"
+      });
+      console.log("❌ Validation failed. Missing fields:", missingFields, "Current formState:", formState);
       return;
     }
 
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 500)); // Reduced delay
-    
-    const nextId = editingHotel 
-      ? editingHotel.id 
-      : (hotels.length > 0 ? (Math.max(...hotels.map(h => parseInt(h.id) || 0)) + 1).toString() : '1');
+    try {
+      const formData = new FormData();
+      formData.append('name', formState.name);
+      formData.append('address', formState.address);
+      formData.append('city', formState.city);
+      formData.append('state', formState.state);
+      formData.append('country', formState.country);
+      formData.append('pincode', formState.pincode);
+      formData.append('email', formState.email);
+      formData.append('mobile', formState.phone_number);
+      if (formState.gstNumber) formData.append('gst_number', formState.gstNumber);
+      if (formState.panNumber) formData.append('pan_number', formState.panNumber);
+      if (formState.aadharNumber) formData.append('aadhar_number', formState.aadharNumber);
 
-    const newHotel: Hotel = {
-      ...editingHotel,
-      id: nextId,
-      name: formState.name,
-      address: formState.address,
-      city: formState.city,
-      state: formState.state,
-      country: formState.country,
-      pincode: formState.pincode,
-      code: formState.code || `GP-${100 + parseInt(nextId)}`,
-      status: editingHotel ? editingHotel.status : 'active',
-      hotelsCount: editingHotel ? editingHotel.hotelsCount : 1,
-      staffCount: editingHotel ? editingHotel.staffCount : 0,
-      roomsCount: parseInt(formState.roomsCount) || 50,
-      amount: editingHotel ? editingHotel.amount : 0,
-      mobile: formState.phone_number,
-      adminEmail: formState.email,
-      email: formState.email,
-      adminName: formState.adminName,
-      plan: editingHotel ? editingHotel.plan : 'Growth',
-      joinedDate: editingHotel ? editingHotel.joinedDate : new Date().toISOString().split('T')[0],
-      endDate: editingHotel ? editingHotel.endDate : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      
-      // Save new fields
-      gstNumber: formState.gstNumber,
-      aadharNumber: formState.aadharNumber,
-      panNumber: formState.panNumber,
-      midFeature: editingHotel ? editingHotel.midFeature : false,
-      panCardFileName: filesState.panCard?.name,
-      aadharFrontFileName: filesState.aadharFront?.name,
-      aadharBackFileName: filesState.aadharBack?.name,
-      gstCertFileName: filesState.gstCert?.name,
-      policeVerFileName: filesState.policeVer?.name,
-      draCertFileName: filesState.draCert?.name,
-      udyamAadharFileName: filesState.udyamAadhar?.name,
-    } as Hotel;
+      if (isEditing && editingHotel) {
+        formData.append('code', formState.code || '');
+        if (filesState.panCard) formData.append('pan_card', filesState.panCard);
+        if (filesState.aadharFront) formData.append('aadhar_front', filesState.aadharFront);
+        if (filesState.aadharBack) formData.append('aadhar_back', filesState.aadharBack);
+        if (filesState.gstCert) formData.append('gst_cert', filesState.gstCert);
+        if (filesState.policeVer) formData.append('police_verification', filesState.policeVer);
+        if (filesState.draCert) formData.append('dra_cert', filesState.draCert);
+        if (filesState.udyamAadhar) formData.append('udyam_aadhar', filesState.udyamAadhar);
 
-    if (editingHotel) {
-      setHotels(prev => prev.map(h => h.id === editingHotel.id ? newHotel : h));
-      toast({ title: "Success", description: "Property details updated." });
-    } else {
-      setHotels(prev => [...prev, newHotel]);
-      toast({ title: "Success", description: "New property registered." });
+        await apiClient.patch(`/core/hotels/${editingHotel.id}/`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+
+        if (editingHotel.adminId) {
+          const userPayload = {
+            name: formState.adminName,
+            email: formState.email,
+            mobile: formState.phone_number,
+          };
+          await apiClient.patch(`/accounts/manage-admins/${editingHotel.adminId}/`, userPayload);
+        }
+
+        toast({ title: "Success", description: "Property details updated." });
+      } else {
+        const hotelCode = formState.code || (formState.name.toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 4) + '-' + Math.floor(1000 + Math.random() * 9000));
+        formData.append('code', hotelCode);
+        formData.append('status', 'active');
+        
+        if (filesState.panCard) formData.append('pan_card', filesState.panCard);
+        if (filesState.aadharFront) formData.append('aadhar_front', filesState.aadharFront);
+        if (filesState.aadharBack) formData.append('aadhar_back', filesState.aadharBack);
+        if (filesState.gstCert) formData.append('gst_cert', filesState.gstCert);
+        if (filesState.policeVer) formData.append('police_verification', filesState.policeVer);
+        if (filesState.draCert) formData.append('dra_cert', filesState.draCert);
+        if (filesState.udyamAadhar) formData.append('udyam_aadhar', filesState.udyamAadhar);
+
+        const hotelRes = await apiClient.post('/core/hotels/', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+        const createdHotel = hotelRes.data;
+
+        const userPayload = {
+          name: formState.adminName,
+          email: formState.email,
+          mobile: formState.phone_number,
+          password: formState.password,
+          hotel: createdHotel.id,
+          status: 'active'
+        };
+        
+        await apiClient.post('/accounts/manage-admins/', userPayload);
+        toast({ title: "Success", description: "New property registered." });
+      }
+
+      await fetchHotelsData();
+      setIsModalOpen(false);
+    } catch (err: any) {
+      console.error(err);
+      let errorMsg = "";
+      if (err.response?.data) {
+        if (typeof err.response.data === 'string') {
+          errorMsg = err.response.data;
+        } else if (err.response.data.detail) {
+          errorMsg = err.response.data.detail;
+        } else if (typeof err.response.data === 'object') {
+          errorMsg = Object.entries(err.response.data)
+            .map(([field, errors]) => {
+              const fieldName = field.charAt(0).toUpperCase() + field.slice(1).replace('_', ' ');
+              const errMsgs = Array.isArray(errors) ? errors.join(', ') : String(errors);
+              return `${fieldName}: ${errMsgs}`;
+            })
+            .join(' | ');
+        }
+      } else {
+        errorMsg = `${err.message || "An error occurred while saving the hotel data."} [Code: ${err.code || "N/A"}] [URL: ${err.config?.url || "N/A"}]`;
+      }
+      toast({ title: "Operation Failed", description: errorMsg, variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
     }
-    
-    setIsSubmitting(false);
-    setIsModalOpen(false);
   };
 
   const handlePrintReport = () => {
@@ -666,7 +822,7 @@ export default function Hotels() {
               {/* 5. Password */}
               <div className="grid grid-cols-12 gap-4 items-center">
                 <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Password<span className="text-red-500 ml-0.5">*</span>
+                  Password{!isEditing && <span className="text-red-500 ml-0.5">*</span>}
                 </label>
                 <div className="col-span-8">
                   <Input 
@@ -674,7 +830,8 @@ export default function Hotels() {
                     value={formState.password} 
                     onChange={(e) => handleChange('password', e.target.value)} 
                     className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                    placeholder="••••••••"
+                    placeholder={isEditing ? "Leave blank to keep same" : "Enter Password"}
+                    autoComplete="new-password"
                   />
                 </div>
               </div>
@@ -702,7 +859,7 @@ export default function Hotels() {
                   <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                     <input 
                       type="file" 
-                      accept=".png"
+                      accept="image/*"
                       className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                       onChange={(e) => handleFileChange('panCard', e.target.files?.[0] || null)}
                     />
@@ -719,7 +876,7 @@ export default function Hotels() {
                   <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                     <input 
                       type="file" 
-                      accept=".png"
+                      accept="image/*"
                       className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                       onChange={(e) => handleFileChange('aadharBack', e.target.files?.[0] || null)}
                     />
@@ -736,7 +893,7 @@ export default function Hotels() {
                   <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                     <input 
                       type="file" 
-                      accept=".png"
+                      accept="image/*"
                       className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                       onChange={(e) => handleFileChange('policeVer', e.target.files?.[0] || null)}
                     />
@@ -753,7 +910,7 @@ export default function Hotels() {
                   <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                     <input 
                       type="file" 
-                      accept=".png"
+                      accept="image/*"
                       className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                       onChange={(e) => handleFileChange('udyamAadhar', e.target.files?.[0] || null)}
                     />
@@ -857,7 +1014,7 @@ export default function Hotels() {
                   <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                     <input 
                       type="file" 
-                      accept=".png"
+                      accept="image/*"
                       className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                       onChange={(e) => handleFileChange('aadharFront', e.target.files?.[0] || null)}
                     />
@@ -874,7 +1031,7 @@ export default function Hotels() {
                   <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                     <input 
                       type="file" 
-                      accept=".png"
+                      accept="image/*"
                       className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                       onChange={(e) => handleFileChange('gstCert', e.target.files?.[0] || null)}
                     />
@@ -891,7 +1048,7 @@ export default function Hotels() {
                   <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                     <input 
                       type="file" 
-                      accept=".png"
+                      accept="image/*"
                       className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                       onChange={(e) => handleFileChange('draCert', e.target.files?.[0] || null)}
                     />
@@ -906,14 +1063,14 @@ export default function Hotels() {
             <Button 
               onClick={handleSubmit} 
               disabled={isSubmitting}
-              className="bg-[#6b7280] hover:bg-[#4b5563] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+              className="bg-[#1f2937] hover:bg-[#111827] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
             >
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
             </Button>
             <Button 
               onClick={() => setIsModalOpen(false)} 
               disabled={isSubmitting}
-              className="bg-[#1f2937] hover:bg-[#111827] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+              className="bg-[#6b7280] hover:bg-[#4b5563] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
             >
               Cancel
             </Button>
@@ -1267,6 +1424,17 @@ export default function Hotels() {
                           title={hotel.midFeature ? "Deactivate MID Feature" : "Activate MID Feature"} 
                           onClick={() => {
                             const newStatus = !hotel.midFeature;
+                            const localMidActive = localStorage.getItem('hms-mid-active-hotels');
+                            let midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
+                            if (newStatus) {
+                              if (!midActiveIds.includes(hotel.id)) {
+                                midActiveIds.push(hotel.id);
+                              }
+                            } else {
+                              midActiveIds = midActiveIds.filter((id: string) => id !== hotel.id);
+                            }
+                            localStorage.setItem('hms-mid-active-hotels', JSON.stringify(midActiveIds));
+
                             setHotels(prev => prev.map(h => h.id === hotel.id ? { ...h, midFeature: newStatus } : h));
                             toast({
                               title: newStatus ? "MID Feature Activated" : "MID Feature Deactivated",
@@ -1433,7 +1601,7 @@ export default function Hotels() {
                 {/* 5. Password */}
                 <div className="grid grid-cols-12 gap-4 items-center">
                   <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                    Password<span className="text-red-500 ml-0.5">*</span>
+                    Password{!isEditing && <span className="text-red-500 ml-0.5">*</span>}
                   </label>
                   <div className="col-span-8">
                     <Input 
@@ -1441,7 +1609,8 @@ export default function Hotels() {
                       value={formState.password} 
                       onChange={(e) => handleChange('password', e.target.value)} 
                       className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                      placeholder="••••••••"
+                      placeholder={isEditing ? "Leave blank to keep same" : "Enter Password"}
+                      autoComplete="new-password"
                     />
                   </div>
                 </div>
@@ -1469,7 +1638,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept=".png"
+                        accept="image/*"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('panCard', e.target.files?.[0] || null)}
                       />
@@ -1486,7 +1655,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept=".png"
+                        accept="image/*"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('aadharBack', e.target.files?.[0] || null)}
                       />
@@ -1503,7 +1672,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept=".png"
+                        accept="image/*"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('policeVer', e.target.files?.[0] || null)}
                       />
@@ -1520,7 +1689,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept=".png"
+                        accept="image/*"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('udyamAadhar', e.target.files?.[0] || null)}
                       />
@@ -1624,7 +1793,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept=".png"
+                        accept="image/*"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('aadharFront', e.target.files?.[0] || null)}
                       />
@@ -1641,7 +1810,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept=".png"
+                        accept="image/*"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('gstCert', e.target.files?.[0] || null)}
                       />
@@ -1658,7 +1827,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept=".png"
+                        accept="image/*"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('draCert', e.target.files?.[0] || null)}
                       />
@@ -1673,14 +1842,14 @@ export default function Hotels() {
               <Button 
                 onClick={handleSubmit} 
                 disabled={isSubmitting}
-                className="bg-[#6b7280] hover:bg-[#4b5563] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+                className="bg-[#1f2937] hover:bg-[#111827] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
               >
                 {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
               </Button>
               <Button 
                 onClick={() => setIsModalOpen(false)} 
                 disabled={isSubmitting}
-                className="bg-[#1f2937] hover:bg-[#111827] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+                className="bg-[#6b7280] hover:bg-[#4b5563] text-white font-bold rounded px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
               >
                 Cancel
               </Button>
@@ -1692,94 +1861,174 @@ export default function Hotels() {
       <ModalForm
         open={isDetailsModalOpen}
         onOpenChange={setIsDetailsModalOpen}
-        title="Asset Intelligence Report"
-        description="Comprehensive diagnostic data for the selected architectural node."
+        title="Hotel Profile & Verification"
+        description="Comprehensive overview of property parameters, verification credentials, and legal document nodes."
         onSubmit={() => setIsDetailsModalOpen(false)}
-        submitLabel="Terminate Session"
-        size="lg"
+        submitLabel="Close Profile"
+        size="xl"
       >
         {selectedHotel && (
-          <div className="space-y-8 animate-in fade-in zoom-in duration-300">
-            <div className="flex items-center gap-6 p-6 rounded-[2rem] bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/10 relative overflow-hidden">
+          <div className="space-y-6 animate-in fade-in zoom-in duration-300">
+            {/* Header Identity Card */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 border border-slate-800 relative overflow-hidden shadow-md">
                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-3xl rounded-full -mr-16 -mt-16" />
-               <div className="h-20 w-20 rounded-[1.5rem] bg-card border-2 border-primary/20 flex items-center justify-center shadow-2xl relative z-10">
-                  <Building2 className="h-10 w-10 text-primary" />
-               </div>
-               <div className="flex-1 relative z-10">
-                  <div className="flex items-center gap-3 mb-1">
-                    <h2 className="text-2xl font-black text-foreground tracking-tighter">{selectedHotel.name}</h2>
-                    <Badge className="bg-primary text-white font-black text-[9px] px-2 py-0.5 uppercase tracking-widest rounded-full">{selectedHotel.code}</Badge>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
-                    <span className="flex items-center gap-1.5 text-xs font-bold"><MapPin className="h-3 w-3" /> {selectedHotel.city}, {selectedHotel.state}</span>
-                    <span className="flex items-center gap-1.5 text-xs font-bold"><Mail className="h-3 w-3" /> {selectedHotel.email || selectedHotel.adminEmail || 'N/A'}</span>
-                    <span className="flex items-center gap-1.5 text-xs font-bold"><Phone className="h-3 w-3" /> {selectedHotel.mobile || 'N/A'}</span>
-                  </div>
-               </div>
-               <div className="text-right hidden sm:block">
-                  <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Operational Status</p>
-                  <StatusBadge status={selectedHotel.status} />
-               </div>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-               {[
-                 { label: 'Platform Tier', value: selectedHotel.plan || 'N/A', icon: LayoutDashboard, color: 'text-blue-500', bg: 'bg-blue-50' },
-                 { label: 'Network Assets', value: `${selectedHotel.hotelsCount} Branches`, icon: Building2, color: 'text-purple-500', bg: 'bg-purple-50' },
-                 { label: 'Personnel', value: `${selectedHotel.staffCount} Active`, icon: UsersIcon, color: 'text-amber-500', bg: 'bg-amber-50' },
-                 { label: 'Node Launch', value: selectedHotel.joinedDate || 'N/A', icon: Calendar, color: 'text-emerald-500', bg: 'bg-emerald-50' },
-               ].map((stat, i) => (
-                 <div key={i} className="p-4 rounded-2xl border border-slate-100 bg-white hover:bg-card transition-all group">
-                    <div className={cn("h-8 w-8 rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform", stat.bg, stat.color)}>
-                      <stat.icon className="h-4 w-4" />
-                    </div>
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">{stat.label}</p>
-                    <p className="text-sm font-black text-foreground">{stat.value}</p>
+               <div className="flex items-center gap-4 relative z-10">
+                 <div className="h-14 w-14 rounded-xl bg-white/10 flex items-center justify-center border border-white/20 shadow-inner">
+                    <Building2 className="h-8 w-8 text-amber-500" />
                  </div>
-               ))}
+                 <div>
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                      <h2 className="text-xl font-bold text-white tracking-tight">{selectedHotel.name}</h2>
+                      <Badge className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[9px] px-2 py-0.5 uppercase tracking-wider rounded-md">{selectedHotel.code}</Badge>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-400 text-xs font-semibold">
+                      <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-slate-500" /> {selectedHotel.city}, {selectedHotel.state}</span>
+                      <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 text-slate-500" /> Joined: {selectedHotel.joinedDate || 'N/A'}</span>
+                    </div>
+                 </div>
+               </div>
+               <div className="flex items-center gap-3 self-start sm:self-center relative z-10">
+                  <span className={cn(
+                    "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider",
+                    selectedHotel.status === 'active' 
+                      ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" 
+                      : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                  )}>
+                    {selectedHotel.status === 'active' ? 'Active' : 'Inactive'}
+                  </span>
+               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-               <Card className="border-none shadow-none bg-white rounded-[1.5rem] p-6">
-                  <div className="flex items-center gap-2 mb-4">
+            {/* Content Grid: Info columns on left, Documents gallery on right */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              {/* Left Side: Text-based parameters */}
+              <div className="lg:col-span-5 space-y-6">
+                
+                {/* Profile & Location Info */}
+                <Card className="border border-slate-100 shadow-sm bg-white rounded-xl p-5">
+                  <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
+                    <UsersIcon className="h-4 w-4 text-primary" />
+                    <h4 className="font-extrabold text-sm text-slate-800 uppercase tracking-wider">Property & Owner Info</h4>
+                  </div>
+                  <div className="space-y-3.5">
+                    <div className="flex flex-col">
+                       <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Owner / Admin Name</span>
+                       <span className="text-sm font-bold text-slate-800">{selectedHotel.adminName || 'N/A'}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Email Address</span>
+                       <span className="text-sm font-bold text-slate-800 break-all">{selectedHotel.email || selectedHotel.adminEmail || 'N/A'}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Mobile Number</span>
+                       <span className="text-sm font-bold text-slate-800">{selectedHotel.mobile || 'N/A'}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Full Address</span>
+                       <span className="text-xs font-semibold text-slate-600">
+                         {selectedHotel.address || 'N/A'}<br/>
+                         {selectedHotel.city}, {selectedHotel.state}, {selectedHotel.country} - {selectedHotel.pincode}
+                       </span>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Verification IDs */}
+                <Card className="border border-slate-100 shadow-sm bg-white rounded-xl p-5">
+                  <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
                     <ShieldCheck className="h-4 w-4 text-primary" />
-                    <h4 className="font-black text-xs uppercase tracking-wider">Security Profile</h4>
+                    <h4 className="font-extrabold text-sm text-slate-800 uppercase tracking-wider">Government IDs</h4>
                   </div>
                   <div className="space-y-3">
-                    <div className="flex justify-between items-center py-2 border-b border-white/5">
-                       <span className="text-xs text-slate-400 font-bold">Authentication Mode</span>
-                       <span className="text-xs font-black text-foreground">OAuth 2.0 / JWT</span>
+                    <div className="flex justify-between items-center py-1.5 border-b border-slate-50">
+                       <span className="text-xs text-slate-500 font-semibold">GST Number</span>
+                       <span className="text-xs font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded font-mono">{selectedHotel.gstNumber || 'N/A'}</span>
                     </div>
-                    <div className="flex justify-between items-center py-2 border-b border-white/5">
-                       <span className="text-xs text-slate-400 font-bold">Encryption Level</span>
-                       <span className="text-xs font-black text-foreground">AES-256-GCM</span>
+                    <div className="flex justify-between items-center py-1.5 border-b border-slate-50">
+                       <span className="text-xs text-slate-500 font-semibold">PAN Card Number</span>
+                       <span className="text-xs font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded font-mono">{selectedHotel.panNumber || 'N/A'}</span>
                     </div>
-                    <div className="flex justify-between items-center py-2">
-                       <span className="text-xs text-slate-400 font-bold">API Access</span>
-                       <Badge variant="outline" className="text-[9px] font-black text-emerald-500 border-emerald-500/20 bg-emerald-500/5">ENABLED</Badge>
+                    <div className="flex justify-between items-center py-1.5">
+                       <span className="text-xs text-slate-500 font-semibold">Aadhar Card Number</span>
+                       <span className="text-xs font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded font-mono">{selectedHotel.aadharNumber || 'N/A'}</span>
                     </div>
                   </div>
-               </Card>
-               <Card className="border-none shadow-none bg-white rounded-[1.5rem] p-6">
-                  <div className="flex items-center gap-2 mb-4">
+                </Card>
+
+                {/* Subscription Tier Info */}
+                <Card className="border border-slate-100 shadow-sm bg-white rounded-xl p-5">
+                  <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
                     <IndianRupee className="h-4 w-4 text-primary" />
-                    <h4 className="font-black text-xs uppercase tracking-wider">Fiscal Node Data</h4>
+                    <h4 className="font-extrabold text-sm text-slate-800 uppercase tracking-wider">Subscription Node</h4>
                   </div>
                   <div className="space-y-3">
-                    <div className="flex justify-between items-center py-2 border-b border-white/5">
-                       <span className="text-xs text-slate-400 font-bold">LTV Contribution</span>
-                       <span className="text-xs font-black text-foreground">₹ {selectedHotel.amount.toLocaleString()}</span>
+                    <div className="flex justify-between items-center py-1.5 border-b border-slate-50">
+                       <span className="text-xs text-slate-500 font-semibold">Current Plan</span>
+                       <span className="text-xs font-bold text-primary uppercase tracking-wider">{selectedHotel.plan || 'Growth'}</span>
                     </div>
-                    <div className="flex justify-between items-center py-2 border-b border-white/5">
-                       <span className="text-xs text-slate-400 font-bold">Billing Cycle</span>
-                       <span className="text-xs font-black text-foreground">Quarterly (NET-15)</span>
+                    <div className="flex justify-between items-center py-1.5 border-b border-slate-50">
+                       <span className="text-xs text-slate-500 font-semibold">LTV Contribution</span>
+                       <span className="text-xs font-extrabold text-slate-800">₹ {selectedHotel.amount?.toLocaleString() || 0}</span>
                     </div>
-                    <div className="flex justify-between items-center py-2">
-                       <span className="text-xs text-slate-400 font-bold">Last Invoice</span>
-                       <span className="text-xs font-black text-emerald-500">PAID (INV-992)</span>
+                    <div className="flex justify-between items-center py-1.5">
+                       <span className="text-xs text-slate-500 font-semibold">End Date</span>
+                       <span className="text-xs font-bold text-slate-700">
+                         {selectedHotel.endDate ? new Date(selectedHotel.endDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'N/A'}
+                       </span>
                     </div>
                   </div>
-               </Card>
+                </Card>
+              </div>
+
+              {/* Right Side: Documents Gallery */}
+              <div className="lg:col-span-7">
+                <Card className="border border-slate-100 shadow-sm bg-white rounded-xl p-5 h-full flex flex-col">
+                  <div className="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
+                    <Building2 className="h-4 w-4 text-primary" />
+                    <h4 className="font-extrabold text-sm text-slate-800 uppercase tracking-wider">Verification Documents</h4>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 overflow-y-auto max-h-[500px] pr-1">
+                     {[
+                       { name: 'PAN Card', url: selectedHotel.panCardUrl },
+                       { name: 'Aadhar Front', url: selectedHotel.aadharFrontUrl },
+                       { name: 'Aadhar Back', url: selectedHotel.aadharBackUrl },
+                       { name: 'GST Certificate', url: selectedHotel.gstCertUrl },
+                       { name: 'Police Verification', url: selectedHotel.policeVerUrl },
+                       { name: 'DRDA Certificate', url: selectedHotel.draCertUrl },
+                       { name: 'UDYAM AADHAR', url: selectedHotel.udyamAadharUrl },
+                     ].map((doc, idx) => (
+                       <div key={idx} className="flex flex-col p-3 rounded-xl bg-slate-50/50 border border-slate-100 hover:border-primary/20 hover:bg-slate-50 transition-all shadow-sm">
+                         <span className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-2 text-left truncate w-full" title={doc.name}>
+                           {doc.name}
+                         </span>
+                         {doc.url ? (
+                           <div className="relative group block w-full aspect-[4/3] rounded-lg overflow-hidden bg-slate-200 border border-slate-200">
+                             <img 
+                               src={doc.url} 
+                               alt={doc.name} 
+                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 cursor-pointer"
+                               onClick={() => window.open(doc.url, '_blank')}
+                             />
+                             <div 
+                               className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer"
+                               onClick={() => window.open(doc.url, '_blank')}
+                             >
+                               <span className="text-white text-[10px] font-bold uppercase tracking-wider bg-black/60 px-3 py-1.5 rounded-lg border border-white/20">View Full Image</span>
+                             </div>
+                           </div>
+                         ) : (
+                           <div className="flex flex-col items-center justify-center w-full aspect-[4/3] rounded-lg border border-dashed border-slate-200 bg-slate-50 text-slate-400">
+                             <Ban className="h-6 w-6 mb-1 text-slate-300" />
+                             <span className="text-[10px] font-bold uppercase tracking-wider">Not Uploaded</span>
+                           </div>
+                         )}
+                       </div>
+                     ))}
+                  </div>
+                </Card>
+              </div>
+
             </div>
           </div>
         )}

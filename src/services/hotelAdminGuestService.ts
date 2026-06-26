@@ -1,25 +1,26 @@
 import { Guest } from '@/types';
-import { mockGuests } from '@/data/mockData';
+import apiClient from '@/api/client';
 
-export const getGuests = async (): Promise<Guest[]> => {
-  return Promise.resolve(mockGuests);
+export const getGuests = async (params?: any): Promise<Guest[]> => {
+  const response = await apiClient.get('/pms/guests/', { params });
+  return response.data;
 };
 
 export const getGuestById = async (id: string): Promise<Guest> => {
-  const guest = mockGuests.find(g => g.id === id) || mockGuests[0];
-  return Promise.resolve(guest);
+  const response = await apiClient.get(`/pms/guests/${id}/`);
+  return response.data;
 };
 
 export const createGuest = async (data: Partial<Guest>): Promise<Guest> => {
-  const newGuest = { ...mockGuests[0], ...data, id: `guest-${Math.random().toString(36).substr(2, 9)}` };
-  return Promise.resolve(newGuest as Guest);
+  const response = await apiClient.post('/pms/guests/', data);
+  return response.data;
 };
 
 export const updateGuest = async (id: string, data: Partial<Guest>): Promise<Guest> => {
-  const guest = mockGuests.find(g => g.id === id) || mockGuests[0];
-  return Promise.resolve({ ...guest, ...data });
+  const response = await apiClient.patch(`/pms/guests/${id}/`, data);
+  return response.data;
 };
 
 export const deleteGuest = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  await apiClient.delete(`/pms/guests/${id}/`);
 };

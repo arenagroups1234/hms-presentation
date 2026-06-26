@@ -26,7 +26,7 @@ export const useAuthStore = create<AuthState>()(
       // 🔥 LOGIN FUNCTION
       login: async (email: string, password: string) => {
         set({ isLoading: true });
-        const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true' || !import.meta.env.VITE_API_BASE_URL;
+        const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
         // 🛠️ MOCK LOGIN FOR DEVELOPMENT
         const mockUsers: Record<string, any> = {
@@ -51,7 +51,7 @@ export const useAuthStore = create<AuthState>()(
           };
         }
 
-        if ((password === 'admin123' || USE_MOCK) && mock) {
+        if (USE_MOCK && mock) {
           const user: User = {
             id: mock.id,
             email: email.toLowerCase(),
@@ -214,7 +214,7 @@ export const useAuthStore = create<AuthState>()(
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Token ${token}`,
+              Authorization: `Bearer ${token}`,
             },
           }).catch(() => {});
         }

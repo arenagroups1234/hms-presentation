@@ -1,4 +1,5 @@
-import { mockRoles, mockHotels } from '@/data/mockData';
+import { createHotel } from './hotelService';
+import { createUser } from './userService';
 
 export interface PropertyAdminData {
   name: string;
@@ -21,39 +22,43 @@ export const registerPropertyWithAdmin = async (
   propertyData: PropertyData,
   adminData: PropertyAdminData
 ) => {
-  // Simulate property creation
-  const propertyId = `prop-${Math.random().toString(36).substr(2, 9)}`;
-  const property = {
-    id: propertyId,
-    ...propertyData,
-    code: propertyData.name.substring(0, 3).toUpperCase() + '-MOCK',
-    organization: 'org-1'
-  };
-
-  // Simulate user creation
-  const userId = `user-${Math.random().toString(36).substr(2, 9)}`;
-  const user = {
-    id: userId,
+  // 1. Create the hotel branch (property)
+  const hotelCode = propertyData.name.replace(/[^a-zA-Z]/g, '').substring(0, 4).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900);
+  
+  const hotel = await createHotel({
+    name: propertyData.name,
+    address: propertyData.address,
+    city: propertyData.city,
+    state: propertyData.state,
+    country: propertyData.country,
+    pincode: propertyData.pincode,
+    code: hotelCode,
+    is_active: true,
+    organization: 'org-1',
     email: adminData.email,
+    phone_number: adminData.mobile
+  });
+
+  // 2. Create the associated Admin User for this hotel
+  const user = await createUser({
     name: adminData.name,
+    email: adminData.email,
     mobile: adminData.mobile,
-    role: type === 'hotel' ? 'role-1' : 'role-2' // Mock role IDs
-  };
+    password: adminData.password || 'admin123',
+    hotel: hotel.id,
+    status: 'active'
+  });
 
-  // Simulate staff creation
-  const staffId = `staff-${Math.random().toString(36).substr(2, 9)}`;
-  const staff = {
-    id: staffId,
-    user: userId,
-    role: user.role,
-    joining_date: new Date().toISOString().split('T')[0],
-    staff_code: 'STF-MOCK',
-    organization: 'org-1'
-  };
-
+  // 3. Return aligned structures
   return {
-    property,
-    user,
-    staff
+    property: hotel,
+    user: user,
+    staff: {
+      id: `mock-staff-${hotel.id}`,
+      user: user.id,
+      role: type === 'hotel' ? 'hotel_admin' : 'restaurant_admin',
+      joining_date: new Date().toISOString().split('T')[0],
+      staff_code: 'STF-ADMIN'
+    }
   };
 };

@@ -57,11 +57,15 @@ const SuitesPage = () => {
   });
 
   const handleAddOpen = () => {
+    if (roomTypes.length === 0) {
+      toast({ title: 'Room Types Missing', description: 'No room types found for your hotel. Please create room types first.', variant: 'destructive' });
+      return;
+    }
     setSelectedRoom(null);
     const suiteType = roomTypes.find(t => SUITE_TYPES.includes(t.id));
     setFormState({
       room_number: '',
-      floor: '4', // Suites are usually on higher floors
+      floor: '4',
       room_type: suiteType?.id || SUITE_TYPES[0],
       status: 'available',
       is_smoking: 'false',
@@ -78,9 +82,9 @@ const SuitesPage = () => {
       room_number: room.room_number,
       floor: String(room.floor),
       room_type: room.room_type,
-      status: room.status,
+      status: room.status?.toLowerCase() ?? 'available',
       is_smoking: String(room.is_smoking),
-      is_active: String(room.is_active),
+      is_active: String((room as any).is_active ?? true),
       remarks: room.remarks || '',
       price_per_night: String(room.price_per_night || room.room_type_detail?.base_price || '0'),
     });
@@ -145,7 +149,6 @@ const SuitesPage = () => {
     setIsSubmitting(true);
     try {
       const selectedType = roomTypes.find(t => t.id === formState.room_type) || roomTypes[0];
-      const parsedPrice = parseFloat(formState.price_per_night) || parseFloat(selectedType?.base_price) || 0;
       
       const statusMap: Record<string, string> = {
         available: 'Available',
@@ -155,18 +158,14 @@ const SuitesPage = () => {
         reserved: 'Reserved',
       };
 
-      const roomPayload: Partial<Room> = {
+      // Only send fields the backend Room model accepts
+      const roomPayload: any = {
         room_number: formState.room_number.trim(),
         floor: parseInt(formState.floor) || 1,
         room_type: formState.room_type,
-        status: formState.status as Room['status'],
-        calculated_status: statusMap[formState.status] || 'Available',
+        status: statusMap[formState.status] || 'Available',
         is_smoking: formState.is_smoking === 'true',
-        is_active: formState.is_active === 'true',
-        remarks: formState.remarks,
-        price_per_night: parsedPrice,
-        room_type_detail: selectedType,
-        amenities: selectedType?.amenities?.map(a => a.name) || [],
+        remarks: formState.remarks || '',
       };
 
       if (selectedRoom) {
@@ -183,9 +182,11 @@ const SuitesPage = () => {
         setIsQRModalOpen(true);
       }
       setIsAddEditModalOpen(false);
-    } catch (error) {
-      console.error(error);
-      toast({ title: 'Operation Failed', description: 'Something went wrong.', variant: 'destructive' });
+    } catch (error: any) {
+      const msg = error?.response?.data
+        ? Object.entries(error.response.data).map(([k, v]) => `${k}: ${v}`).join(' | ')
+        : 'Something went wrong.';
+      toast({ title: 'Operation Failed', description: msg, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -195,12 +196,17 @@ const SuitesPage = () => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [roomsData, typesData] = await Promise.all([
+        const [roomsRes, typesRes] = await Promise.all([
           getRooms(),
           getRoomTypes()
         ]);
-        setRooms(roomsData);
+        const roomsData = Array.isArray(roomsRes) ? roomsRes : (roomsRes as any)?.results ?? [];
+        const typesData = Array.isArray(typesRes) ? typesRes : (typesRes as any)?.results ?? [];
+        setRooms(roomsData.map((r: any) => ({ ...r, status: r.status?.toLowerCase() ?? 'available' })));
         setRoomTypes(typesData);
+      } catch (err: any) {
+        const msg = err?.response?.data?.detail || 'Could not load rooms.';
+        toast({ title: 'Failed to load data', description: msg, variant: 'destructive' });
       } finally {
         setLoading(false);
       }
@@ -325,11 +331,9 @@ const SuitesPage = () => {
         <PageHeader 
           title="Suite Rooms" 
           description="Manage and monitor executive and presidential suites with high-tier services."
-          icon={Building2}
-          className="p-0 border-none bg-transparent"
         />
         <div className="flex flex-wrap gap-4">
-          <Button className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl  rounded-2xl transition-all active:scale-[0.98]"   onClick={() => navigate("/add-suite-room")}>
+          <Button className="h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-lg font-black shadow-xl  rounded-2xl transition-all active:scale-[0.98]" onClick={handleAddOpen}>
             <Plus className="w-6 h-6 mr-2" /> Add Room
           </Button>
           <Button variant="outline" className="h-10 px-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all dark:text-slate-200 dark:hover:text-emerald-400" onClick={handleExport}>
@@ -408,55 +412,6 @@ const SuitesPage = () => {
                   data={filteredRooms}
                   searchPlaceholder="Live filtering..."
                 />
-            </CardContent>
-         </Card>
-      </div>
-
-      {/* Intelligence Module */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-         <Card className="border-none shadow-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-[.5rem] overflow-hidden group">
-            <CardContent className="p-10 relative">
-               <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-500"><TrendingUp className="w-32 h-32" /></div>
-               <div className="flex items-center gap-3 mb-8">
-                  <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-md border border-white/10"><BarChart3 className="w-6 h-6 text-blue-400" /></div>
-                  <div>
-                     <h4 className="font-black text-lg uppercase tracking-tighter">Suite Revenue</h4>
-                     <p className="text-xs text-slate-400 font-bold tracking-widest">NEXT 24 HOURS</p>
-                  </div>
-               </div>
-               <div className="space-y-6">
-                  <div className="flex justify-between items-end">
-                     <div className="space-y-1">
-                        <span className="text-4xl font-black italic">₹1,05,000</span>
-                        <p className="text-[10px] font-black text-emerald-400 uppercase tracking-widest flex items-center gap-1">
-                           <ArrowUpRight className="w-3 h-3" /> 22% Above Average
-                        </p>
-                     </div>
-                     <div className="text-right">
-                        <span className="text-xs font-black text-slate-400 block uppercase mb-1">Suite ADR</span>
-                        <span className="text-xl font-bold">₹22,500</span>
-                     </div>
-                  </div>
-               </div>
-            </CardContent>
-         </Card>
-
-         <Card className="border-none shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-[.5rem] overflow-hidden group">
-            <CardContent className="p-10 flex flex-col justify-between h-full">
-               <div className="flex items-center justify-between mb-8">
-                  <div className="flex items-center gap-3">
-                     <div className="p-3 bg-indigo-50 dark:bg-indigo-950/50 rounded-2xl"><Info className="w-6 h-6 text-indigo-600 dark:text-indigo-400" /></div>
-                     <h4 className="font-black text-lg text-slate-800 dark:text-slate-100 uppercase tracking-tighter">Premium Alert</h4>
-                  </div>
-                  <Badge className="bg-indigo-100 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border-none px-3 font-black text-[10px]">VIP STATUS</Badge>
-               </div>
-               <div className="space-y-4">
-                  <div className="p-4 bg-slate-50 dark:bg-slate-950/50 rounded-2xl border-2 border-white dark:border-slate-800 shadow-sm flex items-center gap-4 group-hover:bg-slate-100 dark:group-hover:bg-slate-900 transition-colors">
-                     <div className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
-                     <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Room 501 Presidential Suite: Butler service requested for 8:00 PM dinner.</p>
-                  </div>
-               </div>
-               <Button variant="link" className="text-indigo-600 dark:text-indigo-400 font-black uppercase text-[10px] tracking-widest mt-6 p-0 h-auto">View Premium Dashboard <ChevronRight className="w-3 h-3 ml-1" /></Button>
             </CardContent>
          </Card>
       </div>

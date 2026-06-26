@@ -1,29 +1,31 @@
 import { User } from '@/types';
-import { mockHotelAdmins } from '@/data/mockData';
+import apiClient from '@/api/client';
 
 export const getUsers = async (): Promise<User[]> => {
-  return Promise.resolve(mockHotelAdmins);
+  const response = await apiClient.get('/accounts/manage-admins/');
+  return response.data;
 };
 
 export const getUserById = async (id: string): Promise<User> => {
-  const user = mockHotelAdmins.find(u => u.id === id) || mockHotelAdmins[0];
-  return Promise.resolve(user);
+  const response = await apiClient.get(`/accounts/manage-admins/${id}/`);
+  return response.data;
 };
 
 export const createUser = async (data: Partial<User>): Promise<User> => {
-  const newUser = { ...mockHotelAdmins[0], ...data, id: `user-${Math.random().toString(36).substr(2, 9)}` };
-  return Promise.resolve(newUser as User);
+  const response = await apiClient.post('/accounts/manage-admins/', data);
+  return response.data;
 };
 
 export const getCurrentUser = async (): Promise<User> => {
-  return Promise.resolve(mockHotelAdmins[0]);
+  const response = await apiClient.get('/accounts/profile/');
+  return response.data;
 };
 
 export const updateUser = async (id: string, data: Partial<User>): Promise<User> => {
-  const user = mockHotelAdmins.find(u => u.id === id) || mockHotelAdmins[0];
-  return Promise.resolve({ ...user, ...data });
+  const response = await apiClient.patch(`/accounts/manage-admins/${id}/`, data);
+  return response.data;
 };
 
 export const deleteUser = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  await apiClient.delete(`/accounts/manage-admins/${id}/`);
 };

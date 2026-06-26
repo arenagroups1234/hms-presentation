@@ -5,7 +5,7 @@ import * as mockData from '@/data/mockData';
 const BASE_URL =
   (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '') + '/api';
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true' || !import.meta.env.VITE_API_BASE_URL;
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 // ✅ Axios instance
 export const apiClient = axios.create({
@@ -26,7 +26,30 @@ if (USE_MOCK) {
     let data: any = null;
 
     // SuperAdmin Mock Endpoints
-    if (url.includes('/superadmin/subscription-plans/')) {
+    if (url.includes('/support/inquiries/')) {
+      if (config.method === 'post') {
+        const payload = JSON.parse(config.data || '{}');
+        const newInquiry = {
+          id: `inq-${Math.random().toString(36).substr(2, 9)}`,
+          fullName: payload.fullName || 'Anonymous User',
+          hotelName: payload.hotelName || 'No Property',
+          email: payload.email || 'no-email@example.com',
+          message: payload.message || '',
+          created_at: new Date().toISOString()
+        };
+        const localInquiries = localStorage.getItem('hms-landing-inquiries');
+        const inquiries = localInquiries ? JSON.parse(localInquiries) : [];
+        inquiries.unshift(newInquiry);
+        localStorage.setItem('hms-landing-inquiries', JSON.stringify(inquiries));
+        data = newInquiry;
+      } else {
+        const localInquiries = localStorage.getItem('hms-landing-inquiries');
+        data = localInquiries ? JSON.parse(localInquiries) : [
+          { id: 'inq-1', fullName: 'Ramesh Patel', hotelName: 'Royal Palace', email: 'ramesh@royalpalace.com', message: 'I want a quote for 25 rooms POS plan.', created_at: new Date().toISOString() },
+          { id: 'inq-2', fullName: 'Sophia Loren', hotelName: 'Paradise Suites', email: 'sophia@paradise.com', message: 'Do you support multi-currency invoices?', created_at: new Date().toISOString() }
+        ];
+      }
+    } else if (url.includes('/superadmin/subscription-plans/')) {
       data = mockData.mockSubscriptionPlans;
     } else if (url.includes('/superadmin/available-options/')) {
       data = {
@@ -128,7 +151,7 @@ apiClient.interceptors.request.use(
     const orgId = localStorage.getItem('organization_id') || localStorage.getItem('active-org-id');
     const branchId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
 
-    if (token) config.headers.Authorization = `Token ${token}`;
+    if (token) config.headers.Authorization = `Bearer ${token}`;
     if (orgId) config.headers['X-Organization-Id'] = String(orgId);
     if (branchId) config.headers['X-Hotel-Id'] = String(branchId);
 

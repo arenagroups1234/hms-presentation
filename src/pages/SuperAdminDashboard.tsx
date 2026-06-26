@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils';
 import PlanManagement, { Plan } from '@/components/plans/PlanManagement';
 import HotelReviewModal from '@/components/hotels/HotelReviewModal';
 import { useToast } from '@/hooks/use-toast';
+import { getSuperAdminDashboard } from '@/services/dashboardService';
+import apiClient from '@/api/client';
 
 import {
   Select,
@@ -167,118 +169,79 @@ export default function SuperAdminDashboard() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
+  const [chartData, setChartData] = useState<any[]>([]);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [activities, setActivities] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshOffset, setRefreshOffset] = useState({ hotels: 0, admins: 0, revenue: 0 });
   const navigate = useNavigate();
   const { toast } = useToast();
 
   const getChartData = () => {
-    if (dateRange === 'today') {
-      return [
-        { month: '09:00 AM', revenue: 15000, bookings: 5 },
-        { month: '12:00 PM', revenue: 35000, bookings: 12 },
-        { month: '03:00 PM', revenue: 22000, bookings: 8 },
-        { month: '06:00 PM', revenue: 48000, bookings: 18 },
-        { month: '09:00 PM', revenue: 65000, bookings: 25 },
-      ];
-    }
-    if (dateRange === 'last7days') {
-      return [
-        { month: 'Mon', revenue: 350000, bookings: 120 },
-        { month: 'Tue', revenue: 420000, bookings: 140 },
-        { month: 'Wed', revenue: 380000, bookings: 130 },
-        { month: 'Thu', revenue: 460000, bookings: 160 },
-        { month: 'Fri', revenue: 520000, bookings: 190 },
-        { month: 'Sat', revenue: 680000, bookings: 240 },
-        { month: 'Sun', revenue: 600000, bookings: 210 },
-      ];
-    }
-    if (dateRange === 'thisMonth') {
-      return [
-        { month: 'Week 1', revenue: 850000 + (refreshOffset.revenue / 4), bookings: 290 },
-        { month: 'Week 2', revenue: 980000 + (refreshOffset.revenue / 4), bookings: 340 },
-        { month: 'Week 3', revenue: 1120000 + (refreshOffset.revenue / 4), bookings: 390 },
-        { month: 'Week 4', revenue: 1295000 + (refreshOffset.revenue / 4), bookings: 430 },
-      ];
-    }
-    // last30days
-    return [
-      { month: 'Days 1-5', revenue: 620000 + (refreshOffset.revenue / 6), bookings: 210 },
-      { month: 'Days 6-10', revenue: 750000 + (refreshOffset.revenue / 6), bookings: 250 },
-      { month: 'Days 11-15', revenue: 690000 + (refreshOffset.revenue / 6), bookings: 230 },
-      { month: 'Days 16-20', revenue: 820000 + (refreshOffset.revenue / 6), bookings: 280 },
-      { month: 'Days 21-25', revenue: 950000 + (refreshOffset.revenue / 6), bookings: 320 },
-      { month: 'Days 26-30', revenue: 1120000 + (refreshOffset.revenue / 6), bookings: 380 },
-    ];
+    return chartData || [];
   };
 
-  // 🔥 MOCKED DATA FETCH WITH DYNAMIC DATE RANGE
+  // 🔥 DATA FETCH FROM BACKEND API
   const fetchData = useCallback(async (range = dateRange, isSilent = false) => {
     if (!isSilent) setLoading(true);
     try {
-      let mockData: DashboardData;
-      if (range === 'today') {
-        mockData = {
-          total_hotels: 3 + refreshOffset.hotels,
-          total_hotel_admins: 4 + refreshOffset.admins,
-          total_inactive_users: 1,
-          total_subscription_plans: 3,
-          total_revenue: (85400 + refreshOffset.revenue).toLocaleString('en-IN'),
-          hotel_growth_rate: 1.2,
-          revenue_growth_rate: 4.8,
-          hotel_admin_growth_rate: 2.1,
-          plan_growth_rate: 0,
-          inactive_user_growth_rate: 0
-        };
-      } else if (range === 'last7days') {
-        mockData = {
-          total_hotels: 24 + refreshOffset.hotels,
-          total_hotel_admins: 28 + refreshOffset.admins,
-          total_inactive_users: 3,
-          total_subscription_plans: 3,
-          total_revenue: (892000 + refreshOffset.revenue).toLocaleString('en-IN'),
-          hotel_growth_rate: 4.5,
-          revenue_growth_rate: 9.2,
-          hotel_admin_growth_rate: 6.0,
-          plan_growth_rate: 0,
-          inactive_user_growth_rate: -2.4
-        };
-      } else if (range === 'thisMonth') {
-        mockData = {
-          total_hotels: 112 + refreshOffset.hotels,
-          total_hotel_admins: 120 + refreshOffset.admins,
-          total_inactive_users: 8,
-          total_subscription_plans: 3,
-          total_revenue: (3245000 + refreshOffset.revenue).toLocaleString('en-IN'),
-          hotel_growth_rate: 7.1,
-          revenue_growth_rate: 12.4,
-          hotel_admin_growth_rate: 8.9,
-          plan_growth_rate: 0,
-          inactive_user_growth_rate: -4.1
-        };
-      } else {
-        mockData = {
-          total_hotels: 156 + refreshOffset.hotels,
-          total_hotel_admins: 168 + refreshOffset.admins,
-          total_inactive_users: 14,
-          total_subscription_plans: 3,
-          total_revenue: (4528000 + refreshOffset.revenue).toLocaleString('en-IN'),
-          hotel_growth_rate: 8.4,
-          revenue_growth_rate: 15.8,
-          hotel_admin_growth_rate: 10.2,
-          plan_growth_rate: 0,
-          inactive_user_growth_rate: -5.2
-        };
+      const responseData = await getSuperAdminDashboard();
+      
+      const metrics = responseData?.superadmin_metrics || {
+        total_hotels: 0,
+        total_hotel_admins: 0,
+        total_inactive_users: 0,
+        total_subscription_plans: 0,
+        total_revenue: 0
+      };
+
+      const dashboardData: DashboardData = {
+        total_hotels: metrics.total_hotels,
+        total_hotel_admins: metrics.total_hotel_admins,
+        total_inactive_users: metrics.total_inactive_users,
+        total_subscription_plans: metrics.total_subscription_plans,
+        total_revenue: metrics.total_revenue.toLocaleString('en-IN'),
+        hotel_growth_rate: 0,
+        revenue_growth_rate: 0,
+        hotel_admin_growth_rate: 0,
+        plan_growth_rate: 0,
+        inactive_user_growth_rate: 0
+      };
+
+      setActivities([]);
+      setChartData([]); // Default empty
+      
+      if (responseData?.revenue_overview && responseData.revenue_overview.length > 0) {
+        setChartData(responseData.revenue_overview);
       }
       
-      setData(mockData);
+      try {
+        const notifsResponse = await apiClient.get('/communication/notifications/');
+        if (notifsResponse.data && Array.isArray(notifsResponse.data)) {
+          const mappedAlerts = notifsResponse.data.map((n: any) => ({
+            id: String(n.id),
+            type: 'subscription' as const,
+            message: n.title + ': ' + n.message,
+            severity: (n.level === 'warning' ? 'medium' : n.level === 'danger' ? 'high' : 'low') as any,
+            timestamp: n.created_at || new Date().toISOString(),
+            hotelName: n.hotel_name || undefined
+          }));
+          setAlerts(mappedAlerts);
+        } else {
+          setAlerts([]);
+        }
+      } catch (e) {
+        console.warn("Could not fetch database alerts:", e);
+        setAlerts([]);
+      }
+      
+      setData(dashboardData);
       setPlans(INITIAL_PLANS);
     } catch (err) {
       console.error('Dashboard Error:', err);
     } finally {
       if (!isSilent) setLoading(false);
     }
-  }, [dateRange, refreshOffset]);
+  }, [dateRange]);
 
   useEffect(() => {
     fetchData(dateRange, false);
@@ -286,20 +249,17 @@ export default function SuperAdminDashboard() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    // Simulate real-time network latency
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
-    setRefreshOffset(prev => ({
-      hotels: prev.hotels + Math.floor(Math.random() * 2) + 1,
-      admins: prev.admins + Math.floor(Math.random() * 2) + 1,
-      revenue: prev.revenue + Math.floor(Math.random() * 35000) + 15000
-    }));
-    
-    setRefreshing(false);
-    toast({
-      title: "Data Refreshed",
-      description: "Super Admin dashboard statistics updated in real-time.",
-    });
+    try {
+      await fetchData(dateRange, true);
+      toast({
+        title: "Data Refreshed",
+        description: "Super Admin dashboard statistics updated in real-time.",
+      });
+    } catch (e) {
+      console.error("Refresh failed:", e);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleHotelApprove = (hotelId: string, planId: string, notes: string) => {
@@ -508,23 +468,29 @@ export default function SuperAdminDashboard() {
             <Button variant='ghost' className="text-primary font-black text-xs uppercase tracking-widest h-8">Resolve All</Button>
           </div>
           <div className="space-y-2">
-            {ALERTS.map((alert) => (
-              <div key={alert.id} className="flex items-start gap-3 p-2.5 rounded-xl bg-white dark:bg-card border border-slate-100 dark:border-border hover:bg-muted/50 transition-all cursor-pointer shadow-sm">
-                <div className={`p-2 rounded-xl ${alert.type === 'subscription' ? 'bg-purple-500/10 text-purple-500' : alert.type === 'payment' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
-                  {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-start justify-between gap-2 mb-1">
-                    <div>
-                      <p className="text-sm font-bold text-foreground">{alert.message}</p>
-                      {alert.hotelName && <p className="text-xs font-medium text-muted-foreground">{alert.hotelName}</p>}
-                    </div>
-                    <Badge type={alert.severity === 'high' ? 'danger' : alert.severity === 'medium' ? 'warning' : 'neutral'} text={alert.severity} />
-                  </div>
-                  <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2">{new Date(alert.timestamp).toLocaleDateString()} • {new Date(alert.timestamp).toLocaleTimeString()}</p>
-                </div>
+            {alerts.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground text-xs font-bold uppercase tracking-wider">
+                No active alerts in system
               </div>
-            ))}
+            ) : (
+              alerts.map((alert) => (
+                <div key={alert.id} className="flex items-start gap-3 p-2.5 rounded-xl bg-white dark:bg-card border border-slate-100 dark:border-border hover:bg-muted/50 transition-all cursor-pointer shadow-sm">
+                  <div className={`p-2 rounded-xl ${alert.type === 'subscription' ? 'bg-purple-500/10 text-purple-500' : alert.type === 'payment' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                    {alert.type === 'subscription' ? <Clock className="w-5 h-5" /> : alert.type === 'payment' ? <AlertCircle className="w-5 h-5" /> : <Settings className="w-5 h-5" />}
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <div>
+                        <p className="text-sm font-bold text-foreground">{alert.message}</p>
+                        {alert.hotelName && <p className="text-xs font-medium text-muted-foreground">{alert.hotelName}</p>}
+                      </div>
+                      <Badge type={alert.severity === 'high' ? 'danger' : alert.severity === 'medium' ? 'warning' : 'neutral'} text={alert.severity} />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2">{new Date(alert.timestamp).toLocaleDateString()} • {new Date(alert.timestamp).toLocaleTimeString()}</p>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </Card>
 
@@ -534,25 +500,31 @@ export default function SuperAdminDashboard() {
             <Button variant='ghost' className="text-primary font-black text-xs uppercase tracking-widest h-8">Full Log</Button>
           </div>
           <div className="space-y-2">
-            {RECENT_ACTIVITIES.map((activity) => (
-              <div key={activity.id} className="flex items-start gap-3 p-2.5 rounded-xl bg-white dark:bg-card border border-slate-100 dark:border-border hover:bg-muted/50 transition-all cursor-pointer shadow-sm">
-                <div className={cn("p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800", activity.color)}>
-                  <activity.icon className="w-4 h-4" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex justify-between items-start mb-0.5">
-                    <p className="text-sm font-bold text-foreground">
-                      {activity.user} <span className="text-muted-foreground font-medium">{activity.action}</span> <span className="text-primary font-bold">{activity.entity}</span>
-                    </p>
-                    <span className="text-[10px] font-black uppercase text-muted-foreground whitespace-nowrap ml-4">{activity.time}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/80">Verified</span>
-                  </div>
-                </div>
+            {activities.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground text-xs font-bold uppercase tracking-wider">
+                No recent activity logged
               </div>
-            ))}
+            ) : (
+              activities.map((activity) => (
+                <div key={activity.id} className="flex items-start gap-3 p-2.5 rounded-xl bg-white dark:bg-card border border-slate-100 dark:border-border hover:bg-muted/50 transition-all cursor-pointer shadow-sm">
+                  <div className={cn("p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800", activity.color)}>
+                    <activity.icon className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex justify-between items-start mb-0.5">
+                      <p className="text-sm font-bold text-foreground">
+                        {activity.user} <span className="text-muted-foreground font-medium">{activity.action}</span> <span className="text-primary font-bold">{activity.entity}</span>
+                      </p>
+                      <span className="text-[10px] font-black uppercase text-muted-foreground whitespace-nowrap ml-4">{activity.time}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-[10px] font-black uppercase tracking-widest text-emerald-500/80">Verified</span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </Card>
       </div>
