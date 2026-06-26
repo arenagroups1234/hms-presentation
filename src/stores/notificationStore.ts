@@ -45,10 +45,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       return;
     }
 
-    const apiUrl =
-      user?.role === 'super_admin'
-        ? '/superadmin/notifications/'
-        : '/notifications/';
+    const apiUrl = '/communication/notifications/';
 
     set({ loading: true });
     try {

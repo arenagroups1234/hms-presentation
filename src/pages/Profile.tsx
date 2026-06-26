@@ -1,38 +1,23 @@
 import { useAuthStore } from "@/stores/authStore";
-import { PageHeader } from "@/components/common/PageHeader";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
+  Card, CardContent, CardHeader, CardTitle, CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  TooltipProvider,
+  Tooltip, TooltipContent, TooltipTrigger, TooltipProvider,
 } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
-  User,
-  Mail,
-  Shield,
-  Building,
-  Save,
-  Key,
-  Eye,
-  EyeOff,
-  RefreshCw,
+  User, Mail, Shield, Building, Save, Key, Eye, EyeOff, RefreshCw,
 } from "lucide-react";
 import { getRoleLabel } from "@/config/navigation";
 import { useState, useEffect } from "react";
+import apiClient from "@/api/client";
 
 export default function Profile() {
   const [loading, setLoading] = useState(false);
@@ -56,31 +41,29 @@ export default function Profile() {
   const getProfileData = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${BASE_URL}/api/accounts/me/`, {
-        method: "GET",
-        headers: getHeaders(),
-      });
-      if (!response.ok) {
-        throw new Error("Failed to fetch profile data");
+      // Try /accounts/profile/ first (new backend), fallback to /accounts/me/
+      let data: any = null;
+      try {
+        const r = await apiClient.get('/accounts/profile/');
+        data = r.data;
+      } catch {
+        const r = await apiClient.get('/accounts/me/');
+        data = r.data;
       }
-      const data = await response.json();
-      setFormData(data); // Initialize form data with fetched profile data
-      // console.log("Profile Data 👉 ", data);
+      setFormData(data);
     } catch (error) {
-      console.log(error);
-      toast({
-        title: "Error",
-        description: "Failed to load profile data.",
-        variant: "destructive",
-      });
+      // Fallback: use data already in authStore (always available)
+      if (user) {
+        setFormData({ name: user.name, email: user.email, mobile: (user as any).mobile || '' });
+      } else {
+        toast({ title: "Error", description: "Failed to load profile data.", variant: "destructive" });
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    getProfileData();
-  }, []);
+  useEffect(() => { getProfileData(); }, []);
 
   const handleUpdateProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,105 +75,65 @@ export default function Profile() {
     handlePasswordChange(passwordData);
   };
 
-  const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-  const getHeaders = () => ({
-    "Content-Type": "application/json",
-    Authorization: `Token ${localStorage.getItem("auth-token")}`,
-  });
-
   const handleProfileUpdate = async (updatedData: any) => {
     try {
       setLoading(true);
-      // Sanitize data: only send editable fields
-      const sanitizedData = {
-        name: updatedData.name,
-        email: updatedData.email,
-        mobile: updatedData.mobile,
-      };
-
-      const response = await fetch(`${BASE_URL}/api/accounts/me/`, {
-        method: "PATCH",
-        headers: getHeaders(),
-        body: JSON.stringify(sanitizedData),
-      });
-
-      let data;
-      const contentType = response.headers.get("content-type");
-      if (contentType && contentType.includes("application/json")) {
-        data = await response.json();
+      const payload = { name: updatedData.name, email: updatedData.email, mobile: updatedData.mobile };
+      let data: any = null;
+      try {
+        const r = await apiClient.patch('/accounts/profile/', payload);
+        data = r.data;
+      } catch {
+        const r = await apiClient.patch('/accounts/me/', payload);
+        data = r.data;
       }
-
-      if (!response.ok) {
-        throw new Error(data?.detail || `Error: ${response.status} ${response.statusText}`);
-      }
-
-      if (data) {
-        setFormData(data);
-      }
-      
-      toast({ title: "Profile Updated successfully" });
+      setFormData(data);
+      toast({ title: "Profile updated successfully" });
     } catch (error: any) {
-      console.log(" Error updating profile data: ", error.message);
-      toast({
-        title: "Update Failed",
-        description: error.message || "Failed to update profile data.",
-        variant: "destructive",
-      });
+      const msg = error?.response?.data ? JSON.stringify(error.response.data) : error.message;
+      toast({ title: "Update Failed", description: msg, variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePasswordChange = async (passData) => {
+  const handlePasswordChange = async (passData: typeof passwordData) => {
     if (passData.new_password !== passData.confirm_password) {
-      toast({
-        title: "Error",
-        description: "New password and confirm password do not match.",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: "Passwords do not match.", variant: "destructive" });
       return;
     }
-
+    if (!passData.old_password || !passData.new_password) {
+      toast({ title: "Error", description: "All fields are required.", variant: "destructive" });
+      return;
+    }
     try {
       setLoading(true);
-      const response = await fetch(
-        `${BASE_URL}/api/accounts/change-password/`,
-        {
-          method: "POST",
-          headers: getHeaders(),
-          body: JSON.stringify({
-            old_password: passData.old_password,
-            new_password: passData.new_password,
-          }),
-        },
-      );
-
-      let data;
-      const contentType = response.headers.get("content-type");
-      if (contentType && contentType.includes("application/json")) {
-        data = await response.json();
+      const payload = {
+        old_password: passData.old_password,
+        new_password: passData.new_password,
+        confirm_password: passData.confirm_password,
+      };
+      // Try both endpoints
+      try {
+        await apiClient.post('/accounts/change-password/', payload);
+      } catch (e: any) {
+        // If 404, endpoint doesn't exist on this backend
+        if (e?.response?.status === 404) {
+          toast({ title: "Not Supported", description: "Password change is not available on this server.", variant: "destructive" });
+          return;
+        }
+        throw e;
       }
-
-      if (!response.ok) {
-        throw new Error(data?.detail || data?.message || "Failed to change the password");
-      }
-
-      toast({ title: "Password Changed successfully ✅" });
-      setPasswordData({
-        old_password: "",
-        new_password: "",
-        confirm_password: "",
-      });
+      toast({ title: "Password changed successfully ✅" });
+      setPasswordData({ old_password: "", new_password: "", confirm_password: "" });
+      setisVisible(false);
     } catch (error: any) {
-      console.log("Error in changing password", error);
-      toast({
-        title: "Security Update Error",
-        description: error.message || "Failed to change Password.",
-        variant: "destructive",
-      });
+      const msg = error?.response?.data
+        ? Object.values(error.response.data).flat().join(' ')
+        : "Failed to change password.";
+      toast({ title: "Security Update Error", description: msg, variant: "destructive" });
     } finally {
       setLoading(false);
-      setisVisible(false);
     }
   };
 
@@ -255,7 +198,9 @@ export default function Profile() {
                 </div>
                 <div className="flex flex-col">
                   <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Organization</span>
-                  <span className="text-sm font-bold text-foreground">Grand Palace Hotel</span>
+                  <span className="text-sm font-bold text-foreground">
+                    {(user as any).organizations || (user as any).organization || 'N/A'}
+                  </span>
                 </div>
               </div>
             </CardContent>

@@ -1,36 +1,34 @@
 import { MenuItem } from '@/types';
-import { mockMenuItems } from '@/data/mockData';
+import apiClient from '@/api/client';
 
-export const getMenuItems = async (): Promise<MenuItem[]> => {
-  return Promise.resolve(mockMenuItems);
+export const getMenuItems = async (params?: any): Promise<MenuItem[]> => {
+  const response = await apiClient.get('/restaurant/menu-items/', { params });
+  return response.data;
 };
 
 export const getMenuCategories = async (): Promise<string[]> => {
-  const categories = Array.from(new Set(mockMenuItems.map(item => item.category)));
-  return Promise.resolve(categories);
+  const items = await getMenuItems();
+  const categories = Array.from(new Set(items.map(item => item.category)));
+  return categories;
 };
 
 export const createMenuItem = async (data: Partial<MenuItem>): Promise<MenuItem> => {
-  const newItem = { 
-    ...mockMenuItems[0], 
-    ...data, 
-    id: `menu-${Math.random().toString(36).substr(2, 9)}`,
-    popularity: 0,
-    available: data.available ?? true
-  };
-  return Promise.resolve(newItem as MenuItem);
+  const response = await apiClient.post('/restaurant/menu-items/', data);
+  return response.data;
 };
 
 export const updateMenuItem = async (id: string, data: Partial<MenuItem>): Promise<MenuItem> => {
-  const item = mockMenuItems.find(m => m.id === id) || mockMenuItems[0];
-  return Promise.resolve({ ...item, ...data });
+  const response = await apiClient.put(`/restaurant/menu-items/${id}/`, data);
+  return response.data;
 };
 
 export const deleteMenuItem = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  await apiClient.delete(`/restaurant/menu-items/${id}/`);
 };
 
 export const toggleMenuItemAvailability = async (id: string): Promise<MenuItem> => {
-  const item = mockMenuItems.find(m => m.id === id) || mockMenuItems[0];
-  return Promise.resolve({ ...item, available: !item.available });
+  const itemResponse = await apiClient.get(`/restaurant/menu-items/${id}/`);
+  const currentAvailability = itemResponse.data.available;
+  const response = await apiClient.patch(`/restaurant/menu-items/${id}/`, { available: !currentAvailability });
+  return response.data;
 };

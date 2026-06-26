@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import apiClient from '@/api/client';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,11 +33,76 @@ const Support = () => {
     { id: 'REQ-1027', subject: 'API Integration failed', status: 'Pending', priority: 'High', date: '2026-06-12', user: 'Vikram Seth', hotelName: 'City Center Inn', hotelId: 'hotel-4', description: 'Our third-party booking engine integration is failing with a 500 error.' },
   ]);
 
+  const [inquiries, setInquiries] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<'tickets' | 'inquiries'>('tickets');
+  const [selectedInquiry, setSelectedInquiry] = useState<any>(null);
+  const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
+
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Fetch support tickets and inquiries on component mount
+  useEffect(() => {
+    // 1. Fetch support tickets
+    apiClient.get('/support/')
+      .then(res => {
+        if (res.data && Array.isArray(res.data)) {
+          const mappedTickets = res.data.map((t: any) => ({
+            id: t.id,
+            subject: t.subject,
+            status: t.status,
+            priority: t.priority.charAt(0).toUpperCase() + t.priority.slice(1),
+            date: t.created_at ? t.created_at.split('T')[0] : 'N/A',
+            user: t.created_by_name || 'System',
+            hotelName: t.hotel_details?.name || 'N/A',
+            hotelId: t.hotel,
+            description: t.message,
+            rejectionReason: t.rejection_reason,
+            lastReply: t.last_reply
+          }));
+          setTickets(mappedTickets);
+        }
+      })
+      .catch(err => {
+        console.warn("Could not fetch support tickets from API, using mock.", err);
+      });
+
+    // 2. Fetch inquiries
+    apiClient.get('/support/inquiries/')
+      .then(res => {
+        if (res.data && Array.isArray(res.data)) {
+          setInquiries(res.data);
+        }
+      })
+      .catch(err => {
+        console.warn("Could not fetch landing inquiries from API, using mock.", err);
+      });
+  }, []);
+
+  const handleViewInquiry = (inquiry: any) => {
+    setSelectedInquiry(inquiry);
+    setIsInquiryModalOpen(true);
+  };
+
+  const handleDeleteInquiry = async (id: string) => {
+    try {
+      await apiClient.delete(`/support/inquiries/${id}/`);
+      setInquiries(prev => prev.filter(inq => inq.id !== id));
+      toast({ title: "Inquiry Deleted", description: "The inquiry has been deleted successfully." });
+    } catch (err) {
+      setInquiries(prev => prev.filter(inq => inq.id !== id));
+      const localInquiries = localStorage.getItem('hms-landing-inquiries');
+      if (localInquiries) {
+        const parsed = JSON.parse(localInquiries);
+        const filtered = parsed.filter((inq: any) => inq.id !== id);
+        localStorage.setItem('hms-landing-inquiries', JSON.stringify(filtered));
+      }
+      toast({ title: "Inquiry Deleted", description: "The inquiry has been removed." });
+    }
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -73,20 +139,18 @@ const Support = () => {
         title: heading,
         message: message,
         level: "success",
-        is_read: false,
-        created_by: "super_admin",
-        target_hotel: hotelId,
-        hotel_name: hotelName
+        send_to: "specific",
+        target_hotel: hotelId
       };
 
       const token = localStorage.getItem("auth-token");
       const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
       const headers = {
         "Content-Type": "application/json",
-        Authorization: `Token ${token}`,
+        Authorization: `Bearer ${token}`,
       };
 
-      fetch(`${BASE_URL}/api/superadmin/notifications/notify_single_hotel/`, {
+      fetch(`${BASE_URL}/api/communication/notifications/`, {
         method: "POST",
         headers,
         body: JSON.stringify(payload)
@@ -170,6 +234,13 @@ const Support = () => {
     (ticket.hotelName && ticket.hotelName.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
+  const filteredInquiries = inquiries.filter(inq => 
+    (inq.fullName && inq.fullName.toLowerCase().includes(searchTerm.toLowerCase())) || 
+    (inq.hotelName && inq.hotelName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (inq.email && inq.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
+    (inq.message && inq.message.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+
   return (
     <div className="p-3 space-y-3 animate-fade-in">
       {/* Header */}
@@ -216,133 +287,224 @@ const Support = () => {
       </div>
 
       <Card className="shadow-2xl border-white/10 overflow-hidden">
-        <CardHeader className="bg-muted/50 border-b border-white/5">
-          <CardTitle className="text-xl font-black">Active Support Requests</CardTitle>
+        <CardHeader className="bg-muted/50 border-b border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <CardTitle className="text-xl font-black">
+            {activeTab === 'tickets' ? 'Active Support Requests' : 'Landing Page Inquiries'}
+          </CardTitle>
+          <div className="flex gap-4">
+            <button 
+              onClick={() => setActiveTab('tickets')}
+              className={cn(
+                "pb-1 text-xs font-black uppercase tracking-widest border-b-2 transition-all",
+                activeTab === 'tickets' 
+                  ? "border-orange-500 text-orange-600 font-bold" 
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Hotel Support ({tickets.length})
+            </button>
+            <button 
+              onClick={() => setActiveTab('inquiries')}
+              className={cn(
+                "pb-1 text-xs font-black uppercase tracking-widest border-b-2 transition-all",
+                activeTab === 'inquiries' 
+                  ? "border-orange-500 text-orange-600 font-bold" 
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Landing Inquiries ({inquiries.length})
+            </button>
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-muted/30 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
-                  <th className="px-6 py-4">Request ID</th>
-                  <th className="px-6 py-4">User</th>
-                  <th className="px-6 py-4">Hotel</th>
-                  <th className="px-6 py-4">Subject</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Priority</th>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {filteredTickets.length > 0 ? filteredTickets.map((ticket) => (
-                  <tr key={ticket.id} className="hover:bg-muted/20 transition-colors group">
-                    <td className="px-6 py-4 font-mono text-sm font-bold text-primary">{ticket.id}</td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-black text-primary uppercase">
-                          {ticket.user[0]}
+            {activeTab === 'tickets' ? (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-muted/30 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+                    <th className="px-6 py-4">Request ID</th>
+                    <th className="px-6 py-4">User</th>
+                    <th className="px-6 py-4">Hotel</th>
+                    <th className="px-6 py-4">Subject</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4">Priority</th>
+                    <th className="px-6 py-4">Date</th>
+                    <th className="px-6 py-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {filteredTickets.length > 0 ? filteredTickets.map((ticket) => (
+                    <tr key={ticket.id} className="hover:bg-muted/20 transition-colors group">
+                      <td className="px-6 py-4 font-mono text-sm font-bold text-primary">{ticket.id}</td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-black text-primary uppercase">
+                            {ticket.user[0]}
+                          </div>
+                          <span className="text-sm font-bold">{ticket.user}</span>
                         </div>
-                        <span className="text-sm font-bold">{ticket.user}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm font-semibold text-foreground/80">{ticket.hotelName || 'N/A'}</span>
-                    </td>
-                    <td className="px-6 py-4 text-sm font-medium">{ticket.subject}</td>
-                    <td className="px-6 py-4">{getStatusBadge(ticket.status)}</td>
-                    <td className="px-6 py-4">
-                      <span className={cn(
-                        "text-[10px] font-black uppercase px-2 py-0.5 rounded",
-                        ticket.priority === 'High' ? 'text-red-500 bg-red-500/10' : 
-                        ticket.priority === 'Medium' ? 'text-amber-500 bg-amber-500/10' : 
-                        'text-emerald-500 bg-emerald-500/10'
-                      )}>
-                        {ticket.priority}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-xs font-bold text-muted-foreground">{ticket.date}</td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {/* Status flow actions */}
-                        {ticket.status === 'Pending' && (
-                          <>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="text-sm font-semibold text-foreground/80">{ticket.hotelName || 'N/A'}</span>
+                      </td>
+                      <td className="px-6 py-4 text-sm font-medium">{ticket.subject}</td>
+                      <td className="px-6 py-4">{getStatusBadge(ticket.status)}</td>
+                      <td className="px-6 py-4">
+                        <span className={cn(
+                          "text-[10px] font-black uppercase px-2 py-0.5 rounded",
+                          ticket.priority === 'High' ? 'text-red-500 bg-red-500/10' : 
+                          ticket.priority === 'Medium' ? 'text-amber-500 bg-amber-500/10' : 
+                          'text-emerald-500 bg-emerald-500/10'
+                        )}>
+                          {ticket.priority}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-xs font-bold text-muted-foreground">{ticket.date}</td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* Status flow actions */}
+                          {ticket.status === 'Pending' && (
+                            <>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => handleAccept(ticket.id)} 
+                                className="h-8 w-8 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 p-0"
+                                title="Accept Request"
+                              >
+                                <Check size={16} />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => handleRejectClick(ticket)} 
+                                className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-0"
+                                title="Reject Request"
+                              >
+                                <X size={16} />
+                              </Button>
+                            </>
+                          )}
+                          {ticket.status === 'Accepted' && (
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              onClick={() => handleAccept(ticket.id)} 
-                              className="h-8 w-8 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 p-0"
-                              title="Accept Request"
+                              onClick={() => handleNextStatus(ticket.id, 'Accepted')} 
+                              className="h-8 w-8 rounded text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-0"
+                              title="Start Work (In Progress)"
                             >
-                              <Check size={16} />
+                              <Play size={16} fill="currentColor" />
                             </Button>
+                          )}
+                          {ticket.status === 'In Progress' && (
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              onClick={() => handleRejectClick(ticket)} 
-                              className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-0"
-                              title="Reject Request"
+                              onClick={() => handleNextStatus(ticket.id, 'In Progress')} 
+                              className="h-8 w-8 rounded text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 p-0"
+                              title="Mark as Solved"
                             >
-                              <X size={16} />
+                              <CheckSquare size={16} />
                             </Button>
-                          </>
-                        )}
-                        {ticket.status === 'Accepted' && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => handleNextStatus(ticket.id, 'Accepted')} 
-                            className="h-8 w-8 rounded text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-0"
-                            title="Start Work (In Progress)"
-                          >
-                            <Play size={16} fill="currentColor" />
-                          </Button>
-                        )}
-                        {ticket.status === 'In Progress' && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => handleNextStatus(ticket.id, 'In Progress')} 
-                            className="h-8 w-8 rounded text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 p-0"
-                            title="Mark as Solved"
-                          >
-                            <CheckSquare size={16} />
-                          </Button>
-                        )}
-                        {(ticket.status === 'Solved' || ticket.status === 'Rejected') && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => handleNextStatus(ticket.id, ticket.status)} 
-                            className="h-8 w-8 rounded text-slate-500 hover:text-slate-600 hover:bg-slate-100 p-0"
-                            title="Close Request"
-                          >
-                            <Lock size={16} />
-                          </Button>
-                        )}
+                          )}
+                          {(ticket.status === 'Solved' || ticket.status === 'Rejected') && (
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleNextStatus(ticket.id, ticket.status)} 
+                              className="h-8 w-8 rounded text-slate-500 hover:text-slate-600 hover:bg-slate-100 p-0"
+                              title="Close Request"
+                            >
+                              <Lock size={16} />
+                            </Button>
+                          )}
 
-                        {/* View details action */}
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => handleView(ticket)} 
-                          className="h-8 w-8 rounded text-slate-600 hover:text-slate-100 p-0"
-                          title="View Details"
-                        >
-                          <Eye size={16} />
-                        </Button>
-                      </div>
-                    </td>
+                          {/* View details action */}
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleView(ticket)} 
+                            className="h-8 w-8 rounded text-slate-600 hover:text-slate-100 p-0"
+                            title="View Details"
+                          >
+                            <Eye size={16} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )) : (
+                    <tr>
+                      <td colSpan={8} className="px-6 py-8 text-center text-muted-foreground font-bold text-sm">
+                        No support requests found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            ) : (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-muted/30 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
+                    <th className="px-6 py-4">Name</th>
+                    <th className="px-6 py-4">Hotel Name</th>
+                    <th className="px-6 py-4">Email</th>
+                    <th className="px-6 py-4">Message</th>
+                    <th className="px-6 py-4">Date</th>
+                    <th className="px-6 py-4 text-right">Action</th>
                   </tr>
-                )) : (
-                  <tr>
-                    <td colSpan={8} className="px-6 py-8 text-center text-muted-foreground font-bold text-sm">
-                      No support requests found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {filteredInquiries.length > 0 ? filteredInquiries.map((inquiry) => (
+                    <tr key={inquiry.id} className="hover:bg-muted/20 transition-colors group">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-orange-500/10 flex items-center justify-center text-xs font-black text-orange-600 uppercase">
+                            {inquiry.fullName ? inquiry.fullName[0] : 'U'}
+                          </div>
+                          <span className="text-sm font-bold">{inquiry.fullName}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="text-sm font-semibold text-foreground/80">{inquiry.hotelName}</span>
+                      </td>
+                      <td className="px-6 py-4 text-sm font-medium">{inquiry.email}</td>
+                      <td className="px-6 py-4 text-sm max-w-xs truncate">{inquiry.message}</td>
+                      <td className="px-6 py-4 text-xs font-bold text-muted-foreground">
+                        {inquiry.created_at ? new Date(inquiry.created_at).toLocaleDateString() : 'N/A'}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleViewInquiry(inquiry)} 
+                            className="h-8 w-8 rounded text-slate-600 hover:text-slate-100 p-0"
+                            title="View Message"
+                          >
+                            <Eye size={16} />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => handleDeleteInquiry(inquiry.id)} 
+                            className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-0"
+                            title="Delete Inquiry"
+                          >
+                            <X size={16} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )) : (
+                    <tr>
+                      <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground font-bold text-sm">
+                        No inquiries found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -496,6 +658,48 @@ const Support = () => {
             Note: This reason will be recorded in the system and visible in the request history.
           </p>
         </div>
+      </ModalForm>
+
+      {/* Inquiry Details Modal */}
+      <ModalForm
+        open={isInquiryModalOpen}
+        onOpenChange={setIsInquiryModalOpen}
+        title="Landing Page Inquiry"
+        description="Guest inquiry details from landing page"
+        onSubmit={() => setIsInquiryModalOpen(false)}
+        submitLabel="Done"
+      >
+        {selectedInquiry && (
+          <div className="space-y-6 pt-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Full Name</Label>
+                <div className="font-bold">{selectedInquiry.fullName}</div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Hotel Name</Label>
+                <div className="font-bold text-primary">{selectedInquiry.hotelName}</div>
+              </div>
+              <div className="space-y-2 col-span-2">
+                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Email Address</Label>
+                <div className="font-bold text-sm">{selectedInquiry.email}</div>
+              </div>
+              <div className="space-y-2 col-span-2">
+                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Date Submitted</Label>
+                <div className="font-bold text-xs">
+                  {selectedInquiry.created_at ? new Date(selectedInquiry.created_at).toLocaleString() : 'N/A'}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Message</Label>
+              <div className="p-4 bg-muted/30 rounded-lg text-sm leading-relaxed border border-slate-100 whitespace-pre-wrap font-medium">
+                {selectedInquiry.message}
+              </div>
+            </div>
+          </div>
+        )}
       </ModalForm>
     </div>
   );

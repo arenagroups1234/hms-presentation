@@ -40,10 +40,12 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Filter
+  Filter,
+  Trash2
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn, exportToCSV } from '@/lib/utils';
+import apiClient from '@/api/client';
 
 export default function HotelAdmins() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -166,34 +168,38 @@ export default function HotelAdmins() {
   const fetchData = useCallback(async () => {
     try {
       setIsLoading(true);
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      const mockHotels = [
-        { id: 'ER8616TD', name: 'TD Associates' },
-        { id: 'ER1430C.', name: 'C.DHARMARAJ' },
-        { id: 'ER3033CA', name: 'CSSPL' },
-        { id: 'ER5107Ba', name: 'Baba Sidhnath Repo Agency' },
-        { id: 'ER8108KR', name: 'KRISHNA SERVICES' },
-        { id: 'ER9917GO', name: 'GOLDY ASSOCIATES' },
-        { id: 'ER7389Sa', name: 'Sai Enterprise' },
-        { id: 'ER4855SR', name: 'SRIDEVI ENTERPRISES' }
-      ];
+      const [hotelsRes, adminsRes] = await Promise.all([
+        apiClient.get('/core/hotels/'),
+        apiClient.get('/accounts/manage-admins/'),
+      ]);
 
-      const mockAdmins = [
-        { id: '129706', name: 'Kapil Kumar', email: 'ranakapilrana381@gmail.com', mobile: '9109707828', role: 'repoagent', city: 'Ghaziabad', state: 'Uttar pradesh', status: 'Active', created_on: '2026-06-16', hotelId: 'ER8616TD', otpVerified: true, hasDevice: false, wifiStatus: 'green' },
-        { id: '129705', name: 'kishor', email: 'kishore@gmail.com', mobile: '7200717995', role: 'repoagent', city: 'Dindivanam', state: 'Tamil Nadu', status: 'Active', created_on: '2026-06-16', hotelId: 'ER1430C.', otpVerified: true, hasDevice: false, wifiStatus: 'red' },
-        { id: '129704', name: "mahesh\nveeru", email: 'goolimahesh9@gmail.com', mobile: '8867676226', role: 'repoagent', city: 'mysore', state: 'karanataka', status: 'Active', created_on: '2026-06-16', hotelId: 'ER3033CA', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
-        { id: '129703', name: "Manish\nkumar", email: 'manishkumar697585@gmail.com', mobile: '8789291159', role: 'repoagent', city: 'gaya', state: 'bihar', status: 'Active', created_on: '2026-06-16', hotelId: 'ER5107Ba', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
-        { id: '129702', name: 'sujet', email: 'aujeetk6566@gmail.com', mobile: '9044449324', role: 'repoagent', city: 'Malihabad', state: 'Uttar Pradesh', status: 'Active', created_on: '2026-06-16', hotelId: 'ER8108KR', otpVerified: false, hasDevice: false, wifiStatus: 'red' },
-        { id: '129701', name: 'shivaja veeru', email: 'gowdsg777@gmail.com', mobile: '9902168083', role: 'repoagent', city: 'hunasur', state: 'karanataka', status: 'Active', created_on: '2026-06-16', hotelId: 'ER3033CA', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
-        { id: '129700', name: 'Shoyebali', email: 'fr90924@gmail.com', mobile: '7300693735', role: 'officestaff', city: 'Hapur', state: 'Uttar pradesh', status: 'Active', created_on: '2026-06-16', hotelId: 'ER8616TD', otpVerified: true, hasDevice: false, wifiStatus: 'green' },
-        { id: '129699', name: 'badal Anwar', email: 'badlkewatbalkewat9@gmail.com', mobile: '6350169508', role: 'repoagent', city: 'Bundi', state: 'Rajasthan', status: 'Active', created_on: '2026-06-16', hotelId: 'ER9917GO', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
-        { id: '129698', name: "Naresh\nKumar", email: 'nareshkmr669@gmail.com', mobile: '9080304085', role: 'repoagent', city: 'Coimbatore', state: 'Tamilnadu', status: 'Active', created_on: '2026-06-16', hotelId: 'ER7389Sa', otpVerified: true, hasDevice: true, wifiStatus: 'red' },
-        { id: '129697', name: 'INAYATH', email: 'inayathhospet@gmail.com', mobile: '9731132455', role: 'repoagent', city: 'Hospet', state: 'karnaataka', status: 'Active', created_on: '2026-06-16', hotelId: 'ER4855SR', otpVerified: true, hasDevice: true, wifiStatus: 'red' }
-      ];
+      const hotelsData = hotelsRes.data || [];
+      const adminsData = adminsRes.data || [];
+
+      const mappedHotels = hotelsData.map((h: any) => ({
+        id: h.id,
+        name: h.name
+      }));
+
+      const mappedAdmins = adminsData.map((a: any) => ({
+        id: a.id,
+        name: a.name,
+        email: a.email,
+        mobile: a.mobile || '',
+        role: a.role === 'hotel_admin' ? 'Admin' : a.role,
+        city: a.hotel_details?.city || 'N/A',
+        state: a.hotel_details?.state || 'N/A',
+        address: a.hotel_details?.address || 'N/A',
+        status: a.status === 'active' ? 'Active' : 'Inactive',
+        created_on: a.created_at?.split('T')[0] || '',
+        hotelId: a.hotel || '',
+        otpVerified: true,
+        hasDevice: false,
+        wifiStatus: 'green'
+      }));
       
-      setStaff(mockAdmins);
-      setHotels(mockHotels);
+      setStaff(mappedAdmins);
+      setHotels(mappedHotels);
     } catch (error) {
       console.error(error);
       toast({ title: 'Error', description: 'Failed to fetch administrator data', variant: 'destructive' });
@@ -344,7 +350,7 @@ export default function HotelAdmins() {
     setEditingStaff(null);
     setFormState({ 
         name: '', email: '', mobile: '', password: '', 
-        hotelId: '', role: 'Staff', city: '', state: '', 
+        hotelId: '', role: 'Admin', city: '', state: '', 
         address: '', status: 'Active',
         joiningDate: new Date().toISOString().split('T')[0] 
     });
@@ -359,7 +365,7 @@ export default function HotelAdmins() {
       mobile: admin.mobile || '',
       password: '',
       hotelId: admin.hotelId || '',
-      role: admin.role || 'Staff',
+      role: admin.role || 'Admin',
       city: admin.city || '',
       state: admin.state || '',
       address: admin.address || '',
@@ -370,15 +376,53 @@ export default function HotelAdmins() {
   };
 
   const handleSuspend = async (id: string) => {
-    if (!window.confirm('Are you sure you want to suspend this user?')) return;
-    setStaff(prev => prev.map(s => s.id === id ? { ...s, status: s.status === 'Suspended' ? 'Active' : 'Suspended' } : s));
-    toast({ title: 'Status Updated', description: 'User account status has been toggled.' });
+    const admin = staff.find(s => s.id === id);
+    if (!admin) return;
+    const isCurrentlyActive = admin.status === 'Active';
+    const newStatus = isCurrentlyActive ? 'Inactive' : 'Active';
+
+    if (!window.confirm(`Are you sure you want to ${isCurrentlyActive ? 'suspend' : 'reactivate'} this user?`)) return;
+
+    try {
+      await apiClient.patch(`/accounts/manage-admins/${id}/`, {
+        status: newStatus.toLowerCase()
+      });
+      toast({ title: 'Status Updated', description: `User account is now ${newStatus}.` });
+      await fetchData();
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: 'Failed to update status', description: err.response?.data?.detail || 'An error occurred.', variant: 'destructive' });
+    }
   };
 
-  const handleUpdateAction = (admin: any) => {
+  const handleUpdateAction = async (admin: any) => {
     const newStatus = admin.status === 'Active' ? 'Inactive' : 'Active';
-    setStaff(prev => prev.map(s => s.id === admin.id ? { ...s, status: newStatus } : s));
-    toast({ title: 'Status Updated', description: `${admin.name} is now ${newStatus}.` });
+    try {
+      await apiClient.patch(`/accounts/manage-admins/${admin.id}/`, {
+        status: newStatus.toLowerCase()
+      });
+      toast({ title: 'Status Updated', description: `${admin.name} is now ${newStatus}.` });
+      await fetchData();
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: 'Failed to update status', description: err.response?.data?.detail || 'An error occurred.', variant: 'destructive' });
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Are you sure you want to permanently delete this user?')) return;
+    try {
+      await apiClient.delete(`/accounts/manage-admins/${id}/`);
+      toast({ title: 'User Deleted', description: 'User account has been permanently removed.' });
+      await fetchData();
+    } catch (err: any) {
+      console.error(err);
+      toast({ 
+        title: 'Failed to Delete User', 
+        description: err.response?.data?.detail || 'An error occurred while deleting the user.', 
+        variant: 'destructive' 
+      });
+    }
   };
 
   const handleView = (admin: any) => {
@@ -393,34 +437,50 @@ export default function HotelAdmins() {
     }
 
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 800));
+    try {
+      const payload: any = {
+        name: formState.name,
+        email: formState.email,
+        mobile: formState.mobile,
+        hotel: formState.hotelId,
+        status: formState.status.toLowerCase()
+      };
 
-    const newAdmin = {
-      id: editingStaff ? editingStaff.id : (staff.length > 0 ? (Math.max(...staff.map(s => parseInt(s.id) || 0)) + 1).toString() : '129707'),
-      name: formState.name,
-      email: formState.email,
-      mobile: formState.mobile,
-      role: formState.role,
-      city: formState.city,
-      state: formState.state,
-      status: formState.status,
-      created_on: editingStaff ? editingStaff.created_on : new Date().toISOString().split('T')[0],
-      hotelId: formState.hotelId,
-      otpVerified: editingStaff ? editingStaff.otpVerified : true,
-      hasDevice: editingStaff ? (editingStaff.hasDevice ?? false) : false,
-      wifiStatus: editingStaff ? (editingStaff.wifiStatus ?? 'red') : 'red'
-    };
+      if (editingStaff) {
+        await apiClient.patch(`/accounts/manage-admins/${editingStaff.id}/`, payload);
+        toast({ title: 'Profile Updated', description: `${formState.name}'s profile has been updated.` });
+      } else {
+        payload.password = formState.password || 'Hotel@123';
+        await apiClient.post('/accounts/manage-admins/', payload);
+        toast({ title: 'User Added Successfully', description: `${formState.name} has been registered.` });
+      }
 
-    if (editingStaff) {
-      setStaff(prev => prev.map(s => s.id === editingStaff.id ? newAdmin : s));
-      toast({ title: 'Profile Updated' });
-    } else {
-      setStaff(prev => [...prev, newAdmin]);
-      toast({ title: 'User Added Successfully' });
+      await fetchData();
+      setIsModalOpen(false);
+    } catch (err: any) {
+      console.error(err);
+      let errorMsg = '';
+      if (err.response?.data) {
+        if (typeof err.response.data === 'string') {
+          errorMsg = err.response.data;
+        } else if (err.response.data.detail) {
+          errorMsg = err.response.data.detail;
+        } else if (typeof err.response.data === 'object') {
+          errorMsg = Object.entries(err.response.data)
+            .map(([field, errors]) => {
+              const fieldName = field.charAt(0).toUpperCase() + field.slice(1).replace('_', ' ');
+              const errMsgs = Array.isArray(errors) ? errors.join(', ') : String(errors);
+              return `${fieldName}: ${errMsgs}`;
+            })
+            .join(' | ');
+        }
+      } else {
+        errorMsg = err.message || 'An error occurred while saving user data.';
+      }
+      toast({ title: 'Operation Failed', description: errorMsg, variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitting(false);
-    setIsModalOpen(false);
   };
 
   if (isModalOpen) {
@@ -727,15 +787,15 @@ export default function HotelAdmins() {
                             >
                               <UserX className="h-4.5 w-4.5" />
                             </Button>
-                            {/* Clear placeholder icon button */}
+                            {/* Delete User icon button */}
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="h-8 w-8 rounded text-slate-500 hover:text-slate-600 hover:bg-slate-100 p-0"
-                              onClick={() => {}}
-                              title="Clear"
+                              className="h-8 w-8 rounded text-rose-500 hover:text-rose-600 hover:bg-rose-50 p-0"
+                              onClick={() => handleDelete(admin.id)}
+                              title="Delete User Permanently"
                             >
-                              <X className="h-4.5 w-4.5" />
+                              <Trash2 className="h-4.5 w-4.5" />
                             </Button>
                           </div>
                         </td>

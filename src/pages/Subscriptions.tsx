@@ -1,205 +1,152 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { 
-  Calendar, 
-  Clock, 
-  IndianRupee, 
-  Plus, 
-  Trash2, 
-  Loader2,
-  User,
-  Pencil,
-  Landmark
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Landmark, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  getHotels,
+  getSubscriptions,
+  createSubscription,
+  updateSubscription,
+  deleteSubscription,
+  type Hotel,
+  type Subscription,
+  type SubscriptionPayload,
+} from '@/services/subscriptionService';
 
-interface SubscriptionPackage {
-  id: string;
-  agency: string;
-  packageName: string;
-  description: string;
-  startDate: string;
-  endDate: string;
-  dueDate: string;
-  amount: number;
-  noOfRepoAgents: number;
-  noOfOfficeStaff: number;
-  perRepoAgentAmount: number;
-  status: string;
-  isActive: string;
-}
+const PACKAGE_OPTIONS = ['Monthly', 'Quarterly', 'Half Yearly', 'Yearly'];
+const STATUS_OPTIONS = ['Initialized', 'Paid', 'Unpaid', 'Pending', 'Succeeded', 'Failed', 'Expired'];
+
+const emptyForm = {
+  hotel: '',
+  package_name: 'Monthly',
+  description: '',
+  start_date: new Date().toISOString().split('T')[0],
+  end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+  due_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+  amount: '',
+  no_of_repo_agents: '',
+  no_of_office_staff: '',
+  per_repo_agent_amount: '',
+  status: 'Paid',
+};
+
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return 'N/A';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-GB', { month: 'short', day: '2-digit', year: 'numeric' });
+};
 
 export default function Subscriptions() {
-  const [subscriptions, setSubscriptions] = useState<SubscriptionPackage[]>([]);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [hotels, setHotels] = useState<Hotel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [editingPlan, setEditingPlan] = useState<SubscriptionPackage | null>(null);
-  
-  const [formState, setFormState] = useState({ 
-    agency: '',
-    packageName: 'Monthly', 
-    description: 'Monthly',
-    startDate: '',
-    endDate: '',
-    dueDate: '',
-    amount: '',
-    noOfRepoAgents: '',
-    noOfOfficeStaff: '',
-    perRepoAgentAmount: '',
-    status: 'Paid'
-  });
-
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formState, setFormState] = useState(emptyForm);
   const { toast } = useToast();
 
-  const fetchData = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
+    setIsLoading(true);
     try {
-      setIsLoading(true);
-      // Fast fake delay for premium feel
-      await new Promise(resolve => setTimeout(resolve, 400));
-      
-      const mockSubscriptions: SubscriptionPackage[] = [
-        {
-          id: '1',
-          agency: 'Sri Guru Raghavendra Associates',
-          packageName: 'Monthly',
-          description: 'Monthly',
-          startDate: '2026-06-08',
-          endDate: '2026-07-09',
-          dueDate: '2026-07-01',
-          amount: 6000,
-          noOfRepoAgents: 80,
-          noOfOfficeStaff: 20,
-          perRepoAgentAmount: 120,
-          status: 'Paid',
-          isActive: 'Yes'
-        },
-        {
-          id: '2',
-          agency: 'Anurag Agency',
-          packageName: 'Growth Pro',
-          description: 'Monthly Package',
-          startDate: '2026-06-08',
-          endDate: '2026-07-08',
-          dueDate: '2026-06-25',
-          amount: 12000,
-          noOfRepoAgents: 60,
-          noOfOfficeStaff: 10,
-          perRepoAgentAmount: 100,
-          status: 'Paid',
-          isActive: 'Yes'
-        }
-      ];
-      
-      setSubscriptions(mockSubscriptions);
+      const [subs, hotelList] = await Promise.all([getSubscriptions(), getHotels()]);
+      setSubscriptions(subs);
+      setHotels(hotelList);
     } catch (error: any) {
-      toast({ title: "Failed to fetch data", variant: "destructive" });
+      toast({ title: 'Failed to load data', description: error?.response?.data?.detail || 'Server error', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
   }, [toast]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  const handleOpenForm = (sub?: SubscriptionPackage) => {
+  const handleOpenForm = (sub?: Subscription) => {
     if (sub) {
-      setEditingPlan(sub);
+      setEditingId(sub.id);
       setFormState({
-        agency: sub.agency || '',
-        packageName: sub.packageName || 'Monthly',
-        description: sub.description || 'Monthly',
-        startDate: sub.startDate || '',
-        endDate: sub.endDate || '',
-        dueDate: sub.dueDate || '',
-        amount: sub.amount?.toString() || '',
-        noOfRepoAgents: sub.noOfRepoAgents?.toString() || '',
-        noOfOfficeStaff: sub.noOfOfficeStaff?.toString() || '',
-        perRepoAgentAmount: sub.perRepoAgentAmount?.toString() || '',
-        status: sub.status || 'Paid'
+        hotel: sub.hotel,
+        package_name: sub.package_name,
+        description: sub.description || '',
+        start_date: sub.start_date,
+        end_date: sub.end_date,
+        due_date: sub.due_date,
+        amount: sub.amount,
+        no_of_repo_agents: String(sub.no_of_repo_agents),
+        no_of_office_staff: String(sub.no_of_office_staff),
+        per_repo_agent_amount: sub.per_repo_agent_amount,
+        status: sub.status,
       });
     } else {
-      setEditingPlan(null);
-      setFormState({ 
-        agency: '',
-        packageName: 'Monthly', 
-        description: 'Monthly', 
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        dueDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        amount: '',
-        noOfRepoAgents: '',
-        noOfOfficeStaff: '',
-        perRepoAgentAmount: '',
-        status: 'Paid'
-      });
+      setEditingId(null);
+      setFormState(emptyForm);
     }
     setIsFormOpen(true);
   };
 
   const handleSubmit = async () => {
+    if (!formState.hotel || !formState.amount) {
+      toast({ title: 'Validation Error', description: 'Hotel and Amount are required.', variant: 'destructive' });
+      return;
+    }
+    setIsSubmitting(true);
+    const payload: SubscriptionPayload = {
+      hotel: formState.hotel,
+      package_name: formState.package_name,
+      description: formState.description,
+      start_date: formState.start_date,
+      end_date: formState.end_date,
+      due_date: formState.due_date,
+      amount: parseFloat(formState.amount) || 0,
+      no_of_repo_agents: parseInt(formState.no_of_repo_agents) || 0,
+      no_of_office_staff: parseInt(formState.no_of_office_staff) || 0,
+      per_repo_agent_amount: parseFloat(formState.per_repo_agent_amount) || 0,
+      status: formState.status,
+      is_active: formState.status === 'Paid' || formState.status === 'Succeeded',
+    };
     try {
-      if (!formState.agency || !formState.amount) {
-        toast({ title: "Validation Error", description: "Hotel Name and Amount are required.", variant: "destructive" });
-        return;
-      }
-      setIsSubmitting(true);
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const newSub: SubscriptionPackage = {
-        id: editingPlan ? editingPlan.id : (subscriptions.length > 0 ? (Math.max(...subscriptions.map(s => parseInt(s.id) || 0)) + 1).toString() : '1'),
-        agency: formState.agency,
-        packageName: formState.packageName || 'Monthly',
-        description: formState.description || 'Monthly',
-        startDate: formState.startDate,
-        endDate: formState.endDate,
-        dueDate: formState.dueDate,
-        amount: parseInt(formState.amount) || 0,
-        noOfRepoAgents: parseInt(formState.noOfRepoAgents) || 0,
-        noOfOfficeStaff: parseInt(formState.noOfOfficeStaff) || 0,
-        perRepoAgentAmount: parseInt(formState.perRepoAgentAmount) || 0,
-        status: formState.status,
-        isActive: formState.status === 'Paid' ? 'Yes' : 'No'
-      };
-
-      if (editingPlan) {
-        setSubscriptions(prev => prev.map(s => s.id === editingPlan.id ? newSub : s));
-        toast({ title: "Success", description: "Subscription record updated successfully." });
+      if (editingId) {
+        await updateSubscription(editingId, payload);
+        toast({ title: 'Updated', description: 'Subscription updated successfully.' });
       } else {
-        setSubscriptions(prev => [...prev, newSub]);
-        toast({ title: "Success", description: "Subscription record created successfully." });
+        await createSubscription(payload);
+        toast({ title: 'Created', description: 'Subscription created successfully.' });
       }
-      
-      setIsSubmitting(false);
       setIsFormOpen(false);
-    } catch (err) {
-      toast({ title: "Error", description: "Failed to save subscription.", variant: "destructive" });
+      fetchAll();
+    } catch (error: any) {
+      const msg = error?.response?.data ? JSON.stringify(error.response.data) : 'Failed to save.';
+      toast({ title: 'Error', description: msg, variant: 'destructive' });
+    } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDeletePlan = (id: string) => {
-    if (!window.confirm('Delete this subscription record?')) return;
-    setSubscriptions(prev => prev.filter(p => p.id !== id));
-    toast({ title: "Subscription removed" });
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Delete this subscription?')) return;
+    try {
+      await deleteSubscription(id);
+      toast({ title: 'Deleted', description: 'Subscription removed.' });
+      setSubscriptions(prev => prev.filter(s => s.id !== id));
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'Failed to delete.', variant: 'destructive' });
+    }
   };
 
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return 'N/A';
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-  };
+  const field = (label: string, children: React.ReactNode, required = false) => (
+    <div className="grid grid-cols-12 gap-4 items-center">
+      <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+        {label}{required && ' *'}
+      </label>
+      <div className="col-span-12 md:col-span-9">{children}</div>
+    </div>
+  );
+
+  const inputCls = 'h-11 rounded-xl border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold';
+  const selectCls = 'h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold bg-white dark:bg-slate-900';
 
   if (isFormOpen) {
     return (
@@ -208,204 +155,95 @@ export default function Subscriptions() {
           <div className="flex items-center gap-3">
             <Landmark className="h-6 w-6 text-slate-700" />
             <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-              {editingPlan ? "Edit Hotel Subscription" : "Add Hotel Subscription"}
+              {editingId ? 'Edit Subscription' : 'Add Subscription'}
             </h1>
           </div>
-          <Button 
-            variant="outline"
-            onClick={() => setIsFormOpen(false)}
-            className="h-10 px-6 rounded-full border border-slate-200 dark:border-slate-700 font-bold text-xs"
-          >
+          <Button variant="outline" onClick={() => setIsFormOpen(false)}
+            className="h-10 px-6 rounded-full border border-slate-200 font-bold text-xs">
             Cancel & Go Back
           </Button>
         </div>
 
         <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
           <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6 max-w-3xl mx-auto">
-            {/* 1. Hotel Identity */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                Hotel Name *
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Input 
-                  value={formState.agency} 
-                  onChange={(e) => setFormState({ ...formState, agency: e.target.value })} 
-                  className="h-11 rounded-xl border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold"
-                  placeholder="e.g. Grand Plaza Resort"
-                  required
-                />
-              </div>
-            </div>
 
-            {/* 1b. Package Name */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                Package Name *
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Select value={formState.packageName} onValueChange={(val) => setFormState({ ...formState, packageName: val, description: `${val} Package` })}>
-                  <SelectTrigger className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold bg-white dark:bg-slate-900">
-                    <SelectValue placeholder="Monthly" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                    <SelectItem value="Monthly" className="text-sm font-semibold">Monthly</SelectItem>
-                    <SelectItem value="Quarterly" className="text-sm font-semibold">Quarterly</SelectItem>
-                    <SelectItem value="Half Yearly" className="text-sm font-semibold">Half Yearly</SelectItem>
-                    <SelectItem value="Yearly" className="text-sm font-semibold">Yearly</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            {field('Hotel *',
+              <Select value={formState.hotel} onValueChange={v => setFormState({ ...formState, hotel: v })}>
+                <SelectTrigger className={selectCls}>
+                  <SelectValue placeholder="Select Hotel" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-200 bg-white dark:bg-slate-900">
+                  {hotels.map(h => (
+                    <SelectItem key={h.id} value={h.id} className="text-sm font-semibold">{h.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>, true
+            )}
 
-            {/* 2. Start Date */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                Start Date
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Input 
-                  type="date" 
-                  value={formState.startDate} 
-                  onChange={(e) => setFormState({ ...formState, startDate: e.target.value })} 
-                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
-                />
-              </div>
-            </div>
+            {field('Package Name *',
+              <Select value={formState.package_name} onValueChange={v => setFormState({ ...formState, package_name: v, description: `${v} Package` })}>
+                <SelectTrigger className={selectCls}><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-200 bg-white dark:bg-slate-900">
+                  {PACKAGE_OPTIONS.map(p => <SelectItem key={p} value={p} className="text-sm font-semibold">{p}</SelectItem>)}
+                </SelectContent>
+              </Select>, true
+            )}
 
-            {/* 3. End Date */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                End Date
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Input 
-                  type="date" 
-                  value={formState.endDate} 
-                  onChange={(e) => setFormState({ ...formState, endDate: e.target.value })} 
-                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
-                />
-              </div>
-            </div>
+            {field('Description',
+              <Input value={formState.description} onChange={e => setFormState({ ...formState, description: e.target.value })}
+                className={inputCls} placeholder="e.g. Monthly Package" />
+            )}
 
-            {/* 4. Due Date */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                Due Date
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Input 
-                  type="date" 
-                  value={formState.dueDate} 
-                  onChange={(e) => setFormState({ ...formState, dueDate: e.target.value })} 
-                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
-                />
-              </div>
-            </div>
+            {field('Start Date',
+              <Input type="date" value={formState.start_date} onChange={e => setFormState({ ...formState, start_date: e.target.value })} className={inputCls} />
+            )}
 
-            {/* 5. Amount */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                Amount (INR)
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Input 
-                  type="number" 
-                  value={formState.amount} 
-                  onChange={(e) => setFormState({ ...formState, amount: e.target.value })} 
-                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
-                  placeholder="6000"
-                  required
-                />
-              </div>
-            </div>
+            {field('End Date',
+              <Input type="date" value={formState.end_date} onChange={e => setFormState({ ...formState, end_date: e.target.value })} className={inputCls} />
+            )}
 
-            {/* 6. No Of Repo Agents */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                No Of Repo Agents
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Input 
-                  type="number" 
-                  value={formState.noOfRepoAgents} 
-                  onChange={(e) => setFormState({ ...formState, noOfRepoAgents: e.target.value })} 
-                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
-                  placeholder="80"
-                />
-              </div>
-            </div>
+            {field('Due Date',
+              <Input type="date" value={formState.due_date} onChange={e => setFormState({ ...formState, due_date: e.target.value })} className={inputCls} />
+            )}
 
-            {/* 7. No Of Office Staff */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                No Of Office Staff
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Input 
-                  type="number" 
-                  value={formState.noOfOfficeStaff} 
-                  onChange={(e) => setFormState({ ...formState, noOfOfficeStaff: e.target.value })} 
-                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
-                  placeholder="20"
-                />
-              </div>
-            </div>
+            {field('Amount (INR) *',
+              <Input type="number" value={formState.amount} onChange={e => setFormState({ ...formState, amount: e.target.value })}
+                className={inputCls} placeholder="6000" required />, true
+            )}
 
-            {/* 8. Per Repo Agent Amount */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                Per Repo Agent Amount
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Input 
-                  type="number" 
-                  value={formState.perRepoAgentAmount} 
-                  onChange={(e) => setFormState({ ...formState, perRepoAgentAmount: e.target.value })} 
-                  className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold"
-                  placeholder="120"
-                />
-              </div>
-            </div>
+            {field('No. of Repo Agents',
+              <Input type="number" value={formState.no_of_repo_agents} onChange={e => setFormState({ ...formState, no_of_repo_agents: e.target.value })}
+                className={inputCls} placeholder="80" />
+            )}
 
-            {/* 9. Status */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-                Status
-              </label>
-              <div className="col-span-12 md:col-span-9">
-                <Select value={formState.status} onValueChange={(val) => setFormState({ ...formState, status: val })}>
-                  <SelectTrigger className="h-11 rounded-xl border-slate-200 text-slate-800 dark:text-white text-sm font-semibold bg-white dark:bg-slate-900">
-                    <SelectValue placeholder="Paid" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded border-slate-200 bg-white dark:bg-slate-900">
-                    <SelectItem value="Paid" className="text-sm font-semibold">Paid</SelectItem>
-                    <SelectItem value="Unpaid" className="text-sm font-semibold">Unpaid</SelectItem>
-                    <SelectItem value="Initialize" className="text-sm font-semibold">Initialize</SelectItem>
-                    <SelectItem value="Pending" className="text-sm font-semibold">Pending</SelectItem>
-                    <SelectItem value="Expired" className="text-sm font-semibold">Expired</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            {field('No. of Office Staff',
+              <Input type="number" value={formState.no_of_office_staff} onChange={e => setFormState({ ...formState, no_of_office_staff: e.target.value })}
+                className={inputCls} placeholder="20" />
+            )}
 
-            {/* Buttons Row */}
+            {field('Per Repo Agent Amount',
+              <Input type="number" value={formState.per_repo_agent_amount} onChange={e => setFormState({ ...formState, per_repo_agent_amount: e.target.value })}
+                className={inputCls} placeholder="120" />
+            )}
+
+            {field('Status',
+              <Select value={formState.status} onValueChange={v => setFormState({ ...formState, status: v })}>
+                <SelectTrigger className={selectCls}><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded border-slate-200 bg-white dark:bg-slate-900">
+                  {STATUS_OPTIONS.map(s => <SelectItem key={s} value={s} className="text-sm font-semibold">{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+
             <div className="grid grid-cols-12 gap-4 pt-6 border-t border-border/40">
               <div className="col-span-12 md:col-span-3" />
               <div className="col-span-12 md:col-span-9 flex gap-3">
-                <Button 
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 py-2 h-11 text-sm min-w-[120px]"
-                >
-                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (editingPlan ? 'Update' : 'Save')}
+                <Button type="submit" disabled={isSubmitting}
+                  className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (editingId ? 'Update' : 'Save')}
                 </Button>
-                <Button 
-                  type="button"
-                  onClick={() => setIsFormOpen(false)} 
-                  disabled={isSubmitting}
-                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 py-2 h-11 text-sm min-w-[120px]"
-                >
+                <Button type="button" onClick={() => setIsFormOpen(false)} disabled={isSubmitting}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
                   Cancel
                 </Button>
               </div>
@@ -418,16 +256,13 @@ export default function Subscriptions() {
 
   return (
     <div className="p-3 space-y-3 animate-fade-in bg-blue-100 dark:bg-slate-950/50">
-      {/* Title Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-card p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-border/40">
         <div className="flex items-center gap-3">
           <Landmark className="h-6 w-6 text-slate-700" />
           <h1 className="text-xl font-bold text-slate-800 tracking-tight">Hotel Subscription List</h1>
         </div>
-        <Button 
-          onClick={() => handleOpenForm()} 
-          className="h-10 px-6 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded-full font-bold text-xs uppercase tracking-wider transition-all"
-        >
+        <Button onClick={() => handleOpenForm()}
+          className="h-10 px-6 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded-full font-bold text-xs uppercase tracking-wider">
           Add New Subscription
         </Button>
       </div>
@@ -442,9 +277,9 @@ export default function Subscriptions() {
             <table className="w-full border-collapse">
               <thead>
                 <tr className="bg-muted/10 text-muted-foreground text-[10px] font-black uppercase tracking-widest text-left border-b border-border">
-                  <th className="px-6 py-5 w-16 text-center">Id</th>
+                  <th className="px-6 py-5 w-16 text-center">#</th>
                   <th className="px-6 py-5">Hotel Name</th>
-                  <th className="px-6 py-5">Package Name</th>
+                  <th className="px-6 py-5">Package</th>
                   <th className="px-6 py-5">Description</th>
                   <th className="px-6 py-5">Start Date</th>
                   <th className="px-6 py-5">End Date</th>
@@ -462,53 +297,33 @@ export default function Subscriptions() {
                     </td>
                   </tr>
                 ) : (
-                  subscriptions.map((sub) => (
+                  subscriptions.map((sub, idx) => (
                     <tr key={sub.id} className="group hover:bg-slate-50/50 transition-colors">
-                      <td className="px-6 py-4 text-center font-bold text-slate-700 text-sm">
-                        {sub.id}
-                      </td>
-                      <td className="px-6 py-4 font-bold text-slate-800 text-sm">
-                        {sub.agency}
-                      </td>
-                      <td className="px-6 py-4 font-bold text-slate-800 text-sm text-indigo-600 dark:text-indigo-400">
-                        {sub.packageName}
-                      </td>
-                      <td className="px-6 py-4 font-bold text-slate-500 text-sm">
-                        {sub.description}
-                      </td>
-                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">
-                        {formatDate(sub.startDate)}
-                      </td>
-                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">
-                        {formatDate(sub.endDate)}
-                      </td>
-                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">
-                        {formatDate(sub.dueDate)}
-                      </td>
+                      <td className="px-6 py-4 text-center font-bold text-slate-700 text-sm">{idx + 1}</td>
+                      <td className="px-6 py-4 font-bold text-slate-800 text-sm">{sub.hotel_details?.name ?? '—'}</td>
+                      <td className="px-6 py-4 font-bold text-indigo-600 dark:text-indigo-400 text-sm">{sub.package_name}</td>
+                      <td className="px-6 py-4 text-slate-500 font-bold text-sm">{sub.description || '—'}</td>
+                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">{formatDate(sub.start_date)}</td>
+                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">{formatDate(sub.end_date)}</td>
+                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">{formatDate(sub.due_date)}</td>
                       <td className="px-6 py-4 text-right font-black text-slate-800 text-sm">
-                        {sub.amount.toLocaleString()}
+                        {parseFloat(sub.amount).toLocaleString('en-IN')}
                       </td>
-                      <td className="px-6 py-4 text-center text-slate-600 font-bold text-sm">
-                        {sub.isActive}
+                      <td className="px-6 py-4 text-center font-bold text-sm">
+                        <span className={`px-2 py-1 rounded-full text-xs ${sub.is_active ? 'bg-green-100 text-green-700' : 'bg-rose-100 text-rose-600'}`}>
+                          {sub.is_active ? 'Yes' : 'No'}
+                        </span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-center gap-2">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 rounded bg-[#3a3a3a] hover:bg-[#4a4a4a] text-white flex items-center justify-center p-0" 
-                            onClick={() => handleOpenForm(sub)}
-                            title="Edit"
-                          >
+                          <Button variant="ghost" size="icon"
+                            className="h-8 w-8 rounded bg-[#3a3a3a] hover:bg-[#4a4a4a] text-white"
+                            onClick={() => handleOpenForm(sub)} title="Edit">
                             <Pencil className="h-4 w-4" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 rounded bg-rose-50 hover:bg-rose-100 border border-transparent hover:border-rose-200 text-rose-600 flex items-center justify-center p-0" 
-                            onClick={() => handleDeletePlan(sub.id)}
-                            title="Delete"
-                          >
+                          <Button variant="ghost" size="icon"
+                            className="h-8 w-8 rounded bg-rose-50 hover:bg-rose-100 border border-transparent hover:border-rose-200 text-rose-600"
+                            onClick={() => handleDelete(sub.id)} title="Delete">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -519,8 +334,6 @@ export default function Subscriptions() {
               </tbody>
             </table>
           </div>
-          
-          {/* Records Found centered under the table */}
           <div className="text-center py-4 border-t border-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
             {subscriptions.length} records found
           </div>

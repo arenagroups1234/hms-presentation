@@ -1,4 +1,4 @@
-import { mockOrders } from '@/data/mockData';
+import apiClient from '@/api/client';
 
 export interface RestaurantInvoice {
   id?: string;
@@ -11,34 +11,19 @@ export interface RestaurantInvoice {
   created_at?: string;
 }
 
-const mapMockOrderToInvoice = (order: any): RestaurantInvoice => ({
-  id: `inv-${order.id}`,
-  order: order.id,
-  total_amount: order.totalAmount,
-  tax_amount: order.totalAmount * 0.18,
-  net_amount: order.totalAmount * 1.18,
-  payment_status: order.paymentStatus === 'paid' ? 'PAID' : 'UNPAID',
-  payment_method: order.paymentMethod?.toUpperCase() as any || 'CASH',
-  created_at: order.createdAt,
-});
-
 export const getInvoices = async (params?: any): Promise<RestaurantInvoice[]> => {
-  return Promise.resolve(mockOrders.map(mapMockOrderToInvoice));
-};
-
-export const createInvoice = async (data: Partial<RestaurantInvoice>): Promise<RestaurantInvoice> => {
-  const newInvoice = { ...mapMockOrderToInvoice(mockOrders[0]), ...data, id: `inv-${Date.now()}` };
-  return Promise.resolve(newInvoice);
+  const response = await apiClient.get('/restaurant/invoices/', { params });
+  return response.data;
 };
 
 export const getInvoiceById = async (id: string): Promise<RestaurantInvoice> => {
   const orderId = id.replace('inv-', '');
-  const order = mockOrders.find(o => o.id === orderId) || mockOrders[0];
-  return Promise.resolve(mapMockOrderToInvoice(order));
+  const response = await apiClient.get(`/restaurant/invoices/${orderId}/`);
+  return response.data;
 };
 
-export const addPayment = async (id: string, paymentData: any): Promise<any> => {
+export const addPayment = async (id: string, paymentData: any): Promise<RestaurantInvoice> => {
   const orderId = id.replace('inv-', '');
-  const order = mockOrders.find(o => o.id === orderId) || mockOrders[0];
-  return Promise.resolve({ ...mapMockOrderToInvoice(order), payment_status: 'PAID' });
+  const response = await apiClient.post(`/restaurant/invoices/${orderId}/add-payment/`, paymentData);
+  return response.data;
 };

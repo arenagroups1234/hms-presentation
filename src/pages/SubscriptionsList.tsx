@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable, Column } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -13,9 +13,10 @@ import {
   SelectTrigger, 
   SelectValue 
 } from '@/components/ui/select';
-import { Search, Calendar, Filter, FileText, CheckCircle2, Clock, IndianRupee, User, Building2, Phone } from 'lucide-react';
+import { Search, Calendar, Filter, FileText, CheckCircle2, Clock, IndianRupee, User, Building2, Phone, Eye, Pencil } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ModalForm } from '@/components/common/ModalForm';
+import apiClient from '@/api/client';
 
 interface Subscription {
   id: string;
@@ -29,21 +30,9 @@ interface Subscription {
   dueDate: string;
 }
 
-const INITIAL_MOCK_DATA: Subscription[] = [
-  { id: '1', hotelName: 'Sachi Hotel (9512521270)', userName: 'amol Sheshraoji Devdekar', mobile: '7709234803', createdOn: 'Jun 16, 2026 17:48:36', amount: 5900, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '01-06-2026' },
-  { id: '2', hotelName: 'MK ASSOCIATES DAUSA RAJASTHAN', userName: 'Aakib', mobile: '8955716456', createdOn: 'Jun 16, 2026 17:31:19', amount: 4720, status: 'Initialized', endDate: '17-Jun-2026', dueDate: '06-06-2026' },
-  { id: '3', hotelName: 'MAHAKAL HOTEL', userName: 'ravish kr', mobile: '8708664768', createdOn: 'Jun 16, 2026 17:23:37', amount: 6500, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '31-05-2026' },
-  { id: '4', hotelName: 'MK ASSOCIATES DAUSA RAJASTHAN', userName: 'Sunil Meena', mobile: '9785937327', createdOn: 'Jun 16, 2026 17:22:13', amount: 4720, status: 'Initialized', endDate: '17-Jun-2026', dueDate: '06-06-2026' },
-  { id: '5', hotelName: 'MK ASSOCIATES DAUSA RAJASTHAN', userName: 'Sunil Meena', mobile: '9785937327', createdOn: 'Jun 16, 2026 17:22:13', amount: 4720, status: 'Initialized', endDate: '17-Jun-2026', dueDate: '06-06-2026' },
-  { id: '6', hotelName: 'MAHADEV SERVICES', userName: 'MAHADEV SERVICES', mobile: '9241846096', createdOn: 'Jun 16, 2026 17:15:48', amount: 5900, status: 'Succeeded', endDate: '11-Jul-2026', dueDate: '05-07-2026' },
-  { id: '7', hotelName: 'MAHADEV SERVICES', userName: 'MAHADEV SERVICES', mobile: '9241846096', createdOn: 'Jun 16, 2026 17:11:40', amount: 5900, status: 'Failed', endDate: '11-Jul-2026', dueDate: '05-07-2026' },
-  { id: '8', hotelName: 'MAHAKAL HOTEL', userName: 'Ashish Yadav', mobile: '8709328409', createdOn: 'Jun 16, 2026 16:36:39', amount: 6500, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '31-05-2026' },
-  { id: '9', hotelName: 'Sachi Hotel (9512521270)', userName: 'yuvarajshih baladevshih rajput', mobile: '7862020488', createdOn: 'Jun 16, 2026 16:16:50', amount: 5900, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '01-06-2026' },
-  { id: '10', hotelName: 'Sachi Hotel (9512521270)', userName: 'yuvarajshih baladevshih rajput', mobile: '7862020488', createdOn: 'Jun 16, 2026 16:16:50', amount: 5900, status: 'Initialized', endDate: '16-Jun-2026', dueDate: '01-06-2026' },
-];
-
 export default function SubscriptionsList() {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>(INITIAL_MOCK_DATA);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [fromDate, setFromDate] = useState('');
@@ -56,12 +45,77 @@ export default function SubscriptionsList() {
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [newStatus, setNewStatus] = useState<string>('');
 
+  const fetchSubscriptions = async () => {
+    try {
+      setIsLoading(true);
+      const res = await apiClient.get('/subscriptions/');
+      const data = res.data || [];
+      
+      const mapped = data.map((s: any) => {
+        // format createdOn
+        const createdOnFormatted = s.created_at
+          ? new Date(s.created_at).toLocaleDateString('en-US', {
+              month: 'short',
+              day: '2-digit',
+              year: 'numeric',
+            }) + ' ' + new Date(s.created_at).toLocaleTimeString('en-US', {
+              hour12: false,
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit'
+            })
+          : 'N/A';
+          
+        // format endDate
+        const endDateFormatted = s.end_date
+          ? new Date(s.end_date).toLocaleDateString('en-GB', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric'
+            }).replace(/ /g, '-')
+          : 'N/A';
+          
+        // format dueDate
+        const dueDateFormatted = s.due_date
+          ? new Date(s.due_date).toLocaleDateString('en-GB', {
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric'
+            }).replace(/\//g, '-')
+          : 'N/A';
+
+        return {
+          id: s.id,
+          hotelName: s.hotel_details ? `${s.hotel_details.name} (${s.hotel_details.mobile || ''})` : 'N/A',
+          userName: s.created_by_name || 'System Admin',
+          mobile: s.hotel_details?.mobile || 'N/A',
+          createdOn: createdOnFormatted,
+          amount: parseFloat(s.amount) || 0,
+          status: s.status,
+          endDate: endDateFormatted,
+          dueDate: dueDateFormatted,
+        };
+      });
+
+      setSubscriptions(mapped);
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: "Failed to load subscriptions", description: err.response?.data?.detail || "An error occurred.", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSubscriptions();
+  }, []);
+
   const filteredData = useMemo(() => {
     return subscriptions.filter(s => {
       const matchesSearch = s.hotelName.toLowerCase().includes(searchTerm.toLowerCase()) || 
                            s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
                            s.userName.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || s.status === statusFilter;
+      const matchesStatus = statusFilter === 'all' || s.status.toLowerCase() === statusFilter.toLowerCase();
       
       let matchesDate = true;
       if (fromDate || toDate) {
@@ -78,18 +132,22 @@ export default function SubscriptionsList() {
     });
   }, [subscriptions, searchTerm, statusFilter, fromDate, toDate]);
 
-  const handleUpdateStatus = () => {
+  const handleUpdateStatus = async () => {
     if (!selectedSub || !newStatus) return;
-    
-    setSubscriptions(prev => prev.map(s => 
-      s.id === selectedSub.id ? { ...s, status: newStatus as any } : s
-    ));
-    
-    toast({ 
-      title: "Status Updated", 
-      description: `Transaction ${selectedSub.id} marked as ${newStatus}.` 
-    });
-    setIsUpdateModalOpen(false);
+    try {
+      await apiClient.patch(`/subscriptions/${selectedSub.id}/`, {
+        status: newStatus
+      });
+      toast({ 
+        title: "Status Updated", 
+        description: `Transaction ${selectedSub.id} marked as ${newStatus}.` 
+      });
+      await fetchSubscriptions();
+      setIsUpdateModalOpen(false);
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: "Failed to update status", description: err.response?.data?.detail || "An error occurred.", variant: "destructive" });
+    }
   };
 
   const openViewModal = (sub: Subscription) => {
@@ -176,6 +234,39 @@ export default function SubscriptionsList() {
       key: 'dueDate',
       header: 'DueDate',
       cell: (sub) => <span className="text-xs font-medium">{sub.dueDate}</span>,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      cell: (sub) => (
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 rounded text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-0"
+            onClick={(e) => {
+              e.stopPropagation();
+              openViewModal(sub);
+            }}
+            title="View Details"
+          >
+            <Eye className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 rounded text-amber-600 hover:text-amber-700 hover:bg-amber-50 p-0"
+            onClick={(e) => {
+              e.stopPropagation();
+              openUpdateModal(sub);
+            }}
+            title="Override Status"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      ),
+      className: 'w-20'
     }
   ];
 
@@ -229,6 +320,10 @@ export default function SubscriptionsList() {
             <option value="Initialized">Initialized</option>
             <option value="Succeeded">Succeeded</option>
             <option value="Failed">Failed</option>
+            <option value="Pending">Pending</option>
+            <option value="Paid">Paid</option>
+            <option value="Expired">Expired</option>
+            <option value="Unpaid">Unpaid</option>
           </select>
         </div>
       </div>
@@ -247,6 +342,8 @@ export default function SubscriptionsList() {
             data={filteredData} 
             columns={columns} 
             pageSize={15}
+            isLoading={isLoading}
+            onRowClick={openViewModal}
           />
         </div>
       </div>
@@ -329,7 +426,7 @@ export default function SubscriptionsList() {
                 <span className="text-slate-400 font-bold uppercase tracking-widest text-[9px]">Billing Cycle End</span>
                 <span className="font-black">{selectedSub.endDate}</span>
               </div>
-              <div className="flex justify-between items-center text-xs pt-4 border-t border-white/5">
+              <div className="flex justify-between items-center text-xs pt-4 border-t border-slate-100/10">
                 <span className="text-rose-400 font-bold uppercase tracking-widest text-[9px]">Strict Due Date</span>
                 <span className="font-black text-rose-500">{selectedSub.dueDate}</span>
               </div>
@@ -364,10 +461,10 @@ export default function SubscriptionsList() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-2xl border-white/10 shadow-2xl">
-                  <SelectItem value="initialize" className="font-bold">Initialize</SelectItem>
-                  <SelectItem value="pending" className="font-bold">Pending Approval</SelectItem>
-                  <SelectItem value="paid" className="font-bold text-emerald-600">Mark as Paid</SelectItem>
-                  <SelectItem value="expired" className="font-bold text-rose-600">Mark as Expired</SelectItem>
+                  <SelectItem value="Initialized" className="font-bold">Initialize</SelectItem>
+                  <SelectItem value="Pending" className="font-bold">Pending Approval</SelectItem>
+                  <SelectItem value="Paid" className="font-bold text-emerald-600">Mark as Paid</SelectItem>
+                  <SelectItem value="Expired" className="font-bold text-rose-600">Mark as Expired</SelectItem>
                 </SelectContent>
               </Select>
             </div>
