@@ -439,7 +439,14 @@ const RoomsPage = () => {
           getRooms(),
           getRoomTypes()
         ]);
-        setRooms(roomsData);
+        const mappedRooms = roomsData.map((r: any) => {
+          const typeDetail = typesData.find((t: any) => t.id === r.room_type || t.code === r.room_type);
+          return {
+            ...r,
+            room_type_detail: r.room_type_detail || typeDetail
+          };
+        });
+        setRooms(mappedRooms);
         setRoomTypes(typesData);
       } finally {
         setLoading(false);
@@ -509,7 +516,7 @@ const RoomsPage = () => {
       header: 'Pricing', 
       cell: (item: Room) => (
         <div className="flex flex-col">
-          <span className="font-black text-slate-900 dark:text-slate-100">₹{item.room_type_detail?.base_price}/nt</span>
+          <span className="font-black text-slate-900 dark:text-slate-100">₹{item.price_per_night || item.room_type_detail?.base_price || 0}/nt</span>
           <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-tighter">Flex Rate Active</span>
         </div>
       )

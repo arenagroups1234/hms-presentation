@@ -166,6 +166,7 @@ const StandardRoomsPage = () => {
         status: statusMap[formState.status] || 'Available',
         is_smoking: formState.is_smoking === 'true',
         remarks: formState.remarks || '',
+        price_per_night: parseFloat(formState.price_per_night) || 0,
       };
 
       if (selectedRoom) {
@@ -204,7 +205,15 @@ const StandardRoomsPage = () => {
         const roomsData = Array.isArray(roomsRes) ? roomsRes : (roomsRes as any)?.results ?? [];
         const typesData = Array.isArray(typesRes) ? typesRes : (typesRes as any)?.results ?? [];
         // Normalize status to lowercase so filters/badges work correctly
-        setRooms(roomsData.map((r: any) => ({ ...r, status: r.status?.toLowerCase() ?? 'available' })));
+        const mappedRooms = roomsData.map((r: any) => {
+          const typeDetail = typesData.find((t: any) => t.id === r.room_type);
+          return {
+            ...r,
+            status: r.status?.toLowerCase() ?? 'available',
+            room_type_detail: r.room_type_detail || typeDetail
+          };
+        });
+        setRooms(mappedRooms);
         setRoomTypes(typesData);
       } catch (err: any) {
         const msg = err?.response?.data?.detail || 'Could not load rooms. Check server connection.';
@@ -277,7 +286,7 @@ const StandardRoomsPage = () => {
       header: 'Pricing', 
       cell: (item: Room) => (
         <div className="flex flex-col">
-          <span className="font-black text-slate-900 dark:text-slate-100">₹{item.room_type_detail?.base_price}/nt</span>
+          <span className="font-black text-slate-900 dark:text-slate-100">₹{item.price_per_night || item.room_type_detail?.base_price || 0}/nt</span>
           <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-tighter">Flex Rate Active</span>
         </div>
       )
