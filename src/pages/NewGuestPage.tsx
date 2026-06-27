@@ -1,39 +1,56 @@
-
 import React, { useState } from "react";
-import { X } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import { createGuest } from "@/services/hotelAdminGuestService";
 
 const NewGuestPage = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [submitting, setSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
-    city: "",
+    email: "",
     phone: "",
     identityType: "Passport",
     identityNumber: "",
-    stays: 1,
-    totalSpent: 0,
-    vipTier: "Regular Member",
-    checkInDate: "2026-06-20",
-    checkInTime: "12:00 PM",
-    checkOutDate: "2026-06-21",
-    checkOutTime: "11:00 AM",
+    nationality: "Indian",
     address: "",
+    vipTier: "Regular Member",
   });
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSave = () => {
-    console.log("Guest Data:", formData);
-    navigate("/guests");
+  const handleSave = async () => {
+    if (!formData.fullName.trim() || !formData.phone.trim()) {
+      toast({ title: "Validation Error", description: "Name and Phone are required.", variant: "destructive" });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await createGuest({
+        name: formData.fullName.trim(),
+        email: formData.email.trim() || undefined,
+        phone: formData.phone.trim(),
+        idType: formData.identityType,
+        idNumber: formData.identityNumber.trim(),
+        nationality: formData.nationality,
+        address: formData.address.trim(),
+        vipStatus: formData.vipTier !== "Regular Member",
+      });
+      toast({ title: "Guest Created!", description: `${formData.fullName} has been registered.` });
+      navigate("/guests");
+    } catch (err: any) {
+      const msg = err?.response?.data
+        ? Object.entries(err.response.data).map(([k, v]) => `${k}: ${v}`).join(" | ")
+        : "Failed to create guest.";
+      toast({ title: "Error", description: msg, variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass =

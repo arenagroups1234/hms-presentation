@@ -1,25 +1,21 @@
 // src/pages/restaurant-admin/AddMenuItem.tsx
 
 import React, { useState } from "react";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft, Sparkles, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { createMenuItem } from "@/services/restaurantAdminMenuService";
 
 export default function AddMenuItem() {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [submitting, setSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -34,12 +30,41 @@ export default function AddMenuItem() {
     featured: false,
   });
 
-  const handleSubmit = () => {
-    console.log(formData);
+  const handleSubmit = async () => {
+    if (!formData.name.trim()) {
+      toast({ title: "Validation Error", description: "Dish name is required.", variant: "destructive" });
+      return;
+    }
+    if (!formData.price || parseFloat(formData.price) <= 0) {
+      toast({ title: "Validation Error", description: "Valid price is required.", variant: "destructive" });
+      return;
+    }
 
-    alert("Menu Item Added Successfully ✅");
-
-    navigate("/menu-management");
+    setSubmitting(true);
+    try {
+      await createMenuItem({
+        name: formData.name.trim(),
+        category: formData.category as any,
+        foodType: formData.foodType as any,
+        price: parseFloat(formData.price),
+        discountPrice: formData.discountPrice ? parseFloat(formData.discountPrice) : undefined,
+        preparationTime: parseInt(formData.prepTime),
+        spiceLevel: formData.spiceLevel as any,
+        available: formData.stockStatus === 'in_stock',
+        isFeatured: formData.featured,
+        description: formData.description.trim(),
+        image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500&q=80',
+      });
+      toast({ title: "Menu Item Added!", description: `${formData.name} has been added successfully.` });
+      navigate("/menu-management");
+    } catch (err: any) {
+      const msg = err?.response?.data
+        ? Object.entries(err.response.data).map(([k, v]) => `${k}: ${v}`).join(' | ')
+        : 'Failed to add menu item.';
+      toast({ title: "Error", description: msg, variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -363,8 +388,10 @@ export default function AddMenuItem() {
             <Button
               className="bg-black hover:bg-slate-800"
               onClick={handleSubmit}
+              disabled={submitting}
             >
-              Add To Menu
+              {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              {submitting ? 'Adding...' : 'Add To Menu'}
             </Button>
 
           </div>

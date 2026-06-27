@@ -10,6 +10,7 @@ import { Search } from 'lucide-react';
 const Notifications = () => {
   const { toast } = useToast();
   const { user } = useAuthStore();
+  const isSuperAdmin = user?.role === 'super_admin' || (user as any)?.is_superuser;
   
   // View State
   const [activeView, setActiveView] = useState<'compose' | 'history'>('compose');
@@ -92,92 +93,60 @@ const Notifications = () => {
     e.preventDefault();
     
     if (!heading || !message) {
-      toast({ 
-        title: "Error", 
-        description: "Please fill all required fields.", 
-        variant: "destructive" 
-      });
+      toast({ title: "Error", description: "Please fill all required fields.", variant: "destructive" });
       return;
     }
-
     if (sendTo === 'single_hotel' && !selectedHotel) {
-      toast({ 
-        title: "Validation Error", 
-        description: "Please search and select a hotel first.", 
-        variant: "destructive" 
-      });
+      toast({ title: "Validation Error", description: "Please search and select a hotel first.", variant: "destructive" });
       return;
     }
 
-    const payload: any = {
-      is_deleted: false,
-      title: heading,
-      message: message,
-      level: "info",
-      is_read: false,
-      created_by: user?.id,
-      updated_by: user?.id,
-      user: user?.id, // Default assignment based on existing backend structure
+    // Map UI sendTo value to backend send_to choices
+    const sendToMap: Record<string, string> = {
+      all: 'all',
+      single_hotel: 'specific',
+      hotels: 'hotel_admins',
+      admins: 'hotel_admins',
+      staff: 'hotel_admins',
+      managers: 'hotel_admins',
+      receptionists: 'hotel_admins',
     };
 
+    const payload: any = {
+      title: heading,
+      message: message,
+      level: 'info',
+      send_to: sendToMap[sendTo] ?? 'all',
+    };
+
+    // Agar single hotel select kiya hai toh target_hotel add karo
     if (sendTo === 'single_hotel' && selectedHotel) {
+      payload.send_to = 'specific';
       payload.target_hotel = selectedHotel.id;
-      payload.hotel_name = selectedHotel.name;
     }
 
     try {
-      let endpoint = apiUrl;
-      if (sendTo === 'all' && isSuperAdmin) {
-        endpoint = `${apiUrl}notify_all_owners/`;
-      } else if (sendTo === 'single_hotel' && isSuperAdmin && selectedHotel) {
-        endpoint = `${apiUrl}notify_single_hotel/`;
-      }
-
-      const res = await fetch(endpoint, {
+      const res = await fetch(apiUrl, {
         method: "POST",
         headers,
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error("Failed to send");
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.detail || `Error ${res.status}`);
+      }
 
-      toast({
-        title: "Message Sent",
-        description: "Your notification has been sent successfully.",
-      });
-      
-      setHeading('');
-      setMessage('');
-      setSendTo('all');
-      setSelectedHotel(null);
-      setHotelSearchQuery('');
-      fetchNotifications();
+      const created = await res.json();
+      setNotifications(prev => [created, ...prev]);
+
+      toast({ title: "Message Sent", description: "Notification stored and sent successfully." });
+      setHeading(''); setMessage(''); setSendTo('all');
+      setSelectedHotel(null); setHotelSearchQuery('');
       setActiveView('history');
 
-    } catch (err) {
-      console.error("Failed to call API, simulating successful send locally", err);
-      
-      // Simulate successful local broadcast
-      const newMockNotification = {
-        id: Math.floor(Math.random() * 10000),
-        title: heading,
-        message: `${sendTo === 'single_hotel' && selectedHotel ? `[Single Hotel: ${selectedHotel.name}] ` : ''}${message}`,
-        created_at: new Date().toISOString()
-      };
-      
-      setNotifications(prev => [newMockNotification, ...prev]);
-      
-      toast({
-        title: "Message Sent (Local Simulation)",
-        description: "Your notification has been sent successfully.",
-      });
-      
-      setHeading('');
-      setMessage('');
-      setSendTo('all');
-      setSelectedHotel(null);
-      setHotelSearchQuery('');
-      setActiveView('history');
+    } catch (err: any) {
+      toast({ title: "Failed to send", description: err.message || "Server error.", variant: "destructive" });
     }
   };
 

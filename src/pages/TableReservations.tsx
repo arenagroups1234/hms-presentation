@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
-import { getTables, createTable, deleteTable } from '@/services/restaurantAdminTableService';
+import { getTables, createTable, deleteTable, getTableReservations } from '@/services/restaurantAdminTableService';
 import { RestaurantTable } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -196,138 +196,7 @@ const qrUrl = `/restaurant/new-order?table_number=${qrTableNumber}`;
     document.addEventListener('mouseup', handleMouseUp);
   };
   const [tables, setTables] = useState<RestaurantTable[]>([]);
-  const [reservations, setReservations] = useState([
-  {
-    id: 1,
-    guestName: "Rahul Sharma",
-    mobile: "9876543210",
-    email: "rahul@gmail.com",
-    tableNumber: "101",
-    guests: 2,
-    date: "2026-06-22",
-    time: "07:30 PM",
-    occasion: "Birthday",
-    specialRequest: "Window Seat",
-    status: "Confirmed",
-  },
-  {
-    id: 2,
-    guestName: "Priya Verma",
-    mobile: "9876543211",
-    email: "priya@gmail.com",
-    tableNumber: "102",
-    guests: 4,
-    date: "2026-06-22",
-    time: "08:00 PM",
-    occasion: "Anniversary",
-    specialRequest: "Cake Arrangement",
-    status: "Confirmed",
-  },
-  {
-    id: 3,
-    guestName: "Amit Singh",
-    mobile: "9876543212",
-    email: "amit@gmail.com",
-    tableNumber: "103",
-    guests: 6,
-    date: "2026-06-23",
-    time: "01:00 PM",
-    occasion: "Business Meeting",
-    specialRequest: "Quiet Area",
-    status: "Confirmed",
-  },
-  {
-    id: 4,
-    guestName: "Neha Sharma",
-    mobile: "9876543213",
-    email: "neha@gmail.com",
-    tableNumber: "104",
-    guests: 3,
-    date: "2026-06-23",
-    time: "07:00 PM",
-    occasion: "Family Dinner",
-    specialRequest: "Baby Chair",
-    status: "Pending",
-  },
-  {
-    id: 5,
-    guestName: "Rohit Gupta",
-    mobile: "9876543214",
-    email: "rohit@gmail.com",
-    tableNumber: "105",
-    guests: 8,
-    date: "2026-06-24",
-    time: "08:30 PM",
-    occasion: "Birthday Party",
-    specialRequest: "Decoration",
-    status: "Confirmed",
-  },
-  {
-    id: 6,
-    guestName: "Karan Mehta",
-    mobile: "9876543215",
-    email: "karan@gmail.com",
-    tableNumber: "106",
-    guests: 2,
-    date: "2026-06-24",
-    time: "06:30 PM",
-    occasion: "Date Night",
-    specialRequest: "Corner Table",
-    status: "Confirmed",
-  },
-  {
-    id: 7,
-    guestName: "Sneha Jain",
-    mobile: "9876543216",
-    email: "sneha@gmail.com",
-    tableNumber: "107",
-    guests: 5,
-    date: "2026-06-25",
-    time: "07:45 PM",
-    occasion: "Friends Gathering",
-    specialRequest: "Extra Chairs",
-    status: "Confirmed",
-  },
-  {
-    id: 8,
-    guestName: "Vikas Yadav",
-    mobile: "9876543217",
-    email: "vikas@gmail.com",
-    tableNumber: "108",
-    guests: 4,
-    date: "2026-06-25",
-    time: "09:00 PM",
-    occasion: "Corporate Dinner",
-    specialRequest: "Projector Setup",
-    status: "Pending",
-  },
-  {
-    id: 9,
-    guestName: "Anjali Sharma",
-    mobile: "9876543218",
-    email: "anjali@gmail.com",
-    tableNumber: "109",
-    guests: 2,
-    date: "2026-06-26",
-    time: "07:00 PM",
-    occasion: "Anniversary",
-    specialRequest: "Rose Decoration",
-    status: "Confirmed",
-  },
-  {
-    id: 10,
-    guestName: "Deepak Kumar",
-    mobile: "9876543219",
-    email: "deepak@gmail.com",
-    tableNumber: "110",
-    guests: 10,
-    date: "2026-06-26",
-    time: "08:00 PM",
-    occasion: "Team Party",
-    specialRequest: "Large Table Setup",
-    status: "Confirmed",
-  },
-]);
+  const [reservations, setReservations] = useState<any[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
@@ -364,13 +233,63 @@ const qrUrl = `/restaurant/new-order?table_number=${qrTableNumber}`;
   };
   
   useEffect(() => {
-    const fetchTables = async () => {
-      const data = await getTables();
-      setTables(data);
-      setLoading(false);
+    const fetchData = async () => {
+      try {
+        const [tablesData, reservationsData] = await Promise.all([
+          getTables(),
+          getTableReservations(),
+        ]);
+
+        // Auto-assign grid positions when tables have default (0,0) position
+        const TABLE_W = 140;
+        const TABLE_H = 140;
+        const COLS = 4;
+        const PADDING_X = 60;
+        const PADDING_Y = 40;
+
+        const positioned = tablesData.map((table: any, idx: number) => {
+          const hasCustomPos = table.position && (table.position.x !== 0 || table.position.y !== 0);
+          if (hasCustomPos) return table;
+          const col = idx % COLS;
+          const row = Math.floor(idx / COLS);
+          return {
+            ...table,
+            position: {
+              x: PADDING_X + col * TABLE_W,
+              y: PADDING_Y + row * TABLE_H,
+            },
+          };
+        });
+
+        setTables(positioned);
+
+        // Map backend reservation fields to frontend expected keys
+        const mappedReservations = reservationsData.map((r: any) => {
+          const dt = r.dateTime ? new Date(r.dateTime) : null;
+          const dateStr = dt ? dt.toISOString().split('T')[0] : 'N/A';
+          const timeStr = dt ? dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) : 'N/A';
+          return {
+            id: r.id,
+            guestName: r.customerName || 'N/A',
+            mobile: r.customerPhone || 'N/A',
+            tableNumber: r.tableNumber || 'N/A',
+            guests: r.numberOfGuests || 0,
+            date: dateStr,
+            time: timeStr,
+            occasion: r.notes || '-',
+            status: r.status ? r.status.charAt(0).toUpperCase() + r.status.slice(1) : 'Pending',
+          };
+        });
+        setReservations(mappedReservations);
+      } catch (err) {
+        console.error('Failed to fetch data:', err);
+      } finally {
+        setLoading(false);
+      }
     };
-    fetchTables();
+    fetchData();
   }, []);
+
 
   const handleAddTable = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -858,8 +777,8 @@ const handleEditReservation = (item: any) => {
                         <div 
                           key={table.id}
                           style={{ 
-                            left: table.position?.x || 50, 
-                            top: table.position?.y || 50,
+                            left: `${table.position?.x ?? 50}px`, 
+                            top: `${table.position?.y ?? 50}px`,
                           }}
                           onMouseDown={(e) => handleMouseDown(e, table.id)}
                           className="absolute flex items-center justify-center select-none cursor-move transition-all duration-300 z-10"

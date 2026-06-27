@@ -1,62 +1,101 @@
 import React, { useEffect, useState } from "react";
-import { X } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { X, Loader2 } from "lucide-react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import { getGuestById, updateGuest } from "@/services/hotelAdminGuestService";
 
 const EditGuestPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { id } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
-    city: "",
+    email: "",
     phone: "",
     identityType: "Passport",
     identityNumber: "",
-    stays: 0,
-    totalSpent: 0,
-    vipTier: "Regular Member",
-    checkInDate: "",
-    checkInTime: "12:00 PM",
-    checkOutDate: "",
-    checkOutTime: "11:00 AM",
+    nationality: "Indian",
     address: "",
+    vipTier: "Regular Member",
   });
 
   useEffect(() => {
-    if (location.state?.guest) {
-      const guest = location.state.guest;
+    const load = async () => {
+      // Prefer data passed via navigation state (faster)
+      if (location.state?.guest) {
+        const g = location.state.guest;
+        setFormData({
+          fullName: g.name || "",
+          email: g.email || "",
+          phone: g.phone || "",
+          identityType: g.idType || "Passport",
+          identityNumber: g.idNumber || "",
+          nationality: g.nationality || "Indian",
+          address: g.address || "",
+          vipTier: g.vipStatus ? "Premium VIP" : "Regular Member",
+        });
+        setLoading(false);
+        return;
+      }
+      // Fallback — fetch from API using id from URL
+      if (id) {
+        try {
+          const guest = await getGuestById(id);
+          setFormData({
+            fullName: guest.name,
+            email: guest.email || "",
+            phone: guest.phone,
+            identityType: guest.idType || "Passport",
+            identityNumber: guest.idNumber || "",
+            nationality: guest.nationality || "Indian",
+            address: guest.address || "",
+            vipTier: guest.vipStatus ? "Premium VIP" : "Regular Member",
+          });
+        } catch {
+          toast({ title: "Failed to load guest", variant: "destructive" });
+        }
+      }
+      setLoading(false);
+    };
+    load();
+  }, [id, location]);
 
-      setFormData({
-  fullName: guest.name || "",
-  city: guest.city || "",
-  phone: guest.phone || "",
-  identityType: guest.idType || "Passport",
-  identityNumber: guest.idNumber || "",
-  stays: guest.totalBookings || 0,
-  totalSpent: guest.totalSpent || 0,
-  vipTier: guest.vipStatus ? "Premium VIP" : "Regular Member",
-  checkInDate: guest.checkIn || "",
-  checkInTime: guest.checkInTime || "12:00 PM",
-  checkOutDate: guest.checkOut || "",
-  checkOutTime: guest.checkOutTime || "11:00 AM",
-  address: guest.address || "",
-});
-    }
-  }, [location]);
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleUpdate = () => {
-    console.log("Updated Guest:", formData);
-
-    navigate("/guests");
+  const handleUpdate = async () => {
+    if (!formData.fullName.trim() || !formData.phone.trim()) {
+      toast({ title: "Validation Error", description: "Name and Phone are required.", variant: "destructive" });
+      return;
+    }
+    if (!id) return;
+    setSubmitting(true);
+    try {
+      await updateGuest(id, {
+        name: formData.fullName.trim(),
+        email: formData.email.trim() || undefined,
+        phone: formData.phone.trim(),
+        idType: formData.identityType,
+        idNumber: formData.identityNumber.trim(),
+        nationality: formData.nationality,
+        address: formData.address.trim(),
+        vipStatus: formData.vipTier !== "Regular Member",
+      });
+      toast({ title: "Guest Updated!", description: `${formData.fullName} has been updated.` });
+      navigate("/guests");
+    } catch (err: any) {
+      const msg = err?.response?.data
+        ? Object.entries(err.response.data).map(([k, v]) => `${k}: ${v}`).join(" | ")
+        : "Failed to update guest.";
+      toast({ title: "Error", description: msg, variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass =

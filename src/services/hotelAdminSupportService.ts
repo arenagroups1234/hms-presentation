@@ -3,12 +3,15 @@ import { superAdminContact } from '@/data/mockData';
 import apiClient from '@/api/client';
 
 const mapBackendToFrontend = (t: any): SupportTicket => {
-  let status: 'open' | 'in_progress' | 'resolved' = 'open';
-  if (t.status === 'In Progress') {
-    status = 'in_progress';
-  } else if (['Solved', 'Closed', 'Rejected'].includes(t.status)) {
-    status = 'resolved';
-  }
+  const statusMap: Record<string, SupportTicket['status']> = {
+    'Pending': 'pending',
+    'Accepted': 'accepted',
+    'Rejected': 'rejected',
+    'In Progress': 'in_progress',
+    'Solved': 'resolved',
+    'Closed': 'closed',
+  };
+  const status = statusMap[t.status] || 'pending';
   return {
     id: t.id,
     subject: t.subject,
@@ -17,6 +20,7 @@ const mapBackendToFrontend = (t: any): SupportTicket => {
     createdAt: t.created_at ? t.created_at.split('T')[0] : '',
     lastReply: t.last_reply || undefined,
     message: t.message,
+    rejectionReason: t.rejection_reason,
   };
 };
 

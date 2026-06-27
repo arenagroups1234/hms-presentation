@@ -156,7 +156,7 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
         // { title: 'Housekeeping', href: '/housekeeping', icon: Sparkles },
         { title: 'My Plans', href: '/my-plans', icon: CreditCard },
         { title: 'Support Center', href: '/support-center', icon: MessageSquare },
-        { title: 'Send Message', href: '/send-message', icon: Bell },
+        // { title: 'Send Message', href: '/send-message', icon: Bell }, // temporarily hidden
         // { title: 'Events', href: '/events', icon: CalendarCheck },
         { title: 'Reports', href: '/reports', icon: BarChart3 },
         // { title: 'Settings', href: '/settings', icon: Settings },
