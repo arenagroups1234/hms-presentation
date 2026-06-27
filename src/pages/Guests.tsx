@@ -96,7 +96,9 @@ const GuestsPage = () => {
       if (!matchesSearch) return false;
 
       const matchesType = typeFilter === 'all' ||
-        (typeFilter === 'vip' ? guest.vipStatus : !guest.vipStatus);
+        (typeFilter === 'vip'
+          ? (guest.vipTier && guest.vipTier !== 'Regular Member')
+          : (!guest.vipTier || guest.vipTier === 'Regular Member'));
       if (!matchesType) return false;
 
       if (filters.city !== 'all' && guest.city !== filters.city) {
@@ -841,9 +843,16 @@ const GuestsPage = () => {
       header: 'DNA & Loyalty',
       cell: (item: Guest) => (
         <div className="flex flex-col gap-1">
-          <Badge variant="outline" className={`text-[9px] font-black border-none p-0 ${item.vipStatus ? 'text-yellow-600 dark:text-yellow-500' : 'text-slate-400 dark:text-slate-500'}`}>
-            {item.vipStatus ? 'PREMIUM VIP' : 'REGULAR MEMBER'}
-          </Badge>
+          {item.vipTier && item.vipTier !== 'Regular Member' && (
+            <Badge variant="outline" className={`
+              text-[9px] font-black border-none p-0 w-max
+              ${item.vipTier === 'Premium VIP' ? 'text-indigo-600 dark:text-indigo-400' : ''}
+              ${item.vipTier === 'Gold VIP' ? 'text-amber-500 dark:text-amber-400' : ''}
+              ${item.vipTier === 'Silver VIP' ? 'text-slate-500 dark:text-slate-400' : ''}
+            `}>
+              {item.vipTier.toUpperCase()}
+            </Badge>
+          )}
           <div className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 dark:text-slate-400">
             <History className="w-3 h-3" /> {item.totalBookings} STAYS
           </div>
@@ -946,7 +955,7 @@ const GuestsPage = () => {
         {[
           { label: 'Total Guests', value: guests.length, icon: Users, color: 'blue' },
 
-          { label: 'VIP Members', value: guests.filter(g => g.vipStatus).length, icon: Star, color: 'indigo' },
+          { label: 'VIP Members', value: guests.filter(g => g.vipTier && g.vipTier !== 'Regular Member').length, icon: Star, color: 'indigo' },
           { label: 'New This Month', value: 12, icon: UserPlus, color: 'amber' },
           { label: 'Check-Outs Today', value: 18, icon: UserMinus, color: 'slate' },
         ].map((stat) => (

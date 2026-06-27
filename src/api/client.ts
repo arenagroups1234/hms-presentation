@@ -172,8 +172,12 @@ apiClient.interceptors.response.use(
 
     const status = error.response?.status;
     if (status === 401) {
-      localStorage.clear();
-      window.location.href = '/login';
+      // Don't redirect to login if we're on a public QR page
+      const isPublicPage = window.location.pathname.includes('/new-order-public');
+      if (!isPublicPage) {
+        localStorage.clear();
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }

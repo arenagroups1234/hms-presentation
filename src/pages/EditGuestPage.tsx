@@ -21,6 +21,13 @@ const EditGuestPage = () => {
     nationality: "Indian",
     address: "",
     vipTier: "Regular Member",
+    city: "",
+    stays: "0",
+    totalSpent: "0",
+    checkInDate: "",
+    checkInTime: "",
+    checkOutDate: "",
+    checkOutTime: "",
   });
 
   useEffect(() => {
@@ -36,7 +43,14 @@ const EditGuestPage = () => {
           identityNumber: g.idNumber || "",
           nationality: g.nationality || "Indian",
           address: g.address || "",
-          vipTier: g.vipStatus ? "Premium VIP" : "Regular Member",
+          vipTier: g.vipTier && g.vipTier !== "Regular Member" ? g.vipTier : (g.vipStatus ? "Premium VIP" : "Regular Member"),
+          city: g.city || "",
+          stays: String(g.totalBookings ?? 0),
+          totalSpent: String(g.totalSpent ?? 0),
+          checkInDate: g.checkIn || "",
+          checkInTime: g.checkInTime || "",
+          checkOutDate: g.checkOut || "",
+          checkOutTime: g.checkOutTime || "",
         });
         setLoading(false);
         return;
@@ -53,7 +67,14 @@ const EditGuestPage = () => {
             identityNumber: guest.idNumber || "",
             nationality: guest.nationality || "Indian",
             address: guest.address || "",
-            vipTier: guest.vipStatus ? "Premium VIP" : "Regular Member",
+            vipTier: guest.vipTier && guest.vipTier !== "Regular Member" ? guest.vipTier : (guest.vipStatus ? "Premium VIP" : "Regular Member"),
+            city: guest.city || "",
+            stays: String(guest.totalBookings ?? 0),
+            totalSpent: String(guest.totalSpent ?? 0),
+            checkInDate: guest.checkIn || "",
+            checkInTime: guest.checkInTime || "",
+            checkOutDate: guest.checkOut || "",
+            checkOutTime: guest.checkOutTime || "",
           });
         } catch {
           toast({ title: "Failed to load guest", variant: "destructive" });
@@ -85,6 +106,14 @@ const EditGuestPage = () => {
         nationality: formData.nationality,
         address: formData.address.trim(),
         vipStatus: formData.vipTier !== "Regular Member",
+        vipTier: formData.vipTier,
+        city: formData.city.trim(),
+        totalBookings: formData.stays ? parseInt(formData.stays, 10) : 0,
+        totalSpent: formData.totalSpent ? parseFloat(formData.totalSpent) : 0,
+        checkIn: formData.checkInDate || undefined,
+        checkOut: formData.checkOutDate || undefined,
+        checkInTime: formData.checkInTime || undefined,
+        checkOutTime: formData.checkOutTime || undefined,
       });
       toast({ title: "Guest Updated!", description: `${formData.fullName} has been updated.` });
       navigate("/guests");
@@ -274,6 +303,7 @@ const EditGuestPage = () => {
               </label>
 
               <input
+                type="time"
                 name="checkInTime"
                 value={formData.checkInTime}
                 onChange={handleChange}
@@ -301,6 +331,7 @@ const EditGuestPage = () => {
               </label>
 
               <input
+                type="time"
                 name="checkOutTime"
                 value={formData.checkOutTime}
                 onChange={handleChange}

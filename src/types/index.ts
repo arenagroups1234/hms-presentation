@@ -138,6 +138,7 @@ export interface Guest {
   totalBookings: number;
   totalSpent: number;
   vipStatus: boolean;
+  vipTier: string;
   createdAt: string;
   checkIn?: string;
   checkOut?: string;

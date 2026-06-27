@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate, useParams,useLocation } from "react-router-dom";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { ArrowLeft, Sparkles, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,12 +15,17 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/hooks/use-toast";
+import { updateMenuItem } from "@/services/restaurantAdminMenuService";
 
 const EditMenuItem = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
   const menuItem = location.state?.menuItem; 
+  const { toast } = useToast();
+  const [submitting, setSubmitting] = useState(false);
+
   const [formData, setFormData] = useState({
     name: "",
     category: "main_course",
@@ -33,6 +38,44 @@ const EditMenuItem = () => {
     featured: false,
     description: "",
   });
+
+  const handleSubmit = async () => {
+    if (!id) return;
+    if (!formData.name.trim()) {
+      toast({ title: "Validation Error", description: "Dish name is required.", variant: "destructive" });
+      return;
+    }
+    if (!formData.price || parseFloat(formData.price) <= 0) {
+      toast({ title: "Validation Error", description: "Valid price is required.", variant: "destructive" });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await updateMenuItem(id, {
+        name: formData.name.trim(),
+        category: formData.category as any,
+        foodType: formData.foodType as any,
+        price: parseFloat(formData.price),
+        discountPrice: formData.discountPrice ? parseFloat(formData.discountPrice) : undefined,
+        preparationTime: parseInt(formData.prepTime),
+        spiceLevel: formData.spiceLevel as any,
+        available: formData.available,
+        isFeatured: formData.featured,
+        description: formData.description.trim(),
+        image: menuItem?.image || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500&q=80',
+      });
+      toast({ title: "Menu Item Updated!", description: `${formData.name} has been updated successfully.` });
+      navigate("/menu-management");
+    } catch (err: any) {
+      const msg = err?.response?.data
+        ? Object.entries(err.response.data).map(([k, v]) => `${k}: ${v}`).join(' | ')
+        : 'Failed to update menu item.';
+      toast({ title: "Error", description: msg, variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
  useEffect(() => {
   if (menuItem) {
@@ -309,8 +352,13 @@ const EditMenuItem = () => {
                 Cancel
               </Button>
 
-              <Button>
-                Update Item
+              <Button
+                className="bg-black hover:bg-slate-800"
+                onClick={handleSubmit}
+                disabled={submitting}
+              >
+                {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                {submitting ? 'Updating...' : 'Update Item'}
               </Button>
             </div>
 

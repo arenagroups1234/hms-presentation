@@ -12,10 +12,15 @@ export const mapGuest = (g: any): Guest => ({
   nationality: g.nationality ?? 'Indian',
   address: g.address ?? '',
   vipStatus: g.vip_status ?? false,
-  totalBookings: g.total_bookings ?? 0,
-  totalSpent: g.total_spent ?? 0,
+  vipTier: g.vipTier ?? 'Regular Member',
+  totalBookings: g.totalBookings ?? 0,
+  totalSpent: parseFloat(g.totalSpent ?? 0),
   createdAt: g.created_at ?? '',
-  city: '',
+  city: g.city ?? '',
+  checkIn: g.checkIn ?? '',
+  checkOut: g.checkOut ?? '',
+  checkInTime: g.checkInTime ?? '',
+  checkOutTime: g.checkOutTime ?? '',
 });
 
 // Frontend → Backend mapping (only valid fields)
@@ -28,6 +33,14 @@ export const toBackendPayload = (data: Partial<Guest>) => ({
   nationality: data.nationality || 'Indian',
   address: data.address || undefined,
   vip_status: data.vipStatus ?? false,
+  vip_tier: data.vipTier || 'Regular Member',
+  city: data.city || undefined,
+  totalBookings: data.totalBookings ? parseInt(String(data.totalBookings), 10) : 0,
+  totalSpent: data.totalSpent ? parseFloat(String(data.totalSpent)) : 0.00,
+  checkIn: data.checkIn || null,
+  checkOut: data.checkOut || null,
+  checkInTime: data.checkInTime || null,
+  checkOutTime: data.checkOutTime || null,
 });
 
 export const getGuests = async (params?: any): Promise<Guest[]> => {

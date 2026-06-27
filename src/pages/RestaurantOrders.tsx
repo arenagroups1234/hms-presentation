@@ -119,6 +119,7 @@ const RestaurantOrders = () => {
   const handleAddItemToOrder = (item: MenuItem) => {
     setFormState(prev => {
       const existing = prev.items.find(i => i.menuItemId === item.id);
+      const sellingPrice = item.discountPrice && item.discountPrice < item.price ? item.discountPrice : item.price;
       if (existing) {
         return {
           ...prev,
@@ -127,7 +128,7 @@ const RestaurantOrders = () => {
       }
       return {
         ...prev,
-        items: [...prev.items, { menuItemId: item.id, name: item.name, quantity: 1, price: item.price }]
+        items: [...prev.items, { menuItemId: item.id, name: item.name, quantity: 1, price: sellingPrice }]
       };
     });
   };
@@ -660,14 +661,17 @@ const RestaurantOrders = () => {
     { 
       key: 'totalAmount', 
       header: 'Amount', 
-      cell: (item: Order) => (
-        <div className="flex flex-col">
-          <span className="font-black text-slate-900">₹{item.totalAmount}</span>
-          <Badge variant="outline" className={`text-[8px] h-4 font-black border-none p-0 ${item.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-orange-500'}`}>
-            {item.paymentStatus.toUpperCase()}
-          </Badge>
-        </div>
-      )
+      cell: (item: Order) => {
+        const grandTotal = item.totalAmount * 1.05;
+        return (
+          <div className="flex flex-col">
+            <span className="font-black text-slate-900">₹{grandTotal.toFixed(2)}</span>
+            <Badge variant="outline" className={`text-[8px] h-4 font-black border-none p-0 ${item.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-orange-500'}`}>
+              {item.paymentStatus.toUpperCase()}
+            </Badge>
+          </div>
+        );
+      }
     },
     { 
       key: 'status', 
@@ -777,7 +781,7 @@ const RestaurantOrders = () => {
           { label: 'Preparing', value: orders.filter(o => o.status === 'preparing').length, icon: ChefHat, color: 'indigo' },
           { label: 'Ready', value: orders.filter(o => o.status === 'ready').length, icon: CheckCircle2, color: 'emerald' },
           { label: 'Completed', value: orders.filter(o => o.status === 'completed' || o.status === 'served').length, icon: UtensilsCrossed, color: 'slate' },
-          { label: 'Daily Revenue', value: `₹${orders.filter(o => o.paymentStatus === 'paid').reduce((s, o) => s + o.totalAmount, 0).toLocaleString()}`, icon: TrendingUp, color: 'emerald', isRevenue: true },
+          { label: 'Daily Revenue', value: `₹${(orders.filter(o => o.paymentStatus === 'paid').reduce((s, o) => s + o.totalAmount, 0) * 1.05).toLocaleString(undefined, { maximumFractionDigits: 2 })}`, icon: TrendingUp, color: 'emerald', isRevenue: true },
         ].map((stat) => (
           <Card key={stat.label} className="border-none shadow-xl bg-white/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
              <CardContent className="p-5">
@@ -955,7 +959,9 @@ const RestaurantOrders = () => {
                         </div>
                         <div>
                           <p className="font-bold text-sm text-slate-800">{item.name}</p>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase">₹{item.price}</p>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase">
+                            ₹{item.discountPrice && item.discountPrice < item.price ? item.discountPrice : item.price}
+                          </p>
                         </div>
                       </div>
                       <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
@@ -1092,8 +1098,8 @@ const RestaurantOrders = () => {
                 ))}
               </div>
               <div className="pt-2 flex justify-between items-center">
-                 <span className="text-xs font-black uppercase text-slate-400">Final Amount</span>
-                 <span className="text-2xl font-black text-slate-900 tracking-tighter">₹{selectedOrder?.totalAmount.toLocaleString()}</span>
+                 <span className="text-xs font-black uppercase text-slate-400">Final Amount (Incl. GST)</span>
+                 <span className="text-2xl font-black text-slate-900 tracking-tighter">₹{((selectedOrder?.totalAmount || 0) * 1.05).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
             </div>
 

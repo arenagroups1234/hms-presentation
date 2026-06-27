@@ -104,6 +104,7 @@ const App = () => {
           <Routes>
             <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/restaurant/new-order-public" element={<RestaurantNewOrder />} />
           
           {/* Dashboard & Profile */}
           <Route path="/dashboard" element={<ProtectedRoute allowedRoles={['hotel_admin', 'manager', 'receptionist', 'vendor', 'hr']}><DashboardLayout><Dashboard /></DashboardLayout></ProtectedRoute>} />
