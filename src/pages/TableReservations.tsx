@@ -47,12 +47,14 @@ const TableReservations = () => {
   };
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
 const [qrTableNumber, setQrTableNumber] = useState("");
-const handleViewQR = (tableNumber: string) => {
+const [qrHotelId, setQrHotelId] = useState(localStorage.getItem('hotelId') || localStorage.getItem('active-branch-id') || '');
+const handleViewQR = (tableNumber: string, hotelId: string) => {
   setQrTableNumber(tableNumber);
+  setQrHotelId(hotelId || localStorage.getItem('hotelId') || localStorage.getItem('active-branch-id') || '');
   setIsQRModalOpen(true);
 };
 
-const qrUrl = `/restaurant/new-order?table_number=${qrTableNumber}`;
+const qrUrl = `http://localhost:8080/restaurant/new-order-public?table_number=${qrTableNumber}&hotel_id=${qrHotelId}`;
 
   const renderChairs = (capacity: number, isRound: boolean, status: RestaurantTable['status']) => {
     const chairsCount = Math.min(capacity, 10);
@@ -453,7 +455,7 @@ const handleEditReservation = (item: any) => {
   variant="ghost"
   size="icon"
   className="h-8 w-8 text-emerald-600 hover:bg-emerald-50"
-  onClick={() => handleViewQR(item.number)}
+  onClick={() => handleViewQR(item.number, item.hotelId)}
 >
   <QrCode className="w-4 h-4" />
 </Button>
@@ -1047,7 +1049,7 @@ const handleEditReservation = (item: any) => {
     <div className="flex flex-col items-center gap-6 py-4">
       <div className="p-6 bg-white rounded-3xl shadow-lg">
         <QRCodeSVG
-          value={`/restaurant/new-order?table_number=${qrTableNumber}`}
+          value={qrUrl}
           size={220}
         />
       </div>
@@ -1056,8 +1058,8 @@ const handleEditReservation = (item: any) => {
         <p className="text-xs font-bold text-center text-blue-600">
           TARGET URL
         </p>
-        <p className="text-center font-semibold">
-          /restaurant/new-order?table_number={qrTableNumber}
+        <p className="text-center font-semibold text-xs break-all">
+          /restaurant/new-order-public?table_number={qrTableNumber}&hotel_id={qrHotelId}
         </p>
       </div>
     </div>

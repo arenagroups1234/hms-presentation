@@ -40,6 +40,7 @@ const RoomsPage = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
   const [qrRoomNumber, setQrRoomNumber] = useState('');
+  const [qrHotelId, setQrHotelId] = useState('');
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -90,8 +91,9 @@ const RoomsPage = () => {
     setIsViewModalOpen(true);
   };
 
-  const handleViewQR = (roomNumber: string) => {
+  const handleViewQR = (roomNumber: string, hotelId: string) => {
     setQrRoomNumber(roomNumber);
+    setQrHotelId(hotelId);
     setIsQRModalOpen(true);
   };
 
@@ -419,7 +421,8 @@ const RoomsPage = () => {
         toast({ title: 'Room Created', description: `Room ${roomPayload.room_number} has been added.` });
         
         // Open QR modal for newly created room
-        setQrRoomNumber(roomPayload.room_number!);
+        setQrRoomNumber(created.room_number);
+        setQrHotelId(created.hotel);
         setIsQRModalOpen(true);
       }
       setIsAddEditModalOpen(false);
@@ -543,7 +546,7 @@ const RoomsPage = () => {
       header: 'Control',
       cell: (item: Room) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-9 w-9 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewQR(item.room_number)} title="View QR"><QrCode className="w-4 h-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewQR(item.room_number, item.hotel)} title="View QR"><QrCode className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleViewOpen(item)}><Eye className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleEditOpen(item)}><Edit2 className="w-4 h-4" /></Button>
           <Button variant="ghost" size="icon" className="h-9 w-9 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-xl transition-all hover:scale-110" onClick={() => handleDelete(item.id)}><Trash2 className="w-4 h-4" /></Button>
@@ -963,7 +966,7 @@ const RoomsPage = () => {
       </Dialog>
       {/* QR Code Modal */}
       <Dialog open={isQRModalOpen} onOpenChange={setIsQRModalOpen}>
-        <DialogContent className="w-full max-w-sm rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0">
+        <DialogContent className="w-full max-w-md rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0 bg-white dark:bg-slate-900">
           <DialogHeader className="p-8 pb-4 text-center">
             <DialogTitle className="text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Room QR Code</DialogTitle>
             <DialogDescription className="font-bold text-slate-500 dark:text-slate-400">Scan to initialize restaurant orders for Room {qrRoomNumber}</DialogDescription>
@@ -972,7 +975,7 @@ const RoomsPage = () => {
           <div className="p-10 flex flex-col items-center justify-center space-y-8">
             <div className="p-6 bg-white rounded-[2rem] shadow-2xl border-4 border-slate-50 relative group">
               <QRCodeSVG 
-                value={`http://localhost:8080/restaurant/new-order?room_number=${qrRoomNumber}`}
+                value={`http://localhost:8080/restaurant/new-order-public?room_number=${qrRoomNumber}&hotel_id=${qrHotelId}`}
                 size={200}
                 level="H"
                 includeMargin={true}
@@ -985,7 +988,7 @@ const RoomsPage = () => {
             <div className="w-full space-y-4">
               <div className="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-2xl border-2 border-blue-100 dark:border-blue-800 text-center">
                 <p className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1">Target URL</p>
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">/restaurant/new-order?room_number={qrRoomNumber}</p>
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 break-all">/restaurant/new-order-public?room_number={qrRoomNumber}&hotel_id={qrHotelId}</p>
               </div>
               
               <Button 

@@ -18,6 +18,13 @@ const NewGuestPage = () => {
     nationality: "Indian",
     address: "",
     vipTier: "Regular Member",
+    city: "",
+    stays: "0",
+    totalSpent: "0",
+    checkInDate: "",
+    checkInTime: "",
+    checkOutDate: "",
+    checkOutTime: "",
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -40,6 +47,14 @@ const NewGuestPage = () => {
         nationality: formData.nationality,
         address: formData.address.trim(),
         vipStatus: formData.vipTier !== "Regular Member",
+        vipTier: formData.vipTier,
+        city: formData.city.trim(),
+        totalBookings: formData.stays ? parseInt(formData.stays, 10) : 0,
+        totalSpent: formData.totalSpent ? parseFloat(formData.totalSpent) : 0,
+        checkIn: formData.checkInDate || undefined,
+        checkOut: formData.checkOutDate || undefined,
+        checkInTime: formData.checkInTime || undefined,
+        checkOutTime: formData.checkOutTime || undefined,
       });
       toast({ title: "Guest Created!", description: `${formData.fullName} has been registered.` });
       navigate("/guests");
@@ -234,6 +249,7 @@ const NewGuestPage = () => {
               </label>
 
               <input
+                type="time"
                 name="checkInTime"
                 value={formData.checkInTime}
                 onChange={handleChange}
@@ -261,6 +277,7 @@ const NewGuestPage = () => {
               </label>
 
               <input
+                type="time"
                 name="checkOutTime"
                 value={formData.checkOutTime}
                 onChange={handleChange}

@@ -43,6 +43,7 @@ export const createOrder = async (data: Partial<Order>): Promise<Order> => {
   const payload: any = {
     type: data.type ?? 'dine_in',           // backend serializer uses 'type' (maps to order_type)
     customer_name: data.customerName,
+    paymentMethod: data.paymentMethod,
     paymentStatus: data.paymentStatus ?? 'pending',
     estimatedTime: data.estimatedTime ?? 20,
     items: (data.items ?? []).map(i => ({
@@ -58,6 +59,10 @@ export const createOrder = async (data: Partial<Order>): Promise<Order> => {
   }
   if (data.type === 'room_service' && data.roomNumber) {
     payload.inputRoomNumber = data.roomNumber;
+  }
+
+  if ((data as any).hotel) {
+    payload.hotel = (data as any).hotel;
   }
 
   const response = await apiClient.post('/restaurant/orders/', payload);

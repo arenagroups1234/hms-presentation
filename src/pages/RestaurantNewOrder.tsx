@@ -20,6 +20,10 @@ export default function RestaurantNewOrder() {
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
 
+  const isRoomQrOrder = !!searchParams.get('room_number');
+  const isTableQrOrder = !!searchParams.get('table_number');
+  const isPublicQrOrder = isRoomQrOrder || isTableQrOrder;
+
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<any[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -34,13 +38,18 @@ export default function RestaurantNewOrder() {
   const [paymentStatus, setPaymentStatus] = useState('pending');
   const [specialNotes, setSpecialNotes] = useState('');
 
-  // Auto-fill room number if coming from QR
+  // Auto-fill room/table number if coming from QR
   useEffect(() => {
     const roomNumber = searchParams.get('room_number');
+    const tableNumber = searchParams.get('table_number');
     if (roomNumber) {
       setServiceType('room_service');
       setTableRoom(roomNumber);
       setCustomerName(`Guest Room ${roomNumber}`);
+    } else if (tableNumber) {
+      setServiceType('dine_in');
+      setTableRoom(tableNumber);
+      setCustomerName(`Guest Table ${tableNumber}`);
     }
   }, [searchParams]);
 
@@ -49,7 +58,15 @@ export default function RestaurantNewOrder() {
     const load = async () => {
       setLoadingMenu(true);
       try {
-        const items = await getMenuItems();
+        const hotelId = searchParams.get('hotel_id');
+        const roomNumber = searchParams.get('room_number');
+        const tableNumber = searchParams.get('table_number');
+        const params: any = {};
+        if (hotelId) params.hotel_id = hotelId;
+        if (roomNumber) params.room_number = roomNumber;
+        if (tableNumber) params.table_number = tableNumber;
+
+        const items = await getMenuItems(params);
         setMenuItems(items.filter(i => i.available));
       } catch {
         toast({ title: 'Failed to load menu', variant: 'destructive' });
@@ -58,14 +75,15 @@ export default function RestaurantNewOrder() {
       }
     };
     load();
-  }, []);
+  }, [searchParams]);
 
   const addToCart = (item: MenuItem) => {
     const exist = cart.find((x) => x.id === item.id);
+    const sellingPrice = item.discountPrice && item.discountPrice < item.price ? item.discountPrice : item.price;
     if (exist) {
       setCart(cart.map((x) => x.id === item.id ? { ...x, quantity: x.quantity + 1 } : x));
     } else {
-      setCart([...cart, { ...item, quantity: 1 }]);
+      setCart([...cart, { ...item, price: sellingPrice, quantity: 1 }]);
     }
   };
 
@@ -89,18 +107,30 @@ export default function RestaurantNewOrder() {
   }
   setSubmitting(true);
   try {
-    await createOrder({
+    const hotelId = searchParams.get('hotel_id');
+    const orderData: any = {
       customerName: customerName || 'Walk-in',
       type: serviceType as any,
       tableNumber: serviceType === 'dine_in' ? tableRoom : '',
       roomNumber: serviceType === 'room_service' ? tableRoom : '',
       items: cart.map(i => ({ menuItemId: i.id, name: i.name, quantity: i.quantity, price: i.price, notes: specialNotes || '' })),
+      paymentMethod: paymentMethod as any,
       paymentStatus: paymentStatus as any,
       estimatedTime: 20,
-    });
-    toast({ title: "Order Placed!", description: "Order has been sent to kitchen." });
+    };
+    if (hotelId) {
+      orderData.hotel = hotelId;
+    }
+    await createOrder(orderData);
+    toast({ title: "Order Placed!", description: "Order has been sent to the kitchen." });
     setCart([]);
-    navigate("/restaurant-orders");
+    
+    if (isPublicQrOrder) {
+      const location = isRoomQrOrder ? 'your room' : 'your table';
+      toast({ title: "Success", description: `Your order has been placed! Please wait at ${location}.` });
+    } else {
+      navigate("/restaurant-orders");
+    }
   } catch (err: any) {
     const msg = err?.response?.data
       ? Object.entries(err.response.data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join(' | ')
@@ -124,13 +154,15 @@ export default function RestaurantNewOrder() {
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          onClick={() => navigate(-1)}
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back
-        </Button>
+        {!isRoomQrOrder && (
+          <Button
+            variant="outline"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -177,7 +209,9 @@ export default function RestaurantNewOrder() {
             />
             <div>
               <p className="font-bold">{item.name}</p>
-              <p className="text-xs text-slate-500">₹{item.price}</p>
+              <p className="text-xs text-slate-500">
+                ₹{item.discountPrice && item.discountPrice < item.price ? item.discountPrice : item.price}
+              </p>
             </div>
           </div>
           <Button size="icon" onClick={() => addToCart(item)} className="rounded-full">
@@ -197,18 +231,23 @@ export default function RestaurantNewOrder() {
             Order Specifications
           </h4>
 
-          <div className="space-y-4">
+          <ScrollArea className="h-[650px] pr-4">
+            <div className="space-y-4 pb-10">
 
             <div>
               <Label>Customer Name</Label>
-              <Input placeholder="John Wick" value={customerName} onChange={e => setCustomerName(e.target.value)} />
+              <Input 
+                placeholder="John Wick" 
+                value={customerName} 
+                onChange={e => setCustomerName(e.target.value)} 
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
 
               <div>
                 <Label>Service Type</Label>
-                <Select value={serviceType} onValueChange={setServiceType}>
+                <Select value={serviceType} onValueChange={setServiceType} disabled={isPublicQrOrder}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select" />
                   </SelectTrigger>
@@ -222,7 +261,12 @@ export default function RestaurantNewOrder() {
 
               <div>
                 <Label>Table / Room</Label>
-                <Input placeholder="101" value={tableRoom} onChange={e => setTableRoom(e.target.value)} />
+                <Input 
+                  placeholder="101" 
+                  value={tableRoom} 
+                  onChange={e => setTableRoom(e.target.value)} 
+                  disabled={isPublicQrOrder}
+                />
               </div>
 
             </div>
@@ -231,7 +275,7 @@ export default function RestaurantNewOrder() {
 
               <div>
                 <Label>Payment Method</Label>
-                <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                <Select value={paymentMethod} onValueChange={setPaymentMethod} disabled={isPublicQrOrder}>
                   <SelectTrigger>
                     <SelectValue placeholder="Cash" />
                   </SelectTrigger>
@@ -246,7 +290,7 @@ export default function RestaurantNewOrder() {
 
               <div>
                 <Label>Payment Status</Label>
-                <Select value={paymentStatus} onValueChange={setPaymentStatus}>
+                <Select value={paymentStatus} onValueChange={setPaymentStatus} disabled={isPublicQrOrder}>
                   <SelectTrigger>
                     <SelectValue placeholder="Pending" />
                   </SelectTrigger>
@@ -385,7 +429,8 @@ export default function RestaurantNewOrder() {
 </Button>
             </div>
 
-          </div>
+            </div>
+          </ScrollArea>
         </div>
       </div>
     </div>

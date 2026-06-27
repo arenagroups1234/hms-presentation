@@ -79,7 +79,7 @@ const GlobalMenuManagement = () => {
         </td>
         <td style="font-weight: 700; color: #475569; text-transform: uppercase; font-size: 10px;">${item.category.replace('_', ' ')}</td>
         <td style="font-weight: 700; color: #475569; text-transform: uppercase; font-size: 10px;">${item.foodType}</td>
-        <td style="font-weight: 800; color: #0f172a; font-size: 11px;">₹${item.price}</td>
+        <td style="font-weight: 800; color: #0f172a; font-size: 11px;">₹${item.discountPrice && item.discountPrice < item.price ? item.discountPrice : item.price}</td>
         <td style="text-align: center;">
           <span style="font-size: 9px; font-weight: 900; padding: 4px 8px; border-radius: 99px; text-transform: uppercase; 
             ${item.available ? 'background: #d1fae5; color: #065f46;' : 'background: #fee2e2; color: #991b1b;'}">
@@ -332,17 +332,25 @@ const GlobalMenuManagement = () => {
     { 
       key: 'price', 
       header: 'Pricing', 
-      cell: (item: MenuItem) => (
-        <div className="flex flex-col whitespace-nowrap">
-          <span className="font-black text-slate-900">₹{item.price}</span>
-          {item.discountPrice && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-slate-400 line-through">₹{item.discountPrice}</span>
-              <span className="text-[10px] text-emerald-600 font-bold">-{Math.round((1 - item.price / item.discountPrice) * 100)}%</span>
-            </div>
-          )}
-        </div>
-      )
+      cell: (item: MenuItem) => {
+        const hasDiscount = !!item.discountPrice && item.discountPrice < item.price;
+        const displayPrice = hasDiscount ? item.discountPrice : item.price;
+        const originalPrice = item.price;
+        
+        return (
+          <div className="flex flex-col whitespace-nowrap">
+            <span className="font-black text-slate-900">₹{displayPrice}</span>
+            {hasDiscount && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] text-slate-400 line-through">₹{originalPrice}</span>
+                <span className="text-[10px] text-emerald-600 font-bold">
+                  -{Math.round((1 - displayPrice / originalPrice) * 100)}%
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      }
     },
     { 
       key: 'available', 
