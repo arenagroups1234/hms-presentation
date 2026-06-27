@@ -727,14 +727,15 @@ const handleEditReservation = (item: any) => {
       </CardTitle>
 
       <CardDescription>
-        Customer reservations with booking details
+        List of tables currently marked as reserved
       </CardDescription>
     </CardHeader>
 
     <CardContent>
       <DataTable
-        columns={reservationColumns}
-        data={reservations}
+        columns={columns}
+        data={tables.filter(t => t.status === 'reserved')}
+        searchPlaceholder="Search reserved tables..."
       />
     </CardContent>
   </Card>
