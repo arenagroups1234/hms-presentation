@@ -184,7 +184,7 @@ export default function SuperAdminDashboard() {
   const fetchData = useCallback(async (range = dateRange, isSilent = false) => {
     if (!isSilent) setLoading(true);
     try {
-      const responseData = await getSuperAdminDashboard();
+      const responseData = await getSuperAdminDashboard(range);
       
       const metrics = responseData?.superadmin_metrics || {
         total_hotels: 0,

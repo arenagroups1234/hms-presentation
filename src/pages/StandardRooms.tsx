@@ -155,9 +155,9 @@ const StandardRoomsPage = () => {
       const statusMap: Record<string, string> = {
         available: 'Available',
         booked: 'Occupied',
-        cleaning: 'Cleaning',
+        cleaning: 'Dirty',
         maintenance: 'Maintenance',
-        reserved: 'Reserved',
+        reserved: 'Occupied',
       };
 
       // Only send fields the backend Room model accepts
@@ -173,11 +173,11 @@ const StandardRoomsPage = () => {
 
       if (selectedRoom) {
         const updated = await updateRoom(selectedRoom.id, roomPayload);
-        setRooms(prev => prev.map(r => r.id === selectedRoom.id ? { ...r, ...updated, room_type_detail: selectedType } as Room : r));
+        setRooms(prev => prev.map(r => r.id === selectedRoom.id ? { ...r, ...updated, status: updated.status?.toLowerCase(), room_type_detail: selectedType } as Room : r));
         toast({ title: 'Room Updated', description: `Room ${roomPayload.room_number} has been updated.` });
       } else {
         const created = await createRoom(roomPayload);
-        setRooms(prev => [created as Room, ...prev]);
+        setRooms(prev => [{ ...created, status: created.status?.toLowerCase(), room_type_detail: selectedType } as Room, ...prev]);
         toast({ title: 'Room Created', description: `Room ${roomPayload.room_number} has been added.` });
         
         // Open QR modal for newly created room
@@ -232,7 +232,7 @@ const StandardRoomsPage = () => {
     return rooms.filter(room => {
       const matchesSearch = room.room_number.toLowerCase().includes(search.toLowerCase()) || 
                            room.current_guest?.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || room.status === statusFilter;
+      const matchesStatus = statusFilter === 'all' || room.status === statusFilter || (statusFilter === 'occupied' && room.status === 'booked');
       const matchesType = room.room_type === TYPE_FILTER;
       return matchesSearch && matchesStatus && matchesType;
     });
@@ -241,8 +241,10 @@ const StandardRoomsPage = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'available': return <Badge className="bg-emerald-500 hover:bg-emerald-600 border-none px-3 py-1 shadow-sm shadow-emerald-100 uppercase text-[10px] font-black tracking-widest"><CheckCircle2 className="w-3 h-3 mr-1" /> Available</Badge>;
-      case 'booked': return <Badge className="bg-blue-500 hover:bg-blue-600 border-none px-3 py-1 shadow-sm shadow-blue-100 uppercase text-[10px] font-black tracking-widest"><User className="w-3 h-3 mr-1" /> Occupied</Badge>;
-      case 'cleaning': return <Badge className="bg-amber-500 hover:bg-amber-600 border-none px-3 py-1 shadow-sm shadow-amber-100 uppercase text-[10px] font-black tracking-widest"><RefreshCw className="w-3 h-3 mr-1 animate-spin-slow" /> Cleaning</Badge>;
+      case 'booked':
+      case 'occupied': return <Badge className="bg-blue-500 hover:bg-blue-600 border-none px-3 py-1 shadow-sm shadow-blue-100 uppercase text-[10px] font-black tracking-widest"><User className="w-3 h-3 mr-1" /> Occupied</Badge>;
+      case 'cleaning':
+      case 'dirty': return <Badge className="bg-amber-500 hover:bg-amber-600 border-none px-3 py-1 shadow-sm shadow-amber-100 uppercase text-[10px] font-black tracking-widest"><RefreshCw className="w-3 h-3 mr-1 animate-spin-slow" /> Cleaning</Badge>;
       case 'maintenance': return <Badge className="bg-red-500 hover:bg-red-600 border-none px-3 py-1 shadow-sm shadow-red-100 uppercase text-[10px] font-black tracking-widest"><AlertCircle className="w-3 h-3 mr-1" /> Repair</Badge>;
       case 'reserved': return <Badge className="bg-indigo-500 hover:bg-indigo-600 border-none px-3 py-1 shadow-sm shadow-indigo-100 uppercase text-[10px] font-black tracking-widest"><Clock className="w-3 h-3 mr-1" /> Reserved</Badge>;
       default: return <Badge>{status}</Badge>;
@@ -356,8 +358,8 @@ const StandardRoomsPage = () => {
         {[
           { label: 'Total Standard', value: totalStandard, icon: BedDouble, color: 'blue' },
           { label: 'Available', value: filteredRooms.filter(r => r.status === 'available').length, icon: CheckCircle2, color: 'emerald' },
-          { label: 'Occupied', value: filteredRooms.filter(r => r.status === 'booked').length, icon: User, color: 'indigo' },
-          // { label: 'In Cleaning', value: filteredRooms.filter(r => r.status === 'cleaning').length, icon: RefreshCw, color: 'amber' },
+          { label: 'Occupied', value: filteredRooms.filter(r => r.status === 'occupied' || r.status === 'booked').length, icon: User, color: 'indigo' },
+          // { label: 'In Cleaning', value: filteredRooms.filter(r => r.status === 'dirty' || r.status === 'cleaning').length, icon: RefreshCw, color: 'amber' },
           // { label: 'Maintenance', value: filteredRooms.filter(r => r.status === 'maintenance').length, icon: AlertCircle, color: 'red' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
@@ -389,7 +391,7 @@ const StandardRoomsPage = () => {
               >
                 All Standard
               </Button>
-              {['available', 'booked'].map(status => (
+              {['available', 'occupied'].map(status => (
                 <Button 
                   key={status}
                   variant={statusFilter === status ? 'default' : 'ghost'} 

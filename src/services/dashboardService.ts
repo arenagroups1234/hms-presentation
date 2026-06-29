@@ -1,8 +1,8 @@
 import apiClient from '@/api/client';
 
-export const getSuperAdminDashboard = async () => {
+export const getSuperAdminDashboard = async (range?: string) => {
   try {
-    const response = await apiClient.get('/reports/dashboard/super/');
+    const response = await apiClient.get('/reports/dashboard/super/', { params: { range } });
     return response.data;
   } catch (error) {
     console.warn("Could not fetch super admin dashboard:", error);

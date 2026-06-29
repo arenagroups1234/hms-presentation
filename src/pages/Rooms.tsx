@@ -390,34 +390,30 @@ const RoomsPage = () => {
       const statusMap: Record<string, string> = {
         available: 'Available',
         booked: 'Occupied',
-        cleaning: 'Cleaning',
+        cleaning: 'Dirty',
         maintenance: 'Maintenance',
-        reserved: 'Reserved',
+        reserved: 'Occupied',
       };
 
-      const roomPayload: Partial<Room> = {
+      const roomPayload: any = {
         room_number: formState.room_number.trim(),
         floor: parseInt(formState.floor) || 1,
         room_type: formState.room_type,
-        status: formState.status as Room['status'],
-        calculated_status: statusMap[formState.status] || 'Available',
+        status: statusMap[formState.status] || 'Available',
         is_smoking: formState.is_smoking === 'true',
-        is_active: formState.is_active === 'true',
-        remarks: formState.remarks,
+        remarks: formState.remarks || '',
         price_per_night: parsedPrice,
-        room_type_detail: selectedType,
-        amenities: selectedType?.amenities?.map(a => a.name) || [],
       };
 
       if (selectedRoom) {
         // Edit Mode
         const updated = await updateRoom(selectedRoom.id, roomPayload);
-        setRooms(prev => prev.map(r => r.id === selectedRoom.id ? { ...r, ...updated, room_type_detail: selectedType } as Room : r));
+        setRooms(prev => prev.map(r => r.id === selectedRoom.id ? { ...r, ...updated, status: updated.status?.toLowerCase(), room_type_detail: selectedType } as Room : r));
         toast({ title: 'Room Updated', description: `Room ${roomPayload.room_number} has been updated.` });
       } else {
         // Create Mode
         const created = await createRoom(roomPayload);
-        setRooms(prev => [created as Room, ...prev]);
+        setRooms(prev => [{ ...created, status: created.status?.toLowerCase(), room_type_detail: selectedType } as Room, ...prev]);
         toast({ title: 'Room Created', description: `Room ${roomPayload.room_number} has been added.` });
         
         // Open QR modal for newly created room
@@ -462,7 +458,7 @@ const RoomsPage = () => {
     return rooms.filter(room => {
       const matchesSearch = room.room_number.toLowerCase().includes(search.toLowerCase()) || 
                            room.current_guest?.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || room.status === statusFilter;
+      const matchesStatus = statusFilter === 'all' || room.status === statusFilter || (statusFilter === 'occupied' && room.status === 'booked');
       const matchesType = typeFilter === 'all' || room.room_type === typeFilter;
       return matchesSearch && matchesStatus && matchesType;
     });
@@ -471,8 +467,10 @@ const RoomsPage = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'available': return <Badge className="bg-emerald-500 hover:bg-emerald-600 border-none px-3 py-1 shadow-sm shadow-emerald-100 uppercase text-[10px] font-black tracking-widest"><CheckCircle2 className="w-3 h-3 mr-1" /> Available</Badge>;
-      case 'booked': return <Badge className="bg-blue-500 hover:bg-blue-600 border-none px-3 py-1 shadow-sm shadow-blue-100 uppercase text-[10px] font-black tracking-widest"><User className="w-3 h-3 mr-1" /> Occupied</Badge>;
-      case 'cleaning': return <Badge className="bg-amber-500 hover:bg-amber-600 border-none px-3 py-1 shadow-sm shadow-amber-100 uppercase text-[10px] font-black tracking-widest"><RefreshCw className="w-3 h-3 mr-1 animate-spin-slow" /> Cleaning</Badge>;
+      case 'booked':
+      case 'occupied': return <Badge className="bg-blue-500 hover:bg-blue-600 border-none px-3 py-1 shadow-sm shadow-blue-100 uppercase text-[10px] font-black tracking-widest"><User className="w-3 h-3 mr-1" /> Occupied</Badge>;
+      case 'cleaning':
+      case 'dirty': return <Badge className="bg-amber-500 hover:bg-amber-600 border-none px-3 py-1 shadow-sm shadow-amber-100 uppercase text-[10px] font-black tracking-widest"><RefreshCw className="w-3 h-3 mr-1 animate-spin-slow" /> Cleaning</Badge>;
       case 'maintenance': return <Badge className="bg-red-500 hover:bg-red-600 border-none px-3 py-1 shadow-sm shadow-red-100 uppercase text-[10px] font-black tracking-widest"><AlertCircle className="w-3 h-3 mr-1" /> Repair</Badge>;
       case 'reserved': return <Badge className="bg-indigo-500 hover:bg-indigo-600 border-none px-3 py-1 shadow-sm shadow-indigo-100 uppercase text-[10px] font-black tracking-widest"><Clock className="w-3 h-3 mr-1" /> Reserved</Badge>;
       default: return <Badge>{status}</Badge>;
@@ -587,10 +585,10 @@ const RoomsPage = () => {
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         {[
           { label: 'Total Rooms', value: rooms.length, icon: BedDouble, color: 'blue' },
-          { label: 'Available', value: rooms.filter(r => r.status === 'available').length, icon: CheckCircle2, color: 'emerald' },
-          { label: 'Occupied', value: rooms.filter(r => r.status === 'booked').length, icon: User, color: 'indigo' },
-          { label: 'In Cleaning', value: rooms.filter(r => r.status === 'cleaning').length, icon: RefreshCw, color: 'amber' },
-          { label: 'Maintenance', value: rooms.filter(r => r.status === 'maintenance').length, icon: AlertCircle, color: 'red' },
+          { label: 'Available', value: filteredRooms.filter(r => r.status === 'available').length, icon: CheckCircle2, color: 'emerald' },
+          { label: 'Occupied', value: filteredRooms.filter(r => r.status === 'occupied' || r.status === 'booked').length, icon: User, color: 'indigo' },
+          { label: 'In Cleaning', value: filteredRooms.filter(r => r.status === 'dirty' || r.status === 'cleaning').length, icon: RefreshCw, color: 'amber' },
+          { label: 'Maintenance', value: filteredRooms.filter(r => r.status === 'maintenance').length, icon: AlertCircle, color: 'red' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
              <CardContent className="p-5">
@@ -622,7 +620,7 @@ const RoomsPage = () => {
               >
                 All Inventory
               </Button>
-              {['available', 'booked', 'cleaning', 'maintenance'].map(status => (
+              {['available', 'occupied', 'cleaning', 'maintenance'].map(status => (
                 <Button 
                   key={status}
                   variant={statusFilter === status ? 'default' : 'ghost'} 
