@@ -179,13 +179,7 @@ const Landing = () => {
       <nav className="fixed top-0 left-0 right-0 z-[100] bg-white/90 backdrop-blur-lg border-b border-slate-100 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-xl flex items-center justify-center shadow-md border border-slate-100 overflow-hidden">
-              <img src={logo} alt="HMS Logo" className="w-full h-full object-contain" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 leading-none">NP DIGITAL SOLUTIONS</span>
-              <span className="text-[10px] font-bold text-orange-600 uppercase tracking-widest mt-1">SaaS Hospitality Suite</span>
-            </div>
+            <img src={logo} alt="HotelMind Logo" className="h-10 sm:h-12 w-auto object-contain" />
           </div>
 
           <div className="hidden lg:flex items-center gap-8">
@@ -601,10 +595,10 @@ const Landing = () => {
                <div className="relative z-10 flex flex-col items-center text-center mt-8">
                  <h2 className="text-2xl sm:text-4xl font-serif text-slate-900 tracking-[0.2em] uppercase mb-4">Certificate</h2>
                  <div className="bg-slate-900 text-white px-10 py-2.5 relative mb-6">
-                   <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-orange-400">Strategic Hospitality Solutions</span>
+                   <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-orange-400">Smart Hotel Management System</span>
                  </div>
                  <p className="text-[10px] text-slate-500 mb-2 font-bold uppercase">This certificate is presented to</p>
-                 <h3 className="text-xl sm:text-3xl font-black text-slate-900 uppercase">NP Digital Solutions</h3>
+                 <h3 className="text-xl sm:text-3xl font-black text-slate-900 uppercase">HotelMind Solutions</h3>
                </div>
 
                <div className="relative z-10 flex justify-between items-end mt-6">
@@ -761,7 +755,7 @@ const Landing = () => {
                 <Send size={14} /> Contact Our Experts
              </div>
              <h2 className="text-4xl sm:text-6xl font-black text-slate-900 uppercase tracking-tight mb-4">Let's <span className="text-orange-600">Talk</span></h2>
-             <p className="text-slate-500 font-bold text-lg uppercase tracking-tight">Scale your business with NP Digital Solutions</p>
+             <p className="text-slate-500 font-bold text-lg uppercase tracking-tight">Scale your business with HotelMind Solutions</p>
           </div>
           
           <div className="bg-slate-900 rounded-[1.5rem] sm:rounded-[3rem] p-6 sm:p-16 shadow-2xl relative">
@@ -802,7 +796,7 @@ const Landing = () => {
                 <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-xl flex items-center justify-center text-orange-600 shadow-sm border border-slate-100"><Mail size={24} /></div>
                 <div>
                    <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Write Email</div>
-                   <div className="text-xs sm:text-lg font-black text-slate-900 break-all sm:break-normal">info@npdigitalsolution.com</div>
+                   <div className="text-xs sm:text-lg font-black text-slate-900 break-all sm:break-normal">info@hotelmind.com</div>
                 </div>
              </div>
           </div>
@@ -815,8 +809,7 @@ const Landing = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16 mb-24">
             <div>
               <div className="flex items-center gap-3 mb-8">
-                <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-lg border border-slate-100 overflow-hidden"><img src={logo} alt="HMS Logo" className="w-full h-full object-contain" /></div>
-                <span className="font-black text-2xl text-slate-900 uppercase leading-none">NP DIGITAL <br /> SOLUTIONS</span>
+                <img src={logo} alt="HotelMind Logo" className="h-12 w-auto object-contain" />
               </div>
               <p className="text-slate-500 text-xs font-bold leading-relaxed mb-10 uppercase tracking-tight">Strategic software solutions for the modern hospitality industry.</p>
               <div className="flex gap-4">
@@ -858,7 +851,7 @@ const Landing = () => {
             </div>
           </div>
           <div className="pt-12 border-t border-slate-200 text-center">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">&copy; 2026 NP DIGITAL SOLUTIONS. ALL RIGHTS RESERVED.</p>
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em]">&copy; 2026 HOTELMIND SOLUTIONS. ALL RIGHTS RESERVED.</p>
           </div>
         </div>
       </footer>

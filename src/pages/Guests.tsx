@@ -465,7 +465,7 @@ const GuestsPage = () => {
           <div class="portfolio-container">
             <div class="header">
               <div class="logo-section" style="flex: 1;">
-                <h1>NP Digital Solutions</h1>
+                <h1>HotelMind Solutions</h1>
                 <p>Hotel Management Systems</p>
               </div>
               <div class="title-section">
@@ -721,7 +721,7 @@ const GuestsPage = () => {
         <body>
           <div class="report-header">
             <div class="logo-section">
-              <h1>NP Digital Solutions</h1>
+              <h1>HotelMind Solutions</h1>
               <p>Hotel Management Systems</p>
             </div>
             <div class="report-title">
@@ -765,7 +765,7 @@ const GuestsPage = () => {
           </table>
 
           <div class="footer">
-            <p>NP Digital Solutions • Guest Directory Confidential Report</p>
+            <p>HotelMind Solutions • Guest Directory Confidential Report</p>
           </div>
         </body>
       </html>

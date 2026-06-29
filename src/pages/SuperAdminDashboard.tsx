@@ -536,7 +536,7 @@ export default function SuperAdminDashboard() {
 
       {/* Footer */}
       <div className="mt-4 text-center text-[10px] font-black uppercase tracking-[0.5em] text-muted-foreground pb-4">
-        HMS Cloud Intelligence Engine • v3.4.0 • Distributed via NP Digital
+        HMS Cloud Intelligence Engine • v3.4.0 • Distributed via HotelMind
       </div>
 
       {/* Modals */}

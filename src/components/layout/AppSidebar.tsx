@@ -120,10 +120,10 @@ export function AppSidebar() {
         )}
       >
         {/* Logo */}
-        <div className={cn("flex items-center justify-between h-25 p-4 border-b", logoBorderClass)}>
+        <div className={cn("flex items-center justify-between h-20 p-4 border-b", logoBorderClass)}>
           {(!sidebarCollapsed || isMobile) && (
             <div className="flex items-center gap-2">
-              <img src={logo} alt="Company Logo" className="h-25 w-auto object-contain" />
+              <img src={logo} alt="Company Logo" className="h-12 w-auto object-contain" />
             </div>
           )}
           <Button

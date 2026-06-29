@@ -39,7 +39,7 @@ const Terms = () => {
                 <section className="space-y-4">
                   <h3 className="text-xl font-black text-foreground">1. Acceptance of Terms</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    By accessing and using HMS Cloud (the "Service"), you agree to be bound by these terms and conditions. If you do not agree to these terms, please do not use the Service. NP Digital Solution reserves the right to modify these terms at any time.
+                    By accessing and using HMS Cloud (the "Service"), you agree to be bound by these terms and conditions. If you do not agree to these terms, please do not use the Service. HotelMind Solution reserves the right to modify these terms at any time.
                   </p>
                 </section>
 
@@ -70,7 +70,7 @@ const Terms = () => {
                 <section className="space-y-4">
                   <h3 className="text-xl font-black text-foreground">5. Data Privacy and Security</h3>
                   <p className="text-muted-foreground leading-relaxed">
-                    We employ industry-standard security measures including end-to-end encryption. Your data is stored on private cloud servers managed by NP Digital Solution. We do not sell user data to third parties.
+                    We employ industry-standard security measures including end-to-end encryption. Your data is stored on private cloud servers managed by HotelMind Solution. We do not sell user data to third parties.
                   </p>
                 </section>
 

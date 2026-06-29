@@ -321,7 +321,7 @@ const BookingsPage = () => {
           <div class="receipt-container">
             <div class="header">
               <div class="logo-section" style="flex: 1;">
-                <h1>NP Digital Solutions</h1>
+                <h1>HotelMind Solutions</h1>
                 <p>Hotel Management Systems</p>
               </div>
               <div class="invoice-title">
@@ -409,7 +409,7 @@ const BookingsPage = () => {
             </div>
 
             <div class="footer">
-              <p>Thank you for choosing NP Digital Solutions. We hope you have a pleasant stay!</p>
+              <p>Thank you for choosing HotelMind Solutions. We hope you have a pleasant stay!</p>
               <p>Generated on ${new Date().toLocaleString()} • Systems Powered by Antigravity</p>
             </div>
           </div>
