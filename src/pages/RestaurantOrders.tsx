@@ -444,7 +444,7 @@ const RestaurantOrders = () => {
         </head>
         <body>
           <div class="header">
-            <h1>NP Digital Solutions</h1>
+            <h1>HotelMind Solutions</h1>
             <p>Culinary Performance & Sales Audit Report • Live Database</p>
           </div>
           
@@ -526,7 +526,7 @@ const RestaurantOrders = () => {
           </table>
 
           <div class="footer">
-            <p>NP Digital Solutions • Culinary Performance Confidential Report • Generated ${new Date().toLocaleString()}</p>
+            <p>HotelMind Solutions • Culinary Performance Confidential Report • Generated ${new Date().toLocaleString()}</p>
           </div>
         </body>
       </html>

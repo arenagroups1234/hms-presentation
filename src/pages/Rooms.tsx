@@ -297,7 +297,7 @@ const RoomsPage = () => {
         <body>
           <div class="report-header">
             <div class="logo-section">
-              <h1>NP Digital Solutions</h1>
+              <h1>HotelMind Solutions</h1>
               <p>Hotel Management Systems</p>
             </div>
             <div class="report-title">
@@ -343,7 +343,7 @@ const RoomsPage = () => {
           </table>
 
           <div class="footer">
-            <p>NP Digital Solutions • Rooms Inventory Status Confidential Report</p>
+            <p>HotelMind Solutions • Rooms Inventory Status Confidential Report</p>
           </div>
         </body>
       </html>

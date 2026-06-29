@@ -65,18 +65,10 @@ export function TopNav() {
 
             <div className="flex items-center gap-2">
               <div className={cn(
-                "w-10 h-10 bg-card rounded-full flex items-center justify-center shadow-sm border overflow-hidden transition-all shrink-0",
-                isSuperAdmin ? "border-slate-700/50" : "border-slate-700/50",
+                "h-12 flex items-center justify-center transition-all shrink-0",
                 (!sidebarCollapsed && !isMobile) ? "hidden" : "flex"
               )}>
-                <img src={logo} alt="Logo" className="w-8 h-8 object-contain" />
-              </div>
-              <div className={cn(
-                "flex flex-col leading-tight transition-all",
-                (!sidebarCollapsed && !isMobile) ? "hidden" : "flex"
-              )}>
-                <span className={cn("font-bold text-xs uppercase tracking-tight", isSuperAdmin ? "text-slate-200" : "text-foreground")}>NP Digital</span>
-                <span className={cn("text-[6px] font-black uppercase tracking-[0.2em]", isSuperAdmin ? "text-primary-foreground/70" : "text-primary")}>Enterprise</span>
+                <img src={logo} alt="Logo" className="h-10 w-auto object-contain" />
               </div>
             </div>
           </div>

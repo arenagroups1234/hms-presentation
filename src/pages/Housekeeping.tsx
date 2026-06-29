@@ -167,7 +167,7 @@ export default function HousekeepingPage() {
         </head>
         <body>
           <div class="header">
-            <div class="logo"><h1>NP Digital Solutions</h1><p>Facility Management Systems</p></div>
+            <div class="logo"><h1>HotelMind Solutions</h1><p>Facility Management Systems</p></div>
             <div class="title"><h2>Housekeeping Active Log</h2><p>${new Date().toLocaleDateString()}</p></div>
           </div>
           <table>
@@ -182,7 +182,7 @@ export default function HousekeepingPage() {
             </thead>
             <tbody>${taskRows}</tbody>
           </table>
-          <div class="footer">NP Digital Solutions • Facility Management Operational Audit • Confidential</div>
+          <div class="footer">HotelMind Solutions • Facility Management Operational Audit • Confidential</div>
         </body>
       </html>
     `;
