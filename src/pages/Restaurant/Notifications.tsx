@@ -35,9 +35,7 @@ export default function RestaurantNotifications() {
   const token = localStorage.getItem("auth-token");
   const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
-  const apiUrl = isSuperAdmin
-      ? `${BASE_URL}/api/superadmin/notifications/`
-      : `${BASE_URL}/api/notifications/`;
+  const apiUrl = `${BASE_URL}/api/communication/notifications/`;
 
   const headers = {
     "Content-Type": "application/json",
@@ -179,12 +177,14 @@ export default function RestaurantNotifications() {
     setLoading(true);
     try {
       await Promise.all(
-        notifications.map((n) =>
-          fetch(`${apiUrl}${n.id}/`, {
+        notifications.map(async (n) => {
+          const res = await fetch(`${apiUrl}${n.id}/`, {
             method: "DELETE",
             headers,
-          })
-        )
+          });
+          if (!res.ok) throw new Error("Failed to delete");
+          return res;
+        })
       );
       fetchNotifications();
     } catch (err) {

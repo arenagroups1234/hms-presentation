@@ -284,12 +284,20 @@ const RestaurantOrders = () => {
   };
 
   const handleUpdateStatus = async (id: string, status: Order['status']) => {
-    await updateOrderStatus(id, status);
-    setOrders(prev => prev.map(o => o.id === id ? { ...o, status } : o));
-    toast({ 
-      title: "Status Updated", 
-      description: `Order is now ${status.toUpperCase()}` 
-    });
+    try {
+      await updateOrderStatus(id, status);
+      setOrders(prev => prev.map(o => o.id === id ? { ...o, status } : o));
+      toast({ 
+        title: "Status Updated", 
+        description: `Order is now ${status.toUpperCase()}` 
+      });
+    } catch (err: any) {
+      toast({ 
+        title: "Update Failed", 
+        description: err?.response?.data?.detail || "Could not update order status.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleResetFilters = () => {

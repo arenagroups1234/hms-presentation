@@ -1,21 +1,23 @@
 import React, { useState } from "react";
- import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { partialUpdateRoom } from "@/services/roomService";
 
 const EditSuiteRoomPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
-const room = location.state?.room;
-   const [formData, setFormData] = useState({
-  roomNumber: room?.room_number || "",
-  floor: String(room?.floor || ""),
-  suiteCategory: room?.room_type_detail?.name || "Executive Suite",
-  price: String(room?.price_per_night || ""),
-  liveStatus: room?.status || "available",
-  smokingAllowed: room?.is_smoking ? "Yes" : "No",
-  operationalStatus: room?.is_active ? "Active" : "Inactive",
-  remarks: room?.remarks || "",
-});
+  const room = location.state?.room;
+
+  const [formData, setFormData] = useState({
+    roomNumber: room?.room_number || "",
+    floor: String(room?.floor || ""),
+    suiteCategory: room?.room_type_detail?.name || "Executive Suite",
+    price: String(room?.price_per_night || ""),
+    liveStatus: room?.status || "available",
+    smokingAllowed: room?.is_smoking ? "Yes" : "No",
+    operationalStatus: room?.is_active ? "Active" : "Inactive",
+    remarks: room?.remarks || "",
+  });
 
   const handleChange = (
     e: React.ChangeEvent<

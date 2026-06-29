@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getRooms, updateRoom } from "@/services/roomService";
+import { getRooms, partialUpdateRoom } from "@/services/roomService";
 
 const EditStandardRoomPage = () => {
   const navigate = useNavigate();
@@ -80,14 +80,20 @@ const EditStandardRoomPage = () => {
 
   const handleUpdate = async () => {
     try {
-      await updateRoom(id as string, {
+      const statusMap: Record<string, string> = {
+        available: 'Available',
+        booked: 'Occupied',
+        cleaning: 'Dirty',
+        maintenance: 'Maintenance',
+        reserved: 'Occupied',
+      };
+
+      await partialUpdateRoom(id as string, {
         room_number: formData.roomNumber,
         floor: Number(formData.floor),
-        status: formData.liveStatus,
+        status: statusMap[formData.liveStatus] || 'Available',
         is_smoking:
           formData.smokingAllowed === "true",
-        is_active:
-          formData.operationalStatus === "true",
         remarks: formData.remarks,
         price_per_night: Number(formData.price),
       });

@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
-import { getBookings, updateBooking, deleteBooking } from '@/services/bookingService';
+import { getBookings, partialUpdateBooking, updateBooking, deleteBooking } from '@/services/bookingService';
 import { getRoomTypes, getRooms } from '@/services/roomService';
 import { Booking, RoomTypeDetail, Room } from '@/types';
 import { useToast } from '@/hooks/use-toast';
@@ -520,12 +520,25 @@ const BookingsPage = () => {
   }, []);
 
   const handleUpdateStatus = async (id: string, status: Booking['status']) => {
-    await updateBooking(id, { status });
-    setBookings(prev => prev.map(b => b.id === id ? { ...b, status } : b));
-    toast({
-      title: "Booking Updated",
-      description: `Status changed to ${status.toUpperCase()}`
-    });
+    try {
+      const statusMap: Record<string, string> = {
+        confirmed: 'Confirmed',
+        checked_in: 'CheckedIn',
+        checked_out: 'CheckedOut',
+        cancelled: 'Cancelled',
+        pending: 'Draft',
+      };
+      
+      const backendStatus = statusMap[status] || status;
+      await partialUpdateBooking(id, { status: backendStatus });
+      setBookings(prev => prev.map(b => b.id === id ? { ...b, status } : b));
+      toast({
+        title: "Booking Updated",
+        description: `Status changed to ${status.toUpperCase().replace('_', '-')}`
+      });
+    } catch (err: any) {
+      toast({ title: 'Update Failed', description: err?.response?.data?.detail || 'Server error', variant: 'destructive' });
+    }
   };
 
   const filteredBookings = useMemo(() => {

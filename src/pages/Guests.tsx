@@ -956,8 +956,18 @@ const GuestsPage = () => {
           { label: 'Total Guests', value: guests.length, icon: Users, color: 'blue' },
 
           { label: 'VIP Members', value: guests.filter(g => g.vipTier && g.vipTier !== 'Regular Member').length, icon: Star, color: 'indigo' },
-          { label: 'New This Month', value: 12, icon: UserPlus, color: 'amber' },
-          { label: 'Check-Outs Today', value: 18, icon: UserMinus, color: 'slate' },
+          { label: 'New This Month', value: guests.filter(g => {
+            if (!g.createdAt) return false;
+            const d = new Date(g.createdAt);
+            const now = new Date();
+            return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+          }).length, icon: UserPlus, color: 'amber' },
+          { label: 'Check-Outs Today', value: guests.filter(g => {
+            if (!g.checkOut) return false;
+            const d = new Date(g.checkOut);
+            const now = new Date();
+            return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+          }).length, icon: UserMinus, color: 'slate' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">
             <CardContent className="p-5">
