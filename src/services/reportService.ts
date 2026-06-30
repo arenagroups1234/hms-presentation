@@ -110,7 +110,7 @@ export const getHotelAdminDashboardStats = async (): Promise<PerformanceReport> 
       totalBookings: m.total_bookings_mtd ?? 0,
       avgOccupancy: m.occupancy_rate ?? 0,
       topRoomType: 'N/A',
-      foodSales: m.today_revenue ?? 0,
+      foodSales: m.mtd_restaurant_rev ?? 0,
     };
   } catch {
     return { totalRevenue: 0, totalBookings: 0, avgOccupancy: 0, topRoomType: 'N/A', foodSales: 0 };

@@ -96,6 +96,7 @@ interface Hotel {
   draCertUrl?: string;
   udyamAadharUrl?: string;
   midFeature?: boolean;
+  subStatus?: string;
 }
 
 
@@ -103,6 +104,46 @@ export default function Hotels() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { login: forceLogin, setUser } = useAuthStore();
+
+  const getStatusBadge = (subStatus?: string) => {
+    const status = subStatus || 'Unpaid';
+    const statusLower = status.toLowerCase();
+    switch (statusLower) {
+      case 'paid':
+      case 'succeeded':
+        return (
+          <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+            {statusLower}
+          </span>
+        );
+      case 'unpaid':
+      case 'failed':
+        return (
+          <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-500/10 text-rose-500 border border-rose-500/20">
+            {statusLower}
+          </span>
+        );
+      case 'pending':
+        return (
+          <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20">
+            {statusLower}
+          </span>
+        );
+      case 'initialized':
+        return (
+          <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-500 border border-blue-500/20">
+            {statusLower}
+          </span>
+        );
+      case 'expired':
+      default:
+        return (
+          <span className="px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-slate-500/10 text-slate-500 border border-slate-500/20">
+            {statusLower}
+          </span>
+        );
+    }
+  };
   
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -196,7 +237,7 @@ export default function Hotels() {
       noOfRepoAgents: '80',
       noOfOfficeStaff: '20',
       perRepoAgentAmount: '120',
-      status: hotel.status === 'active' ? 'Paid' : 'Unpaid',
+      status: hotel.subStatus || (hotel.status === 'active' ? 'Paid' : 'Unpaid'),
     });
     setIsAssignPlanModalOpen(true);
   };
@@ -341,6 +382,7 @@ export default function Hotels() {
           draCertUrl: h.dra_cert_url || '',
           udyamAadharUrl: h.udyam_aadhar_url || '',
           midFeature: midActiveIds.includes(h.id),
+          subStatus: latestSub ? latestSub.status : 'Unpaid',
         };
       });
 
@@ -634,8 +676,8 @@ export default function Hotels() {
         <td style="font-weight: 700; color: #475569; font-size: 10px; text-transform: uppercase;">${h.city}, ${h.state}</td>
         <td style="text-align: center;">
           <span style="font-size: 9px; font-weight: 900; padding: 4px 8px; border-radius: 99px; text-transform: uppercase; 
-            ${h.status === 'active' ? 'background: #d1fae5; color: #065f46;' : 'background: #fee2e2; color: #991b1b;'}">
-            ${h.status}
+            ${['paid', 'succeeded'].includes((h.subStatus || '').toLowerCase()) ? 'background: #d1fae5; color: #065f46;' : 'background: #fee2e2; color: #991b1b;'}">
+            ${h.subStatus || 'Unpaid'}
           </span>
         </td>
         <td style="text-align: right; font-weight: 800; color: #0f172a;">₹${h.amount.toLocaleString()}</td>
@@ -670,7 +712,7 @@ export default function Hotels() {
           </div>
           <div class="stats">
             <div class="stat-card"><p>Total Nodes</p><h3>${filteredHotels.length}</h3></div>
-            <div class="stat-card"><p>Active Grid</p><h3 style="color: #059669">${filteredHotels.filter(h => h.status === 'active').length}</h3></div>
+            <div class="stat-card"><p>Active Grid</p><h3 style="color: #059669">${filteredHotels.filter(h => ['paid', 'succeeded'].includes((h.subStatus || '').toLowerCase())).length}</h3></div>
             <div class="stat-card"><p>Total Assets</p><h3 style="color: #6366f1">${filteredHotels.reduce((acc, curr) => acc + curr.hotelsCount, 0)}</h3></div>
             <div class="stat-card"><p>Total Revenue</p><h3>₹${filteredHotels.reduce((acc, curr) => acc + curr.amount, 0).toLocaleString()}</h3></div>
           </div>
@@ -718,7 +760,7 @@ export default function Hotels() {
       'Admin Email': h.adminEmail || 'N/A',
       'City': h.city,
       'State': h.state,
-      'Status': h.status,
+      'Status': h.subStatus || 'Unpaid',
       'Total Amount (₹)': h.amount,
       'Branches': h.hotelsCount,
       'Staff Count': h.staffCount
@@ -744,517 +786,359 @@ export default function Hotels() {
   const paginatedHotels = filteredHotels.slice(startIndex, endIndex);
 
   if (isModalOpen) {
+    const field = (label: string, children: React.ReactNode, required = false) => (
+      <div className="grid grid-cols-12 gap-4 items-center">
+        <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+          {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+        </label>
+        <div className="col-span-12 md:col-span-9">{children}</div>
+      </div>
+    );
+
+    const inputCls = 'h-11 rounded-xl border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold bg-white';
+
     return (
-      <div className="space-y-6 p-4 sm:p-6  bg-blue-100 dark:bg-slate-950/50 min-h-screen animate-fade-in">
-        <div className="flex items-center gap-4 bg-white p-4 rounded-xl border-b border-slate-100 mb-6">
-          <Button variant="ghost" size="icon" onClick={() => setIsModalOpen(false)} className="rounded-full h-10 w-10 border border-slate-200">
-            <ChevronLeft className="h-6 w-6" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">
+      <div className="p-6 space-y-6 animate-scale-in bg-blue-100 dark:bg-slate-950/50 min-h-screen">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
+          <div className="flex items-center gap-3">
+            <Building2 className="h-6 w-6 text-slate-700" />
+            <h1 className="text-xl font-bold text-slate-800 tracking-tight">
               {editingHotel ? "Update Hotel" : "Create Hotel"}
             </h1>
-            <p className="text-slate-500 text-xs font-semibold">Enter hotel parameters and document nodes.</p>
           </div>
+          <Button variant="outline" onClick={() => setIsModalOpen(false)}
+            className="h-10 px-6 rounded-full border border-slate-200 font-bold text-xs">
+            Cancel & Go Back
+          </Button>
         </div>
 
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6 max-w-5xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
-            {/* Left Column */}
-            <div className="space-y-4">
-              {/* 1. Hotel Name */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Hotel Name:<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.name} 
-                    onChange={(e) => handleChange('name', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
+        <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+          <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6 max-w-3xl mx-auto">
+            {field('Hotel Name',
+              <Input 
+                value={formState.name} 
+                onChange={(e) => handleChange('name', e.target.value)} 
+                className={inputCls}
+              />, true
+            )}
 
-              {/* 2. Email Id */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Email Id:<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    type="email"
-                    value={formState.email} 
-                    onChange={(e) => handleChange('email', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
+            {field('Owner Name',
+              <Input 
+                value={formState.adminName} 
+                onChange={(e) => handleChange('adminName', e.target.value)} 
+                className={inputCls}
+              />, true
+            )}
 
-              {/* 3. Address */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Address<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.address} 
-                    onChange={(e) => handleChange('address', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
+            {field('Email Id',
+              <Input 
+                type="email"
+                value={formState.email} 
+                onChange={(e) => handleChange('email', e.target.value)} 
+                className={inputCls}
+              />, true
+            )}
 
-              {/* 4. State */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  State<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.state} 
-                    onChange={(e) => handleChange('state', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
+            {field('Mobile',
+              <Input 
+                value={formState.phone_number} 
+                onChange={(e) => handleChange('phone_number', e.target.value)} 
+                className={inputCls}
+              />, true
+            )}
 
-              {/* 5. Password */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Password{!isEditing && <span className="text-red-500 ml-0.5">*</span>}
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    type="password"
-                    value={formState.password} 
-                    onChange={(e) => handleChange('password', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                    placeholder={isEditing ? "Leave blank to keep same" : "Enter Password"}
-                    autoComplete="new-password"
-                  />
-                </div>
-              </div>
+            {field('Address',
+              <Input 
+                value={formState.address} 
+                onChange={(e) => handleChange('address', e.target.value)} 
+                className={inputCls}
+              />, true
+            )}
 
-              {/* 6. Aadhar Card Number */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Aadhar Card Number
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.aadharNumber} 
-                    onChange={(e) => handleChange('aadharNumber', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
+            {field('City',
+              <Input 
+                value={formState.city} 
+                onChange={(e) => handleChange('city', e.target.value)} 
+                className={inputCls}
+              />, true
+            )}
 
-              {/* 7. Pan Card File */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Pan Card
-                </label>
-                <div className="col-span-8">
-                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
-                    <input 
-                      type="file" 
-                      accept="image/*"
-                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
-                      onChange={(e) => handleFileChange('panCard', e.target.files?.[0] || null)}
-                    />
-                  </div>
-                </div>
-              </div>
+            {field('State',
+              <Input 
+                value={formState.state} 
+                onChange={(e) => handleChange('state', e.target.value)} 
+                className={inputCls}
+              />, true
+            )}
 
-              {/* 8. Aadhar Card Back File */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Aadhar Card Back
-                </label>
-                <div className="col-span-8">
-                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
-                    <input 
-                      type="file" 
-                      accept="image/*"
-                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
-                      onChange={(e) => handleFileChange('aadharBack', e.target.files?.[0] || null)}
-                    />
-                  </div>
-                </div>
-              </div>
+            {field('Zip Code',
+              <Input 
+                value={formState.pincode} 
+                onChange={(e) => handleChange('pincode', e.target.value)} 
+                className={inputCls}
+              />, true
+            )}
 
-              {/* 9. Police Verification File */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Police Verification
-                </label>
-                <div className="col-span-8">
-                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
-                    <input 
-                      type="file" 
-                      accept="image/*"
-                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
-                      onChange={(e) => handleFileChange('policeVer', e.target.files?.[0] || null)}
-                    />
-                  </div>
-                </div>
-              </div>
+            {field('Password',
+              <Input 
+                type="password"
+                value={formState.password} 
+                onChange={(e) => handleChange('password', e.target.value)} 
+                className={inputCls}
+                placeholder={isEditing ? "Leave blank to keep same" : "Enter Password"}
+                autoComplete="new-password"
+              />, !isEditing
+            )}
 
-              {/* 10. Udyam Aadhar File */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  UDYAM AADHAR
-                </label>
-                <div className="col-span-8">
-                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
-                    <input 
-                      type="file" 
-                      accept="image/*"
-                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
-                      onChange={(e) => handleFileChange('udyamAadhar', e.target.files?.[0] || null)}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+            {field('GST Number',
+              <Input 
+                value={formState.gstNumber} 
+                onChange={(e) => handleChange('gstNumber', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-            {/* Right Column */}
-            <div className="space-y-4">
-              {/* 1. Owner Name */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Owner Name:<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.adminName} 
-                    onChange={(e) => handleChange('adminName', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
+            {field('Aadhar Card Number',
+              <Input 
+                value={formState.aadharNumber} 
+                onChange={(e) => handleChange('aadharNumber', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-              {/* 2. Mobile */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Mobile<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.phone_number} 
-                    onChange={(e) => handleChange('phone_number', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
+            {field('Pan Card No',
+              <Input 
+                value={formState.panNumber} 
+                onChange={(e) => handleChange('panNumber', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-              {/* 3. City */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  City<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.city} 
-                    onChange={(e) => handleChange('city', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
+            {field('Pan Card',
+              <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
+                <input 
+                  type="file" 
+                  accept="image/*"
+                  className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                  onChange={(e) => handleFileChange('panCard', e.target.files?.[0] || null)}
+                />
               </div>
+            )}
 
-              {/* 4. Zip Code */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Zip Code<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.pincode} 
-                    onChange={(e) => handleChange('pincode', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
+            {field('Aadhar Card Front',
+              <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
+                <input 
+                  type="file" 
+                  accept="image/*"
+                  className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                  onChange={(e) => handleFileChange('aadharFront', e.target.files?.[0] || null)}
+                />
               </div>
+            )}
 
-              {/* 5. GST Number */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  GST Number
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.gstNumber} 
-                    onChange={(e) => handleChange('gstNumber', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
+            {field('Aadhar Card Back',
+              <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
+                <input 
+                  type="file" 
+                  accept="image/*"
+                  className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                  onChange={(e) => handleFileChange('aadharBack', e.target.files?.[0] || null)}
+                />
               </div>
+            )}
 
-              {/* 6. Pan Card No */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Pan Card No
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    value={formState.panNumber} 
-                    onChange={(e) => handleChange('panNumber', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
+            {field('GST Certificate',
+              <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
+                <input 
+                  type="file" 
+                  accept="image/*"
+                  className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                  onChange={(e) => handleFileChange('gstCert', e.target.files?.[0] || null)}
+                />
               </div>
+            )}
 
-              {/* 7. Aadhar Card Front File */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Aadhar Card Front
-                </label>
-                <div className="col-span-8">
-                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
-                    <input 
-                      type="file" 
-                      accept="image/*"
-                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
-                      onChange={(e) => handleFileChange('aadharFront', e.target.files?.[0] || null)}
-                    />
-                  </div>
-                </div>
+            {field('Police Verification',
+              <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
+                <input 
+                  type="file" 
+                  accept="image/*"
+                  className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                  onChange={(e) => handleFileChange('policeVer', e.target.files?.[0] || null)}
+                />
               </div>
+            )}
 
-              {/* 8. GST Certificate File */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  GST Certificate
-                </label>
-                <div className="col-span-8">
-                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
-                    <input 
-                      type="file" 
-                      accept="image/*"
-                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
-                      onChange={(e) => handleFileChange('gstCert', e.target.files?.[0] || null)}
-                    />
-                  </div>
-                </div>
+            {field('DRDA Certificate',
+              <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
+                <input 
+                  type="file" 
+                  accept="image/*"
+                  className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                  onChange={(e) => handleFileChange('draCert', e.target.files?.[0] || null)}
+                />
               </div>
+            )}
 
-              {/* 9. DRDA Certificate File */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  DRDA Certificate
-                </label>
-                <div className="col-span-8">
-                  <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
-                    <input 
-                      type="file" 
-                      accept="image/*"
-                      className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
-                      onChange={(e) => handleFileChange('draCert', e.target.files?.[0] || null)}
-                    />
-                  </div>
-                </div>
+            {field('UDYAM AADHAR',
+              <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
+                <input 
+                  type="file" 
+                  accept="image/*"
+                  className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
+                  onChange={(e) => handleFileChange('udyamAadhar', e.target.files?.[0] || null)}
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-12 gap-4 pt-6 border-t border-slate-100">
+              <div className="col-span-12 md:col-span-3" />
+              <div className="col-span-12 md:col-span-9 flex gap-3">
+                <Button type="submit" disabled={isSubmitting}
+                  className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+                </Button>
+                <Button type="button" onClick={() => setIsModalOpen(false)} disabled={isSubmitting}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                  Cancel
+                </Button>
               </div>
             </div>
-          </div>
-
-          {/* Buttons Row */}
-          <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
-            <Button 
-              onClick={handleSubmit} 
-              disabled={isSubmitting}
-              className="bg-[#1f2937] hover:bg-[#111827] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
-            >
-              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
-            </Button>
-            <Button 
-              onClick={() => setIsModalOpen(false)} 
-              disabled={isSubmitting}
-              className="bg-[#6b7280] hover:bg-[#4b5563] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
-            >
-              Cancel
-            </Button>
-          </div>
+          </form>
         </div>
       </div>
     );
   }
 
   if (isAssignPlanModalOpen) {
+    const field = (label: string, children: React.ReactNode, required = false) => (
+      <div className="grid grid-cols-12 gap-4 items-center">
+        <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+          {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+        </label>
+        <div className="col-span-12 md:col-span-9">{children}</div>
+      </div>
+    );
+
+    const inputCls = 'h-11 rounded-xl border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold bg-white';
+    const selectCls = 'w-full bg-white border border-slate-200 h-11 rounded-xl text-slate-800 text-sm font-semibold px-3 focus:outline-none focus:ring-1 focus:ring-primary';
+
     return (
-      <div className="space-y-6 p-4 sm:p-6 bg-white min-h-screen animate-fade-in">
-        <div className="flex items-center gap-4 bg-white p-4 rounded-xl border-b border-slate-100 mb-6">
-          <Button variant="ghost" size="icon" onClick={() => setIsAssignPlanModalOpen(false)} className="rounded-full h-10 w-10 border border-slate-200">
-            <ChevronLeft className="h-6 w-6" />
-          </Button>
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-slate-900 uppercase">Update Subscription</h1>
-            <p className="text-slate-500 text-xs font-semibold">Modify subscription details for {selectedHotel?.name}.</p>
+      <div className="p-6 space-y-6 animate-scale-in bg-blue-100 dark:bg-slate-950/50 min-h-screen">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
+          <div className="flex items-center gap-3">
+            <Building2 className="h-6 w-6 text-slate-700" />
+            <h1 className="text-xl font-bold text-slate-800 tracking-tight">Update Subscription</h1>
           </div>
+          <Button variant="outline" onClick={() => setIsAssignPlanModalOpen(false)}
+            className="h-10 px-6 rounded-full border border-slate-200 font-bold text-xs">
+            Cancel & Go Back
+          </Button>
         </div>
 
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-8 space-y-6 max-w-4xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
-            {/* Agency */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                Agency:<span className="text-red-500 ml-0.5">*</span>
-              </label>
-              <div className="col-span-8">
-                <Input 
-                  value={subFormState.agency} 
-                  onChange={(e) => handleSubFormChange('agency', e.target.value)} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                />
-              </div>
-            </div>
+        <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+          <form onSubmit={(e) => { e.preventDefault(); handleUpdateSubscription(); }} className="space-y-6 max-w-3xl mx-auto">
+            {field('Agency',
+              <Input 
+                value={subFormState.agency} 
+                onChange={(e) => handleSubFormChange('agency', e.target.value)} 
+                className={inputCls}
+              />, true
+            )}
 
-            {/* Start Date */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                Start Date
-              </label>
-              <div className="col-span-8 relative">
-                <Input 
-                  type="date"
-                  value={subFormState.startDate} 
-                  onChange={(e) => handleSubFormChange('startDate', e.target.value)} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white pr-10"
-                />
-                <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
-              </div>
-            </div>
+            {field('Start Date',
+              <Input 
+                type="date"
+                value={subFormState.startDate} 
+                onChange={(e) => handleSubFormChange('startDate', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-            {/* End Date */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                End Date
-              </label>
-              <div className="col-span-8 relative">
-                <Input 
-                  type="date"
-                  value={subFormState.endDate} 
-                  onChange={(e) => handleSubFormChange('endDate', e.target.value)} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white pr-10"
-                />
-                <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
-              </div>
-            </div>
+            {field('End Date',
+              <Input 
+                type="date"
+                value={subFormState.endDate} 
+                onChange={(e) => handleSubFormChange('endDate', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-            {/* Due Date */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                Due Date
-              </label>
-              <div className="col-span-8 relative">
-                <Input 
-                  type="date"
-                  value={subFormState.dueDate} 
-                  onChange={(e) => handleSubFormChange('dueDate', e.target.value)} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white pr-10"
-                />
-                <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
-              </div>
-            </div>
+            {field('Due Date',
+              <Input 
+                type="date"
+                value={subFormState.dueDate} 
+                onChange={(e) => handleSubFormChange('dueDate', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-            {/* Amount */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                Amount
-              </label>
-              <div className="col-span-8">
-                <Input 
-                  type="number"
-                  value={subFormState.amount} 
-                  onChange={(e) => handleSubFormChange('amount', e.target.value)} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                />
-              </div>
-            </div>
+            {field('Amount',
+              <Input 
+                type="number"
+                value={subFormState.amount} 
+                onChange={(e) => handleSubFormChange('amount', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-            {/* No Of Repo Agents */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                No Of Repo Agents
-              </label>
-              <div className="col-span-8">
-                <Input 
-                  type="number"
-                  value={subFormState.noOfRepoAgents} 
-                  onChange={(e) => handleSubFormChange('noOfRepoAgents', e.target.value)} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                />
-              </div>
-            </div>
+            {field('No Of Repo Agents',
+              <Input 
+                type="number"
+                value={subFormState.noOfRepoAgents} 
+                onChange={(e) => handleSubFormChange('noOfRepoAgents', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-            {/* No Of Office Staff */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                No Of Office Staff
-              </label>
-              <div className="col-span-8">
-                <Input 
-                  type="number"
-                  value={subFormState.noOfOfficeStaff} 
-                  onChange={(e) => handleSubFormChange('noOfOfficeStaff', e.target.value)} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                />
-              </div>
-            </div>
+            {field('No Of Office Staff',
+              <Input 
+                type="number"
+                value={subFormState.noOfOfficeStaff} 
+                onChange={(e) => handleSubFormChange('noOfOfficeStaff', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-            {/* Per Repo Agent Amount */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                Per Repo Agent Amount
-              </label>
-              <div className="col-span-8">
-                <Input 
-                  type="number"
-                  value={subFormState.perRepoAgentAmount} 
-                  onChange={(e) => handleSubFormChange('perRepoAgentAmount', e.target.value)} 
-                  className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                />
-              </div>
-            </div>
+            {field('Per Repo Agent Amount',
+              <Input 
+                type="number"
+                value={subFormState.perRepoAgentAmount} 
+                onChange={(e) => handleSubFormChange('perRepoAgentAmount', e.target.value)} 
+                className={inputCls}
+              />
+            )}
 
-            {/* Status */}
-            <div className="grid grid-cols-12 gap-4 items-center">
-              <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                Status
-              </label>
-              <div className="col-span-8">
-                <select 
-                  value={subFormState.status} 
-                  onChange={(e) => handleSubFormChange('status', e.target.value)}
-                  className="w-full bg-white border border-slate-200 h-10 rounded text-slate-800 text-sm font-semibold px-3 focus:outline-none focus:ring-1 focus:ring-primary"
-                >
-                  <option value="Paid">Paid</option>
-                  <option value="Unpaid">Unpaid</option>
-                  <option value="Pending">Pending</option>
-                  <option value="Expired">Expired</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Buttons Row */}
-          <div className="grid grid-cols-12 gap-4 pt-6 border-t border-slate-100">
-            <div className="col-span-4" />
-            <div className="col-span-8 flex gap-3">
-              <Button 
-                onClick={handleUpdateSubscription} 
-                className="bg-[#374151] hover:bg-[#1f2937] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
+            {field('Status',
+              <select 
+                value={subFormState.status} 
+                onChange={(e) => handleSubFormChange('status', e.target.value)}
+                className={selectCls}
               >
-                Update
-              </Button>
-              <Button 
-                onClick={() => setIsAssignPlanModalOpen(false)} 
-                className="bg-[#0f172a] hover:bg-[#1e293b] text-white font-bold rounded-xl px-6 py-2 h-10 text-sm min-w-[100px] flex items-center justify-center border-none shadow-sm"
-              >
-                Cancel
-              </Button>
+                <option value="Initialized">Initialized</option>
+                <option value="Paid">Paid</option>
+                <option value="Unpaid">Unpaid</option>
+                <option value="Pending">Pending</option>
+                <option value="Succeeded">Succeeded</option>
+                <option value="Failed">Failed</option>
+                <option value="Expired">Expired</option>
+              </select>
+            )}
+
+            <div className="grid grid-cols-12 gap-4 pt-6 border-t border-slate-100">
+              <div className="col-span-12 md:col-span-3" />
+              <div className="col-span-12 md:col-span-9 flex gap-3">
+                <Button type="submit"
+                  className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                  Update
+                </Button>
+                <Button type="button" onClick={() => setIsAssignPlanModalOpen(false)}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                  Cancel
+                </Button>
+              </div>
             </div>
-          </div>
+          </form>
         </div>
       </div>
     );
@@ -1380,14 +1264,7 @@ export default function Hotels() {
                       INR. {hotel.amount.toLocaleString()}
                     </td>
                     <td className="px-2 py-3 text-center">
-                      <span className={cn(
-                        "px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider",
-                        hotel.status === 'active' 
-                          ? "bg-blue-500/10 text-blue-500 border border-blue-500/20" 
-                          : "bg-rose-500/10 text-rose-500 border border-rose-500/20"
-                      )}>
-                        {hotel.status === 'active' ? 'paid' : 'expired'}
-                      </span>
+                      {getStatusBadge(hotel.subStatus)}
                     </td>
                     <td className="px-3 py-3 text-slate-500 font-bold text-xs">
                       {hotel.joinedDate ? new Date(hotel.joinedDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : 'N/A'}

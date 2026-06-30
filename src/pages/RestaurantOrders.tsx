@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
-import { getOrders, updateOrderStatus, createOrder, deleteOrder } from '@/services/restaurantAdminOrderService';
+import { getOrders, updateOrderStatus, createOrder, deleteOrder, partialUpdateOrder } from '@/services/restaurantAdminOrderService';
 import { getMenuItems } from '@/services/restaurantAdminMenuService';
 import { Order, MenuItem } from '@/types';
 import { useToast } from '@/hooks/use-toast';
@@ -309,20 +309,28 @@ const RestaurantOrders = () => {
     });
   };
   const handleUpdatePaymentStatus = async (
-  id: string,
-  paymentStatus: 'paid' | 'pending' | 'failed'
-) => {
-  setOrders(prev =>
-    prev.map(o =>
-      o.id === id ? { ...o, paymentStatus } : o
-    )
-  );
-
-  toast({
-    title: 'Payment Updated',
-    description: `Payment marked as ${paymentStatus.toUpperCase()}`
-  });
-};
+    id: string,
+    paymentStatus: 'paid' | 'pending' | 'failed'
+  ) => {
+    try {
+      await partialUpdateOrder(id, { paymentStatus });
+      setOrders(prev =>
+        prev.map(o =>
+          o.id === id ? { ...o, paymentStatus } : o
+        )
+      );
+      toast({
+        title: 'Payment Updated',
+        description: `Payment marked as ${paymentStatus.toUpperCase()}`
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Update Failed',
+        description: err?.response?.data?.detail || 'Could not update payment status.',
+        variant: 'destructive'
+      });
+    }
+  };
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;

@@ -33,6 +33,7 @@ export const toBackendPayload = (data: Partial<Guest>) => ({
   nationality: data.nationality || 'Indian',
   address: data.address || undefined,
   vip_status: data.vipStatus ?? false,
+  vipTier: data.vipTier || 'Regular Member',
   vip_tier: data.vipTier || 'Regular Member',
   city: data.city || undefined,
   totalBookings: data.totalBookings ? parseInt(String(data.totalBookings), 10) : 0,

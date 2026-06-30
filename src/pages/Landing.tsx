@@ -488,33 +488,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Mobile App Section */}
-      <section id="mobile" className="py-24 px-4 sm:px-6 bg-slate-900 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-20 items-center">
-          <div className="order-2 lg:order-1 flex justify-center lg:justify-start">
-             <div className="relative w-full max-w-[400px] rounded-[3rem] overflow-hidden shadow-2xl border-[10px] border-slate-800">
-                <img 
-                  src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&q=80&w=800" 
-                  alt="Mobile App" 
-                  className="w-full h-full object-cover"
-                />
-             </div>
-          </div>
-          <div className="order-1 lg:order-2">
-            <div className="text-orange-600 font-black text-[10px] uppercase tracking-[0.4em] mb-4">Mobile Ready</div>
-            <h2 className="text-3xl sm:text-5xl font-black text-white mb-8 leading-tight uppercase">Your Hotel <br /> In Your Pocket</h2>
-            <p className="text-slate-400 text-lg mb-10 font-medium">Manage check-ins, approve inventory requests, and monitor POS sales from anywhere in the world.</p>
-            <div className="flex gap-4">
-               <div className="bg-white text-slate-900 px-6 py-3 rounded-xl flex items-center gap-3 cursor-pointer hover:bg-slate-100 transition-all font-black uppercase text-xs">
-                 <Smartphone size={20} /> App Store
-               </div>
-               <div className="bg-white/10 text-white px-6 py-3 rounded-xl flex items-center gap-3 cursor-pointer hover:bg-white/20 transition-all font-black uppercase text-xs border border-white/10">
-                 <Smartphone size={20} /> Play Store
-               </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Automation Section */}
       <section id="automation" className="py-24 px-4 sm:px-6 bg-white">
