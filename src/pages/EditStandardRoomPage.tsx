@@ -45,7 +45,10 @@ const EditStandardRoomPage = () => {
             ""
           ),
 
-          liveStatus: room.status || "available",
+          liveStatus: (() => {
+            const status = (room.status || "available").toLowerCase();
+            return status === "booked" ? "occupied" : status;
+          })(),
 
           smokingAllowed: room.is_smoking
             ? "true"
@@ -82,10 +85,7 @@ const EditStandardRoomPage = () => {
     try {
       const statusMap: Record<string, string> = {
         available: 'Available',
-        booked: 'Occupied',
-        cleaning: 'Dirty',
-        maintenance: 'Maintenance',
-        reserved: 'Occupied',
+        occupied: 'Occupied',
       };
 
       await partialUpdateRoom(id as string, {
@@ -94,6 +94,8 @@ const EditStandardRoomPage = () => {
         status: statusMap[formData.liveStatus] || 'Available',
         is_smoking:
           formData.smokingAllowed === "true",
+        is_active:
+          formData.operationalStatus === "true",
         remarks: formData.remarks,
         price_per_night: Number(formData.price),
       });
@@ -210,16 +212,8 @@ const EditStandardRoomPage = () => {
                   Available
                 </option>
 
-                <option value="booked">
+                <option value="occupied">
                   Occupied
-                </option>
-
-                <option value="reserved">
-                  Reserved
-                </option>
-
-                <option value="maintenance">
-                  Maintenance
                 </option>
               </select>
             </div>

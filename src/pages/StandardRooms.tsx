@@ -154,10 +154,7 @@ const StandardRoomsPage = () => {
       
       const statusMap: Record<string, string> = {
         available: 'Available',
-        booked: 'Occupied',
-        cleaning: 'Dirty',
-        maintenance: 'Maintenance',
-        reserved: 'Occupied',
+        occupied: 'Occupied',
       };
 
       // Only send fields the backend Room model accepts
@@ -167,6 +164,7 @@ const StandardRoomsPage = () => {
         room_type: formState.room_type,
         status: statusMap[formState.status] || 'Available',
         is_smoking: formState.is_smoking === 'true',
+        is_active: formState.is_active === 'true',
         remarks: formState.remarks || '',
         price_per_night: parseFloat(formState.price_per_night) || 0,
       };
@@ -499,10 +497,7 @@ const StandardRoomsPage = () => {
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
                   <SelectItem value="available">Available</SelectItem>
-                  <SelectItem value="booked">Occupied</SelectItem>
-                  <SelectItem value="cleaning">Cleaning</SelectItem>
-                  <SelectItem value="maintenance">Repair</SelectItem>
-                  <SelectItem value="reserved">Reserved</SelectItem>
+                  <SelectItem value="occupied">Occupied</SelectItem>
                 </SelectContent>
               </Select>
             </div>

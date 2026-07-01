@@ -110,9 +110,7 @@ export default function RestaurantNotifications() {
 
   const markAsRead = async (id: string) => {
     try {
-      const url = isSuperAdmin 
-        ? `${BASE_URL}/api/superadmin/notifications/${id}/mark_as_read/`
-        : `${BASE_URL}/api/notifications/${id}/mark_as_read/`;
+      const url = `${BASE_URL}/api/communication/notifications/${id}/read/`;
 
       const res = await fetch(url, {
         method: "POST",
@@ -145,21 +143,22 @@ export default function RestaurantNotifications() {
   };
 
   const markAllRead = async () => {
+    if (notifications.length === 0) return;
+    setLoading(true);
     try {
-      const res = await fetch(`${apiUrl}mark_all_as_read/`, {
+      // Mark all as read
+      const markRes = await fetch(`${apiUrl}mark_all_as_read/`, {
         method: "POST",
         headers,
       });
-      if (res.ok) {
-        fetchNotifications();
-      } else {
-        throw new Error();
-      }
+      if (!markRes.ok) throw new Error();
+      fetchNotifications();
     } catch (err) {
-      console.error("Error marking all notifications as read offline:", err);
+      console.error("Error in markAllRead offline:", err);
       const localNotifs = localStorage.getItem('hms-notifications');
       if (localNotifs) {
         const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
+        // Mark as read in local storage
         const notifs = JSON.parse(localNotifs).map((n: any) => {
           if (isSuperAdmin || !n.hotelId || n.hotelId === userHotelId) {
             return { ...n, is_read: true };
@@ -169,6 +168,8 @@ export default function RestaurantNotifications() {
         localStorage.setItem('hms-notifications', JSON.stringify(notifs));
         fetchNotifications();
       }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -176,6 +177,7 @@ export default function RestaurantNotifications() {
     if (notifications.length === 0) return;
     setLoading(true);
     try {
+      // Delete all notifications
       await Promise.all(
         notifications.map(async (n) => {
           const res = await fetch(`${apiUrl}${n.id}/`, {
@@ -183,7 +185,6 @@ export default function RestaurantNotifications() {
             headers,
           });
           if (!res.ok) throw new Error("Failed to delete");
-          return res;
         })
       );
       fetchNotifications();

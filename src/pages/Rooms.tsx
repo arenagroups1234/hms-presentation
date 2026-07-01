@@ -77,7 +77,10 @@ const RoomsPage = () => {
       room_number: room.room_number,
       floor: String(room.floor),
       room_type: room.room_type,
-      status: room.status,
+      status: (() => {
+        const status = (room.status || 'available').toLowerCase();
+        return status === 'booked' ? 'occupied' : status;
+      })(),
       is_smoking: String(room.is_smoking),
       is_active: String(room.is_active),
       remarks: room.remarks || '',
@@ -389,10 +392,7 @@ const RoomsPage = () => {
       
       const statusMap: Record<string, string> = {
         available: 'Available',
-        booked: 'Occupied',
-        cleaning: 'Dirty',
-        maintenance: 'Maintenance',
-        reserved: 'Occupied',
+        occupied: 'Occupied',
       };
 
       const roomPayload: any = {
@@ -401,6 +401,7 @@ const RoomsPage = () => {
         room_type: formState.room_type,
         status: statusMap[formState.status] || 'Available',
         is_smoking: formState.is_smoking === 'true',
+        is_active: formState.is_active === 'true',
         remarks: formState.remarks || '',
         price_per_night: parsedPrice,
       };
@@ -810,10 +811,7 @@ const RoomsPage = () => {
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
                   <SelectItem value="available">Available</SelectItem>
-                  <SelectItem value="booked">Occupied</SelectItem>
-                  <SelectItem value="cleaning">Cleaning</SelectItem>
-                  <SelectItem value="maintenance">Repair</SelectItem>
-                  <SelectItem value="reserved">Reserved</SelectItem>
+                  <SelectItem value="occupied">Occupied</SelectItem>
                 </SelectContent>
               </Select>
             </div>

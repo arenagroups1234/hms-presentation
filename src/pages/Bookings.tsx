@@ -486,6 +486,22 @@ const BookingsPage = () => {
     return count;
   }, [filters]);
 
+  const todayStr = useMemo(() => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }, []);
+
+  const todayCheckInsCount = useMemo(() => {
+    return bookings.filter(b => b.status === 'checked_in' || b.checkIn === todayStr).length;
+  }, [bookings, todayStr]);
+
+  const todayCheckOutsCount = useMemo(() => {
+    return bookings.filter(b => b.status === 'checked_out' || b.checkOut === todayStr).length;
+  }, [bookings, todayStr]);
+
   const handleResetFilters = () => {
     setFilters({
       roomType: 'all',
@@ -717,8 +733,8 @@ const BookingsPage = () => {
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {[
           { label: 'Total Bookings', value: bookings.length, icon: Calendar, color: 'blue' },
-          { label: 'Today Check-Ins', value: 8, icon: LogIn, color: 'emerald' },
-          { label: 'Today Check-Outs', value: 5, icon: LogOut, color: 'orange' },
+          { label: 'Today Check-Ins', value: todayCheckInsCount, icon: LogIn, color: 'emerald' },
+          { label: 'Today Check-Outs', value: todayCheckOutsCount, icon: LogOut, color: 'orange' },
           { label: 'Confirmed', value: bookings.filter(b => b.status === 'confirmed').length, icon: CheckCircle2, color: 'indigo' },
           { label: 'Pending', value: bookings.filter(b => b.status === 'pending').length, icon: Clock, color: 'amber' },
           { label: 'Cancelled', value: bookings.filter(b => b.status === 'cancelled').length, icon: XCircle, color: 'red' },

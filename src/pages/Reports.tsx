@@ -221,7 +221,7 @@ export default function Reports() {
     },
     {
       title: isSuperAdmin ? 'Hotel Admins' : 'Food Sales',
-      value: isSuperAdmin ? `${superStats?.totalHotelAdmins ?? 0}` : `₹${foodSalesSum.toLocaleString('en-IN')}`,
+      value: isSuperAdmin ? `${superStats?.totalHotelAdmins ?? 0}` : `₹${(performance.foodSales ?? 0).toLocaleString('en-IN')}`,
       icon: isSuperAdmin ? Users : Utensils,
       cls: 'text-rose-500',
       trend: { value: 15, isPositive: true },
