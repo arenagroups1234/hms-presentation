@@ -54,7 +54,7 @@ const handleViewQR = (tableNumber: string, hotelId: string) => {
   setIsQRModalOpen(true);
 };
 
-const qrUrl = `http://localhost:8080/restaurant/new-order-public?table_number=${qrTableNumber}&hotel_id=${qrHotelId}`;
+const qrUrl = `https://hms.npdigitalsolution.com/restaurant/new-order-public?table_number=${qrTableNumber}&hotel_id=${qrHotelId}`;
 
   const renderChairs = (capacity: number, isRound: boolean, status: RestaurantTable['status']) => {
     const chairsCount = Math.min(capacity, 10);
@@ -1059,9 +1059,7 @@ const handleEditReservation = (item: any) => {
         <p className="text-xs font-bold text-center text-blue-600">
           TARGET URL
         </p>
-        <p className="text-center font-semibold text-xs break-all">
-          /restaurant/new-order-public?table_number={qrTableNumber}&hotel_id={qrHotelId}
-        </p>
+        <p className="text-xs font-bold text-slate-600 dark:text-slate-300 break-all">https://hms.npdigitalsolution.com/restaurant/new-order-public?table_number={qrTableNumber}&hotel_id={qrHotelId}</p>
       </div>
     </div>
   </DialogContent>
