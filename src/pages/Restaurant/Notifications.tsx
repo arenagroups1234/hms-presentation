@@ -109,6 +109,8 @@ export default function RestaurantNotifications() {
   }, []);
 
   const markAsRead = async (id: string) => {
+    // Optimistic update
+    setNotifications(prev => prev.map(n => String(n.id) === String(id) ? { ...n, is_read: true } : n));
     try {
       const url = `${BASE_URL}/api/communication/notifications/${id}/read/`;
 
@@ -145,6 +147,8 @@ export default function RestaurantNotifications() {
   const markAllRead = async () => {
     if (notifications.length === 0) return;
     setLoading(true);
+    // Optimistic update for instant UI feedback
+    setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
     try {
       // Mark all as read
       const markRes = await fetch(`${apiUrl}mark_all_as_read/`, {

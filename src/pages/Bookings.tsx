@@ -566,7 +566,7 @@ const BookingsPage = () => {
 
       if (!matchesSearch) return false;
 
-      const matchesStatus = statusFilter === 'all' || b.status === statusFilter;
+      const matchesStatus = statusFilter === 'all' || b.status === statusFilter || (statusFilter === 'pending' && b.paymentStatus === 'pending');
       if (!matchesStatus) return false;
 
       if (filters.roomType !== 'all') {
@@ -736,7 +736,7 @@ const BookingsPage = () => {
           { label: 'Today Check-Ins', value: todayCheckInsCount, icon: LogIn, color: 'emerald' },
           { label: 'Today Check-Outs', value: todayCheckOutsCount, icon: LogOut, color: 'orange' },
           { label: 'Confirmed', value: bookings.filter(b => b.status === 'confirmed').length, icon: CheckCircle2, color: 'indigo' },
-          { label: 'Pending', value: bookings.filter(b => b.status === 'pending').length, icon: Clock, color: 'amber' },
+          { label: 'Pending', value: bookings.filter(b => b.status === 'pending' || b.paymentStatus === 'pending').length, icon: Clock, color: 'amber' },
           { label: 'Cancelled', value: bookings.filter(b => b.status === 'cancelled').length, icon: XCircle, color: 'red' },
         ].map((stat) => (
           <Card key={stat.label} className="border-none shadow-xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden group hover:shadow-2xl transition-all duration-300">

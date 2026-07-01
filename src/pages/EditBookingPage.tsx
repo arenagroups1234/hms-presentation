@@ -2,12 +2,15 @@ import React, { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams, useLocation} from "react-router-dom";
 import { getRoomTypes, getRooms } from "@/services/roomService";
+import { partialUpdateBooking } from "@/services/bookingService";
+import { useToast } from "@/hooks/use-toast";
 import { Room, RoomTypeDetail } from "@/types";
 
 const EditBookingPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
+  const { toast } = useToast();
 const [roomTypes, setRoomTypes] = useState<RoomTypeDetail[]>([]);
 const [rooms, setRooms] = useState<Room[]>([]);
   const [booking, setBooking] = useState({
@@ -18,7 +21,7 @@ const [rooms, setRooms] = useState<Room[]>([]);
   checkOut: "",
   adults: 1,
   children: 0,
-  paymentStatus: "Pending",
+  paymentStatus: "pending",
   totalAmount: "",
   paidAmount: "",
 });
@@ -68,7 +71,7 @@ useEffect(() => {
 
     children: data.children || 0,
 
-    paymentStatus: data.paymentStatus || "Pending",
+    paymentStatus: data.paymentStatus || "pending",
 
     totalAmount: String(data.totalAmount || ""),
 
@@ -87,10 +90,29 @@ useEffect(() => {
     });
   };
 
-  const handleUpdate = () => {
-    console.log("Update Booking", booking);
+  const handleUpdate = async () => {
+    if (!id) return;
+    try {
+      const paymentStatusMap: Record<string, string> = {
+        paid: "Paid",
+        pending: "Unpaid",
+        partial: "PartiallyPaid"
+      };
 
-    navigate("/bookings");
+      const payload = {
+        payment_status: paymentStatusMap[booking.paymentStatus] || "Unpaid",
+        total_amount: Number(booking.totalAmount),
+        paid_amount: Number(booking.paidAmount),
+        check_in_date: booking.checkIn,
+        check_out_date: booking.checkOut,
+      };
+
+      await partialUpdateBooking(id, payload);
+      toast({ title: "Booking Updated", description: "Successfully updated the booking details." });
+      navigate("/bookings");
+    } catch (err: any) {
+      toast({ title: "Update Failed", description: err?.response?.data?.detail || "Server error", variant: "destructive" });
+    }
   };
 
   return (
@@ -185,9 +207,9 @@ useEffect(() => {
                   onChange={handleChange}
                   className="w-full h-12 border rounded-xl px-4"
                 >
-                  <option>Paid</option>
-                  <option>Partial</option>
-                  <option>Pending</option>
+                  <option value="paid">Paid</option>
+                  <option value="partial">Partial</option>
+                  <option value="pending">Pending</option>
                 </select>
               </div>
 
