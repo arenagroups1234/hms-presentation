@@ -40,7 +40,12 @@ import {
   Filter,
   Landmark,
   Ban,
-  Zap
+  Zap,
+  Banknote,
+  FileText,
+  Shield,
+  Gem,
+  X
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -230,14 +235,16 @@ export default function Hotels() {
     setSelectedHotel(hotel);
     setSubFormState({
       agency: hotel.name,
-      startDate: hotel.joinedDate || '2026-06-08',
-      endDate: hotel.endDate || '2026-07-09',
-      dueDate: hotel.joinedDate ? new Date(new Date(hotel.joinedDate).getTime() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] : '2026-07-01',
-      amount: hotel.amount?.toString() || '6000',
+      startDate: '',
+      endDate: '',
+      dueDate: '',
+      amount: hotel.amount ? hotel.amount.toString() : '0',
       noOfRepoAgents: '80',
       noOfOfficeStaff: '20',
       perRepoAgentAmount: '120',
-      status: hotel.subStatus || (hotel.status === 'active' ? 'Paid' : 'Unpaid'),
+      status: hotel.subStatus === 'Paid' || hotel.subStatus === 'Unpaid' 
+                ? hotel.subStatus 
+                : (hotel.status === 'active' ? 'Paid' : 'Unpaid'),
     });
     setIsAssignPlanModalOpen(true);
   };
@@ -328,6 +335,13 @@ export default function Hotels() {
       const hotelsData = hotelsRes.data || [];
       const adminsData = adminsRes.data || [];
       const subsData = subsRes.data || [];
+
+      // Sort hotels so that the newest hotels (latest created_at) appear at the top
+      hotelsData.sort((a: any, b: any) => {
+        const dateA = new Date(a.created_at || 0).getTime();
+        const dateB = new Date(b.created_at || 0).getTime();
+        return dateB - dateA;
+      });
 
       // Local storage persist for mid features
       const localMidActive = localStorage.getItem('hms-mid-active-hotels');
@@ -556,6 +570,58 @@ export default function Hotels() {
       return;
     }
 
+    if (!/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formState.email)) {
+      toast({ title: "Validation Error", description: "Please enter a valid email address.", variant: "destructive" });
+      return;
+    }
+
+    if (formState.address.trim().split(/\s+/).length > 10) {
+      toast({ title: "Validation Error", description: "Address cannot exceed 10 words.", variant: "destructive" });
+      return;
+    }
+
+    if (formState.city.trim().split(/\s+/).length > 2) {
+      toast({ title: "Validation Error", description: "City cannot exceed 2 words.", variant: "destructive" });
+      return;
+    }
+
+    if (formState.state.trim().split(/\s+/).length > 2) {
+      toast({ title: "Validation Error", description: "State cannot exceed 2 words.", variant: "destructive" });
+      return;
+    }
+
+    if (!/^\d{10}$/.test(formState.phone_number)) {
+      toast({ title: "Validation Error", description: "Mobile number must be exactly 10 digits.", variant: "destructive" });
+      return;
+    }
+
+    if (!/^\d{6}$/.test(formState.pincode)) {
+      toast({ title: "Validation Error", description: "Zip Code must be exactly 6 digits.", variant: "destructive" });
+      return;
+    }
+
+    if (!isEditing || formState.password) {
+      if (!/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{6,8}$/.test(formState.password)) {
+        toast({ title: "Validation Error", description: "Password must be 6 to 8 characters and contain at least one letter, one number, and one special character.", variant: "destructive" });
+        return;
+      }
+    }
+
+    if (formState.gstNumber && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formState.gstNumber)) {
+      toast({ title: "Validation Error", description: "Invalid GST Number format.", variant: "destructive" });
+      return;
+    }
+
+    if (formState.aadharNumber && !/^\d{12}$/.test(formState.aadharNumber)) {
+      toast({ title: "Validation Error", description: "Aadhar Card Number must be exactly 12 digits.", variant: "destructive" });
+      return;
+    }
+
+    if (formState.panNumber && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formState.panNumber)) {
+      toast({ title: "Validation Error", description: "Invalid PAN Card Number format.", variant: "destructive" });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const formData = new FormData();
@@ -598,7 +664,7 @@ export default function Hotels() {
 
         toast({ title: "Success", description: "Property details updated." });
       } else {
-        const hotelCode = formState.code || (formState.name.toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 4) + '-' + Math.floor(1000 + Math.random() * 9000));
+        const hotelCode = formState.code || ('NP' + Math.floor(1000 + Math.random() * 9000) + formState.name.toUpperCase().replace(/[^A-Z]/g, '').substring(0, 2));
         formData.append('code', hotelCode);
         formData.append('status', 'active');
         
@@ -758,10 +824,13 @@ export default function Hotels() {
       'Code': h.code,
       'Admin Name': h.adminName || 'N/A',
       'Admin Email': h.adminEmail || 'N/A',
+      'Hotel Email': h.email || 'N/A',
+      'Mobile Number': h.mobile || 'N/A',
       'City': h.city,
       'State': h.state,
       'Status': h.subStatus || 'Unpaid',
       'Total Amount (₹)': h.amount,
+      'Due Date': h.endDate || 'N/A',
       'Branches': h.hotelsCount,
       'Staff Count': h.staffCount
     }));
@@ -842,7 +911,7 @@ export default function Hotels() {
             {field('Mobile',
               <Input 
                 value={formState.phone_number} 
-                onChange={(e) => handleChange('phone_number', e.target.value)} 
+                onChange={(e) => handleChange('phone_number', e.target.value.replace(/\D/g, '').slice(0, 10))} 
                 className={inputCls}
               />, true
             )}
@@ -858,7 +927,7 @@ export default function Hotels() {
             {field('City',
               <Input 
                 value={formState.city} 
-                onChange={(e) => handleChange('city', e.target.value)} 
+                onChange={(e) => handleChange('city', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
                 className={inputCls}
               />, true
             )}
@@ -866,7 +935,7 @@ export default function Hotels() {
             {field('State',
               <Input 
                 value={formState.state} 
-                onChange={(e) => handleChange('state', e.target.value)} 
+                onChange={(e) => handleChange('state', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
                 className={inputCls}
               />, true
             )}
@@ -874,7 +943,7 @@ export default function Hotels() {
             {field('Zip Code',
               <Input 
                 value={formState.pincode} 
-                onChange={(e) => handleChange('pincode', e.target.value)} 
+                onChange={(e) => handleChange('pincode', e.target.value.replace(/\D/g, ''))} 
                 className={inputCls}
               />, true
             )}
@@ -918,7 +987,7 @@ export default function Hotels() {
               <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
                 <input 
                   type="file" 
-                  accept="image/*"
+                  accept="image/*,application/pdf"
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('panCard', e.target.files?.[0] || null)}
                 />
@@ -929,7 +998,7 @@ export default function Hotels() {
               <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
                 <input 
                   type="file" 
-                  accept="image/*"
+                  accept="image/*,application/pdf"
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('aadharFront', e.target.files?.[0] || null)}
                 />
@@ -940,7 +1009,7 @@ export default function Hotels() {
               <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
                 <input 
                   type="file" 
-                  accept="image/*"
+                  accept="image/*,application/pdf"
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('aadharBack', e.target.files?.[0] || null)}
                 />
@@ -951,7 +1020,7 @@ export default function Hotels() {
               <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
                 <input 
                   type="file" 
-                  accept="image/*"
+                  accept="image/*,application/pdf"
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('gstCert', e.target.files?.[0] || null)}
                 />
@@ -962,7 +1031,7 @@ export default function Hotels() {
               <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
                 <input 
                   type="file" 
-                  accept="image/*"
+                  accept="image/*,application/pdf"
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('policeVer', e.target.files?.[0] || null)}
                 />
@@ -973,7 +1042,7 @@ export default function Hotels() {
               <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
                 <input 
                   type="file" 
-                  accept="image/*"
+                  accept="image/*,application/pdf"
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('draCert', e.target.files?.[0] || null)}
                 />
@@ -984,7 +1053,7 @@ export default function Hotels() {
               <div className="flex items-center border border-slate-200 rounded-xl px-3 py-1 bg-white w-full h-11">
                 <input 
                   type="file" 
-                  accept="image/*"
+                  accept="image/*,application/pdf"
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('udyamAadhar', e.target.files?.[0] || null)}
                 />
@@ -1082,32 +1151,6 @@ export default function Hotels() {
               />
             )}
 
-            {field('No Of Repo Agents',
-              <Input 
-                type="number"
-                value={subFormState.noOfRepoAgents} 
-                onChange={(e) => handleSubFormChange('noOfRepoAgents', e.target.value)} 
-                className={inputCls}
-              />
-            )}
-
-            {field('No Of Office Staff',
-              <Input 
-                type="number"
-                value={subFormState.noOfOfficeStaff} 
-                onChange={(e) => handleSubFormChange('noOfOfficeStaff', e.target.value)} 
-                className={inputCls}
-              />
-            )}
-
-            {field('Per Repo Agent Amount',
-              <Input 
-                type="number"
-                value={subFormState.perRepoAgentAmount} 
-                onChange={(e) => handleSubFormChange('perRepoAgentAmount', e.target.value)} 
-                className={inputCls}
-              />
-            )}
 
             {field('Status',
               <select 
@@ -1115,13 +1158,8 @@ export default function Hotels() {
                 onChange={(e) => handleSubFormChange('status', e.target.value)}
                 className={selectCls}
               >
-                <option value="Initialized">Initialized</option>
                 <option value="Paid">Paid</option>
                 <option value="Unpaid">Unpaid</option>
-                <option value="Pending">Pending</option>
-                <option value="Succeeded">Succeeded</option>
-                <option value="Failed">Failed</option>
-                <option value="Expired">Expired</option>
               </select>
             )}
 
@@ -1187,10 +1225,7 @@ export default function Hotels() {
               <Download className="h-4 w-4" />
               Export
             </Button>
-            <Button onClick={handlePrintReport} variant="outline" className="h-11 px-5 gap-2 border-slate-200 hover:bg-muted font-bold uppercase tracking-wider text-[10px] rounded-xl text-primary border-primary/20 bg-white">
-              <Printer className="h-4 w-4" />
-              Print Directory
-            </Button>
+
             <Button onClick={handleAdd} className="h-11 px-6 gap-2 font-black uppercase tracking-wider text-[10px] rounded-xl shadow-lg shadow-primary/10">
               <Plus className="h-4 w-4" />
               Add Hotel
@@ -1205,8 +1240,6 @@ export default function Hotels() {
                   <tr className="bg-white text-slate-400 text-[10px] font-black uppercase tracking-widest text-left border-b border-slate-100">
                 <th className="px-2 py-4 w-12 text-center">ID</th>
                 <th className="px-3 py-4 min-w-[150px]">Name</th>
-                <th className="px-2 py-4 text-center">Staff</th>
-                <th className="px-2 py-4 text-center">Rooms</th>
                 <th className="px-3 py-4">Owner</th>
                 <th className="px-2 py-4">City</th>
                 <th className="px-3 py-4">End Date</th>
@@ -1234,7 +1267,7 @@ export default function Hotels() {
                 paginatedHotels.map((hotel) => (
                   <tr key={hotel.id} className="group hover:bg-white transition-colors">
                     <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
-                      {hotel.id}
+                      {hotel.code || hotel.id.substring(0, 8)}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-1.5">
@@ -1245,12 +1278,6 @@ export default function Hotels() {
                         <span className="text-emerald-500 font-black text-xs" title="Verified Property">✔</span>
                       </div>
                     </td>
-                    <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
-                      {hotel.staffCount}
-                    </td>
-                    <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
-                      {hotel.roomsCount || 50}
-                    </td>
                     <td className="px-3 py-3 font-bold text-slate-700 text-sm">
                       {hotel.adminName || 'N/A'}
                     </td>
@@ -1258,7 +1285,12 @@ export default function Hotels() {
                       {hotel.city}
                     </td>
                     <td className="px-3 py-3 text-slate-500 font-bold text-xs">
-                      {hotel.endDate ? new Date(hotel.endDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : 'N/A'}
+                      {hotel.endDate ? (
+                        <div className="flex flex-col leading-tight">
+                          <span>{new Date(hotel.endDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })}</span>
+                          <span className="text-[10px] text-slate-400 font-normal">{new Date(hotel.endDate).getFullYear()}</span>
+                        </div>
+                      ) : 'N/A'}
                     </td>
                     <td className="px-3 py-3 text-right font-black text-slate-800 text-sm">
                       INR. {hotel.amount.toLocaleString()}
@@ -1270,33 +1302,33 @@ export default function Hotels() {
                       {hotel.joinedDate ? new Date(hotel.joinedDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' }) : 'N/A'}
                     </td>
                     <td className="px-2 py-3">
-                      <div className="flex items-center justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-blue-50 text-blue-600 border border-transparent hover:border-blue-100" title="View Intelligence" onClick={() => handleViewDetails(hotel)}>
+                      <div className="flex items-center justify-center gap-1 opacity-90 group-hover:opacity-100 transition-opacity">
+                        <Button variant="default" size="icon" className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm" title="View Intelligence" onClick={() => handleViewDetails(hotel)}>
                           <Eye className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-amber-50 text-amber-600 border border-transparent hover:border-amber-100" title="Update Profile" onClick={() => handleEdit(hotel)}>
+                        <Button variant="default" size="icon" className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm" title="Update Profile" onClick={() => handleEdit(hotel)}>
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-emerald-50 text-emerald-600 border border-transparent hover:border-emerald-100" title="Active Subscription" onClick={() => handleOpenAssignPlan(hotel)}>
-                          <CreditCard className="h-3.5 w-3.5" />
+                        <Button variant="default" size="icon" className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm" title="Active Subscription" onClick={() => handleOpenAssignPlan(hotel)}>
+                          <Banknote className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-purple-50 text-purple-600 border border-transparent hover:border-purple-100" title="Subscription History" onClick={() => handleSubscription(hotel)}>
-                          <History className="h-3.5 w-3.5" />
+                        <Button variant="default" size="icon" className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm" title="Subscription History" onClick={() => handleSubscription(hotel)}>
+                          <FileText className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-teal-50 text-teal-600 border border-transparent hover:border-teal-100" title="Login Logs" onClick={() => handleLoginManage(hotel)}>
-                          <Activity className="h-3.5 w-3.5" />
+                        <Button variant="default" size="icon" className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm" title="Login Logs" onClick={() => handleLoginManage(hotel)}>
+                          <Search className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-indigo-50 text-indigo-600 border border-transparent hover:border-indigo-100" title="Login as Admin" onClick={() => handleImpersonateLogin(hotel)}>
-                          <LogIn className="h-3.5 w-3.5" />
+                        <Button variant="default" size="icon" className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm" title="Login as Admin" onClick={() => handleImpersonateLogin(hotel)}>
+                          <Shield className="h-3.5 w-3.5" />
                         </Button>
                         <Button 
-                          variant="ghost" 
+                          variant="default" 
                           size="icon" 
                           className={cn(
-                            "h-8 w-8 rounded-lg border border-transparent transition-all",
+                            "h-7 w-7 rounded-sm text-white shadow-sm transition-all",
                             hotel.midFeature 
-                              ? "bg-amber-50 text-amber-600 hover:bg-amber-100 border-amber-100" 
-                              : "hover:bg-slate-100 text-slate-400 hover:text-slate-600"
+                              ? "bg-emerald-500 hover:bg-emerald-600" 
+                              : "bg-rose-500 hover:bg-rose-600"
                           )} 
                           title={hotel.midFeature ? "Deactivate MID Feature" : "Activate MID Feature"} 
                           onClick={() => {
@@ -1319,10 +1351,19 @@ export default function Hotels() {
                             });
                           }}
                         >
-                          <Zap className={cn("h-3.5 w-3.5", hotel.midFeature && "fill-amber-600")} />
+                          <Gem className="h-3.5 w-3.5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-50 text-rose-600 border border-transparent hover:border-rose-100" title="Suspend Property" onClick={() => handleSuspend(hotel.id)}>
-                          <Ban className="h-3.5 w-3.5" />
+                        <Button 
+                          variant="default" 
+                          size="icon" 
+                          className={cn(
+                            "h-7 w-7 rounded-sm text-white shadow-sm transition-all",
+                            hotel.status === 'active' ? "bg-rose-500 hover:bg-rose-600" : "bg-emerald-500 hover:bg-emerald-600"
+                          )}
+                          title={hotel.status === 'active' ? "Suspend Property" : "Activate Property"} 
+                          onClick={() => handleSuspend(hotel.id)}
+                        >
+                          <X className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     </td>
@@ -1469,7 +1510,7 @@ export default function Hotels() {
                   <div className="col-span-8">
                     <Input 
                       value={formState.state} 
-                      onChange={(e) => handleChange('state', e.target.value)} 
+                      onChange={(e) => handleChange('state', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
                       className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
                     />
                   </div>
@@ -1515,7 +1556,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept="image/*"
+                        accept="image/*,application/pdf"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('panCard', e.target.files?.[0] || null)}
                       />
@@ -1532,7 +1573,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept="image/*"
+                        accept="image/*,application/pdf"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('aadharBack', e.target.files?.[0] || null)}
                       />
@@ -1549,7 +1590,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept="image/*"
+                        accept="image/*,application/pdf"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('policeVer', e.target.files?.[0] || null)}
                       />
@@ -1566,7 +1607,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept="image/*"
+                        accept="image/*,application/pdf"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('udyamAadhar', e.target.files?.[0] || null)}
                       />
@@ -1599,7 +1640,7 @@ export default function Hotels() {
                   <div className="col-span-8">
                     <Input 
                       value={formState.phone_number} 
-                      onChange={(e) => handleChange('phone_number', e.target.value)} 
+                      onChange={(e) => handleChange('phone_number', e.target.value.replace(/\D/g, '').slice(0, 10))} 
                       className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
                     />
                   </div>
@@ -1613,7 +1654,7 @@ export default function Hotels() {
                   <div className="col-span-8">
                     <Input 
                       value={formState.city} 
-                      onChange={(e) => handleChange('city', e.target.value)} 
+                      onChange={(e) => handleChange('city', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
                       className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
                     />
                   </div>
@@ -1627,7 +1668,7 @@ export default function Hotels() {
                   <div className="col-span-8">
                     <Input 
                       value={formState.pincode} 
-                      onChange={(e) => handleChange('pincode', e.target.value)} 
+                      onChange={(e) => handleChange('pincode', e.target.value.replace(/\D/g, ''))} 
                       className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
                     />
                   </div>
@@ -1670,7 +1711,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept="image/*"
+                        accept="image/*,application/pdf"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('aadharFront', e.target.files?.[0] || null)}
                       />
@@ -1687,7 +1728,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept="image/*"
+                        accept="image/*,application/pdf"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('gstCert', e.target.files?.[0] || null)}
                       />
@@ -1704,7 +1745,7 @@ export default function Hotels() {
                     <div className="flex items-center border border-slate-200 rounded px-2 py-1 bg-white w-full h-10">
                       <input 
                         type="file" 
-                        accept="image/*"
+                        accept="image/*,application/pdf"
                         className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-xs file:font-semibold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                         onChange={(e) => handleFileChange('draCert', e.target.files?.[0] || null)}
                       />
@@ -1999,50 +2040,6 @@ export default function Hotels() {
                 </div>
               </div>
 
-              {/* No Of Repo Agents */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  No Of Repo Agents
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    type="number"
-                    value={subFormState.noOfRepoAgents} 
-                    onChange={(e) => handleSubFormChange('noOfRepoAgents', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
-
-              {/* No Of Office Staff */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  No Of Office Staff
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    type="number"
-                    value={subFormState.noOfOfficeStaff} 
-                    onChange={(e) => handleSubFormChange('noOfOfficeStaff', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
-
-              {/* Per Repo Agent Amount */}
-              <div className="grid grid-cols-12 gap-4 items-center">
-                <label className="col-span-4 font-semibold text-slate-700 text-sm">
-                  Per Repo Agent Amount
-                </label>
-                <div className="col-span-8">
-                  <Input 
-                    type="number"
-                    value={subFormState.perRepoAgentAmount} 
-                    onChange={(e) => handleSubFormChange('perRepoAgentAmount', e.target.value)} 
-                    className="h-10 rounded border-slate-200 text-slate-800 text-sm font-semibold bg-white"
-                  />
-                </div>
-              </div>
 
               {/* Status */}
               <div className="grid grid-cols-12 gap-4 items-center">
@@ -2057,8 +2054,6 @@ export default function Hotels() {
                   >
                     <option value="Paid">Paid</option>
                     <option value="Unpaid">Unpaid</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Expired">Expired</option>
                   </select>
                 </div>
               </div>

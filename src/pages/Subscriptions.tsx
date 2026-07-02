@@ -16,15 +16,15 @@ import {
 } from '@/services/subscriptionService';
 
 const PACKAGE_OPTIONS = ['Monthly', 'Quarterly', 'Half Yearly', 'Yearly'];
-const STATUS_OPTIONS = ['Initialized', 'Paid', 'Unpaid', 'Pending', 'Succeeded', 'Failed', 'Expired'];
+const STATUS_OPTIONS = ['Paid', 'Unpaid'];
 
 const emptyForm = {
   hotel: '',
   package_name: 'Monthly',
   description: '',
-  start_date: new Date().toISOString().split('T')[0],
-  end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-  due_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+  start_date: '',
+  end_date: '',
+  due_date: '',
   amount: '',
   no_of_repo_agents: '',
   no_of_office_staff: '',
@@ -71,14 +71,14 @@ export default function Subscriptions() {
         hotel: sub.hotel,
         package_name: sub.package_name,
         description: sub.description || '',
-        start_date: sub.start_date,
-        end_date: sub.end_date,
-        due_date: sub.due_date,
-        amount: sub.amount,
-        no_of_repo_agents: String(sub.no_of_repo_agents),
-        no_of_office_staff: String(sub.no_of_office_staff),
-        per_repo_agent_amount: sub.per_repo_agent_amount,
-        status: sub.status,
+        start_date: '',
+        end_date: '',
+        due_date: '',
+        amount: sub.amount || '0',
+        no_of_repo_agents: String(sub.no_of_repo_agents || ''),
+        no_of_office_staff: String(sub.no_of_office_staff || ''),
+        per_repo_agent_amount: sub.per_repo_agent_amount || '',
+        status: (sub.status === 'Paid' || sub.status === 'Unpaid') ? sub.status : 'Paid',
       });
     } else {
       setEditingId(null);
@@ -211,20 +211,6 @@ export default function Subscriptions() {
                 className={inputCls} placeholder="6000" required />, true
             )}
 
-            {field('No. of Repo Agents',
-              <Input type="number" value={formState.no_of_repo_agents} onChange={e => setFormState({ ...formState, no_of_repo_agents: e.target.value })}
-                className={inputCls} placeholder="80" />
-            )}
-
-            {field('No. of Office Staff',
-              <Input type="number" value={formState.no_of_office_staff} onChange={e => setFormState({ ...formState, no_of_office_staff: e.target.value })}
-                className={inputCls} placeholder="20" />
-            )}
-
-            {field('Per Repo Agent Amount',
-              <Input type="number" value={formState.per_repo_agent_amount} onChange={e => setFormState({ ...formState, per_repo_agent_amount: e.target.value })}
-                className={inputCls} placeholder="120" />
-            )}
 
             {field('Status',
               <Select value={formState.status} onValueChange={v => setFormState({ ...formState, status: v })}>

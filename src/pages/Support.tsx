@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import apiClient from '@/api/client';
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const Support = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const [tickets, setTickets] = useState([
     { id: 'REQ-1024', subject: 'Billing Issue - Grand Palace', status: 'Pending', priority: 'High', date: '2026-06-12', user: 'Amit Sharma', hotelName: 'Grand Palace Hotel', hotelId: 'hotel-1', description: 'We are facing a billing calculation error for our recent invoices.' },
@@ -428,6 +430,24 @@ const Support = () => {
                               <Lock size={16} />
                             </Button>
                           )}
+
+                          {/* Reply / Send Message action */}
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => {
+                              navigate('/notifications', { 
+                                state: { 
+                                  targetHotelId: ticket.hotelId, 
+                                  targetHotelName: ticket.hotelName 
+                                } 
+                              });
+                            }} 
+                            className="h-8 w-8 rounded text-amber-600 hover:text-amber-700 hover:bg-amber-50 p-0"
+                            title="Reply to Hotel via Message"
+                          >
+                            <MessageSquare size={16} />
+                          </Button>
 
                           {/* View details action */}
                           <Button 
