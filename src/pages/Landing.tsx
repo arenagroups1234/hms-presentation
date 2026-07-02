@@ -98,6 +98,7 @@ const Landing = () => {
     const fullName = formData.get('fullName') as string;
     const hotelName = formData.get('hotelName') as string;
     const email = formData.get('email') as string;
+    const phone = formData.get('phone') as string;
     const message = formData.get('message') as string;
 
     try {
@@ -105,7 +106,7 @@ const Landing = () => {
       const res = await fetch(`${BASE}/api/support/inquiries/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullName, hotelName, email, message }),
+        body: JSON.stringify({ fullName, hotelName, email, phone, message }),
       });
 
       if (!res.ok) {
@@ -196,12 +197,12 @@ const Landing = () => {
 
           <div className="flex items-center gap-3 sm:gap-6">
             <Link to="/login" className="hidden sm:block text-sm font-bold text-slate-700 hover:text-orange-600 transition-colors">Log in</Link>
-            <Link 
-              to="/login" 
+            <a 
+              href="#contact" 
               className="bg-orange-600 text-white px-5 sm:px-8 py-2.5 sm:py-3 rounded-full text-sm font-bold hover:bg-orange-700 transition-all shadow-lg shadow-orange-200"
             >
-              Get Started
-            </Link>
+              Let's Talk
+            </a>
             <button className="lg:hidden text-slate-900" onClick={() => setIsMenuOpen(!isMenuOpen)}>
               {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
@@ -229,13 +230,13 @@ const Landing = () => {
                   {item}
                 </a>
               ))}
-              <Link 
-                to="/login" 
+              <a 
+                href="#contact" 
                 onClick={() => setIsMenuOpen(false)}
-                className="mt-6 bg-orange-600 text-white w-full py-4 rounded-2xl text-center font-black uppercase text-sm"
+                className="mt-6 bg-orange-600 text-white w-full py-4 rounded-2xl text-center font-black uppercase text-sm block"
               >
-                Get Started
-              </Link>
+                Let's Talk
+              </a>
             </div>
           </motion.div>
         )}
@@ -589,32 +590,7 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Integrations Section */}
-      <section id="integrations" className="py-24 px-4 sm:px-6 bg-white border-t border-slate-100">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-900 uppercase tracking-tight">Seamless <span className="text-orange-600">Integrations</span></h2>
-            <p className="text-slate-500 font-bold mt-4 uppercase tracking-widest text-xs">Connect your favorite tools with our platform</p>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-            {[
-              { name: "Razorpay", desc: "Payment Gateway", icon: CreditCard, color: "text-blue-600", bg: "bg-blue-50" },
-              { name: "WhatsApp", desc: "Guest Alerts", icon: MessageCircle, color: "text-green-600", bg: "bg-green-50" },
-              { name: "OTA Sync", desc: "Channel Manager", icon: Globe, color: "text-purple-600", bg: "bg-purple-50" },
-              { name: "Smart POS", desc: "Restaurant Billing", icon: Utensils, color: "text-orange-600", bg: "bg-orange-50" },
-              { name: "Analytics", desc: "Insights Hub", icon: BarChart3, color: "text-cyan-600", bg: "bg-cyan-50" }
-            ].map((item, i) => (
-              <div key={i} className="group p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100 hover:bg-white hover:border-orange-500 hover:shadow-xl transition-all text-center">
-                <div className={`w-16 h-16 ${item.bg} rounded-2xl flex items-center justify-center ${item.color} mx-auto mb-6 group-hover:scale-110 transition-transform shadow-sm`}>
-                  <item.icon size={32} />
-                </div>
-                <h4 className="font-black text-slate-900 uppercase text-sm mb-2">{item.name}</h4>
-                <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+
 
       {/* Pricing Section */}
       {/* 
@@ -722,56 +698,64 @@ const Landing = () => {
 
       {/* Contact Section */}
       <section id="contact" className="py-32 px-4 sm:px-6 bg-white relative overflow-hidden">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-16">
-             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-100 text-orange-700 text-[10px] font-black uppercase tracking-widest mb-6">
-                <Send size={14} /> Contact Our Experts
-             </div>
-             <h2 className="text-4xl sm:text-6xl font-black text-slate-900 uppercase tracking-tight mb-4">Let's <span className="text-orange-600">Talk</span></h2>
-             <p className="text-slate-500 font-bold text-lg uppercase tracking-tight">Scale your business with HotelMind Solutions</p>
-          </div>
-          
-          <div className="bg-slate-900 rounded-[1.5rem] sm:rounded-[3rem] p-6 sm:p-16 shadow-2xl relative">
-            <form className="grid sm:grid-cols-2 gap-6 sm:gap-8" onSubmit={handleContactSubmit}>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Full Name</label>
-                <input type="text" name="fullName" placeholder="ENTER YOUR NAME" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Hotel Name</label>
-                <input type="text" name="hotelName" placeholder="YOUR PROPERTY NAME" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
-              </div>
-              <div className="sm:col-span-2 space-y-2">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Email Address</label>
-                <input type="email" name="email" placeholder="EMAIL@EXAMPLE.COM" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
-              </div>
-              <div className="sm:col-span-2 space-y-2">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Your Message</label>
-                <textarea name="message" placeholder="HOW CAN WE HELP YOU?" rows={4} required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs resize-none transition-all"></textarea>
-              </div>
-              <div className="sm:col-span-2">
-                <button className="w-full bg-orange-600 text-white py-5 sm:py-6 rounded-xl sm:rounded-2xl font-black uppercase text-[10px] sm:text-xs hover:bg-orange-700 transition-all shadow-xl shadow-orange-600/20 flex items-center justify-center gap-3">
-                  Send Inquiry Now <ArrowRight size={18} />
-                </button>
-              </div>
-            </form>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 mt-12">
-             <div className="bg-slate-50 p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-100 flex items-center gap-4 sm:gap-6">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-xl flex items-center justify-center text-orange-600 shadow-sm border border-slate-100"><Phone size={24} /></div>
-                <div>
-                   <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Call Support</div>
-                   <div className="text-sm sm:text-lg font-black text-slate-900">+91 9119169822</div>
+        <div className="max-w-6xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-16 lg:gap-12 items-start">
+            <div className="space-y-12">
+              <div>
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-100 text-orange-700 text-[10px] font-black uppercase tracking-widest mb-6">
+                  <Send size={14} /> Contact Our Experts
                 </div>
-             </div>
-             <div className="bg-slate-50 p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-100 flex items-center gap-4 sm:gap-6">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-xl flex items-center justify-center text-orange-600 shadow-sm border border-slate-100"><Mail size={24} /></div>
-                <div>
-                   <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Write Email</div>
-                   <div className="text-xs sm:text-lg font-black text-slate-900 break-all sm:break-normal">info@hotelmind.com</div>
+                <h2 className="text-4xl sm:text-6xl font-black text-slate-900 uppercase tracking-tight mb-4">Let's talk <span className="text-orange-600">seriously.</span></h2>
+                <p className="text-slate-500 font-bold text-lg uppercase tracking-tight">Scale your business with HotelMind Solutions</p>
+              </div>
+
+              <div className="space-y-6">
+                <div className="bg-slate-50 p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-100 flex items-center gap-4 sm:gap-6">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-xl flex items-center justify-center text-orange-600 shadow-sm border border-slate-100"><Phone size={24} /></div>
+                  <div>
+                    <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Call Support</div>
+                    <div className="text-sm sm:text-lg font-black text-slate-900">+91 9119169822</div>
+                  </div>
                 </div>
-             </div>
+                <div className="bg-slate-50 p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-100 flex items-center gap-4 sm:gap-6">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-xl flex items-center justify-center text-orange-600 shadow-sm border border-slate-100"><Mail size={24} /></div>
+                  <div>
+                    <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Write Email</div>
+                    <div className="text-xs sm:text-lg font-black text-slate-900 break-all sm:break-normal">info@hotelmind.com</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-slate-900 rounded-[1.5rem] sm:rounded-[3rem] p-6 sm:p-12 shadow-2xl relative">
+              <form className="grid sm:grid-cols-2 gap-6" onSubmit={handleContactSubmit}>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Full Name</label>
+                  <input type="text" name="fullName" placeholder="ENTER YOUR NAME" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Hotel Name</label>
+                  <input type="text" name="hotelName" placeholder="YOUR PROPERTY NAME" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Email Address</label>
+                  <input type="email" name="email" placeholder="EMAIL@EXAMPLE.COM" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Mobile Number</label>
+                  <input type="tel" name="phone" placeholder="+91 98765 43210" required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs transition-all" />
+                </div>
+                <div className="sm:col-span-2 space-y-2">
+                  <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-4">Your Message</label>
+                  <textarea name="message" placeholder="HOW CAN WE HELP YOU?" rows={4} required className="w-full bg-white/5 border border-white/10 p-4 sm:p-5 rounded-xl sm:rounded-2xl focus:border-orange-500 text-white outline-none font-black text-[10px] sm:text-xs resize-none transition-all"></textarea>
+                </div>
+                <div className="sm:col-span-2 mt-2">
+                  <button className="w-full bg-orange-600 text-white py-5 sm:py-6 rounded-xl sm:rounded-2xl font-black uppercase text-[10px] sm:text-xs hover:bg-orange-700 transition-all shadow-xl shadow-orange-600/20 flex items-center justify-center gap-3">
+                    Send Inquiry Now <ArrowRight size={18} />
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       </section>
@@ -810,16 +794,32 @@ const Landing = () => {
               </ul>
             </div>
             <div>
-              <h4 className="font-black text-slate-900 mb-10 uppercase tracking-[0.3em] text-xs">Mobile Support</h4>
+              <h4 className="font-black text-slate-900 mb-10 uppercase tracking-[0.3em] text-xs">Contact Support</h4>
               <div className="space-y-4">
-                <div className="bg-slate-900 text-white p-4 rounded-2xl flex items-center gap-4 cursor-pointer hover:bg-orange-600 transition-all">
-                  <Smartphone size={24} className="text-orange-500" />
-                  <div className="flex flex-col"><span className="text-[8px] font-black uppercase opacity-60">Available on</span><span className="text-xs font-black">App Store</span></div>
-                </div>
-                <div className="bg-slate-900 text-white p-4 rounded-2xl flex items-center gap-4 cursor-pointer hover:bg-orange-600 transition-all">
-                  <Smartphone size={24} className="text-orange-500" />
-                  <div className="flex flex-col"><span className="text-[8px] font-black uppercase opacity-60">Get it on</span><span className="text-xs font-black">Google Play</span></div>
-                </div>
+                <a 
+                  href="tel:+919119169822"
+                  className="flex items-center gap-4 bg-white border border-slate-100 p-4 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:border-orange-500/30 transition-all duration-300 group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500 group-hover:bg-orange-500 group-hover:text-white transition-all duration-300">
+                    <Phone size={18} />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider">Call Support</span>
+                    <span className="text-xs font-black text-slate-800 tracking-tight group-hover:text-orange-600 transition-colors">+91 9119169822</span>
+                  </div>
+                </a>
+                <a 
+                  href="mailto:info@hotelmind.com"
+                  className="flex items-center gap-4 bg-white border border-slate-100 p-4 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:border-orange-500/30 transition-all duration-300 group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500 group-hover:bg-orange-500 group-hover:text-white transition-all duration-300">
+                    <Mail size={18} />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider">Write Email</span>
+                    <span className="text-xs font-black text-slate-800 tracking-tight group-hover:text-orange-600 transition-colors">info@hotelmind.com</span>
+                  </div>
+                </a>
               </div>
             </div>
           </div>

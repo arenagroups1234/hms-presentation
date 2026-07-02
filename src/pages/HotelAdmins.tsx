@@ -19,14 +19,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { 
-  Loader2, 
-  UserX, 
-  Pencil, 
-  Plus, 
+import {
+  Loader2,
+  UserX,
+  Pencil,
+  Plus,
   Eye,
   RefreshCw,
-  Search,Smartphone ,X,
+  Search, Smartphone, X,
   MapPin,
   Mail,
   Phone,
@@ -107,10 +107,10 @@ export default function HotelAdmins() {
       });
       return { ...prev, [userId]: updatedDevices };
     });
-    
+
     // Also toggle the wifiStatus and hasDevice flags in user list for simulation
     setStaff(prev => prev.map(s => s.id === userId ? { ...s, hasDevice: true, wifiStatus: 'green' } : s));
-    
+
     toast({
       title: 'Device Approved',
       description: 'Login request accepted. Simulataneous active login limit enforced by revoking other sessions.',
@@ -141,10 +141,10 @@ export default function HotelAdmins() {
       });
       return { ...prev, [userId]: updatedDevices };
     });
-    
+
     // Toggle user flags
     setStaff(prev => prev.map(s => s.id === userId ? { ...s, hasDevice: false, wifiStatus: 'red' } : s));
-    
+
     toast({
       title: 'Device Access Revoked',
       description: 'This device is no longer authorized to log in.',
@@ -178,7 +178,8 @@ export default function HotelAdmins() {
 
       const mappedHotels = hotelsData.map((h: any) => ({
         id: h.id,
-        name: h.name
+        name: h.name,
+        code: h.code
       }));
 
       const mappedAdmins = adminsData.map((a: any) => ({
@@ -197,7 +198,7 @@ export default function HotelAdmins() {
         hasDevice: false,
         wifiStatus: 'green'
       }));
-      
+
       setStaff(mappedAdmins);
       setHotels(mappedHotels);
     } catch (error) {
@@ -214,13 +215,13 @@ export default function HotelAdmins() {
 
   const filteredStaff = useMemo(() => {
     return staff.filter(s => {
-      const matchesSearch = s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      const matchesSearch = s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         s.role.toLowerCase().includes(searchTerm.toLowerCase());
-      
+
       const matchesStatus = statusFilter === 'All' || s.status === statusFilter;
-      
+
       return matchesSearch && matchesStatus;
     });
   }, [staff, searchTerm, statusFilter]);
@@ -348,11 +349,11 @@ export default function HotelAdmins() {
 
   const handleAdd = () => {
     setEditingStaff(null);
-    setFormState({ 
-        name: '', email: '', mobile: '', password: '', 
-        hotelId: '', role: 'Admin', city: '', state: '', 
-        address: '', status: 'Active',
-        joiningDate: new Date().toISOString().split('T')[0] 
+    setFormState({
+      name: '', email: '', mobile: '', password: '',
+      hotelId: '', role: 'Admin', city: '', state: '',
+      address: '', status: 'Active',
+      joiningDate: new Date().toISOString().split('T')[0]
     });
     setIsModalOpen(true);
   };
@@ -417,10 +418,10 @@ export default function HotelAdmins() {
       await fetchData();
     } catch (err: any) {
       console.error(err);
-      toast({ 
-        title: 'Failed to Delete User', 
-        description: err.response?.data?.detail || 'An error occurred while deleting the user.', 
-        variant: 'destructive' 
+      toast({
+        title: 'Failed to Delete User',
+        description: err.response?.data?.detail || 'An error occurred while deleting the user.',
+        variant: 'destructive'
       });
     }
   };
@@ -502,27 +503,27 @@ export default function HotelAdmins() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name</Label>
-              <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} placeholder="e.g. John Doe" className="bg-white border-slate-200 h-11 rounded-xl" />
+              <Input value={formState.name} onChange={(e) => setFormState({ ...formState, name: e.target.value })} placeholder="e.g. John Doe" className="bg-white border-slate-200 h-11 rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Email Address</Label>
-              <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} placeholder="user@hotel.com" className="bg-white border-slate-200 h-11 rounded-xl" />
+              <Input type="email" value={formState.email} onChange={(e) => setFormState({ ...formState, email: e.target.value })} placeholder="user@hotel.com" className="bg-white border-slate-200 h-11 rounded-xl" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number</Label>
-              <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} placeholder="9876543210" className="bg-white border-slate-200 h-11 rounded-xl" />
+              <Input value={formState.mobile} onChange={(e) => setFormState({ ...formState, mobile: e.target.value })} placeholder="9876543210" className="bg-white border-slate-200 h-11 rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
-              <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} placeholder={editingStaff ? "Leave blank to keep same" : "Default: Hotel@123"} className="bg-white border-slate-200 h-11 rounded-xl" />
+              <Input type="password" value={formState.password} onChange={(e) => setFormState({ ...formState, password: e.target.value })} placeholder={editingStaff ? "Leave blank to keep same" : "Default: Hotel@123"} className="bg-white border-slate-200 h-11 rounded-xl" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Role</Label>
-              <Select value={formState.role} onValueChange={(val) => setFormState({...formState, role: val})}>
+              <Select value={formState.role} onValueChange={(val) => setFormState({ ...formState, role: val })}>
                 <SelectTrigger className="bg-white border-slate-200 h-11 rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
@@ -533,7 +534,7 @@ export default function HotelAdmins() {
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Assigned Hotel</Label>
-              <Select value={formState.hotelId} onValueChange={(val) => setFormState({...formState, hotelId: val})}>
+              <Select value={formState.hotelId} onValueChange={(val) => setFormState({ ...formState, hotelId: val })}>
                 <SelectTrigger className="bg-white border-slate-200 h-11 rounded-xl">
                   <SelectValue placeholder="Select Hotel" />
                 </SelectTrigger>
@@ -546,16 +547,16 @@ export default function HotelAdmins() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">City</Label>
-              <Input value={formState.city} onChange={(e) => setFormState({...formState, city: e.target.value})} placeholder="City name" className="bg-white border-slate-200 h-11 rounded-xl" />
+              <Input value={formState.city} onChange={(e) => setFormState({ ...formState, city: e.target.value })} placeholder="City name" className="bg-white border-slate-200 h-11 rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">State</Label>
-              <Input value={formState.state} onChange={(e) => setFormState({...formState, state: e.target.value})} placeholder="State name" className="bg-white border-slate-200 h-11 rounded-xl" />
+              <Input value={formState.state} onChange={(e) => setFormState({ ...formState, state: e.target.value })} placeholder="State name" className="bg-white border-slate-200 h-11 rounded-xl" />
             </div>
           </div>
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Status</Label>
-            <Select value={formState.status} onValueChange={(val) => setFormState({...formState, status: val})}>
+            <Select value={formState.status} onValueChange={(val) => setFormState({ ...formState, status: val })}>
               <SelectTrigger className="bg-white border-slate-200 h-11 rounded-xl">
                 <SelectValue />
               </SelectTrigger>
@@ -567,17 +568,17 @@ export default function HotelAdmins() {
           </div>
 
           <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
-            <Button 
-              onClick={handleSubmit} 
+            <Button
+              onClick={handleSubmit}
               disabled={isSubmitting}
               className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm shadow-md animate-none"
             >
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Save
             </Button>
-            <Button 
+            <Button
               variant="outline"
-              onClick={() => setIsModalOpen(false)} 
+              onClick={() => setIsModalOpen(false)}
               disabled={isSubmitting}
               className="bg-white hover:bg-slate-50 border border-slate-200 rounded-xl px-8 h-11 text-sm"
             >
@@ -602,22 +603,15 @@ export default function HotelAdmins() {
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </Button>
-          <Button variant="outline" onClick={handlePrintReport} className="h-8 px-4 rounded font-medium text-xs border-slate-200 hover:bg-slate-50 gap-1.5 bg-white">
-            <Printer className="h-3.5 w-3.5" />
-            Print Report
-          </Button>
-          <Button onClick={handleAdd} className="h-8 px-4 bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white rounded font-medium text-xs transition-all">
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
-            Add User
-          </Button>
+
         </div>
       </div>
 
       {/* Search and Filter Section */}
       <div className="flex flex-col sm:flex-row items-center gap-4">
         <div className="w-full max-w-[280px]">
-          <Input 
-            placeholder="Search by name, email, or role..." 
+          <Input
+            placeholder="Search by name, email, or role..."
             className="h-9 bg-white border-slate-300 rounded focus:ring-1 focus:ring-slate-400 text-sm font-normal py-1 px-3 shadow-none focus-visible:ring-0"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -654,7 +648,6 @@ export default function HotelAdmins() {
               <thead>
                 <tr className="bg-white text-slate-700 text-xs font-semibold text-left border-b border-slate-200">
                   <th className="px-3 py-3 w-12 text-left">S.No</th>
-                  <th className="px-3 py-3 w-16 text-left">Id</th>
                   <th className="px-3 py-3">Name</th>
                   <th className="px-3 py-3">Email</th>
                   <th className="px-3 py-3">Role</th>
@@ -662,7 +655,6 @@ export default function HotelAdmins() {
                   <th className="px-3 py-3">State</th>
                   <th className="px-3 py-3">Mobile</th>
                   <th className="px-2 py-3 text-center w-14">OTP</th>
-                  <th className="px-3 py-3 text-center w-20">Status</th>
                   <th className="px-3 py-3 w-24">Created On</th>
                   <th className="px-3 py-3 w-52 text-left">Actions</th>
                   <th className="px-4 py-3 text-left"></th>
@@ -678,21 +670,18 @@ export default function HotelAdmins() {
                 ) : (
                   paginatedStaff.map((admin, index) => {
                     const hotel = hotels.find(h => h.id === admin.hotelId);
-                    const formattedDate = admin.created_on 
-                      ? `${new Date(admin.created_on).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })},\n${new Date(admin.created_on).getFullYear()}` 
+                    const formattedDate = admin.created_on
+                      ? `${new Date(admin.created_on).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })},\n${new Date(admin.created_on).getFullYear()}`
                       : 'N/A';
                     return (
-                      <tr 
-                        key={admin.id} 
+                      <tr
+                        key={admin.id}
                         className={cn(
                           "border-b border-slate-100 transition-colors text-slate-700 text-xs bg-white hover:bg-white"
                         )}
                       >
                         <td className="px-3 py-4 text-left font-normal text-slate-500 bg-white">
                           {startIndex + index + 1}
-                        </td>
-                        <td className="px-3 py-4 text-left font-normal text-slate-500 bg-white">
-                          {admin.id}
                         </td>
                         <td className="px-3 py-4 text-left font-normal text-slate-800 whitespace-pre-line leading-tight bg-white">
                           {admin.name}
@@ -723,84 +712,55 @@ export default function HotelAdmins() {
                             )} />
                           </div>
                         </td>
-                        <td className="px-3 py-4 text-center bg-white">
-                          <span className={cn(
-                            "px-2.5 py-0.5 rounded-full text-xs font-semibold text-white inline-block",
-                            admin.status === 'Active' ? "bg-emerald-500" : 
-                            admin.status === 'Suspended' ? "bg-rose-500" : "bg-slate-400"
-                          )}>
-                            {admin.status}
-                          </span>
-                        </td>
                         <td className="px-3 py-4 text-left text-slate-500 whitespace-pre-line leading-tight bg-white">
                           {formattedDate}
                         </td>
                         <td className="px-3 py-4 bg-white">
                           <div className="flex items-center justify-start gap-1">
-                            {/* Update Status icon button */}
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 rounded text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 p-0"
-                              onClick={() => handleUpdateAction(admin)}
-                              title="Toggle Status"
-                            >
-                              <RefreshCw className="h-4.5 w-4.5" />
-                            </Button>
                             {/* View Details icon button */}
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 rounded text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-0"
+                            <Button
+                              variant="default"
+                              size="icon"
+                              className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm"
                               onClick={() => handleView(admin)}
                               title="View Profile Details"
                             >
-                              <Eye className="h-4.5 w-4.5" />
+                              <Eye className="h-3.5 w-3.5" />
                             </Button>
                             {/* Login Permissions icon button */}
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 rounded text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 p-0"
+                            <Button
+                              variant="default"
+                              size="icon"
+                              className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm"
                               onClick={() => handleOpenLoginPermission(admin)}
                               title="Login Permissions"
                             >
-                              <Smartphone className="h-4.5 w-4.5" />
+                              <Smartphone className="h-3.5 w-3.5" />
                             </Button>
                             {/* Edit Pencil icon button */}
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 rounded text-amber-600 hover:text-amber-700 hover:bg-amber-50 p-0"
+                            <Button
+                              variant="default"
+                              size="icon"
+                              className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm"
                               onClick={() => handleEdit(admin)}
                               title="Edit"
                             >
-                              <Pencil className="h-4.5 w-4.5" />
-                            </Button>
-                            {/* Suspend icon button */}
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-0"
-                              onClick={() => handleSuspend(admin.id)}
-                              title="Suspend / Reactivate"
-                            >
-                              <UserX className="h-4.5 w-4.5" />
+                              <Pencil className="h-3.5 w-3.5" />
                             </Button>
                             {/* Delete User icon button */}
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 rounded text-rose-500 hover:text-rose-600 hover:bg-rose-50 p-0"
+                            <Button
+                              variant="default"
+                              size="icon"
+                              className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm"
                               onClick={() => handleDelete(admin.id)}
                               title="Delete User Permanently"
                             >
-                              <Trash2 className="h-4.5 w-4.5" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           </div>
                         </td>
                         <td className="px-4 py-4 text-left font-normal text-slate-700 bg-white">
-                          {hotel ? `${hotel.name} (${hotel.id})` : 'N/A'}
+                          {hotel ? (hotel.code || hotel.id.substring(0, 8)) : 'N/A'}
                         </td>
                       </tr>
                     );
@@ -809,14 +769,14 @@ export default function HotelAdmins() {
               </tbody>
             </table>
           </div>
-          
+
           {/* Pagination bar */}
           <div className="flex items-center justify-between py-3 px-6 border-t border-slate-100 bg-white">
             {/* Left: rows per page selection */}
             <div className="flex items-center gap-2 text-slate-500 text-xs">
               <span>Rows per page:</span>
-              <select 
-                value={rowsPerPage} 
+              <select
+                value={rowsPerPage}
                 onChange={(e) => {
                   setRowsPerPage(Number(e.target.value));
                   setCurrentPage(1);
@@ -829,7 +789,7 @@ export default function HotelAdmins() {
                 <option value={50}>50</option>
               </select>
             </div>
-            
+
             {/* Right: record counts and nav buttons */}
             <div className="flex items-center gap-4 text-slate-500 text-xs font-medium">
               <span>
@@ -962,27 +922,27 @@ export default function HotelAdmins() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name</Label>
-              <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} placeholder="e.g. John Doe" className="bg-white border-slate-100 h-11 rounded-xl" />
+              <Input value={formState.name} onChange={(e) => setFormState({ ...formState, name: e.target.value })} placeholder="e.g. John Doe" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Email Address</Label>
-              <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} placeholder="user@hotel.com" className="bg-white border-slate-100 h-11 rounded-xl" />
+              <Input type="email" value={formState.email} onChange={(e) => setFormState({ ...formState, email: e.target.value })} placeholder="user@hotel.com" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number</Label>
-              <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} placeholder="9876543210" className="bg-white border-slate-100 h-11 rounded-xl" />
+              <Input value={formState.mobile} onChange={(e) => setFormState({ ...formState, mobile: e.target.value })} placeholder="9876543210" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
-              <Input type="password" value={formState.password} onChange={(e) => setFormState({...formState, password: e.target.value})} placeholder={editingStaff ? "Leave blank to keep same" : "Default: Hotel@123"} className="bg-white border-slate-100 h-11 rounded-xl" />
+              <Input type="password" value={formState.password} onChange={(e) => setFormState({ ...formState, password: e.target.value })} placeholder={editingStaff ? "Leave blank to keep same" : "Default: Hotel@123"} className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Role</Label>
-              <Select value={formState.role} onValueChange={(val) => setFormState({...formState, role: val})}>
+              <Select value={formState.role} onValueChange={(val) => setFormState({ ...formState, role: val })}>
                 <SelectTrigger className="bg-white border-slate-100 h-11 rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
@@ -993,7 +953,7 @@ export default function HotelAdmins() {
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Assigned Hotel</Label>
-              <Select value={formState.hotelId} onValueChange={(val) => setFormState({...formState, hotelId: val})}>
+              <Select value={formState.hotelId} onValueChange={(val) => setFormState({ ...formState, hotelId: val })}>
                 <SelectTrigger className="bg-white border-slate-100 h-11 rounded-xl">
                   <SelectValue placeholder="Select Hotel" />
                 </SelectTrigger>
@@ -1006,16 +966,16 @@ export default function HotelAdmins() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">City</Label>
-              <Input value={formState.city} onChange={(e) => setFormState({...formState, city: e.target.value})} placeholder="City name" className="bg-white border-slate-100 h-11 rounded-xl" />
+              <Input value={formState.city} onChange={(e) => setFormState({ ...formState, city: e.target.value })} placeholder="City name" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">State</Label>
-              <Input value={formState.state} onChange={(e) => setFormState({...formState, state: e.target.value})} placeholder="State name" className="bg-white border-slate-100 h-11 rounded-xl" />
+              <Input value={formState.state} onChange={(e) => setFormState({ ...formState, state: e.target.value })} placeholder="State name" className="bg-white border-slate-100 h-11 rounded-xl" />
             </div>
           </div>
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Status</Label>
-            <Select value={formState.status} onValueChange={(val) => setFormState({...formState, status: val})}>
+            <Select value={formState.status} onValueChange={(val) => setFormState({ ...formState, status: val })}>
               <SelectTrigger className="bg-white border-slate-100 h-11 rounded-xl">
                 <SelectValue />
               </SelectTrigger>
@@ -1086,9 +1046,9 @@ export default function HotelAdmins() {
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">IP: {activeDevice.ipAddress} • Approved: {activeDevice.timestamp}</p>
                           </div>
                         </div>
-                        <Button 
+                        <Button
                           onClick={() => handleRevokeDevice(selectedAdminForPermission.id, activeDevice.id)}
-                          variant="ghost" 
+                          variant="ghost"
                           className="h-8 px-3 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-100 font-black text-[10px] uppercase tracking-widest"
                         >
                           Revoke Access
@@ -1125,15 +1085,15 @@ export default function HotelAdmins() {
                               </div>
                             </div>
                             <div className="flex gap-2">
-                              <Button 
+                              <Button
                                 onClick={() => handleApproveDevice(selectedAdminForPermission.id, d.id)}
                                 className="h-8 px-4 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase tracking-widest border-none"
                               >
                                 Accept
                               </Button>
-                              <Button 
+                              <Button
                                 onClick={() => handleRejectDevice(selectedAdminForPermission.id, d.id)}
-                                variant="ghost" 
+                                variant="ghost"
                                 className="h-8 px-3 rounded text-slate-600 hover:text-slate-700 hover:bg-white border border-slate-200 font-black text-[10px] uppercase tracking-widest"
                               >
                                 Reject
@@ -1172,7 +1132,7 @@ export default function HotelAdmins() {
 
             {/* Footer Buttons */}
             <div className="flex justify-end pt-4 border-t border-slate-100 bg-white">
-              <Button 
+              <Button
                 onClick={() => setIsPermissionModalOpen(false)}
                 className="bg-slate-900 hover:bg-black text-white font-black uppercase tracking-widest rounded-xl px-8 py-2 h-11 text-[10px] min-w-[120px] flex items-center justify-center border-none shadow-xl shadow-slate-200"
               >

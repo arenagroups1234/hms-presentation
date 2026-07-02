@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Landmark, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Landmark, Loader2, Eye, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   getHotels,
@@ -16,15 +16,15 @@ import {
 } from '@/services/subscriptionService';
 
 const PACKAGE_OPTIONS = ['Monthly', 'Quarterly', 'Half Yearly', 'Yearly'];
-const STATUS_OPTIONS = ['Initialized', 'Paid', 'Unpaid', 'Pending', 'Succeeded', 'Failed', 'Expired'];
+const STATUS_OPTIONS = ['Paid', 'Unpaid'];
 
 const emptyForm = {
   hotel: '',
   package_name: 'Monthly',
   description: '',
-  start_date: new Date().toISOString().split('T')[0],
-  end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-  due_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+  start_date: '',
+  end_date: '',
+  due_date: '',
   amount: '',
   no_of_repo_agents: '',
   no_of_office_staff: '',
@@ -46,6 +46,7 @@ export default function Subscriptions() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [isViewing, setIsViewing] = useState(false);
   const [formState, setFormState] = useState(emptyForm);
   const { toast } = useToast();
 
@@ -64,21 +65,22 @@ export default function Subscriptions() {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
-  const handleOpenForm = (sub?: Subscription) => {
+  const handleOpenForm = (sub?: Subscription, view = false) => {
+    setIsViewing(view);
     if (sub) {
       setEditingId(sub.id);
       setFormState({
         hotel: sub.hotel,
         package_name: sub.package_name,
         description: sub.description || '',
-        start_date: sub.start_date,
-        end_date: sub.end_date,
-        due_date: sub.due_date,
-        amount: sub.amount,
-        no_of_repo_agents: String(sub.no_of_repo_agents),
-        no_of_office_staff: String(sub.no_of_office_staff),
-        per_repo_agent_amount: sub.per_repo_agent_amount,
-        status: sub.status,
+        start_date: sub.start_date || '',
+        end_date: sub.end_date || '',
+        due_date: sub.due_date || '',
+        amount: sub.amount || '0',
+        no_of_repo_agents: String(sub.no_of_repo_agents || ''),
+        no_of_office_staff: String(sub.no_of_office_staff || ''),
+        per_repo_agent_amount: sub.per_repo_agent_amount || '',
+        status: (sub.status === 'Paid' || sub.status === 'Unpaid') ? sub.status : 'Paid',
       });
     } else {
       setEditingId(null);
@@ -155,7 +157,7 @@ export default function Subscriptions() {
           <div className="flex items-center gap-3">
             <Landmark className="h-6 w-6 text-slate-700" />
             <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-              {editingId ? 'Edit Subscription' : 'Add Subscription'}
+              {isViewing ? 'View Subscription' : (editingId ? 'Edit Subscription' : 'Add Subscription')}
             </h1>
           </div>
           <Button variant="outline" onClick={() => setIsFormOpen(false)}
@@ -168,7 +170,7 @@ export default function Subscriptions() {
           <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6 max-w-3xl mx-auto">
 
             {field('Hotel *',
-              <Select value={formState.hotel} onValueChange={v => setFormState({ ...formState, hotel: v })}>
+              <Select disabled={isViewing} value={formState.hotel} onValueChange={v => setFormState({ ...formState, hotel: v })}>
                 <SelectTrigger className={selectCls}>
                   <SelectValue placeholder="Select Hotel" />
                 </SelectTrigger>
@@ -181,7 +183,7 @@ export default function Subscriptions() {
             )}
 
             {field('Package Name *',
-              <Select value={formState.package_name} onValueChange={v => setFormState({ ...formState, package_name: v, description: `${v} Package` })}>
+              <Select disabled={isViewing} value={formState.package_name} onValueChange={v => setFormState({ ...formState, package_name: v, description: `${v} Package` })}>
                 <SelectTrigger className={selectCls}><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded-xl border-slate-200 bg-white dark:bg-slate-900">
                   {PACKAGE_OPTIONS.map(p => <SelectItem key={p} value={p} className="text-sm font-semibold">{p}</SelectItem>)}
@@ -190,44 +192,30 @@ export default function Subscriptions() {
             )}
 
             {field('Description',
-              <Input value={formState.description} onChange={e => setFormState({ ...formState, description: e.target.value })}
+              <Input disabled={isViewing} value={formState.description} onChange={e => setFormState({ ...formState, description: e.target.value })}
                 className={inputCls} placeholder="e.g. Monthly Package" />
             )}
 
             {field('Start Date',
-              <Input type="date" value={formState.start_date} onChange={e => setFormState({ ...formState, start_date: e.target.value })} className={inputCls} />
+              <Input disabled={isViewing} type="date" value={formState.start_date} onChange={e => setFormState({ ...formState, start_date: e.target.value })} className={inputCls} />
             )}
 
             {field('End Date',
-              <Input type="date" value={formState.end_date} onChange={e => setFormState({ ...formState, end_date: e.target.value })} className={inputCls} />
+              <Input disabled={isViewing} type="date" value={formState.end_date} onChange={e => setFormState({ ...formState, end_date: e.target.value })} className={inputCls} />
             )}
 
             {field('Due Date',
-              <Input type="date" value={formState.due_date} onChange={e => setFormState({ ...formState, due_date: e.target.value })} className={inputCls} />
+              <Input disabled={isViewing} type="date" value={formState.due_date} onChange={e => setFormState({ ...formState, due_date: e.target.value })} className={inputCls} />
             )}
 
             {field('Amount (INR) *',
-              <Input type="number" value={formState.amount} onChange={e => setFormState({ ...formState, amount: e.target.value })}
+              <Input disabled={isViewing} type="number" value={formState.amount} onChange={e => setFormState({ ...formState, amount: e.target.value })}
                 className={inputCls} placeholder="6000" required />, true
             )}
 
-            {field('No. of Repo Agents',
-              <Input type="number" value={formState.no_of_repo_agents} onChange={e => setFormState({ ...formState, no_of_repo_agents: e.target.value })}
-                className={inputCls} placeholder="80" />
-            )}
-
-            {field('No. of Office Staff',
-              <Input type="number" value={formState.no_of_office_staff} onChange={e => setFormState({ ...formState, no_of_office_staff: e.target.value })}
-                className={inputCls} placeholder="20" />
-            )}
-
-            {field('Per Repo Agent Amount',
-              <Input type="number" value={formState.per_repo_agent_amount} onChange={e => setFormState({ ...formState, per_repo_agent_amount: e.target.value })}
-                className={inputCls} placeholder="120" />
-            )}
 
             {field('Status',
-              <Select value={formState.status} onValueChange={v => setFormState({ ...formState, status: v })}>
+              <Select disabled={isViewing} value={formState.status} onValueChange={v => setFormState({ ...formState, status: v })}>
                 <SelectTrigger className={selectCls}><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded border-slate-200 bg-white dark:bg-slate-900">
                   {STATUS_OPTIONS.map(s => <SelectItem key={s} value={s} className="text-sm font-semibold">{s}</SelectItem>)}
@@ -238,14 +226,29 @@ export default function Subscriptions() {
             <div className="grid grid-cols-12 gap-4 pt-6 border-t border-border/40">
               <div className="col-span-12 md:col-span-3" />
               <div className="col-span-12 md:col-span-9 flex gap-3">
-                <Button type="submit" disabled={isSubmitting}
-                  className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
-                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (editingId ? 'Update' : 'Save')}
-                </Button>
-                <Button type="button" onClick={() => setIsFormOpen(false)} disabled={isSubmitting}
-                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
-                  Cancel
-                </Button>
+                {isViewing ? (
+                  <>
+                    <Button type="button" onClick={() => setIsFormOpen(false)}
+                      className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                      Close
+                    </Button>
+                    <Button type="button" onClick={() => setIsViewing(false)}
+                      className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                      Edit
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button type="submit" disabled={isSubmitting}
+                      className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                      {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
+                    </Button>
+                    <Button type="button" onClick={() => setIsFormOpen(false)} disabled={isSubmitting}
+                      className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
+                      Cancel
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           </form>
@@ -318,8 +321,8 @@ export default function Subscriptions() {
                         <div className="flex items-center justify-center gap-2">
                           <Button variant="ghost" size="icon"
                             className="h-8 w-8 rounded bg-[#3a3a3a] hover:bg-[#4a4a4a] text-white"
-                            onClick={() => handleOpenForm(sub)} title="Edit">
-                            <Pencil className="h-4 w-4" />
+                            onClick={() => handleOpenForm(sub, true)} title="View">
+                            <Eye className="h-4 w-4" />
                           </Button>
                           <Button variant="ghost" size="icon"
                             className="h-8 w-8 rounded bg-rose-50 hover:bg-rose-100 border border-transparent hover:border-rose-200 text-rose-600"

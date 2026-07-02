@@ -5,13 +5,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuthStore } from "@/stores/authStore";
 import { getHotels, Hotel } from '@/services/hotelService';
-import { Search } from 'lucide-react';
+import { Search, ChevronLeft } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 
 const Notifications = () => {
   const { toast } = useToast();
   const { user } = useAuthStore();
   const isSuperAdmin = user?.role === 'super_admin' || (user as any)?.is_superuser;
   
+  const location = useLocation();
+  const navigationState = location.state as { targetHotelId?: string; targetHotelName?: string } | null;
+
   // View State
   const [activeView, setActiveView] = useState<'compose' | 'history'>('compose');
   
@@ -20,14 +24,18 @@ const Notifications = () => {
   const [loading, setLoading] = useState(false);
 
   // Form State
-  const [sendTo, setSendTo] = useState('all');
+  const [sendTo, setSendTo] = useState(navigationState?.targetHotelId ? 'single_hotel' : 'all');
   const [heading, setHeading] = useState('');
   const [message, setMessage] = useState('');
 
   // Hotel Search State
   const [hotelsList, setHotelsList] = useState<Hotel[]>([]);
-  const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
-  const [hotelSearchQuery, setHotelSearchQuery] = useState('');
+  const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(
+    navigationState?.targetHotelId 
+      ? { id: navigationState.targetHotelId, name: navigationState.targetHotelName || '' } as Hotel 
+      : null
+  );
+  const [hotelSearchQuery, setHotelSearchQuery] = useState(navigationState?.targetHotelName || '');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // API Config
@@ -160,42 +168,39 @@ const Notifications = () => {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto font-sans text-foreground animate-fade-in bg-blue-100 dark:bg-slate-950/50">
+    <div className="p-6 space-y-6 animate-fade-in bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-100 w-full">
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-foreground mb-2">Notifications</h1>
-        <hr className="border-border" />
-      </div>
-
-      {/* Top Actions */}
-      <div className="mb-6 flex gap-3">
-        {activeView === 'compose' ? (
+      <div className="flex items-center gap-4 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm mb-6">
+        {activeView === 'history' && (
           <Button 
-            variant="outline" 
-            onClick={() => setActiveView('history')}
-            className="bg-slate-100 hover:bg-slate-200 text-slate-700 border-border rounded shadow-sm"
+            variant="ghost" 
+            size="icon" 
+            onClick={() => setActiveView('compose')} 
+            className="rounded-xl h-10 w-10 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900"
           >
-            View History
-          </Button>
-        ) : (
-          <Button 
-            variant="outline" 
-            onClick={() => setActiveView('compose')}
-            className="bg-slate-100 hover:bg-slate-200 text-slate-700 border-border rounded shadow-sm"
-          >
-            ← Back to Compose
+            <ChevronLeft className="h-5 w-5" />
           </Button>
         )}
+        <div>
+          <h1 className="text-xl font-black uppercase tracking-tight text-slate-800 dark:text-white">
+            {activeView === 'compose' ? "Compose Announcement" : "Announcement History"}
+          </h1>
+          <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+            {activeView === 'compose' 
+              ? "Broadcast alerts, system messages, or target specific hotel admins."
+              : "Review and monitor previously broadcasted announcements."}
+          </p>
+        </div>
       </div>
 
       {/* Compose View */}
       {activeView === 'compose' && (
-        <div className="bg-card border border-border rounded-md p-6 max-w-2xl shadow-sm">
-          <form onSubmit={handleSendMessage} className="space-y-5 text-left">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-8 space-y-6 max-w-4xl animate-scale-in">
+          <form onSubmit={handleSendMessage} className="space-y-6 text-left">
             
             {/* Send To Dropdown */}
-            <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-slate-700">
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 ml-1">
                 Send To
               </label>
               <select 
@@ -207,7 +212,7 @@ const Notifications = () => {
                     setHotelSearchQuery('');
                   }
                 }}
-                className="w-full h-10 px-3 py-2 rounded-md border border-border bg-card text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full h-11 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-white text-sm font-semibold px-3 focus:outline-none focus:ring-1 focus:ring-slate-400"
               >
                 <option value="all">Send To All</option>
                 <option value="single_hotel">Single Hotel</option>
@@ -221,12 +226,12 @@ const Notifications = () => {
 
             {/* Single Hotel Search Selection */}
             {sendTo === 'single_hotel' && (
-              <div className="space-y-1.5 mt-3 animate-fade-in text-left">
-                <label className="block text-sm font-medium text-slate-700">
+              <div className="space-y-2 mt-3 animate-fade-in text-left">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 ml-1">
                   Select Hotel
                 </label>
                 <div className="relative">
-                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                   <input
                     type="text"
                     placeholder="Search hotel by name or code..."
@@ -237,14 +242,13 @@ const Notifications = () => {
                     }}
                     onFocus={() => setIsDropdownOpen(true)}
                     onBlur={() => {
-                      // Small delay to let onMouseDown trigger first
                       setTimeout(() => setIsDropdownOpen(false), 200);
                     }}
-                    className="w-full h-10 pl-9 pr-3 py-2 rounded-md border border-border bg-card text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full h-11 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-white text-sm font-semibold pl-10 pr-4 focus:outline-none focus:ring-1 focus:ring-slate-400"
                     required
                   />
                   {isDropdownOpen && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    <div className="absolute z-10 w-full mt-1 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl shadow-lg max-h-60 overflow-y-auto">
                       {filteredHotels.length > 0 ? (
                         filteredHotels.map(h => (
                           <div
@@ -254,15 +258,15 @@ const Notifications = () => {
                               setHotelSearchQuery(h.name);
                               setIsDropdownOpen(false);
                             }}
-                            className={`px-4 py-2.5 text-sm cursor-pointer hover:bg-slate-50 transition-colors ${
-                              selectedHotel?.id === h.id ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-slate-700'
+                            className={`px-4 py-2.5 text-sm cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${
+                              selectedHotel?.id === h.id ? 'bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 font-semibold' : 'text-slate-700 dark:text-slate-300'
                             }`}
                           >
                             {h.name} {h.id ? `(${h.id})` : ''}
                           </div>
                         ))
                       ) : (
-                        <div className="px-4 py-3 text-sm text-slate-400 text-center">
+                        <div className="px-4 py-3 text-sm text-slate-400 dark:text-slate-500 text-center">
                           No hotels matched your search query.
                         </div>
                       )}
@@ -273,8 +277,8 @@ const Notifications = () => {
             )}
 
             {/* Heading Input */}
-            <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-slate-700">
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 ml-1">
                 Heading Message (30 Character max)
               </label>
               <Input 
@@ -283,17 +287,17 @@ const Notifications = () => {
                 onChange={(e) => {
                   if (e.target.value.length <= 30) setHeading(e.target.value);
                 }}
-                className="border-border rounded-md shadow-sm h-10 focus-visible:ring-1 focus-visible:ring-blue-500 focus-visible:border-blue-500" 
+                className="bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold h-11 rounded-xl focus:ring-1 focus:ring-slate-400 focus-visible:ring-0 animate-none" 
                 required 
               />
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-1">
                 Character Count: {heading.length}/30
               </p>
             </div>
 
             {/* Message Textarea */}
-            <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-slate-700">
+            <div className="space-y-2">
+              <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 ml-1">
                 Message (Max 180 Characters)
               </label>
               <Textarea 
@@ -302,22 +306,30 @@ const Notifications = () => {
                 onChange={(e) => {
                   if (e.target.value.length <= 180) setMessage(e.target.value);
                 }}
-                className="min-h-[120px] border-border rounded-md shadow-sm focus-visible:ring-1 focus-visible:ring-blue-500 focus-visible:border-blue-500 resize-none" 
+                className="min-h-[140px] bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-white text-sm font-semibold rounded-xl focus-visible:ring-1 focus-visible:ring-slate-400 resize-none animate-none" 
                 required 
               />
-              <p className="text-xs text-muted-foreground mt-1">
+              <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-1">
                 Character Count: {message.length}/180
               </p>
             </div>
 
-            {/* Submit Button */}
-            <div className="pt-2">
+            {/* Submit and Navigation Buttons */}
+            <div className="pt-6 flex gap-3 border-t border-slate-100 dark:border-slate-800/80">
               <Button 
                 type="submit" 
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-md px-6 py-2 shadow-sm font-medium"
+                className="bg-[#795548] hover:bg-[#5D4037] text-white font-bold rounded-xl px-6 h-11 text-sm shadow-sm transition-all flex items-center justify-center min-w-[120px]"
                 disabled={loading}
               >
                 {loading ? 'Sending...' : 'Send Message'}
+              </Button>
+              <Button 
+                type="button"
+                variant="outline" 
+                onClick={() => setActiveView('history')}
+                className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-transparent rounded-xl px-6 h-11 text-sm font-bold shadow-sm transition-all min-w-[120px]"
+              >
+                View History
               </Button>
             </div>
 
@@ -327,46 +339,53 @@ const Notifications = () => {
 
       {/* History View */}
       {activeView === 'history' && (
-        <div className="bg-card border border-border rounded-md shadow-sm overflow-hidden">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead className="bg-muted border-b border-border">
-              <tr>
-                <th className="px-4 py-3 font-semibold text-slate-700 border-r border-border w-48">Date</th>
-                <th className="px-4 py-3 font-semibold text-slate-700 border-r border-border w-1/3">Heading</th>
-                <th className="px-4 py-3 font-semibold text-slate-700">Message</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {loading && notifications.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">Loading history...</td>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden animate-scale-in">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-slate-50/50 dark:bg-slate-950/20 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider text-left border-b border-slate-100 dark:border-slate-800">
+                  <th className="px-4 py-3.5 w-48 border-r border-slate-100 dark:border-slate-800">Date</th>
+                  <th className="px-4 py-3.5 w-1/3 border-r border-slate-100 dark:border-slate-800">Heading</th>
+                  <th className="px-4 py-3.5">Message</th>
                 </tr>
-              ) : notifications.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">No notifications found in history.</td>
-                </tr>
-              ) : (
-                notifications.map((n) => (
-                  <tr key={n.id} className="hover:bg-muted">
-                    <td className="px-4 py-3 border-r border-border text-slate-600 whitespace-nowrap">
-                      {formatDate(n.created_at)}
-                    </td>
-                    <td className="px-4 py-3 border-r border-border font-medium text-foreground">
-                      {n.title}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {n.message}
+              </thead>
+              <tbody className="bg-white dark:bg-slate-900">
+                {loading && notifications.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest text-xs">
+                      Loading history...
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : notifications.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest text-xs">
+                      No notifications found in history.
+                    </td>
+                  </tr>
+                ) : (
+                  notifications.map((n) => (
+                    <tr key={n.id} className="border-b border-slate-100 dark:border-slate-800/60 transition-colors hover:bg-slate-50/30 dark:hover:bg-slate-800/20 text-slate-600 dark:text-slate-300 text-xs">
+                      <td className="px-4 py-4 border-r border-slate-100 dark:border-slate-800 font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {formatDate(n.created_at)}
+                      </td>
+                      <td className="px-4 py-4 border-r border-slate-100 dark:border-slate-800 font-bold text-slate-900 dark:text-white leading-tight">
+                        {n.title}
+                      </td>
+                      <td className="px-4 py-4 leading-relaxed">
+                        {n.message}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
     </div>
   );
+
 };
 
 export default Notifications;
