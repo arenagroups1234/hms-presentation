@@ -421,9 +421,6 @@ const GlobalMenuManagement = () => {
           <Button variant="outline" className="h-10 px-6 bg-white border-2 border-slate-200 hover:border-emerald-500 hover:text-emerald-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handleExport}>
             <Download className="w-5 h-5 mr-2" /> Export
           </Button>
-          <Button variant="outline" className="h-10 px-6 bg-white border-2 border-slate-200 hover:border-orange-500 hover:text-orange-600 text-lg font-black shadow-lg rounded-2xl transition-all" onClick={handlePrintReport}>
-            <Printer className="w-5 h-5 mr-2" /> Print Menu
-          </Button>
         </div>
       </div>
 

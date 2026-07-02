@@ -21,8 +21,8 @@ const NewBookingPage = () => {
   const [formData, setFormData] = useState({
     guest: "",
     room: "",
-    check_in_date: new Date().toISOString().split("T")[0],
-    check_out_date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
+    check_in_date: "",
+    check_out_date: "",
     check_in_time: "",
     check_out_time: "",
     adults: "1",

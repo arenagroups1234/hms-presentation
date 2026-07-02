@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { StatCard } from '@/components/common/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import {
   Calendar,
@@ -12,7 +14,16 @@ import {
   Building2,
   ShieldCheck,
   CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import {
   AreaChart,
   Area,
@@ -31,9 +42,11 @@ import { getHotelAdminDashboard } from '@/services/dashboardService';
 import { getActiveSubscription } from '@/services/subscriptionService';
 
 export default function HotelAdminDashboard() {
+  const navigate = useNavigate();
   const [data, setData] = useState<any>(null);
   const [subscription, setSubscription] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [isDueWarningOpen, setIsDueWarningOpen] = useState(false);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -53,6 +66,16 @@ export default function HotelAdminDashboard() {
 
     fetchDashboardData();
   }, []);
+
+  useEffect(() => {
+    if (subscription && subscription.daysRemaining <= 15) {
+      const hasShown = sessionStorage.getItem('payment-due-warning-shown');
+      if (!hasShown) {
+        setIsDueWarningOpen(true);
+        sessionStorage.setItem('payment-due-warning-shown', 'true');
+      }
+    }
+  }, [subscription]);
 
   if (loading) {
     return (
@@ -369,6 +392,75 @@ export default function HotelAdminDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Subscription Payment Due Dialog popup */}
+      <Dialog open={isDueWarningOpen} onOpenChange={setIsDueWarningOpen}>
+        <DialogContent 
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          style={{ top: '42%', left: '50%', transform: 'translate(-50%, -50%)' }}
+          className="fixed z-50 sm:max-w-[480px] rounded-3xl border-none shadow-2xl bg-white dark:bg-slate-900 p-6 overflow-hidden relative"
+        >
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500" />
+          
+          <div className="flex flex-col items-center text-center mt-4">
+            <div className="w-16 h-16 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4 border border-amber-200 dark:border-amber-900 animate-bounce">
+              <AlertTriangle className="h-8 w-8 text-amber-600 dark:text-amber-400" />
+            </div>
+            
+            <DialogHeader className="space-y-2">
+              <DialogTitle className="text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tight">
+                Subscription Payment Due Soon
+              </DialogTitle>
+              <DialogDescription className="text-sm text-slate-500 dark:text-slate-400">
+                Action required to prevent service interruptions.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="mt-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800/80 w-full space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">Active Package</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">{subscription?.plan?.name} Plan</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">Due Date</span>
+                <span className="font-bold text-red-600 dark:text-red-400">{subscription?.expiryDate}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-500 font-medium">Days Remaining</span>
+                <span className="font-bold text-amber-600 dark:text-amber-400">{subscription?.daysRemaining} Days Left</span>
+              </div>
+              <div className="flex justify-between text-sm pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+                <span className="text-slate-500 font-medium">Amount Due</span>
+                <span className="font-extrabold text-slate-900 dark:text-slate-50 text-base">₹{subscription?.plan?.price?.toLocaleString() || '0'}</span>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-400 mt-4 leading-relaxed">
+              Your active subscription package billing cycle is ending. Please renew or view your plan history under 'My Plans' section to process the payment.
+            </p>
+          </div>
+
+          <DialogFooter className="grid grid-cols-2 gap-3 mt-6 sm:justify-start w-full">
+            <Button
+              variant="outline"
+              onClick={() => setIsDueWarningOpen(false)}
+              className="w-full h-11 rounded-xl border-slate-250 font-bold uppercase tracking-wider text-xs text-slate-600 hover:bg-slate-50 transition-all dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800"
+            >
+              Remind Later
+            </Button>
+            <Button
+              onClick={() => {
+                setIsDueWarningOpen(false);
+                navigate('/my-plans');
+              }}
+              className="w-full h-11 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-850 font-bold uppercase tracking-wider text-xs text-white shadow-lg shadow-blue-200 dark:shadow-none transition-all active:scale-[0.98]"
+            >
+              Pay / View Plan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

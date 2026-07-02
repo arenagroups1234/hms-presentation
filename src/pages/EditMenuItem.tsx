@@ -45,6 +45,10 @@ const EditMenuItem = () => {
       toast({ title: "Validation Error", description: "Dish name is required.", variant: "destructive" });
       return;
     }
+    if (!/^[a-zA-Z\s]+$/.test(formData.name.trim())) {
+      toast({ title: "Validation Error", description: "Culinary Name must contain only alphabets.", variant: "destructive" });
+      return;
+    }
     if (!formData.price || parseFloat(formData.price) <= 0) {
       toast({ title: "Validation Error", description: "Valid price is required.", variant: "destructive" });
       return;

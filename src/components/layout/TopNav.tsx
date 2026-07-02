@@ -3,7 +3,8 @@ import { useUIStore } from '@/stores/uiStore';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Bell, Menu, Building2, Clock, Moon, Sun } from 'lucide-react';
+import { Bell, Menu, Building2, Clock, Moon, Sun, LogOut, User as UserIcon } from 'lucide-react';
+import { getRoleLabel } from '@/config/navigation';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,11 +22,11 @@ import { useNavigate } from 'react-router-dom';
 import logo from '@/assets/logo.jpeg';
 
 export function TopNav() {
-  const { user } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const { sidebarCollapsed, toggleSidebar, theme, toggleTheme } = useUIStore();
   const { notifications, unreadCount, fetchNotifications } = useNotificationStore();
   const isMobile = useIsMobile();
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchNotifications();
@@ -39,6 +40,7 @@ export function TopNav() {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', ' + date.toLocaleDateString();
   };
 
+  const roleLabel = user ? getRoleLabel(user.role) : '';
   const isSuperAdmin = user?.role === 'super_admin';
 
   return (
@@ -100,19 +102,52 @@ export function TopNav() {
             )}
           </Button>
 
-          {/* User info */}
-          <div className={cn("flex items-center gap-3 ml-2 border-l pl-4", isSuperAdmin ? "border-slate-700/50" : "border-slate-700/50")}>
-            <div className="hidden md:block text-right">
-              <p className="text-sm font-medium leading-none mb-1 text-inherit">{user?.name}</p>
-              <p className={cn("text-[10px] uppercase tracking-wider", isSuperAdmin ? "text-slate-400" : "text-slate-400")}>{user?.role?.replace('_', ' ')}</p>
-            </div>
-            <Avatar className="h-9 w-9 border-2 border-primary/20">
-              <AvatarImage src={user?.avatar} />
-              <AvatarFallback className={cn("font-bold text-xs", isSuperAdmin ? "bg-white/20 text-white" : "bg-white/20 text-white")}>
-                {user?.name?.split(' ').map((n) => n[0]).join('') || 'U'}
-              </AvatarFallback>
-            </Avatar>
-          </div>
+          {/* User Menu Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className={cn(
+                  "flex items-center gap-3 ml-2 border-l border-slate-700/50 pl-4 h-10 hover:bg-slate-800/20 hover:text-white transition-all text-inherit font-normal rounded-lg px-3 py-1.5"
+                )}
+              >
+                <div className="hidden md:block text-right">
+                  <p className="text-sm font-medium leading-none mb-1 text-inherit">
+                    {user?.role === 'super_admin' ? 'npadmin' : user?.name}
+                  </p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-300 font-bold">
+                    {user?.role === 'super_admin' ? 'SUPER ADMIN' : roleLabel}
+                  </p>
+                </div>
+                <Avatar className="h-9 w-9 border-2 border-white/20">
+                  <AvatarImage src={user?.avatar} />
+                  <AvatarFallback className="font-bold text-xs bg-white/20 text-white">
+                    {user?.role === 'super_admin' ? 'NP' : (user?.name?.split(' ').map((n) => n[0]).join('') || 'U')}
+                  </AvatarFallback>
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>
+                <div>
+                  <p className="font-medium">{user?.role === 'super_admin' ? 'npadmin' : user?.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {user?.role === 'super_admin' ? 'superadmin@hms.com' : user?.email}
+                  </p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => navigate('/profile')}>
+                <UserIcon className="mr-2 h-4 w-4" />
+                Profile
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={logout} className="text-destructive">
+                <LogOut className="mr-2 h-4 w-4" />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>
