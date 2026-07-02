@@ -81,6 +81,7 @@ interface Hotel {
   address?: string;
   pincode?: string;
   plan?: string;
+  description?: string;
   joinedDate?: string;
   endDate?: string;
   dueDate?: string;
@@ -157,14 +158,18 @@ export default function Hotels() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingHotel, setEditingHotel] = useState<Hotel | null>(null);
   const isEditing = !!editingHotel;
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   
   // New States for Advanced Modals
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [isAssignPlanModalOpen, setIsAssignPlanModalOpen] = useState(false);
+  const [isViewingSubscription, setIsViewingSubscription] = useState(true);
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>('Growth');
   const [subFormState, setSubFormState] = useState({
     agency: '',
+    packageName: 'Monthly',
+    description: 'Monthly Package',
     startDate: '',
     endDate: '',
     dueDate: '',
@@ -225,6 +230,13 @@ export default function Hotels() {
 
   const handleFileChange = (key: string, file: File | null) => {
     setFilesState((prev) => ({ ...prev, [key]: file }));
+    if (formErrors[key]) {
+      setFormErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+    }
   };
 
   const handleViewDetails = (hotel: Hotel) => {
@@ -233,21 +245,13 @@ export default function Hotels() {
   };
 
   const handleOpenAssignPlan = (hotel: Hotel) => {
-    setSelectedHotel(hotel);
-    setSubFormState({
-      agency: hotel.name,
-      startDate: hotel.subscriptionId ? hotel.joinedDate || '' : '',
-      endDate: hotel.subscriptionId ? hotel.endDate || '' : '',
-      dueDate: hotel.subscriptionId ? hotel.dueDate || '' : '',
-      amount: hotel.amount ? hotel.amount.toString() : '0',
-      noOfRepoAgents: '80',
-      noOfOfficeStaff: '20',
-      perRepoAgentAmount: '120',
-      status: hotel.subStatus === 'Paid' || hotel.subStatus === 'Unpaid' 
-                ? hotel.subStatus 
-                : (hotel.status === 'active' ? 'Paid' : 'Unpaid'),
+    navigate('/subscriptions', { 
+      state: { 
+        targetHotelId: hotel.id,
+        targetHotelName: hotel.name,
+        subscriptionId: hotel.subscriptionId
+      } 
     });
-    setIsAssignPlanModalOpen(true);
   };
 
   const handleSubFormChange = (key: string, value: string) => {
@@ -260,7 +264,8 @@ export default function Hotels() {
     try {
       const payload = {
         hotel: selectedHotel.id,
-        package_name: selectedHotel.plan || 'Growth',
+        package_name: subFormState.packageName,
+        description: subFormState.description,
         start_date: subFormState.startDate,
         end_date: subFormState.endDate,
         due_date: subFormState.dueDate,
@@ -376,7 +381,8 @@ export default function Hotels() {
           email: h.email || '',
           address: h.address || '',
           pincode: h.pincode || '',
-          plan: latestSub ? latestSub.package_name : 'Growth',
+          plan: latestSub ? latestSub.package_name : 'Monthly',
+          description: latestSub ? latestSub.description : '',
           joinedDate: latestSub ? latestSub.start_date : h.joined_date || h.created_at?.split('T')[0],
           endDate: latestSub ? latestSub.end_date : null,
           dueDate: latestSub ? latestSub.due_date : null,
@@ -417,6 +423,13 @@ export default function Hotels() {
 
   const handleChange = (key: string, value: any) => {
     setFormState((prev) => ({ ...prev, [key]: value }));
+    if (formErrors[key]) {
+      setFormErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+    }
   };
 
   const handleAdd = () => {
@@ -552,78 +565,109 @@ export default function Hotels() {
 
   const handleSubmit = async () => {
     const missingFields: string[] = [];
-    if (!formState.name) missingFields.push("Hotel Name");
-    if (!formState.email) missingFields.push("Email Id");
-    if (!formState.address) missingFields.push("Address");
-    if (!formState.state) missingFields.push("State");
-    if (!isEditing && !formState.password) missingFields.push("Password");
-    if (!formState.adminName) missingFields.push("Owner Name");
-    if (!formState.phone_number) missingFields.push("Mobile");
-    if (!formState.city) missingFields.push("City");
-    if (!formState.pincode) missingFields.push("Zip Code");
+    const newErrors: Record<string, string> = {};
+
+    if (!formState.name) {
+      missingFields.push("Hotel Name");
+      newErrors.name = "Hotel Name is required";
+    }
+    if (!formState.email) {
+      missingFields.push("Email Id");
+      newErrors.email = "Email Id is required";
+    }
+    if (!formState.address) {
+      missingFields.push("Address");
+      newErrors.address = "Address is required";
+    }
+    if (!formState.state) {
+      missingFields.push("State");
+      newErrors.state = "State is required";
+    }
+    if (!isEditing && !formState.password) {
+      missingFields.push("Password");
+      newErrors.password = "Password is required";
+    }
+    if (!formState.adminName) {
+      missingFields.push("Owner Name");
+      newErrors.adminName = "Owner Name is required";
+    }
+    if (!formState.phone_number) {
+      missingFields.push("Mobile");
+      newErrors.phone_number = "Mobile number is required";
+    }
+    if (!formState.city) {
+      missingFields.push("City");
+      newErrors.city = "City is required";
+    }
+    if (!formState.pincode) {
+      missingFields.push("Zip Code");
+      newErrors.pincode = "Zip Code is required";
+    }
 
     if (missingFields.length > 0) {
+      setFormErrors(newErrors);
       toast({
         title: "Validation Error",
         description: `Please fill out all mandatory fields: ${missingFields.join(', ')}`,
         variant: "destructive"
       });
-      console.log("❌ Validation failed. Missing fields:", missingFields, "Current formState:", formState);
       return;
     }
 
-    if (!/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formState.email)) {
-      toast({ title: "Validation Error", description: "Please enter a valid email address.", variant: "destructive" });
-      return;
+    if (formState.email && !/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formState.email)) {
+      newErrors.email = "Please enter a valid email address.";
     }
 
-    if (formState.address.trim().split(/\s+/).length > 10) {
-      toast({ title: "Validation Error", description: "Address cannot exceed 10 words.", variant: "destructive" });
-      return;
+    if (formState.address && formState.address.trim().split(/\s+/).length > 10) {
+      newErrors.address = "Address cannot exceed 10 words.";
     }
 
-    if (formState.city.trim().split(/\s+/).length > 2) {
-      toast({ title: "Validation Error", description: "City cannot exceed 2 words.", variant: "destructive" });
-      return;
+    if (formState.city && formState.city.trim().split(/\s+/).length > 2) {
+      newErrors.city = "City cannot exceed 2 words.";
     }
 
-    if (formState.state.trim().split(/\s+/).length > 2) {
-      toast({ title: "Validation Error", description: "State cannot exceed 2 words.", variant: "destructive" });
-      return;
+    if (formState.state && formState.state.trim().split(/\s+/).length > 2) {
+      newErrors.state = "State cannot exceed 2 words.";
     }
 
-    if (!/^\d{10}$/.test(formState.phone_number)) {
-      toast({ title: "Validation Error", description: "Mobile number must be exactly 10 digits.", variant: "destructive" });
-      return;
+    if (formState.phone_number && !/^\d{10}$/.test(formState.phone_number)) {
+      newErrors.phone_number = "Mobile number must be exactly 10 digits.";
     }
 
-    if (!/^\d{6}$/.test(formState.pincode)) {
-      toast({ title: "Validation Error", description: "Zip Code must be exactly 6 digits.", variant: "destructive" });
-      return;
+    if (formState.pincode && !/^\d{6}$/.test(formState.pincode)) {
+      newErrors.pincode = "Zip Code must be exactly 6 digits.";
     }
 
     if (!isEditing || formState.password) {
-      if (!/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{6,8}$/.test(formState.password)) {
-        toast({ title: "Validation Error", description: "Password must be 6 to 8 characters and contain at least one letter, one number, and one special character.", variant: "destructive" });
-        return;
+      if (formState.password && !/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{8,16}$/.test(formState.password)) {
+        newErrors.password = "Password must be 8 to 16 characters with letter, number, and special character.";
       }
     }
 
     if (formState.gstNumber && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formState.gstNumber)) {
-      toast({ title: "Validation Error", description: "Invalid GST Number format.", variant: "destructive" });
-      return;
+      newErrors.gstNumber = "Invalid GST Number format.";
     }
 
     if (formState.aadharNumber && !/^\d{12}$/.test(formState.aadharNumber)) {
-      toast({ title: "Validation Error", description: "Aadhar Card Number must be exactly 12 digits.", variant: "destructive" });
-      return;
+      newErrors.aadharNumber = "Aadhar Card Number must be exactly 12 digits.";
     }
 
     if (formState.panNumber && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formState.panNumber)) {
-      toast({ title: "Validation Error", description: "Invalid PAN Card Number format.", variant: "destructive" });
+      newErrors.panNumber = "Invalid PAN Card Number format.";
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFormErrors(newErrors);
+      const firstError = Object.values(newErrors)[0];
+      toast({
+        title: "Validation Error",
+        description: firstError,
+        variant: "destructive"
+      });
       return;
     }
 
+    setFormErrors({});
     setIsSubmitting(true);
     try {
       const formData = new FormData();
@@ -1003,14 +1047,32 @@ export default function Hotels() {
   }
 
   if (isModalOpen) {
-    const field = (label: string, children: React.ReactNode, required = false) => (
-      <div className="grid grid-cols-12 gap-4 items-center">
-        <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-          {label}{required && <span className="text-red-500 ml-0.5">*</span>}
-        </label>
-        <div className="col-span-12 md:col-span-9">{children}</div>
-      </div>
-    );
+    const field = (label: string, children: React.ReactNode, required = false, errorKey?: string) => {
+      const hasError = errorKey ? !!formErrors[errorKey] : false;
+      return (
+        <div className="grid grid-cols-12 gap-4 items-center">
+          <label className={cn(
+            "col-span-12 md:col-span-3 font-semibold text-sm text-left md:text-right md:pr-4",
+            hasError ? "text-red-500" : "text-slate-700 dark:text-slate-300"
+          )}>
+            {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+          </label>
+          <div className="col-span-12 md:col-span-9">
+            <div className={cn(
+              "w-full rounded-xl transition-all duration-200",
+              hasError ? "ring-2 ring-red-500 ring-offset-1" : ""
+            )}>
+              {children}
+            </div>
+            {hasError && (
+              <span className="text-red-500 text-xs font-semibold mt-1.5 block animate-fade-in text-left">
+                {formErrors[errorKey!]}
+              </span>
+            )}
+          </div>
+        </div>
+      );
+    };
 
     const inputCls = 'h-11 rounded-xl border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold bg-white';
 
@@ -1034,17 +1096,17 @@ export default function Hotels() {
             {field('Hotel Name',
               <Input 
                 value={formState.name} 
-                onChange={(e) => handleChange('name', e.target.value)} 
+                onChange={(e) => handleChange('name', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
                 className={inputCls}
-              />, true
+              />, true, 'name'
             )}
 
             {field('Owner Name',
               <Input 
                 value={formState.adminName} 
-                onChange={(e) => handleChange('adminName', e.target.value)} 
+                onChange={(e) => handleChange('adminName', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
                 className={inputCls}
-              />, true
+              />, true, 'adminName'
             )}
 
             {field('Email Id',
@@ -1053,7 +1115,7 @@ export default function Hotels() {
                 value={formState.email} 
                 onChange={(e) => handleChange('email', e.target.value)} 
                 className={inputCls}
-              />, true
+              />, true, 'email'
             )}
 
             {field('Mobile',
@@ -1061,7 +1123,7 @@ export default function Hotels() {
                 value={formState.phone_number} 
                 onChange={(e) => handleChange('phone_number', e.target.value.replace(/\D/g, '').slice(0, 10))} 
                 className={inputCls}
-              />, true
+              />, true, 'phone_number'
             )}
 
             {field('Address',
@@ -1069,7 +1131,7 @@ export default function Hotels() {
                 value={formState.address} 
                 onChange={(e) => handleChange('address', e.target.value)} 
                 className={inputCls}
-              />, true
+              />, true, 'address'
             )}
 
             {field('City',
@@ -1077,7 +1139,7 @@ export default function Hotels() {
                 value={formState.city} 
                 onChange={(e) => handleChange('city', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
                 className={inputCls}
-              />, true
+              />, true, 'city'
             )}
 
             {field('State',
@@ -1085,7 +1147,7 @@ export default function Hotels() {
                 value={formState.state} 
                 onChange={(e) => handleChange('state', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
                 className={inputCls}
-              />, true
+              />, true, 'state'
             )}
 
             {field('Zip Code',
@@ -1093,7 +1155,7 @@ export default function Hotels() {
                 value={formState.pincode} 
                 onChange={(e) => handleChange('pincode', e.target.value.replace(/\D/g, ''))} 
                 className={inputCls}
-              />, true
+              />, true, 'pincode'
             )}
 
             {field('Password',
@@ -1104,7 +1166,7 @@ export default function Hotels() {
                 className={inputCls}
                 placeholder={isEditing ? "Leave blank to keep same" : "Enter Password"}
                 autoComplete="new-password"
-              />, !isEditing
+              />, !isEditing, 'password'
             )}
 
             {field('GST Number',
@@ -1112,7 +1174,7 @@ export default function Hotels() {
                 value={formState.gstNumber} 
                 onChange={(e) => handleChange('gstNumber', e.target.value)} 
                 className={inputCls}
-              />
+              />, false, 'gstNumber'
             )}
 
             {field('Aadhar Card Number',
@@ -1120,7 +1182,7 @@ export default function Hotels() {
                 value={formState.aadharNumber} 
                 onChange={(e) => handleChange('aadharNumber', e.target.value)} 
                 className={inputCls}
-              />
+              />, false, 'aadharNumber'
             )}
 
             {field('Pan Card No',
@@ -1128,7 +1190,7 @@ export default function Hotels() {
                 value={formState.panNumber} 
                 onChange={(e) => handleChange('panNumber', e.target.value)} 
                 className={inputCls}
-              />
+              />, false, 'panNumber'
             )}
 
             {field('Pan Card',
@@ -1139,7 +1201,7 @@ export default function Hotels() {
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('panCard', e.target.files?.[0] || null)}
                 />
-              </div>
+              </div>, false, 'panCard'
             )}
 
             {field('Aadhar Card Front',
@@ -1150,7 +1212,7 @@ export default function Hotels() {
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('aadharFront', e.target.files?.[0] || null)}
                 />
-              </div>
+              </div>, false, 'aadharFront'
             )}
 
             {field('Aadhar Card Back',
@@ -1161,7 +1223,7 @@ export default function Hotels() {
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('aadharBack', e.target.files?.[0] || null)}
                 />
-              </div>
+              </div>, false, 'aadharBack'
             )}
 
             {field('GST Certificate',
@@ -1172,7 +1234,7 @@ export default function Hotels() {
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('gstCert', e.target.files?.[0] || null)}
                 />
-              </div>
+              </div>, false, 'gstCert'
             )}
 
             {field('Police Verification',
@@ -1183,7 +1245,7 @@ export default function Hotels() {
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('policeVer', e.target.files?.[0] || null)}
                 />
-              </div>
+              </div>, false, 'policeVer'
             )}
 
             {field('DRDA Certificate',
@@ -1194,7 +1256,7 @@ export default function Hotels() {
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('draCert', e.target.files?.[0] || null)}
                 />
-              </div>
+              </div>, false, 'draCert'
             )}
 
             {field('UDYAM AADHAR',
@@ -1205,7 +1267,7 @@ export default function Hotels() {
                   className="w-full text-xs text-slate-500 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" 
                   onChange={(e) => handleFileChange('udyamAadhar', e.target.files?.[0] || null)}
                 />
-              </div>
+              </div>, false, 'udyamAadhar'
             )}
 
             <div className="grid grid-cols-12 gap-4 pt-6 border-t border-slate-100">
@@ -1227,108 +1289,7 @@ export default function Hotels() {
     );
   }
 
-  if (isAssignPlanModalOpen) {
-    const field = (label: string, children: React.ReactNode, required = false) => (
-      <div className="grid grid-cols-12 gap-4 items-center">
-        <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
-          {label}{required && <span className="text-red-500 ml-0.5">*</span>}
-        </label>
-        <div className="col-span-12 md:col-span-9">{children}</div>
-      </div>
-    );
 
-    const inputCls = 'h-11 rounded-xl border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold bg-white';
-    const selectCls = 'w-full bg-white border border-slate-200 h-11 rounded-xl text-slate-800 text-sm font-semibold px-3 focus:outline-none focus:ring-1 focus:ring-primary';
-
-    return (
-      <div className="p-6 space-y-6 animate-scale-in bg-blue-100 dark:bg-slate-950/50 min-h-screen">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
-          <div className="flex items-center gap-3">
-            <Building2 className="h-6 w-6 text-slate-700" />
-            <h1 className="text-xl font-bold text-slate-800 tracking-tight">Edit Subscription</h1>
-          </div>
-          <Button variant="outline" onClick={() => setIsAssignPlanModalOpen(false)}
-            className="h-10 px-6 rounded-full border border-slate-200 font-bold text-xs">
-            Cancel & Go Back
-          </Button>
-        </div>
-
-        <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
-          <form onSubmit={(e) => { e.preventDefault(); handleUpdateSubscription(); }} className="space-y-6 max-w-3xl mx-auto">
-            {field('Agency',
-              <Input 
-                value={subFormState.agency} 
-                onChange={(e) => handleSubFormChange('agency', e.target.value)} 
-                className={inputCls}
-              />, true
-            )}
-
-            {field('Start Date',
-              <Input 
-                type="date"
-                value={subFormState.startDate} 
-                onChange={(e) => handleSubFormChange('startDate', e.target.value)} 
-                className={inputCls}
-              />
-            )}
-
-            {field('End Date',
-              <Input 
-                type="date"
-                value={subFormState.endDate} 
-                onChange={(e) => handleSubFormChange('endDate', e.target.value)} 
-                className={inputCls}
-              />
-            )}
-
-            {field('Due Date',
-              <Input 
-                type="date"
-                value={subFormState.dueDate} 
-                onChange={(e) => handleSubFormChange('dueDate', e.target.value)} 
-                className={inputCls}
-              />
-            )}
-
-            {field('Amount',
-              <Input 
-                type="number"
-                value={subFormState.amount} 
-                onChange={(e) => handleSubFormChange('amount', e.target.value)} 
-                className={inputCls}
-              />
-            )}
-
-
-            {field('Status',
-              <select 
-                value={subFormState.status} 
-                onChange={(e) => handleSubFormChange('status', e.target.value)}
-                className={selectCls}
-              >
-                <option value="Paid">Paid</option>
-                <option value="Unpaid">Unpaid</option>
-              </select>
-            )}
-
-            <div className="grid grid-cols-12 gap-4 pt-6 border-t border-slate-100">
-              <div className="col-span-12 md:col-span-3" />
-              <div className="col-span-12 md:col-span-9 flex gap-3">
-                <Button type="submit"
-                  className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
-                  Save
-                </Button>
-                <Button type="button" onClick={() => setIsAssignPlanModalOpen(false)}
-                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          </form>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6 p-0 sm:p-2  bg-blue-100 dark:bg-slate-950/50 min-h-screen animate-fade-in">
