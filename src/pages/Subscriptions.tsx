@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -49,6 +50,9 @@ export default function Subscriptions() {
   const [isViewing, setIsViewing] = useState(false);
   const [formState, setFormState] = useState(emptyForm);
   const { toast } = useToast();
+  
+  const location = useLocation();
+  const navigationState = location.state as { targetHotelId?: string; targetHotelName?: string; subscriptionId?: string } | null;
 
   const fetchAll = useCallback(async () => {
     setIsLoading(true);
@@ -64,6 +68,26 @@ export default function Subscriptions() {
   }, [toast]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  useEffect(() => {
+    if (!isLoading && navigationState?.targetHotelId) {
+      const existingSub = subscriptions.find(s => s.hotel === navigationState.targetHotelId);
+      if (existingSub) {
+        handleOpenForm(existingSub, true);
+      } else {
+        setEditingId(null);
+        setFormState({
+          ...emptyForm,
+          hotel: navigationState.targetHotelId,
+          package_name: 'Monthly',
+          description: 'Monthly Package',
+        });
+        setIsViewing(false);
+        setIsFormOpen(true);
+      }
+      window.history.replaceState({}, document.title);
+    }
+  }, [isLoading, navigationState, subscriptions]);
 
   const handleOpenForm = (sub?: Subscription, view = false) => {
     setIsViewing(view);

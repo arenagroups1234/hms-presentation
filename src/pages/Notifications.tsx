@@ -345,20 +345,22 @@ const Notifications = () => {
               <thead>
                 <tr className="bg-slate-50/50 dark:bg-slate-950/20 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider text-left border-b border-slate-100 dark:border-slate-800">
                   <th className="px-4 py-3.5 w-48 border-r border-slate-100 dark:border-slate-800">Date</th>
-                  <th className="px-4 py-3.5 w-1/3 border-r border-slate-100 dark:border-slate-800">Heading</th>
-                  <th className="px-4 py-3.5">Message</th>
+                  <th className="px-4 py-3.5 w-56 border-r border-slate-100 dark:border-slate-800">Sent To</th>
+                  <th className="px-4 py-3.5 w-1/4 border-r border-slate-100 dark:border-slate-800">Heading</th>
+                  <th className="px-4 py-3.5 w-1/3 border-r border-slate-100 dark:border-slate-800">Message</th>
+                  <th className="px-4 py-3.5">Status</th>
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-slate-900">
                 {loading && notifications.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest text-xs">
+                    <td colSpan={5} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest text-xs">
                       Loading history...
                     </td>
                   </tr>
                 ) : notifications.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest text-xs">
+                    <td colSpan={5} className="px-4 py-8 text-center text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest text-xs">
                       No notifications found in history.
                     </td>
                   </tr>
@@ -368,11 +370,47 @@ const Notifications = () => {
                       <td className="px-4 py-4 border-r border-slate-100 dark:border-slate-800 font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
                         {formatDate(n.created_at)}
                       </td>
+                      <td className="px-4 py-4 border-r border-slate-100 dark:border-slate-800">
+                        {n.send_to === 'specific' && n.target_hotel_details ? (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-semibold text-slate-900 dark:text-white leading-tight">{n.target_hotel_details.name}</span>
+                            <span className="text-[10px] text-slate-450 dark:text-slate-500 font-mono">ID: {n.target_hotel_details.id}</span>
+                          </div>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+                            {n.send_to === 'all' || n.send_to === 'hotel_admins' ? (n.send_to === 'all' ? 'All Hotels' : 'Hotel Admins') : 'All Hotels'}
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-4 border-r border-slate-100 dark:border-slate-800 font-bold text-slate-900 dark:text-white leading-tight">
                         {n.title}
                       </td>
-                      <td className="px-4 py-4 leading-relaxed">
+                      <td className="px-4 py-4 border-r border-slate-100 dark:border-slate-800 leading-relaxed">
                         {n.message}
+                      </td>
+                      <td className="px-4 py-4">
+                        {n.read_status_details && n.read_status_details.length > 0 ? (
+                          n.read_status_details.length === 1 ? (
+                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              n.read_status_details[0].is_read 
+                                ? 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' 
+                                : 'bg-slate-500/10 text-slate-500 dark:bg-slate-500/20 dark:text-slate-400'
+                            }`}>
+                              {n.read_status_details[0].is_read ? 'Read' : 'Unread'}
+                            </span>
+                          ) : (
+                            <div className="space-y-1">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#795548]/10 text-[#795548] dark:bg-[#795548]/20 dark:text-[#a1887f]">
+                                {n.read_status_details.filter((r: any) => r.is_read).length} / {n.read_status_details.length} Read
+                              </span>
+                              <div className="text-[10px] text-slate-450 dark:text-slate-500 leading-tight max-w-[200px] truncate" title={n.read_status_details.map((r: any) => `${r.hotel_name}: ${r.is_read ? 'Read' : 'Unread'}`).join('\n')}>
+                                {n.read_status_details.filter((r: any) => r.is_read).map((r: any) => r.hotel_name).join(', ') || 'No readers yet'}
+                              </div>
+                            </div>
+                          )
+                        ) : (
+                          <span className="text-slate-400 italic">N/A</span>
+                        )}
                       </td>
                     </tr>
                   ))
