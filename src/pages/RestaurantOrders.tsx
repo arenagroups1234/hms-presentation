@@ -146,6 +146,10 @@ const RestaurantOrders = () => {
       toast({ title: 'Error', description: 'Please add at least one item.', variant: 'destructive' });
       return;
     }
+    if (formState.customerName.trim() && !/^[a-zA-Z\s]+$/.test(formState.customerName.trim())) {
+      toast({ title: 'Validation Error', description: 'Customer Name must contain only alphabets.', variant: 'destructive' });
+      return;
+    }
 
     setIsSubmitting(true);
     try {

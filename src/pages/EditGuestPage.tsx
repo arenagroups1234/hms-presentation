@@ -94,6 +94,68 @@ const EditGuestPage = () => {
       toast({ title: "Validation Error", description: "Name and Phone are required.", variant: "destructive" });
       return;
     }
+
+    // 1. Full Name validation (alphabets only)
+    if (!/^[a-zA-Z\s]+$/.test(formData.fullName.trim())) {
+      toast({ title: "Validation Error", description: "Full Name must contain only alphabets.", variant: "destructive" });
+      return;
+    }
+
+    // 2. City validation (alphabets only, if provided)
+    if (formData.city.trim() && !/^[a-zA-Z\s]+$/.test(formData.city.trim())) {
+      toast({ title: "Validation Error", description: "City must contain only alphabets.", variant: "destructive" });
+      return;
+    }
+
+    // 3. Phone Number validation (exactly 10 digits 0-9)
+    if (!/^\d{10}$/.test(formData.phone.trim())) {
+      toast({ title: "Validation Error", description: "Phone Number must be exactly a 10-digit number (0-9).", variant: "destructive" });
+      return;
+    }
+
+    // 4. Identity proof card validations
+    const idType = formData.identityType;
+    const idNum = formData.identityNumber.trim();
+
+    if (idType === "Passport") {
+      if (!/^[a-zA-Z]\d{7}$/.test(idNum)) {
+        toast({
+          title: "Validation Error",
+          description: "Passport number must be 8 characters: 1 letter followed by 7 digits (e.g., A1234567).",
+          variant: "destructive"
+        });
+        return;
+      }
+    } else if (idType === "Aadhar Card") {
+      if (!/^\d{12}$/.test(idNum)) {
+        toast({
+          title: "Validation Error",
+          description: "Aadhar card must be exactly a 12-digit number.",
+          variant: "destructive"
+        });
+        return;
+      }
+    } else if (idType === "Driving License") {
+      const sanitizedDL = idNum.replace(/-/g, "");
+      if (sanitizedDL.length !== 15 || !/^[a-zA-Z0-9]{15}$/.test(sanitizedDL)) {
+        toast({
+          title: "Validation Error",
+          description: "Driving License must be a 15-character alphanumeric format (e.g., RJ-14-2012-1234567).",
+          variant: "destructive"
+        });
+        return;
+      }
+    } else if (idType === "Voter ID") {
+      if (!/^[a-zA-Z]{3}\d{7}$/.test(idNum)) {
+        toast({
+          title: "Validation Error",
+          description: "Voter ID must be 10 characters: First 3 letters followed by 7 digits (e.g., ABC1234567).",
+          variant: "destructive"
+        });
+        return;
+      }
+    }
+
     if (!id) return;
     setSubmitting(true);
     try {

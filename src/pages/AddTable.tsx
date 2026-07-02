@@ -59,6 +59,24 @@ const AddTable = () => {
       return;
     }
 
+    if (!/^\d+$/.test(formData.tableNumber.trim())) {
+      toast({
+        title: "Validation Error",
+        description: "Table Number must contain only numbers",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!/^[a-zA-Z\s]+$/.test(formData.tableName.trim())) {
+      toast({
+        title: "Validation Error",
+        description: "Table Name must contain only alphabets",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       await createTable({

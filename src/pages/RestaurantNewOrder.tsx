@@ -100,9 +100,13 @@ export default function RestaurantNewOrder() {
   const gst = subtotal * 0.05;
   const grandTotal = subtotal + gst;
 
- const handlePlaceOrder = async () => {
+  const handlePlaceOrder = async () => {
   if (!cart.length) {
     toast({ title: "Add Items", description: "Please add menu items first.", variant: "destructive" });
+    return;
+  }
+  if (customerName.trim() && !/^[a-zA-Z\s]+$/.test(customerName.trim())) {
+    toast({ title: "Validation Error", description: "Customer Name must contain only alphabets.", variant: "destructive" });
     return;
   }
   setSubmitting(true);

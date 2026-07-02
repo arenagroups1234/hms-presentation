@@ -216,55 +216,6 @@ export function AppSidebar() {
           </nav>
         </ScrollArea>
 
-        {/* Footer */}
-        <div className={cn("p-3 border-t space-y-2", footerBorderClass)}>
-          {/* User Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className={cn(
-                  userBtnClass,
-                  (sidebarCollapsed && !isMobile) ? 'w-10 h-10 p-0' : 'w-full justify-start px-2'
-                )}
-              >
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className={cn("text-xs font-bold", isSuperAdmin ? "bg-white/20 text-white" : "bg-sidebar-primary text-sidebar-primary-foreground")}>
-                    {user.name.split(' ').map((n) => n[0]).join('')}
-                  </AvatarFallback>
-                </Avatar>
-                {(!sidebarCollapsed || isMobile) && (
-                  <div className="ml-3 text-left">
-                    <p className="text-sm font-medium truncate">{user.name}</p>
-                    <p className={cn("text-xs truncate", isSuperAdmin ? "text-slate-400" : "text-sidebar-muted")}>{roleLabel}</p>
-                  </div>
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>
-                <div>
-                  <p className="font-medium">{user.name}</p>
-                  <p className="text-xs text-muted-foreground">{user.email}</p>
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate('/profile')}>
-                <UserIcon className="mr-2 h-4 w-4" />
-                Profile
-              </DropdownMenuItem>
-              {/* <DropdownMenuItem onClick={() => navigate('/settings')}>
-                <SettingsIcon className="mr-2 h-4 w-4" />
-                Settings
-              </DropdownMenuItem> */}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={logout} className="text-destructive">
-                <LogOut className="mr-2 h-4 w-4" />
-                Log out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
       </aside>
     </>
   );

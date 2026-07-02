@@ -262,10 +262,6 @@ const MyPlans = () => {
             <Download className="w-4 h-4" />
             Export CSV
           </Button>
-          <Button onClick={handlePrintReport} variant="outline" className="h-10 rounded-xl bg-card border-border font-bold uppercase tracking-widest text-[10px] gap-2 shadow-sm text-primary border-primary/20 bg-primary/5">
-            <Printer className="w-4 h-4" />
-            Print History
-          </Button>
         </div>
       </div>
 

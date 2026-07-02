@@ -92,6 +92,25 @@ const EditTable = () => {
       });
       return;
     }
+
+    if (!/^\d+$/.test(formData.number.trim())) {
+      toast({
+        title: "Validation Error",
+        description: "Table Number must contain only numbers",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!/^[a-zA-Z\s]+$/.test(formData.name.trim())) {
+      toast({
+        title: "Validation Error",
+        description: "Table Name must contain only alphabets",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!id) return;
 
     setIsSubmitting(true);

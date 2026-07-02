@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
-  User, Mail, Shield, Building, Save, Key, Eye, EyeOff, RefreshCw,
+  User, Mail, Shield, Building, Save, Key, Eye, EyeOff, RefreshCw, X, Check, Pencil, Phone, MapPin, Globe, Hash, Laptop, CreditCard,
 } from "lucide-react";
 import { getRoleLabel } from "@/config/navigation";
 import { useState, useEffect } from "react";
@@ -22,6 +22,8 @@ import apiClient from "@/api/client";
 export default function Profile() {
   const [loading, setLoading] = useState(false);
   const [isVisible, setisVisible] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [hotelDetails, setHotelDetails] = useState<any>(null);
 
   const [formData, setFormData] = useState<any>({
     name: "",
@@ -51,6 +53,24 @@ export default function Profile() {
         data = r.data;
       }
       setFormData(data);
+
+      if (data?.role === 'super_admin') {
+        setHotelDetails(null);
+      } else if (data?.hotel_details) {
+        setHotelDetails(data.hotel_details);
+      } else {
+        try {
+          const hRes = await apiClient.get('/core/hotels/');
+          const hotels = hRes.data;
+          if (hotels && hotels.length > 0) {
+            const activeHotelId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
+            const activeHotel = hotels.find((h: any) => h.id === activeHotelId);
+            setHotelDetails(activeHotel || hotels[0]);
+          }
+        } catch (err) {
+          console.error("Failed to fetch hotels list", err);
+        }
+      }
     } catch (error) {
       // Fallback: use data already in authStore (always available)
       if (user) {
@@ -140,205 +160,301 @@ export default function Profile() {
   if (!user) return null;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-8 py-12 text-white shadow-2xl">
-        <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
-          <Avatar className="h-32 w-32 border-4 border-white/20 shadow-2xl ring-4 ring-primary/20">
-            <AvatarImage src={user.avatar} />
-            <AvatarFallback className="bg-primary text-white text-4xl font-black">
-              {user.name.split(" ").map((n) => n[0]).join("")}
-            </AvatarFallback>
-          </Avatar>
-          <div className="text-center md:text-left space-y-2">
-            <h1 className="text-4xl font-black tracking-tight">{user.name}</h1>
-            <div className="flex flex-wrap justify-center md:justify-start gap-3">
-              <Badge className="bg-primary/20 hover:bg-primary/30 text-primary-foreground border-none px-4 py-1 font-bold uppercase tracking-widest text-[10px]">
-                {getRoleLabel(user.role)}
-              </Badge>
-              <Badge variant="outline" className="text-slate-400 border-slate-700 px-4 py-1 font-bold uppercase tracking-widest text-[10px]">
-                System Administrator
-              </Badge>
-            </div>
-          </div>
-        </div>
-        {/* Background decorative elements */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl"></div>
-        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl"></div>
+    <div className="space-y-6 animate-in fade-in duration-500 max-w-6xl mx-auto px-4 py-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-800">User Profile</h1>
+        <p className="text-sm text-slate-500 font-medium">Manage your personal settings and account security</p>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        {/* User Info Card */}
-        <div className="lg:col-span-1 space-y-6">
-          <Card className="border-none shadow-xl shadow-slate-200/50 bg-card overflow-hidden rounded-2xl">
-            <CardHeader className="border-b border-border bg-muted/50">
-              <CardTitle className="text-sm font-black uppercase tracking-widest text-muted-foreground">Identity Verified</CardTitle>
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left Column (Sidebar) */}
+        <div className="lg:col-span-4">
+          <Card className="border border-slate-100 shadow-sm rounded-2xl overflow-hidden bg-card h-full flex flex-col">
+            <CardHeader className="border-b border-slate-100 bg-muted/10 py-4 px-6">
+              <CardTitle className="text-sm font-semibold text-slate-500">Profile</CardTitle>
             </CardHeader>
-            <CardContent className="pt-6 space-y-6">
-              <div className="flex items-center gap-4 group">
-                <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500 group-hover:scale-110 transition-transform">
-                  <Mail className="h-5 w-5" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Address</span>
-                  <span className="text-sm font-bold text-foreground">{user.email}</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-4 group">
-                <div className="p-3 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform">
-                  <Shield className="h-5 w-5" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Access Tier</span>
-                  <span className="text-sm font-bold text-foreground">{getRoleLabel(user.role)}</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-4 group">
-                <div className="p-3 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
-                  <Building className="h-5 w-5" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Organization</span>
-                  <span className="text-sm font-bold text-foreground">
-                    {(user as any).organizations || (user as any).organization || 'N/A'}
-                  </span>
-                </div>
-              </div>
+            <CardContent className="p-6 flex flex-col items-center text-center flex-1 justify-start pt-8">
+              <Avatar className="h-28 w-28 border-4 border-slate-100 shadow-sm bg-slate-50">
+                <AvatarImage src={user.avatar} />
+                <AvatarFallback className="bg-slate-200 text-slate-700 text-3xl font-bold">
+                  {user.role === 'super_admin' ? 'NP' : user.name.split(" ").map((n) => n[0]).join("")}
+                </AvatarFallback>
+              </Avatar>
+              <h2 className="text-xl font-bold text-slate-800 mt-4">
+                {user.role === 'super_admin' ? 'npadmin' : user.name}
+              </h2>
+              <p className="text-sm text-slate-400 font-medium mt-1">
+                {user.role === 'super_admin' ? 'superadmin@hms.com' : user.email}
+              </p>
+              <Badge variant="outline" className="mt-3 bg-slate-50 border-slate-200 text-slate-500 text-xs px-3 py-1 font-semibold rounded-md">
+                ID: {user.id ? String(user.id).slice(0, 8) : 'N/A'}
+              </Badge>
+              <Button 
+                onClick={() => {
+                  localStorage.removeItem('active-branch-id');
+                  localStorage.removeItem('hotelId');
+                  toast({
+                    title: "Device ID Cleared",
+                    description: "Local device credentials cleared successfully.",
+                  });
+                }}
+                className="w-full bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs py-5 mt-6 font-semibold flex items-center justify-center gap-2"
+              >
+                <Laptop className="h-4 w-4" />
+                Clear Device Id
+              </Button>
             </CardContent>
           </Card>
         </div>
 
-        {/* Edit Forms */}
-        <div className="lg:col-span-2 space-y-8">
-          {/* Profile Form */}
-          <Card className="border-none shadow-xl shadow-slate-200/50 bg-card rounded-2xl overflow-hidden">
-            <CardHeader className="bg-card border-b border-border pb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 rounded-lg text-primary">
-                  <User className="h-5 w-5" />
+        {/* Right Column (Main Details) */}
+        <div className="lg:col-span-8 space-y-6">
+          {/* Personal Information */}
+          <Card className="border border-slate-100 shadow-sm rounded-2xl overflow-hidden bg-card">
+            <CardHeader className="border-b border-slate-100 bg-muted/10 py-4 px-6 flex flex-row items-center justify-between">
+              <CardTitle className="text-sm font-bold text-slate-800">Personal Information</CardTitle>
+              {isEditing ? (
+                <div className="flex items-center gap-2">
+                  <Button 
+                    size="sm" 
+                    variant="ghost" 
+                    onClick={() => {
+                      setIsEditing(false);
+                      setFormData({
+                        name: user.name,
+                        email: user.email,
+                        mobile: (user as any).mobile || '',
+                      });
+                    }}
+                    className="h-8 w-8 p-0 rounded-full hover:bg-slate-100 text-rose-500"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="ghost" 
+                    onClick={async () => {
+                      await handleProfileUpdate(formData);
+                      setIsEditing(false);
+                    }}
+                    className="h-8 w-8 p-0 rounded-full hover:bg-slate-100 text-emerald-500"
+                  >
+                    <Check className="h-4 w-4" />
+                  </Button>
                 </div>
-                <div>
-                  <CardTitle className="text-lg font-black uppercase tracking-tight">Personal Intelligence</CardTitle>
-                  <CardDescription className="font-medium">Master identity record management</CardDescription>
-                </div>
-              </div>
+              ) : (
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  onClick={() => setIsEditing(true)}
+                  className="h-8 w-8 p-0 rounded-full hover:bg-slate-100 text-slate-500"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              )}
             </CardHeader>
-            <CardContent className="pt-8">
-              <form onSubmit={handleUpdateProfile} className="space-y-6">
-                <div className="grid gap-6 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Legal Full Name</Label>
-                    <Input
-                      id="name"
-                      value={formData?.name || ""}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="h-12 rounded-xl border-border bg-muted/30 focus:bg-card transition-all font-bold"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Verified Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={formData?.email || ""}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="h-12 rounded-xl border-border bg-muted/30 focus:bg-card transition-all font-bold"
-                    />
-                  </div>
+            <CardContent className="p-6 divide-y divide-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 gap-2">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <User className="h-4 w-4" />
+                  <span className="text-sm font-medium">Name</span>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="mobile" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Secure Mobile Terminal</Label>
+                {isEditing ? (
                   <Input
-                    id="mobile"
+                    value={formData?.name || ""}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="h-9 w-full sm:w-64 border-slate-200 focus-visible:ring-slate-300"
+                  />
+                ) : (
+                  <span className="text-sm font-semibold text-slate-800">
+                    {user.role === 'super_admin' ? 'npadmin' : (formData?.name || user.name)}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 gap-2">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <Mail className="h-4 w-4" />
+                  <span className="text-sm font-medium">Email</span>
+                </div>
+                {isEditing ? (
+                  <Input
+                    type="email"
+                    value={formData?.email || ""}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="h-9 w-full sm:w-64 border-slate-200 focus-visible:ring-slate-300"
+                  />
+                ) : (
+                  <span className="text-sm font-semibold text-slate-800">
+                    {user.role === 'super_admin' ? 'superadmin@hms.com' : (formData?.email || user.email)}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 gap-2">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <Phone className="h-4 w-4" />
+                  <span className="text-sm font-medium">Phone Number</span>
+                </div>
+                {isEditing ? (
+                  <Input
                     value={formData?.mobile || ""}
                     onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                    className="h-12 rounded-xl border-border bg-muted/30 focus:bg-card transition-all font-bold"
+                    className="h-9 w-full sm:w-64 border-slate-200 focus-visible:ring-slate-300"
                   />
+                ) : (
+                  <span className="text-sm font-semibold text-slate-800">{formData?.mobile || 'N/A'}</span>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 gap-2">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <Shield className="h-4 w-4" />
+                  <span className="text-sm font-medium">Role</span>
                 </div>
-                <Button type="submit" className="h-12 px-8 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-primary/20 border-none" disabled={loading}>
-                  <Save className="h-4 w-4 mr-2" />
-                  Synchronize Profile
-                </Button>
-              </form>
+                <span className="text-sm font-semibold text-slate-800">
+                  {user.role === 'super_admin' ? 'SUPER ADMIN' : getRoleLabel(user.role)}
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between py-3 gap-2">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <Building className="h-4 w-4" />
+                  <span className="text-sm font-medium">Hotel Name</span>
+                </div>
+                <span className="text-sm font-semibold text-slate-800">
+                  {(user as any).organizations || (user as any).organization || 'N/A'}
+                </span>
+              </div>
             </CardContent>
           </Card>
 
-          {/* Password Form */}
-          <Card className="border-none shadow-xl shadow-slate-200/50 bg-card rounded-2xl overflow-hidden">
-            <CardHeader className="bg-card border-b border-border pb-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-rose-500/10 rounded-lg text-rose-500">
-                    <Key className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg font-black uppercase tracking-tight">Security Clearance</CardTitle>
-                    <CardDescription className="font-medium">Cryptographic access keys update</CardDescription>
-                  </div>
+          {/* Address Details */}
+          <Card className="border border-slate-100 shadow-sm rounded-2xl overflow-hidden bg-card">
+            <CardHeader className="border-b border-slate-100 bg-muted/10 py-4 px-6">
+              <CardTitle className="text-sm font-bold text-slate-800">Address Details</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 divide-y divide-slate-100">
+              <div className="flex items-center justify-between py-3">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <MapPin className="h-4 w-4" />
+                  <span className="text-sm font-medium">Address</span>
                 </div>
-                <TooltipProvider>
+                <span className="text-sm font-semibold text-slate-800">{hotelDetails?.address || 'N/A'}</span>
+              </div>
+
+              <div className="flex items-center justify-between py-3">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <Building className="h-4 w-4" />
+                  <span className="text-sm font-medium">City</span>
+                </div>
+                <span className="text-sm font-semibold text-slate-800">{hotelDetails?.city || 'N/A'}</span>
+              </div>
+
+              <div className="flex items-center justify-between py-3">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <Globe className="h-4 w-4" />
+                  <span className="text-sm font-medium">State</span>
+                </div>
+                <span className="text-sm font-semibold text-slate-800">{hotelDetails?.state || 'N/A'}</span>
+              </div>
+
+              <div className="flex items-center justify-between py-3">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <Hash className="h-4 w-4" />
+                  <span className="text-sm font-medium">Zip Code</span>
+                </div>
+                <span className="text-sm font-semibold text-slate-800">{hotelDetails?.pincode || 'N/A'}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Documents & Access */}
+          <Card className="border border-slate-100 shadow-sm rounded-2xl overflow-hidden bg-card">
+            <CardHeader className="border-b border-slate-100 bg-muted/10 py-4 px-6">
+              <CardTitle className="text-sm font-bold text-slate-800">Documents & Access</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 divide-y divide-slate-100">
+              <div className="flex items-center justify-between py-3">
+                <div className="flex items-center gap-3 text-slate-500">
+                  <CreditCard className="h-4 w-4" />
+                  <span className="text-sm font-medium">PAN Number</span>
+                </div>
+                <span className="text-sm font-semibold text-slate-800">{hotelDetails?.gst_number || 'null'}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Security Clearance (Password Change) */}
+          <Card className="border border-slate-100 shadow-sm rounded-2xl overflow-hidden bg-card">
+            <CardHeader className="border-b border-slate-100 bg-muted/10 py-4 px-6 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-sm font-bold text-slate-800">Security Clearance</CardTitle>
+                <CardDescription className="text-xs mt-1">Cryptographic access keys update</CardDescription>
+              </div>
+              <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
                       type="button"
-                      className="rounded-xl hover:bg-muted"
+                      className="rounded-full hover:bg-slate-100 text-slate-500"
                       onClick={() => setisVisible(!isVisible)}
                     >
                       {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p className="font-black text-[10px] uppercase tracking-widest">{isVisible ? "Obfuscate" : "Reveal"}</p>
+                    <p className="font-semibold text-xs">{isVisible ? "Obfuscate" : "Reveal"}</p>
                   </TooltipContent>
                 </Tooltip>
-                </TooltipProvider>
-              </div>
+              </TooltipProvider>
             </CardHeader>
-            <CardContent className="pt-8">
-              <form onSubmit={handleChangePassword} className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="current-password" title="Enter current password" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Current Authorization Key</Label>
+            <CardContent className="p-6">
+              <form onSubmit={handleChangePassword} className="space-y-4">
+                <div className="space-y-1">
+                  <Label htmlFor="current-password" className="text-xs font-semibold text-slate-600 ml-1">Current Authorization Key</Label>
                   <Input
                     id="current-password"
                     type={isVisible ? "text" : "password"}
                     value={passwordData.old_password}
                     placeholder="••••••••"
                     onChange={(e) => setPasswordData({ ...passwordData, old_password: e.target.value })}
-                    className="h-12 rounded-xl border-border bg-muted/30 focus:bg-card transition-all font-bold"
+                    className="h-10 rounded-xl border-slate-200 focus-visible:ring-slate-300 font-semibold"
                   />
                 </div>
-                <div className="grid gap-6 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="new-password" title="Enter new password" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">New Identity Key</Label>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="new-password" className="text-xs font-semibold text-slate-600 ml-1">New Identity Key</Label>
                     <Input
                       id="new-password"
                       type={isVisible ? "text" : "password"}
                       value={passwordData.new_password}
                       placeholder="••••••••"
                       onChange={(e) => setPasswordData({ ...passwordData, new_password: e.target.value })}
-                      className="h-12 rounded-xl border-border bg-muted/30 focus:bg-card transition-all font-bold"
+                      className="h-10 rounded-xl border-slate-200 focus-visible:ring-slate-300 font-semibold"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="confirm-password" title="Confirm new password" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Verify New Key</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="confirm-password" className="text-xs font-semibold text-slate-600 ml-1">Verify New Key</Label>
                     <Input
                       id="confirm-password"
                       type={isVisible ? "text" : "password"}
                       value={passwordData.confirm_password}
                       placeholder="••••••••"
                       onChange={(e) => setPasswordData({ ...passwordData, confirm_password: e.target.value })}
-                      className="h-12 rounded-xl border-border bg-muted/30 focus:bg-card transition-all font-bold"
+                      className="h-10 rounded-xl border-slate-200 focus-visible:ring-slate-300 font-semibold"
                     />
                   </div>
                 </div>
                 <Button
                   type="submit"
                   variant="outline"
-                  className="h-12 px-8 rounded-xl font-black uppercase tracking-widest text-[10px] border-border hover:bg-muted transition-all shadow-sm"
+                  className="h-10 px-6 rounded-xl font-semibold text-xs border-slate-200 hover:bg-slate-50 transition-all shadow-sm flex items-center gap-2 mt-4"
                   disabled={loading}
                 >
-                  <RefreshCw className={cn("h-4 w-4 mr-2", loading && "animate-spin")} />
+                  <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
                   Rotate Access Keys
                 </Button>
               </form>
