@@ -794,16 +794,32 @@ const Landing = () => {
               </ul>
             </div>
             <div>
-              <h4 className="font-black text-slate-900 mb-10 uppercase tracking-[0.3em] text-xs">Mobile Support</h4>
+              <h4 className="font-black text-slate-900 mb-10 uppercase tracking-[0.3em] text-xs">Contact Support</h4>
               <div className="space-y-4">
-                <div className="bg-slate-900 text-white p-4 rounded-2xl flex items-center gap-4 cursor-pointer hover:bg-orange-600 transition-all">
-                  <Smartphone size={24} className="text-orange-500" />
-                  <div className="flex flex-col"><span className="text-[8px] font-black uppercase opacity-60">Available on</span><span className="text-xs font-black">App Store</span></div>
-                </div>
-                <div className="bg-slate-900 text-white p-4 rounded-2xl flex items-center gap-4 cursor-pointer hover:bg-orange-600 transition-all">
-                  <Smartphone size={24} className="text-orange-500" />
-                  <div className="flex flex-col"><span className="text-[8px] font-black uppercase opacity-60">Get it on</span><span className="text-xs font-black">Google Play</span></div>
-                </div>
+                <a 
+                  href="tel:+919119169822"
+                  className="flex items-center gap-4 bg-white border border-slate-100 p-4 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:border-orange-500/30 transition-all duration-300 group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500 group-hover:bg-orange-500 group-hover:text-white transition-all duration-300">
+                    <Phone size={18} />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider">Call Support</span>
+                    <span className="text-xs font-black text-slate-800 tracking-tight group-hover:text-orange-600 transition-colors">+91 9119169822</span>
+                  </div>
+                </a>
+                <a 
+                  href="mailto:info@hotelmind.com"
+                  className="flex items-center gap-4 bg-white border border-slate-100 p-4 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:border-orange-500/30 transition-all duration-300 group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center text-orange-500 group-hover:bg-orange-500 group-hover:text-white transition-all duration-300">
+                    <Mail size={18} />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider">Write Email</span>
+                    <span className="text-xs font-black text-slate-800 tracking-tight group-hover:text-orange-600 transition-colors">info@hotelmind.com</span>
+                  </div>
+                </a>
               </div>
             </div>
           </div>
