@@ -1,5 +1,6 @@
 import { ArrowLeft, ShoppingCart, Search, Plus, Trash2, Loader2 } from "lucide-react";
 import React, { useMemo, useState, useEffect } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +33,7 @@ export default function RestaurantNewOrder() {
 
   // Order form state
   const [customerName, setCustomerName] = useState('');
+  const [customerNameError, setCustomerNameError] = useState(false);
   const [serviceType, setServiceType] = useState('dine_in');
   const [tableRoom, setTableRoom] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cash');
@@ -105,10 +107,12 @@ export default function RestaurantNewOrder() {
     toast({ title: "Add Items", description: "Please add menu items first.", variant: "destructive" });
     return;
   }
-  if (customerName.trim() && !/^[a-zA-Z\s]+$/.test(customerName.trim())) {
-    toast({ title: "Validation Error", description: "Customer Name must contain only alphabets.", variant: "destructive" });
+  if (customerName.trim() && !/^[a-zA-Z\s]{1,20}$/.test(customerName.trim())) {
+    setCustomerNameError(true);
+    toast({ title: "Validation Error", description: "Customer Name must contain only alphabets and be max 20 characters.", variant: "destructive" });
     return;
   }
+  setCustomerNameError(false);
   setSubmitting(true);
   try {
     const hotelId = searchParams.get('hotel_id');
@@ -243,7 +247,11 @@ export default function RestaurantNewOrder() {
               <Input 
                 placeholder="John Wick" 
                 value={customerName} 
-                onChange={e => setCustomerName(e.target.value)} 
+                onChange={e => {
+                  setCustomerName(e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20));
+                  setCustomerNameError(false);
+                }} 
+                className={cn("transition-all", customerNameError && "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10")}
               />
             </div>
 

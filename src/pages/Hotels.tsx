@@ -318,15 +318,39 @@ export default function Hotels() {
     }
   };
 
-  const handleLoginManage = (hotel: Hotel) => {
+  const formatLogTime = (isoString: string) => {
+    if (!isoString) return '-';
+    try {
+      const date = new Date(isoString);
+      if (isNaN(date.getTime())) return isoString;
+      
+      const yyyy = date.getFullYear();
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const dd = String(date.getDate()).padStart(2, '0');
+      
+      let hours = date.getHours();
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12; // the hour '0' should be '12'
+      const strTime = `${String(hours).padStart(2, '0')}:${minutes} ${ampm}`;
+      
+      return `${yyyy}-${mm}-${dd} ${strTime}`;
+    } catch (e) {
+      return isoString;
+    }
+  };
+
+  const handleLoginManage = async (hotel: Hotel) => {
     setEditingHotel(hotel);
-    const ownerName = hotel.adminName || 'Admin';
-    setHotelLogins([
-      { id: 1, user: `${ownerName} (Owner)`, ip: '192.168.1.25', device: 'Chrome / Windows 11', time: `${new Date().toISOString().split('T')[0]} 10:30 AM`, status: 'success' },
-      { id: 2, user: 'Staff Member', ip: '192.168.1.42', device: 'Safari / iPhone 15', time: `${new Date(Date.now() - 86400000).toISOString().split('T')[0]} 03:15 PM`, status: 'success' },
-      { id: 3, user: `${ownerName} (Owner)`, ip: '103.45.12.8', device: 'Firefox / Linux', time: `${new Date(Date.now() - 172800000).toISOString().split('T')[0]} 11:45 PM`, status: 'failed' }
-    ]);
-    setIsLoginModalOpen(true);
+    try {
+      const response = await apiClient.get(`/core/hotels/${hotel.id}/login-logs/`);
+      setHotelLogins(response.data || []);
+      setIsLoginModalOpen(true);
+    } catch (err: any) {
+      console.error(err);
+      toast({ title: "Failed to fetch login logs", variant: "destructive" });
+    }
   };
 
   const fetchHotelsData = useCallback(async () => {
@@ -722,11 +746,14 @@ export default function Hotels() {
         });
 
         if (editingHotel.adminId) {
-          const userPayload = {
+          const userPayload: any = {
             name: formState.adminName,
             email: formState.email,
             mobile: formState.phone_number,
           };
+          if (formState.password) {
+            userPayload.password = formState.password;
+          }
           await apiClient.patch(`/accounts/manage-admins/${editingHotel.adminId}/`, userPayload);
         }
 
@@ -2089,7 +2116,7 @@ export default function Hotels() {
                <div className="flex-1">
                   <div className="flex items-center justify-between mb-1">
                      <p className="text-xs font-black text-foreground">{log.user}</p>
-                     <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{log.time}</span>
+                     <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{formatLogTime(log.time)}</span>
                   </div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">{log.ip} • {log.device}</p>
                </div>

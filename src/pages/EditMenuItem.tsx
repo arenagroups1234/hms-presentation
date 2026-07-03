@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft, Sparkles, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,6 +26,7 @@ const EditMenuItem = () => {
   const menuItem = location.state?.menuItem; 
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
+  const [nameError, setNameError] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -41,14 +43,12 @@ const EditMenuItem = () => {
 
   const handleSubmit = async () => {
     if (!id) return;
-    if (!formData.name.trim()) {
-      toast({ title: "Validation Error", description: "Dish name is required.", variant: "destructive" });
+    if (!formData.name.trim() || !/^[a-zA-Z\s]{1,20}$/.test(formData.name.trim())) {
+      setNameError(true);
+      toast({ title: "Validation Error", description: "Culinary Name must contain only alphabets and be 1 to 20 characters.", variant: "destructive" });
       return;
     }
-    if (!/^[a-zA-Z\s]+$/.test(formData.name.trim())) {
-      toast({ title: "Validation Error", description: "Culinary Name must contain only alphabets.", variant: "destructive" });
-      return;
-    }
+    setNameError(false);
     if (!formData.price || parseFloat(formData.price) <= 0) {
       toast({ title: "Validation Error", description: "Valid price is required.", variant: "destructive" });
       return;
@@ -128,13 +128,14 @@ const EditMenuItem = () => {
               <Label>Culinary Name</Label>
               <Input
                 value={formData.name}
-                onChange={(e) =>
+                onChange={(e) => {
                   setFormData({
                     ...formData,
-                    name: e.target.value,
-                  })
-                }
-                className="h-12 rounded-xl"
+                    name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20),
+                  });
+                  setNameError(false);
+                }}
+                className={cn("h-12 rounded-xl transition-all", nameError ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "")}
               />
             </div>
 

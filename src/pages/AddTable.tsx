@@ -28,11 +28,13 @@ import {
 
 import { createTable } from "@/services/restaurantAdminTableService";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 const AddTable = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, boolean>>({});
 
   const [formData, setFormData] = useState({
     tableNumber: "",
@@ -50,32 +52,26 @@ const AddTable = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.tableNumber || !formData.tableName) {
+    const newErrors: Record<string, boolean> = {};
+
+    if (!formData.tableNumber || !/^\d{1,5}$/.test(formData.tableNumber.trim())) {
+      newErrors.tableNumber = true;
+    }
+    if (!formData.tableName || !/^[a-zA-Z\s]{1,20}$/.test(formData.tableName.trim())) {
+      newErrors.tableName = true;
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
       toast({
         title: "Validation Error",
-        description: "Table Number and Table Name are required",
+        description: "Please correct the highlighted fields in red",
         variant: "destructive",
       });
       return;
     }
 
-    if (!/^\d+$/.test(formData.tableNumber.trim())) {
-      toast({
-        title: "Validation Error",
-        description: "Table Number must contain only numbers",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!/^[a-zA-Z\s]+$/.test(formData.tableName.trim())) {
-      toast({
-        title: "Validation Error",
-        description: "Table Name must contain only alphabets",
-        variant: "destructive",
-      });
-      return;
-    }
+    setErrors({});
 
     setIsSubmitting(true);
     try {
@@ -152,14 +148,15 @@ const AddTable = () => {
                     <Label>Table Number *</Label>
                     <Input
                       placeholder="e.g. 101"
-                      className="h-12 rounded-xl"
                       value={formData.tableNumber}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         setFormData({
                           ...formData,
-                          tableNumber: e.target.value,
-                        })
-                      }
+                          tableNumber: e.target.value.replace(/\D/g, '').slice(0, 5),
+                        });
+                        setErrors(prev => ({ ...prev, tableNumber: false }));
+                      }}
+                      className={cn("h-12 rounded-xl transition-all", errors.tableNumber ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "")}
                     />
                   </div>
 
@@ -167,14 +164,15 @@ const AddTable = () => {
                     <Label>Table Name *</Label>
                     <Input
                       placeholder="e.g. Family Corner"
-                      className="h-12 rounded-xl"
                       value={formData.tableName}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         setFormData({
                           ...formData,
-                          tableName: e.target.value,
-                        })
-                      }
+                          tableName: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20),
+                        });
+                        setErrors(prev => ({ ...prev, tableName: false }));
+                      }}
+                      className={cn("h-12 rounded-xl transition-all", errors.tableName ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "")}
                     />
                   </div>
 

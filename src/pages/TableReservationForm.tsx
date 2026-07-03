@@ -9,6 +9,7 @@ import {
   Mail,
   CreditCard,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,6 +33,7 @@ const TableReservationForm = () => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [errors, setErrors] = useState<Record<string, boolean>>({});
 
   const [formData, setFormData] = useState({
     guestName: "",
@@ -47,6 +49,30 @@ const TableReservationForm = () => {
     specialRequest: "",
     notes: "",
   });
+
+  const validateField = (name: string, value: string, currentData?: any) => {
+    const data = currentData || formData;
+    let isInvalid = false;
+
+    if (name === "guestName") {
+      isInvalid = !value.trim() || !/^[a-zA-Z\s]{1,20}$/.test(value.trim());
+    } else if (name === "mobile") {
+      isInvalid = !/^\d{10}$/.test(value.trim());
+    } else if (name === "email") {
+      isInvalid = value.trim() !== "" && !/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(value.trim());
+    } else if (name === "reservationDate") {
+      isInvalid = !value;
+    } else if (name === "tableNumber") {
+      isInvalid = !value;
+    }
+
+    setErrors(prev => ({ ...prev, [name]: isInvalid }));
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    validateField(name, value);
+  };
 
   useEffect(() => {
     const fetchTablesData = async () => {
@@ -67,14 +93,35 @@ const TableReservationForm = () => {
   }, [id]);
 
   const handleSubmit = async () => {
-    if (!formData.guestName.trim() || !formData.mobile.trim() || !formData.reservationDate || !formData.tableNumber) {
+    const newErrors: Record<string, boolean> = {};
+
+    if (!formData.guestName || !/^[a-zA-Z\s]{1,20}$/.test(formData.guestName.trim())) {
+      newErrors.guestName = true;
+    }
+    if (!formData.mobile || !/^\d{10}$/.test(formData.mobile.trim())) {
+      newErrors.mobile = true;
+    }
+    if (formData.email && formData.email.trim() && !/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formData.email.trim())) {
+      newErrors.email = true;
+    }
+    if (!formData.reservationDate) {
+      newErrors.reservationDate = true;
+    }
+    if (!formData.tableNumber) {
+      newErrors.tableNumber = true;
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
       toast({
         title: "Validation Error",
-        description: "Guest Name, Mobile, Date, and Table Number are required",
+        description: "Please correct the highlighted fields in red",
         variant: "destructive",
       });
       return;
     }
+
+    setErrors({});
 
     setIsSubmitting(true);
     try {
@@ -152,35 +199,45 @@ const TableReservationForm = () => {
 
                   <div>
                     <label className="font-semibold text-sm mb-2 block">
-                      Guest Name
+                      Guest Name *
                     </label>
 
                     <Input
                       placeholder="Enter guest name"
+                      name="guestName"
                       value={formData.guestName}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          guestName: e.target.value,
-                        })
-                      }
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20);
+                        setFormData(prev => {
+                          const updated = { ...prev, guestName: val };
+                          if (errors.guestName) validateField("guestName", val, updated);
+                          return updated;
+                        });
+                      }}
+                      onBlur={handleBlur}
+                      className={cn("transition-all", errors.guestName ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "")}
                     />
                   </div>
 
                   <div>
                     <label className="font-semibold text-sm mb-2 block">
-                      Mobile Number
+                      Mobile Number *
                     </label>
 
                     <Input
                       placeholder="9876543210"
+                      name="mobile"
                       value={formData.mobile}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          mobile: e.target.value,
-                        })
-                      }
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                        setFormData(prev => {
+                          const updated = { ...prev, mobile: val };
+                          if (errors.mobile) validateField("mobile", val, updated);
+                          return updated;
+                        });
+                      }}
+                      onBlur={handleBlur}
+                      className={cn("transition-all", errors.mobile ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "")}
                     />
                   </div>
 
@@ -193,14 +250,19 @@ const TableReservationForm = () => {
 
                   <Input
                     type="email"
+                    name="email"
                     placeholder="guest@email.com"
                     value={formData.email}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        email: e.target.value,
-                      })
-                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFormData(prev => {
+                        const updated = { ...prev, email: val };
+                        if (errors.email) validateField("email", val, updated);
+                        return updated;
+                      });
+                    }}
+                    onBlur={handleBlur}
+                    className={cn("transition-all", errors.email ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "")}
                   />
                 </div>
 
@@ -212,18 +274,20 @@ const TableReservationForm = () => {
 
                   <div>
                     <label className="font-semibold text-sm mb-2 block">
-                      Reservation Date
+                      Reservation Date *
                     </label>
 
                     <Input
                       type="date"
                       value={formData.reservationDate}
-                      onChange={(e) =>
+                      onChange={(e) => {
                         setFormData({
                           ...formData,
                           reservationDate: e.target.value,
-                        })
-                      }
+                        });
+                        setErrors(prev => ({ ...prev, reservationDate: false }));
+                      }}
+                      className={cn("transition-all", errors.reservationDate ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "")}
                     />
                   </div>
 
@@ -284,14 +348,17 @@ const TableReservationForm = () => {
                       <Input
                         value={formData.tableNumber}
                         readOnly
-                        className="bg-slate-50"
+                        className="bg-slate-50 border-slate-200"
                       />
                     ) : (
                       <Select
                         value={formData.tableNumber}
-                        onValueChange={(val) => setFormData(prev => ({ ...prev, tableNumber: val }))}
+                        onValueChange={(val) => {
+                          setFormData(prev => ({ ...prev, tableNumber: val }));
+                          setErrors(prev => ({ ...prev, tableNumber: false }));
+                        }}
                       >
-                        <SelectTrigger className="h-10">
+                        <SelectTrigger className={cn("h-10 rounded-xl transition-all", errors.tableNumber ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "border-slate-200")}>
                           <SelectValue placeholder="Select a Table" />
                         </SelectTrigger>
                         <SelectContent>

@@ -222,32 +222,86 @@ const GuestsPage = () => {
   const [isViewOpen, setIsViewOpen] = useState(false);
 
   const handleChange = (key: string, value: any) => {
-    setFormState(prev => ({ ...prev, [key]: value }));
+    let val = value;
+    if (key === 'name' || key === 'city') {
+      val = val.replace(/[^a-zA-Z\s]/g, '').slice(0, 20);
+    } else if (key === 'phone') {
+      val = val.replace(/\D/g, '').slice(0, 10);
+    } else if (key === 'totalBookings') {
+      val = val.replace(/\D/g, '');
+    } else if (key === 'totalSpent') {
+      val = val.replace(/[^\d.]/g, '');
+      const parts = val.split('.');
+      if (parts.length > 2) {
+        val = parts[0] + '.' + parts.slice(1).join('');
+      }
+    }
+
+    setFormState(prev => ({ ...prev, [key]: val }));
+
+    if (formErrors[key]) {
+      setFormErrors(prev => {
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+    }
   };
 
   const handleSubmit = async () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formState.name || !formState.name.trim()) {
-      newErrors.name = 'Full Name is required';
-    } else if (formState.name.trim().length < 2) {
-      newErrors.name = 'Name must be at least 2 characters';
+    // 1. Full Name (only letters/spaces, max 20, non-empty)
+    if (!formState.name || !/^[a-zA-Z\s]{1,20}$/.test(formState.name.trim())) {
+      newErrors.name = 'Name must contain only alphabets and be 1 to 20 characters.';
     }
 
-    if (!formState.phone || !formState.phone.trim()) {
-      newErrors.phone = 'Phone number is required';
-    } else if (!/^\d{10}$/.test(formState.phone)) {
-      newErrors.phone = 'Phone number must be exactly 10 digits';
+    // 2. City (only letters/spaces, max 20, if provided)
+    if (formState.city && formState.city.trim() && !/^[a-zA-Z\s]{1,20}$/.test(formState.city.trim())) {
+      newErrors.city = 'City must contain only alphabets and be max 20 characters.';
     }
 
-    if (formState.email && formState.email.trim() && !/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formState.email)) {
-      newErrors.email = 'Invalid email address';
+    // 3. Phone Number (exactly 10 digits)
+    if (!formState.phone || !/^\d{10}$/.test(formState.phone.trim())) {
+      newErrors.phone = 'Phone number must be exactly 10 digits.';
+    }
+
+    // 4. Identity proof card validations
+    const idType = formState.idType;
+    const idNum = formState.idNumber.trim();
+    
+    if (idType === "Passport") {
+      if (!/^[a-zA-Z]\d{7}$/.test(idNum)) {
+        newErrors.idNumber = "Passport must be 8 characters: 1 letter followed by 7 digits.";
+      }
+    } else if (idType === "Aadhar Card" || idType === "Aadhaar Card") {
+      if (!/^\d{12}$/.test(idNum)) {
+        newErrors.idNumber = "Aadhar card must be exactly 12 digits.";
+      }
+    } else if (idType === "Driving License") {
+      const sanitizedDL = idNum.replace(/-/g, "");
+      if (sanitizedDL.length !== 15 || !/^[a-zA-Z0-9]{15}$/.test(sanitizedDL)) {
+        newErrors.idNumber = "Driving License must be 15-character alphanumeric format.";
+      }
+    } else if (idType === "Voter ID" || idType === "National ID") {
+      if (!/^[a-zA-Z]{3}\d{7}$/.test(idNum)) {
+        newErrors.idNumber = "Voter ID must be 10 characters: First 3 letters followed by 7 digits.";
+      }
+    }
+
+    // 5. Stays (must be digits)
+    if (formState.totalBookings && !/^\d+$/.test(formState.totalBookings)) {
+      newErrors.totalBookings = 'Stays must be numbers only.';
+    }
+
+    // 6. Total Spent (must be digits/decimal)
+    if (formState.totalSpent && isNaN(parseFloat(formState.totalSpent))) {
+      newErrors.totalSpent = 'Total Spent must be numbers only.';
     }
 
     if (Object.keys(newErrors).length > 0) {
       setFormErrors(newErrors);
-      const firstError = Object.values(newErrors)[0];
-      toast({ title: 'Validation Error', description: firstError, variant: 'destructive' });
+      toast({ title: 'Validation Error', description: 'Please correct the highlighted fields in red.', variant: 'destructive' });
       return;
     }
 
@@ -1218,10 +1272,10 @@ const GuestsPage = () => {
               <Input
                 id="name"
                 value={formState.name}
-                onChange={(e) => handleChange('name', e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20))}
+                onChange={(e) => handleChange('name', e.target.value)}
                 maxLength={20}
                 placeholder="e.g. John Doe"
-                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white", formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200 dark:border-slate-800")}
+                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white transition-all", formErrors.name ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "border-slate-200 dark:border-slate-800")}
               />
             </div>
             <div className="space-y-2">
@@ -1229,9 +1283,9 @@ const GuestsPage = () => {
               <Input
                 id=" city"
                 value={formState.city}
-                onChange={(e) => handleChange(' city', e.target.value)}
+                onChange={(e) => handleChange('city', e.target.value)}
                 placeholder="e.g. USA"
-                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white transition-all", formErrors.city ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "border-slate-200 dark:border-slate-800")}
               />
             </div>
           </div>
@@ -1243,10 +1297,10 @@ const GuestsPage = () => {
               <Input
                 id="phone"
                 value={formState.phone}
-                onChange={(e) => handleChange('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                onChange={(e) => handleChange('phone', e.target.value)}
                 maxLength={10}
                 placeholder="e.g. 9876543210"
-                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white", formErrors.phone ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200 dark:border-slate-800")}
+                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white transition-all", formErrors.phone ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "border-slate-200 dark:border-slate-800")}
               />
             </div>
           </div>
@@ -1276,7 +1330,7 @@ const GuestsPage = () => {
                 value={formState.idNumber}
                 onChange={(e) => handleChange('idNumber', e.target.value)}
                 placeholder="e.g. N98765432"
-                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white transition-all", formErrors.idNumber ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "border-slate-200 dark:border-slate-800")}
               />
             </div>
           </div>
@@ -1286,20 +1340,20 @@ const GuestsPage = () => {
               <Label htmlFor="totalBookings" className="dark:text-slate-300">Stays (Bookings)</Label>
               <Input
                 id="totalBookings"
-                type="number"
+                type="text"
                 value={formState.totalBookings}
                 onChange={(e) => handleChange('totalBookings', e.target.value)}
-                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white transition-all", formErrors.totalBookings ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "border-slate-200 dark:border-slate-800")}
               />
             </div>
             <div className="space-y-2 col-span-1">
               <Label htmlFor="totalSpent" className="dark:text-slate-300">Total Spent (₹)</Label>
               <Input
                 id="totalSpent"
-                type="number"
+                type="text"
                 value={formState.totalSpent}
                 onChange={(e) => handleChange('totalSpent', e.target.value)}
-                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white transition-all", formErrors.totalSpent ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "border-slate-200 dark:border-slate-800")}
               />
             </div>
             <div className="space-y-2 col-span-1">

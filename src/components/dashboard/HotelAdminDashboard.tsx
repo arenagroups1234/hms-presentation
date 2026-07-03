@@ -398,8 +398,8 @@ export default function HotelAdminDashboard() {
         <DialogContent 
           onPointerDownOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
-          style={{ top: '42%', left: '50%', transform: 'translate(-50%, -50%)' }}
-          className="fixed z-50 sm:max-w-[480px] rounded-3xl border-none shadow-2xl bg-white dark:bg-slate-900 p-6 overflow-hidden relative"
+          style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
+          className="fixed z-50 sm:max-w-[480px] rounded-3xl border-none shadow-2xl bg-white dark:bg-slate-900 p-6 overflow-hidden"
         >
           <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500" />
           
