@@ -269,7 +269,6 @@ export default function Reports() {
           <p className="text-xs text-muted-foreground mt-0.5">Comprehensive operational intelligence and financial insights</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="h-9 font-bold text-xs" onClick={handlePrint}><Download className="h-4 w-4 mr-2" />PDF</Button>
           <Button variant="outline" size="sm" className="h-9 font-bold text-xs" onClick={handleExport}><FileText className="h-4 w-4 mr-2" />Excel</Button>
         </div>
       </div>
