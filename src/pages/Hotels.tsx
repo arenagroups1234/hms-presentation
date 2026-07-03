@@ -732,7 +732,19 @@ export default function Hotels() {
 
         toast({ title: "Success", description: "Property details updated." });
       } else {
-        const hotelCode = formState.code || ('NP' + Math.floor(1000 + Math.random() * 9000) + formState.name.toUpperCase().replace(/[^A-Z]/g, '').substring(0, 2));
+        const getSuffix = (nameStr: string) => {
+          const clean = nameStr.toUpperCase().replace(/[^A-Z\s]/g, '');
+          const words = clean.trim().split(/\s+/).filter(Boolean);
+          if (words.length === 0) return 'HP';
+          if (words.length === 1) {
+            return words[0].substring(0, 2);
+          } else if (words.length === 2) {
+            return (words[0][0] || '') + (words[1][0] || '');
+          } else {
+            return (words[0][0] || '') + (words[1][0] || '') + (words[2][0] || '');
+          }
+        };
+        const hotelCode = formState.code || ('NP' + Math.floor(1000 + Math.random() * 9000) + getSuffix(formState.name));
         formData.append('code', hotelCode);
         formData.append('status', 'active');
         

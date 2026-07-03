@@ -62,15 +62,20 @@ export default function RestaurantNotifications() {
       });
       const data = await res.ok ? await res.json() : null;
       if (data) {
+        let list = [];
         if (Array.isArray(data)) {
-          setNotifications(data);
+          list = data;
         } else if (Array.isArray(data?.data)) {
-          setNotifications(data.data);
+          list = data.data;
         } else if (Array.isArray(data?.results)) {
-          setNotifications(data.results);
+          list = data.results;
         } else {
-          setNotifications([]);
+          list = [];
         }
+        if (isSuperAdmin && user) {
+          list = list.filter((n: any) => String(n.created_by) !== String(user.id) && n.created_by_name !== user.name);
+        }
+        setNotifications(list);
       } else {
         throw new Error();
       }
@@ -78,9 +83,12 @@ export default function RestaurantNotifications() {
       console.error("Error fetching notifications, loading from local storage:", err);
       const localNotifs = localStorage.getItem('hms-notifications');
       if (localNotifs) {
-        const notifs = JSON.parse(localNotifs);
+        let notifs = JSON.parse(localNotifs);
         const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
         if (isSuperAdmin) {
+          if (user) {
+            notifs = notifs.filter((n: any) => String(n.created_by) !== String(user.id) && n.created_by_name !== user.name);
+          }
           setNotifications(notifs);
         } else {
           setNotifications(notifs.filter((n: any) => !n.hotelId || n.hotelId === userHotelId));
@@ -88,7 +96,7 @@ export default function RestaurantNotifications() {
       } else {
         const defaultNotifs = [
           { id: '1', title: 'System Update', message: 'The HMS grid has been updated to version 2.4.', level: 'info', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'info' },
-          { id: '2', title: 'New Booking', message: 'A new reservation has been confirmed for Grand Plaza.', level: 'success', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'order' },
+          { id: '2', title: 'New Booking', message: 'A new reservation has been confirmed for Grand Palace.', level: 'success', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'order' },
           { id: '3', title: 'Security Alert', message: 'Multiple failed login attempts detected in Sector 7.', level: 'warning', is_read: true, created_at: new Date().toISOString(), hotelId: 'hotel-2', type: 'inventory' }
         ];
         localStorage.setItem('hms-notifications', JSON.stringify(defaultNotifs));
@@ -325,9 +333,16 @@ export default function RestaurantNotifications() {
                     <p className="text-xs text-muted-foreground leading-relaxed">
                       {notification.message}
                     </p>
-                    <div className="flex items-center gap-1.5 pt-1 text-[10px] text-muted-foreground">
-                      <Clock className="h-3 w-3" />
-                      {formatDate(notification.created_at)}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 text-[10px] text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <span className="font-bold uppercase tracking-wider text-[8px] text-slate-450 dark:text-slate-500">From:</span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-350">{notification.created_by_name || 'System'}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="h-3 w-3 text-slate-400" />
+                        <span className="font-bold uppercase tracking-wider text-[8px] text-slate-450 dark:text-slate-500">Received:</span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-350">{formatDate(notification.created_at)}</span>
+                      </div>
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
@@ -372,12 +387,22 @@ export default function RestaurantNotifications() {
               <p className="text-sm text-gray-600">
                 {selectedNotification.message}
               </p>
-              <div className="grid grid-cols-2 gap-4 pt-4 text-xs text-muted-foreground">
+              <div className="grid grid-cols-2 gap-4 pt-4 text-xs text-muted-foreground border-t border-slate-100 dark:border-slate-800">
                 <div>
-                  <span className="font-semibold block text-gray-700">
-                    Created:
+                  <span className="font-bold uppercase tracking-wider text-[9px] text-slate-450 dark:text-slate-500 block mb-0.5">
+                    Sender:
                   </span>
-                  {formatDate(selectedNotification.created_at)}
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {selectedNotification.created_by_name || 'System'}
+                  </span>
+                </div>
+                <div>
+                  <span className="font-bold uppercase tracking-wider text-[9px] text-slate-450 dark:text-slate-500 block mb-0.5">
+                    Received:
+                  </span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {formatDate(selectedNotification.created_at)}
+                  </span>
                 </div>
               </div>
             </div>

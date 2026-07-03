@@ -16,7 +16,7 @@ import {
   type SubscriptionPayload,
 } from '@/services/subscriptionService';
 
-const PACKAGE_OPTIONS = ['Monthly', 'Quarterly', 'Half Yearly', 'Yearly'];
+const PACKAGE_OPTIONS = ['Monthly', 'Quarterly', 'Half Yearly', 'Yearly', 'Starter', 'Professional'];
 const STATUS_OPTIONS = ['Paid', 'Unpaid'];
 
 const emptyForm = {
@@ -49,6 +49,7 @@ export default function Subscriptions() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isViewing, setIsViewing] = useState(false);
   const [formState, setFormState] = useState(emptyForm);
+  const [navigationHandled, setNavigationHandled] = useState(false);
   const { toast } = useToast();
   
   const location = useLocation();
@@ -70,7 +71,7 @@ export default function Subscriptions() {
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   useEffect(() => {
-    if (!isLoading && navigationState?.targetHotelId) {
+    if (!isLoading && navigationState?.targetHotelId && !navigationHandled) {
       const existingSub = subscriptions.find(s => s.hotel === navigationState.targetHotelId);
       if (existingSub) {
         handleOpenForm(existingSub, true);
@@ -85,9 +86,10 @@ export default function Subscriptions() {
         setIsViewing(false);
         setIsFormOpen(true);
       }
+      setNavigationHandled(true);
       window.history.replaceState({}, document.title);
     }
-  }, [isLoading, navigationState, subscriptions]);
+  }, [isLoading, navigationState, subscriptions, navigationHandled]);
 
   const handleOpenForm = (sub?: Subscription, view = false) => {
     setIsViewing(view);
