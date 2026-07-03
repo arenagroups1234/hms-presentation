@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Building2, Plus, Edit2, Trash2, Loader2, Calendar, 
   IndianRupee, Layers, CheckCircle2, Shield, Zap,
-  Settings, Save, X, Info
+  Settings, Save, X, Info, Eye
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -39,8 +39,10 @@ export default function SubscriptionPlans() {
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isViewing, setIsViewing] = useState(false);
   const [editingPlan, setEditingPlan] = useState<MembershipPlan | null>(null);
   const { toast } = useToast();
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const [formState, setFormState] = useState<Partial<MembershipPlan>>({
     name: '',
@@ -75,7 +77,8 @@ export default function SubscriptionPlans() {
     fetchData();
   }, [fetchData]);
 
-  const handleOpenModal = (plan?: MembershipPlan) => {
+  const handleOpenModal = (plan?: MembershipPlan, isViewOnly = false) => {
+    setIsViewing(isViewOnly);
     if (plan) {
       setEditingPlan(plan);
       setFormState({
@@ -97,15 +100,44 @@ export default function SubscriptionPlans() {
         limits: options.limit_codes.map(l => ({ limit_code: l.code, limit_value: 0, limit_name: l.name }))
       });
     }
+    setFormErrors({});
     setIsModalOpen(true);
   };
 
   const handleSubmit = async () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formState.name || !formState.name.trim()) {
+      newErrors.name = 'Plan Designation is required';
+    } else if (formState.name.trim().length < 2) {
+      newErrors.name = 'Designation must be at least 2 characters';
+    }
+
+    if (!formState.code || !formState.code.trim()) {
+      newErrors.code = 'Protocol Code is required';
+    }
+
+    if (!formState.price) {
+      newErrors.price = 'Service Price is required';
+    } else if (Number(formState.price) <= 0) {
+      newErrors.price = 'Price must be greater than zero';
+    }
+
+    if (!formState.duration_days) {
+      newErrors.duration_days = 'Cycle Duration is required';
+    } else if (Number(formState.duration_days) <= 0) {
+      newErrors.duration_days = 'Duration must be at least 1 day';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFormErrors(newErrors);
+      const firstError = Object.values(newErrors)[0];
+      toast({ title: 'Validation Error', description: firstError, variant: 'destructive' });
+      return;
+    }
+
+    setFormErrors({});
     try {
-      if (!formState.name || !formState.price || !formState.code) {
-        toast({ title: "Please fill all required fields", variant: "destructive" });
-        return;
-      }
       setIsSubmitting(true);
       
       const payload = {
@@ -161,6 +193,171 @@ export default function SubscriptionPlans() {
     }));
   };
 
+  const field = (label: string, children: React.ReactNode, required = false) => (
+    <div className="grid grid-cols-12 gap-4 items-center">
+      <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-300 text-sm">
+        {label}{required && ' *'}
+      </label>
+      <div className="col-span-12 md:col-span-9">{children}</div>
+    </div>
+  );
+
+  const inputCls = 'h-11 rounded-xl border border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold w-full px-4';
+  const selectCls = 'h-11 rounded-xl border border-slate-200 text-slate-800 dark:text-white text-sm font-semibold bg-white dark:bg-slate-900 w-full';
+
+  const getDurationLabel = (days: number) => {
+    if (days === 30) return '1 Month';
+    if (days === 90) return '3 Months';
+    if (days === 180) return '6 Months';
+    if (days === 365) return '1 Year';
+    return `${days} Days`;
+  };
+
+  if (isModalOpen) {
+    return (
+      <div className="p-6 space-y-6 animate-scale-in bg-blue-100 dark:bg-slate-950/50 min-h-screen">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-card p-6 rounded-2xl shadow-sm border border-border">
+          <div className="flex items-center gap-3">
+            <Layers className="h-6 w-6 text-slate-700" />
+            <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+              {isViewing ? "View Plan Details" : (editingPlan ? "Modify Plan Intelligence" : "Initialize New Tier")}
+            </h1>
+          </div>
+          <Button variant="outline" onClick={() => setIsModalOpen(false)}
+            className="h-10 px-6 rounded-full border border-slate-200 font-bold text-xs bg-white text-slate-700 hover:bg-slate-50">
+            Cancel & Go Back
+          </Button>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+          <div className="max-w-3xl mx-auto space-y-6">
+            {field('Plan Designation',
+              <Input 
+                disabled={isViewing}
+                value={formState.name} 
+                onChange={(e) => setFormState({ ...formState, name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20) })} 
+                maxLength={20}
+                className={cn(inputCls, formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "")}
+                placeholder="e.g. Enterprise Quantum"
+              />, true
+            )}
+
+            {field('Unique Protocol Code',
+              <Input 
+                disabled={isViewing}
+                value={formState.code} 
+                onChange={(e) => setFormState({ ...formState, code: e.target.value.toUpperCase().slice(0, 10) })} 
+                maxLength={10}
+                className={cn(inputCls, formErrors.code ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "")}
+                placeholder="EQ-001"
+              />, true
+            )}
+
+            {field('Service Price (INR)',
+              <div className="relative">
+                <IndianRupee className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                <Input 
+                  disabled={isViewing}
+                  type="number" 
+                  value={formState.price} 
+                  onChange={(e) => setFormState({ ...formState, price: e.target.value.slice(0, 8) })} 
+                  className={cn(inputCls, "pl-12", formErrors.price ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "")}
+                />
+              </div>, true
+            )}
+
+            {field('Cycle Duration',
+              <Select 
+                disabled={isViewing}
+                value={String(formState.duration_days || 30)} 
+                onValueChange={(val) => setFormState({ ...formState, duration_days: Number(val) })}
+              >
+                <SelectTrigger className={selectCls}>
+                  <SelectValue placeholder="Select Duration" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-200 bg-white dark:bg-slate-900 shadow-2xl">
+                  <SelectItem value="30" className="font-bold">1 Month</SelectItem>
+                  <SelectItem value="90" className="font-bold">3 Months</SelectItem>
+                  <SelectItem value="180" className="font-bold">6 Months</SelectItem>
+                  <SelectItem value="365" className="font-bold">1 Year</SelectItem>
+                </SelectContent>
+              </Select>, true
+            )}
+
+            {field('Operational Type',
+              <Select 
+                disabled={isViewing}
+                value={formState.plan_type} 
+                onValueChange={(val: any) => setFormState({ ...formState, plan_type: val })}
+              >
+                <SelectTrigger className={selectCls}>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-200 bg-white dark:bg-slate-900 shadow-2xl">
+                  <SelectItem value="hotel" className="font-bold">Hotel Grid</SelectItem>
+                  <SelectItem value="restaurant" className="font-bold">Restaurant Grid</SelectItem>
+                  <SelectItem value="both" className="font-bold">Unified Grid</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+
+            {field('Deployment Status',
+              <div className="flex items-center gap-3">
+                <Switch 
+                  disabled={isViewing}
+                  checked={formState.is_active} 
+                  onCheckedChange={(checked) => setFormState({ ...formState, is_active: checked })} 
+                />
+                <span className={cn("text-xs font-bold uppercase tracking-wider", formState.is_active ? "text-emerald-500" : "text-slate-400")}>
+                  {formState.is_active ? 'ENABLED' : 'DISABLED'}
+                </span>
+              </div>
+            )}
+
+            {field('Service Description',
+              <Textarea 
+                disabled={isViewing}
+                value={formState.description} 
+                onChange={(e) => setFormState({ ...formState, description: e.target.value })} 
+                className="min-h-[100px] rounded-xl border border-slate-200 focus:bg-white text-slate-800 dark:text-white text-sm font-semibold p-4"
+                placeholder="Describe the capabilities of this service tier..."
+              />
+            )}
+
+            {isViewing ? (
+              <div className="flex gap-3 pt-6 border-t border-slate-200">
+                <Button 
+                  onClick={() => setIsModalOpen(false)}
+                  className="flex-1 h-12 bg-slate-800 hover:bg-slate-950 text-white rounded-xl font-bold uppercase text-[10px] tracking-widest shadow-md transition-all animate-fade-in"
+                >
+                  Close
+                </Button>
+              </div>
+            ) : (
+              <div className="flex gap-3 pt-6 border-t border-slate-200">
+                <Button 
+                  onClick={handleSubmit} 
+                  className="flex-1 h-12 bg-slate-800 hover:bg-slate-950 text-white rounded-xl font-bold uppercase text-[10px] tracking-widest shadow-md transition-all"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {editingPlan ? "Update Plan" : "Create Plan"}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setIsModalOpen(false)}
+                  className="flex-1 h-12 rounded-xl border border-slate-200 text-slate-700 font-bold uppercase text-[10px] tracking-widest bg-white"
+                >
+                  Cancel
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 lg:p-10 space-y-10 animate-fade-in bg-gray-50/50 min-h-screen">
       {/* Page Header */}
@@ -185,253 +382,70 @@ export default function SubscriptionPlans() {
           <p className="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Loading Tier Intelligence...</p>
         </div>
       ) : (
-        <div className="grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-          {plans.map((plan) => (
-            <div key={plan.id} className="relative group">
-              <div className="absolute -inset-1 bg-gradient-to-r from-primary to-purple-600 rounded-[2.6rem] blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
-              <div className="relative flex flex-col h-full rounded-[2.5rem] bg-card border border-white/10 shadow-xl overflow-hidden">
-                {/* Plan Header */}
-                <div className="p-8 pb-4">
-                  <div className="flex justify-between items-start mb-6">
-                    <div className="p-4 rounded-3xl bg-primary/10 text-primary shadow-inner">
-                      <Zap size={32} />
-                    </div>
-                    <div className="flex flex-col items-end gap-2">
-                      <Badge className={cn(
-                        "rounded-xl font-black uppercase text-[10px] px-4 py-1.5 shadow-sm",
-                        plan.is_active ? "bg-emerald-500 text-white" : "bg-slate-400 text-white"
-                      )}>
-                        {plan.is_active ? 'Active Tier' : 'Inactive'}
-                      </Badge>
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Code: {plan.code}</span>
-                    </div>
-                  </div>
-                  <h3 className="text-3xl font-black text-gray-900 tracking-tight leading-none mb-2 group-hover:text-primary transition-colors">{plan.name}</h3>
-                  <p className="text-sm text-slate-500 font-medium line-clamp-2 min-h-[2.5rem]">{plan.description || "No description provided for this tier."}</p>
-                </div>
-
-                {/* Pricing Area */}
-                <div className="mx-8 mb-6 p-6 rounded-[2rem] bg-gray-50/50 border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block mb-1">Price Point</span>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-lg font-bold text-slate-400">₹</span>
-                      <span className="text-4xl font-black tracking-tighter">{Number(plan.price).toLocaleString()}</span>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block mb-1">Cycle</span>
-                    <span className="text-sm font-black text-gray-700">{plan.duration_days} Days</span>
-                  </div>
-                </div>
-
-                {/* Features & Limits Summary */}
-                <div className="px-8 flex-1 space-y-6">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-4 rounded-2xl bg-muted/20 border border-white/10">
-                      <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">Enabled Features</p>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 size={16} className="text-emerald-500" />
-                        <span className="text-lg font-black">{plan.features?.filter(f => f.is_enabled).length || 0}</span>
-                      </div>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-muted/20 border border-white/10">
-                      <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">Capacity Limits</p>
-                      <div className="flex items-center gap-2">
-                        <Shield size={16} className="text-blue-500" />
-                        <span className="text-lg font-black">{plan.limits?.length || 0}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="p-8 pt-6 flex gap-3">
-                  <Button 
-                    variant="secondary" 
-                    onClick={() => handleOpenModal(plan)} 
-                    className="flex-1 h-14 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary hover:text-white transition-all shadow-lg shadow-slate-200"
-                  >
-                    <Edit2 className="mr-2 h-4 w-4" />
-                    Modify Plan
-                  </Button>
-                  <Button 
-                    variant="destructive" 
-                    size="icon" 
-                    onClick={() => handleDelete(plan.id!)} 
-                    className="h-14 w-14 rounded-2xl shadow-lg shadow-rose-100"
-                  >
-                    <Trash2 className="h-5 w-5" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          ))}
+        <div className="bg-card rounded-2xl overflow-hidden border border-border shadow-sm bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-muted/10 text-muted-foreground text-[10px] font-black uppercase tracking-widest text-left border-b border-border">
+                  <th className="px-6 py-5 w-16 text-center">#</th>
+                  <th className="px-6 py-5">Plan Name</th>
+                  <th className="px-6 py-5">Protocol Code</th>
+                  <th className="px-6 py-5">Price (INR)</th>
+                  <th className="px-6 py-5">Billing Cycle</th>
+                  <th className="px-6 py-5 text-center">Status</th>
+                  <th className="px-6 py-5 text-center w-36">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {plans.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
+                      No membership plans found.
+                    </td>
+                  </tr>
+                ) : (
+                  plans.map((plan, idx) => (
+                    <tr key={plan.id} className="group hover:bg-slate-50/50 transition-colors">
+                      <td className="px-6 py-4 text-center font-bold text-slate-700 text-sm">{idx + 1}</td>
+                      <td className="px-6 py-4 font-bold text-slate-800 text-sm">{plan.name}</td>
+                      <td className="px-6 py-4 font-mono font-bold text-indigo-600 dark:text-indigo-400 text-xs">{plan.code}</td>
+                      <td className="px-6 py-4 font-black text-slate-800 text-sm">
+                        ₹{Number(plan.price).toLocaleString('en-IN')}
+                      </td>
+                      <td className="px-6 py-4 text-slate-600 font-bold text-xs">{getDurationLabel(plan.duration_days)}</td>
+                      <td className="px-6 py-4 text-center">
+                        <Badge className={plan.is_active ? 'bg-emerald-500 text-white' : 'bg-slate-400 text-white'}>
+                          {plan.is_active ? 'ACTIVE' : 'INACTIVE'}
+                        </Badge>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center justify-center gap-2">
+                          <Button variant="ghost" size="icon"
+                            className="h-8 w-8 rounded bg-[#7c6255] hover:bg-[#8c7265] text-white"
+                            onClick={() => handleOpenModal(plan, true)} title="View">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon"
+                            className="h-8 w-8 rounded bg-[#7c6255] hover:bg-[#8c7265] text-white"
+                            onClick={() => handleOpenModal(plan, false)} title="Edit">
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon"
+                            className="h-8 w-8 rounded bg-[#c53030] hover:bg-[#dd3030] text-white"
+                            onClick={() => handleDelete(plan.id!)} title="Delete">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-
-      {/* Detailed Creation/Update Modal */}
-      <ModalForm
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        title={editingPlan ? "Modify Plan Intelligence" : "Initialize New Tier"}
-        description={editingPlan ? `Re-architecting the ${editingPlan.name} tier parameters.` : "Design a new subscription protocol for the HMS grid."}
-        onSubmit={handleSubmit}
-        submitLabel={editingPlan ? "Update Protocol" : "Authorize Tier"}
-        isLoading={isSubmitting}
-        size="xl"
-        className="rounded-[2.5rem]"
-      >
-        <Tabs defaultValue="general" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-8 bg-muted/50 p-1.5 rounded-2xl h-14">
-            <TabsTrigger value="general" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-card data-[state=active]:shadow-sm">General Specs</TabsTrigger>
-            <TabsTrigger value="features" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-card data-[state=active]:shadow-sm">Feature Grid</TabsTrigger>
-            <TabsTrigger value="limits" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-card data-[state=active]:shadow-sm">Operational Limits</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="general" className="space-y-6 py-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Plan Designation *</Label>
-                <Input 
-                  value={formState.name} 
-                  onChange={(e) => setFormState({ ...formState, name: e.target.value })} 
-                  className="h-14 rounded-2xl bg-muted/50 border-none font-bold text-lg"
-                  placeholder="e.g. Enterprise Quantum"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Unique Protocol Code *</Label>
-                <Input 
-                  value={formState.code} 
-                  onChange={(e) => setFormState({ ...formState, code: e.target.value })} 
-                  className="h-14 rounded-2xl bg-muted/50 border-none font-mono font-bold"
-                  placeholder="EQ-001"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Service Price (INR) *</Label>
-                <div className="relative">
-                  <IndianRupee className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
-                  <Input 
-                    type="number" 
-                    value={formState.price} 
-                    onChange={(e) => setFormState({ ...formState, price: e.target.value })} 
-                    className="h-14 pl-12 rounded-2xl bg-muted/50 border-none font-black text-xl"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Cycle Duration (Days) *</Label>
-                <div className="relative">
-                  <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
-                  <Input 
-                    type="number" 
-                    value={formState.duration_days} 
-                    onChange={(e) => setFormState({ ...formState, duration_days: Number(e.target.value) })} 
-                    className="h-14 pl-12 rounded-2xl bg-muted/50 border-none font-bold"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Operational Type</Label>
-                <Select 
-                  value={formState.plan_type} 
-                  onValueChange={(val: any) => setFormState({ ...formState, plan_type: val })}
-                >
-                  <SelectTrigger className="h-14 rounded-2xl bg-muted/50 border-none font-bold px-6">
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl border-white/10 shadow-2xl">
-                    <SelectItem value="hotel" className="font-bold">Hotel Grid</SelectItem>
-                    <SelectItem value="restaurant" className="font-bold">Restaurant Grid</SelectItem>
-                    <SelectItem value="both" className="font-bold">Unified Grid</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center justify-between p-6 rounded-2xl bg-muted/30 border border-white/5 h-14 mt-6">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 cursor-pointer">Deployment Status</Label>
-                <div className="flex items-center gap-3">
-                  <span className={cn("text-[9px] font-black uppercase tracking-widest", formState.is_active ? "text-emerald-500" : "text-slate-400")}>
-                    {formState.is_active ? 'ENABLED' : 'DISABLED'}
-                  </span>
-                  <Switch 
-                    checked={formState.is_active} 
-                    onCheckedChange={(checked) => setFormState({ ...formState, is_active: checked })} 
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Service Description</Label>
-              <Textarea 
-                value={formState.description} 
-                onChange={(e) => setFormState({ ...formState, description: e.target.value })} 
-                className="min-h-[120px] rounded-[2rem] bg-muted/50 border-none font-medium p-6"
-                placeholder="Describe the capabilities of this service tier..."
-              />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="features" className="space-y-6 py-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[400px] overflow-y-auto pr-4 scrollbar-hide">
-              {formState.features?.map((feature) => (
-                <div 
-                  key={feature.feature_code} 
-                  onClick={() => toggleFeature(feature.feature_code)}
-                  className={cn(
-                    "flex items-center justify-between p-6 rounded-2xl border transition-all cursor-pointer hover:scale-[1.02]",
-                    feature.is_enabled 
-                      ? "bg-primary/5 border-primary/20 shadow-lg shadow-primary/5" 
-                      : "bg-muted/30 border-white/5 opacity-60"
-                  )}
-                >
-                  <div className="flex items-center gap-4">
-                    <div className={cn(
-                      "h-10 w-10 rounded-xl flex items-center justify-center transition-colors",
-                      feature.is_enabled ? "bg-primary text-white shadow-lg shadow-primary/30" : "bg-muted text-slate-400"
-                    )}>
-                      {feature.is_enabled ? <CheckCircle2 size={20} /> : <Info size={20} />}
-                    </div>
-                    <div>
-                      <p className="font-black text-sm text-foreground">{feature.feature_name || feature.feature_code}</p>
-                      <p className="text-[8px] font-black uppercase tracking-widest text-slate-400">{feature.feature_code}</p>
-                    </div>
-                  </div>
-                  <Switch checked={feature.is_enabled} onCheckedChange={() => toggleFeature(feature.feature_code)} />
-                </div>
-              ))}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="limits" className="space-y-6 py-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-h-[400px] overflow-y-auto pr-4 scrollbar-hide">
-              {formState.limits?.map((limit) => (
-                <div key={limit.limit_code} className="p-6 rounded-2xl bg-muted/30 border border-white/5 space-y-4">
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shadow-inner">
-                      <Shield size={20} />
-                    </div>
-                    <div>
-                      <p className="font-black text-sm text-foreground">{limit.limit_name || limit.limit_code}</p>
-                      <p className="text-[8px] font-black uppercase tracking-widest text-slate-400">{limit.limit_code}</p>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Operational Capacity</Label>
-                    <Input 
-                      type="number" 
-                      value={limit.limit_value} 
-                      onChange={(e) => updateLimitValue(limit.limit_code, Number(e.target.value))} 
-                      className="h-12 rounded-xl bg-card border-none font-black text-lg"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </TabsContent>
-        </Tabs>
-      </ModalForm>
     </div>
   );
 }
+

@@ -26,6 +26,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Label } from '@/components/ui/label';
 import { ModalForm } from '@/components/common/ModalForm';
 import { useNavigate } from 'react-router-dom';
+import { cn } from "@/lib/utils";
 const GuestsPage = () => {
   const { toast } = useToast();
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -63,6 +64,8 @@ const GuestsPage = () => {
     checkInTime: '12:00',
     checkOutTime: '11:00',
   });
+
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   // Advanced Filters State
   const [filters, setFilters] = useState({
@@ -170,6 +173,7 @@ const GuestsPage = () => {
       checkInTime: '12:00',
       checkOutTime: '11:00',
     });
+    setFormErrors({});
     setIsAddEditModalOpen(true);
   };
 
@@ -206,6 +210,7 @@ const GuestsPage = () => {
       checkInTime: convertTo24Hour(guest.checkInTime),
       checkOutTime: convertTo24Hour(guest.checkOutTime),
     });
+    setFormErrors({});
     setIsAddEditModalOpen(true);
   };
 
@@ -221,11 +226,32 @@ const GuestsPage = () => {
   };
 
   const handleSubmit = async () => {
-    if (!formState.name.trim() || !formState.phone.trim()) {
-      toast({ title: 'Validation Error', description: 'Name and Phone are required.', variant: 'destructive' });
+    const newErrors: Record<string, string> = {};
+
+    if (!formState.name || !formState.name.trim()) {
+      newErrors.name = 'Full Name is required';
+    } else if (formState.name.trim().length < 2) {
+      newErrors.name = 'Name must be at least 2 characters';
+    }
+
+    if (!formState.phone || !formState.phone.trim()) {
+      newErrors.phone = 'Phone number is required';
+    } else if (!/^\d{10}$/.test(formState.phone)) {
+      newErrors.phone = 'Phone number must be exactly 10 digits';
+    }
+
+    if (formState.email && formState.email.trim() && !/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formState.email)) {
+      newErrors.email = 'Invalid email address';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFormErrors(newErrors);
+      const firstError = Object.values(newErrors)[0];
+      toast({ title: 'Validation Error', description: firstError, variant: 'destructive' });
       return;
     }
 
+    setFormErrors({});
     setIsSubmitting(true);
     try {
       const formatTimeToAMPM = (timeStr: string) => {
@@ -1192,9 +1218,10 @@ const GuestsPage = () => {
               <Input
                 id="name"
                 value={formState.name}
-                onChange={(e) => handleChange('name', e.target.value)}
+                onChange={(e) => handleChange('name', e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20))}
+                maxLength={20}
                 placeholder="e.g. John Doe"
-                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white", formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200 dark:border-slate-800")}
               />
             </div>
             <div className="space-y-2">
@@ -1216,9 +1243,10 @@ const GuestsPage = () => {
               <Input
                 id="phone"
                 value={formState.phone}
-                onChange={(e) => handleChange('phone', e.target.value)}
-                placeholder="e.g. +1 555-0101"
-                className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+                onChange={(e) => handleChange('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                maxLength={10}
+                placeholder="e.g. 9876543210"
+                className={cn("rounded-xl dark:bg-slate-950/50 dark:text-white", formErrors.phone ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200 dark:border-slate-800")}
               />
             </div>
           </div>

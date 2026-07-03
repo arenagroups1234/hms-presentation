@@ -6,6 +6,7 @@ import { AppSidebar } from './AppSidebar';
 import { TopNav } from './TopNav';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { PendingLoginChecker } from '../auth/PendingLoginChecker';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -51,6 +52,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     <div className="h-screen w-screen  bg-blue-100 dark:bg-slate-950/50 text-black dark:text-back overflow-hidden relative">
       <AppSidebar />
       <TopNav />
+      <PendingLoginChecker />
       <main
         className={cn(
           'h-screen pt-16 transition-[padding-left] duration-300 ease-in-out overflow-y-auto overflow-x-hidden',

@@ -42,6 +42,33 @@ export function AppSidebar() {
   if (!user || !user.role) return null;
 
   const navigation = navigationConfig[user.role] || navigationConfig.hotel_admin;
+  
+  // Dynamic MID Feature toggle filtering
+  const isHotelRole = ['hotel_admin', 'manager', 'staff', 'receptionist'].includes(user.role);
+  let filteredNavigation = navigation;
+  if (isHotelRole) {
+    const activeHotelId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
+    let isMidActive = false;
+    if (activeHotelId) {
+      try {
+        const localMidActive = localStorage.getItem('hms-mid-active-hotels');
+        const midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
+        isMidActive = midActiveIds.includes(activeHotelId);
+      } catch (e) {
+        isMidActive = false;
+      }
+    }
+    if (!isMidActive) {
+      filteredNavigation = navigation.map(group => ({
+        ...group,
+        items: group.items.filter(item => {
+          const blockedHrefs = ['/restaurant-orders', '/menu-management', '/table-reservations', '/bookings'];
+          return !blockedHrefs.includes(item.href || '');
+        })
+      })).filter(group => group.title !== 'RESTAURANT MANAGEMENT');
+    }
+  }
+
   const roleLabel = getRoleLabel(user.role || 'hotel_admin');
 
   const toggleExpand = (title: string) => {
@@ -145,7 +172,7 @@ export function AppSidebar() {
         {/* Navigation */}
         <ScrollArea className="flex-1 px-3 py-4">
           <nav className=" space-y-1">
-            {navigation.map((group, index) => (
+            {filteredNavigation.map((group, index) => (
               <div key={`${group.title}-${index}`}>
                 <ul className="space-y-1">
                   {group.items.map((item) => {

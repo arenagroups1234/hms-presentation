@@ -164,7 +164,7 @@ const StatCard = ({ title, value, sub, icon, trend, trendUp, accent, onClick }: 
 
 // --- Main Dashboard ---
 export default function SuperAdminDashboard() {
-  const [dateRange, setDateRange] = useState('last30days');
+  const [dateRange, setDateRange] = useState('lifetime');
   const [refreshing, setRefreshing] = useState(false);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [selectedHotel, setSelectedHotel] = useState<Hotel | null>(null);
@@ -341,9 +341,7 @@ export default function SuperAdminDashboard() {
             <SelectTrigger className='dark:bg-slate-800 dark:border-slate-700 w-[180px]'>
               <SelectValue placeholder="Select a duration" /> </SelectTrigger>
             <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
-              <SelectItem value="last30days">Last 30 Days</SelectItem>
-              <SelectItem value="today">Today</SelectItem>
-              <SelectItem value="last7days">Last 7 Days</SelectItem>
+              <SelectItem value="lifetime">Lifetime</SelectItem>
               <SelectItem value="thisMonth">This Month</SelectItem>
             </SelectContent>
           </Select>

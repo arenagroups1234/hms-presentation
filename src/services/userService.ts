@@ -29,3 +29,34 @@ export const updateUser = async (id: string, data: Partial<User>): Promise<User>
 export const deleteUser = async (id: string): Promise<void> => {
   await apiClient.delete(`/accounts/manage-admins/${id}/`);
 };
+
+// Device session management
+export const checkPendingLogin = async () => {
+  const response = await apiClient.get('/accounts/check-pending-login/');
+  return response.data;
+};
+
+export const approveDevice = async () => {
+  const response = await apiClient.post('/accounts/approve-device/');
+  return response.data;
+};
+
+export const denyDevice = async () => {
+  const response = await apiClient.post('/accounts/deny-device/');
+  return response.data;
+};
+
+export const pollLoginStatus = async (pendingToken: string, email: string) => {
+  const response = await apiClient.post('/accounts/poll-login-status/', {
+    pending_token: pendingToken,
+    email: email,
+  });
+  return response.data;
+};
+
+export const logout = async (deviceId: string) => {
+  const response = await apiClient.post('/accounts/logout/', {
+    device_id: deviceId,
+  });
+  return response.data;
+};

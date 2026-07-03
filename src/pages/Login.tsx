@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,9 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { WaitingForApprovalModal } from '@/components/auth/WaitingForApprovalModal';
+import { useLoginStatusPolling } from '@/hooks/useLoginStatusPolling';
+import { getDeviceInfo } from '@/utils/deviceFingerprint';
 
 import logo from '@/assets/nplogo.jpeg';
 
@@ -25,35 +28,84 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isWaitingForApproval, setIsWaitingForApproval] = useState(false);
 
-  const { login, isLoading } = useAuthStore();
+  const { login, isLoading, pendingToken, pendingEmail, setLoginApproved, cancelPendingLogin } = useAuthStore();
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  // Use the polling hook
+  const pollResult = useLoginStatusPolling(pendingToken, pendingEmail, isWaitingForApproval);
+
+  // Handle poll results
+  useEffect(() => {
+    if (pollResult.status === 'approved' && pollResult.data) {
+      setIsWaitingForApproval(false);
+      setLoginApproved(pollResult.data);
+      // Small delay to let zustand state settle before reading user role
+      setTimeout(() => handleLoginRedirect(), 100);
+    } else if (pollResult.status === 'denied') {
+      setIsWaitingForApproval(false);
+      cancelPendingLogin();
+      toast({
+        title: 'Login Denied',
+        description: 'Your login request was denied by the active session.',
+        variant: 'destructive',
+      });
+    } else if (pollResult.status === 'error') {
+      setIsWaitingForApproval(false);
+      cancelPendingLogin();
+      toast({
+        title: 'Error',
+        description: pollResult.error || 'Failed to check login status',
+        variant: 'destructive',
+      });
+    }
+  }, [pollResult.status]);
+
+  const handleLoginRedirect = () => {
+    toast({
+      title: 'Welcome back!',
+      description: 'You have successfully logged in.',
+      duration: 2000,
+    });
+
+    const loggedInUser = useAuthStore.getState().user;
+
+    switch (loggedInUser?.role) {
+      case 'super_admin': navigate('/superadmin'); break;
+      case 'org_owner': navigate('/organization/dashboard'); break;
+      case 'restaurant_admin': navigate('/restaurant/dashboard'); break;
+      case 'staff': navigate('/my-tasks'); break;
+      default: navigate('/dashboard'); break;
+    }
+  };
+
+  const handleCancelWaiting = () => {
+    setIsWaitingForApproval(false);
+    cancelPendingLogin();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await login(email.toLowerCase(), password);
+    try {
+      const result = await login(email.toLowerCase(), password);
 
-    if (success) {
-      toast({
-        title: 'Welcome back!',
-        description: 'You have successfully logged in.',
-        duration: 2000,
-      });
-
-      const loggedInUser = useAuthStore.getState().user;
-
-      switch (loggedInUser?.role) {
-        case 'super_admin': navigate('/superadmin'); break;
-        case 'org_owner': navigate('/organization/dashboard'); break;
-        case 'restaurant_admin': navigate('/restaurant/dashboard'); break;
-        case 'staff': navigate('/my-tasks'); break;
-        default: navigate('/dashboard'); break;
+      if (result === true) {
+        handleLoginRedirect();
+      } else if (result === 'PENDING_APPROVAL') {
+        setIsWaitingForApproval(true);
+      } else {
+        toast({
+          title: 'Login Failed',
+          description: 'Invalid email or password.',
+          variant: 'destructive',
+        });
       }
-    } else {
+    } catch (error: any) {
       toast({
         title: 'Login Failed',
-        description: 'Invalid email or password.',
+        description: error.message || 'Invalid email or password.',
         variant: 'destructive',
       });
     }
@@ -164,6 +216,12 @@ export default function Login() {
         </div>
       </div>
 
+      {/* Waiting For Approval Modal */}
+      <WaitingForApprovalModal
+        open={isWaitingForApproval}
+        deviceInfo={getDeviceInfo()}
+        onCancel={handleCancelWaiting}
+      />
     </div>
   );
 }

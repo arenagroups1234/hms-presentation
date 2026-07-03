@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { cn } from "@/lib/utils";
 import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable, Column } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -18,6 +19,8 @@ export default function Vendors() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const { toast } = useToast();
+
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const [formData, setFormData] = useState({
     name: '',
@@ -128,6 +131,7 @@ export default function Vendors() {
       rating: 5,
       status: 'active'
     });
+    setFormErrors({});
     setIsModalOpen(true);
   };
 
@@ -143,6 +147,7 @@ export default function Vendors() {
       rating: vendor.rating || 5,
       status: vendor.status || 'active'
     });
+    setFormErrors({});
     setIsModalOpen(true);
   };
 
@@ -159,6 +164,36 @@ export default function Vendors() {
   };
 
   const handleSubmit = async () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formData.name || !formData.name.trim()) {
+      newErrors.name = 'Company Name is required';
+    } else if (formData.name.trim().length < 2) {
+      newErrors.name = 'Company Name must be at least 2 characters';
+    }
+
+    if (formData.contactPerson && formData.contactPerson.trim().length < 2) {
+      newErrors.contactPerson = 'Contact Person must be at least 2 characters';
+    }
+
+    if (!formData.phone || !formData.phone.trim()) {
+      newErrors.phone = 'Phone number is required';
+    } else if (!/^\d{10}$/.test(formData.phone)) {
+      newErrors.phone = 'Phone number must be exactly 10 digits';
+    }
+
+    if (formData.email && formData.email.trim() && !/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formData.email)) {
+      newErrors.email = 'Invalid email address';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFormErrors(newErrors);
+      const firstError = Object.values(newErrors)[0];
+      toast({ title: 'Validation Error', description: firstError, variant: 'destructive' });
+      return;
+    }
+
+    setFormErrors({});
     try {
       if (selectedVendor?.id) {
         await updateVendor(selectedVendor.id, formData);
@@ -208,8 +243,14 @@ export default function Vendors() {
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Company Name</Label>
-              <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="Vendor name" />
+              <Label>Company Name *</Label>
+              <Input 
+                value={formData.name} 
+                onChange={e => setFormData({...formData, name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20)})} 
+                maxLength={20}
+                placeholder="Vendor name" 
+                className={cn(formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "")}
+              />
             </div>
             <div className="space-y-2">
               <Label>Category</Label>
@@ -219,16 +260,34 @@ export default function Vendors() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Contact Person</Label>
-              <Input value={formData.contactPerson} onChange={e => setFormData({...formData, contactPerson: e.target.value})} placeholder="Contact name" />
+              <Input 
+                value={formData.contactPerson} 
+                onChange={e => setFormData({...formData, contactPerson: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20)})} 
+                maxLength={20}
+                placeholder="Contact name" 
+                className={cn(formErrors.contactPerson ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "")}
+              />
             </div>
             <div className="space-y-2">
-              <Label>Phone</Label>
-              <Input value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} placeholder="+91 9876543210" />
+              <Label>Phone *</Label>
+              <Input 
+                value={formData.phone} 
+                onChange={e => setFormData({...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 10)})} 
+                maxLength={10}
+                placeholder="9876543210" 
+                className={cn(formErrors.phone ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "")}
+              />
             </div>
           </div>
           <div className="space-y-2">
             <Label>Email</Label>
-            <Input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} placeholder="vendor@email.com" />
+            <Input 
+              type="email" 
+              value={formData.email} 
+              onChange={e => setFormData({...formData, email: e.target.value})} 
+              placeholder="vendor@email.com" 
+              className={cn(formErrors.email ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "")}
+            />
           </div>
           <div className="space-y-2">
             <Label>Address</Label>

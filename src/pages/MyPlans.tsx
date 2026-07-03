@@ -7,14 +7,32 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
-import { getActiveSubscription, getSubscriptionHistory, getSubscriptionPlans } from '@/services/subscriptionService';
+import { getActiveSubscription, getSubscriptionHistory, getSubscriptionPlans, purchaseSubscription } from '@/services/subscriptionService';
 import { SubscriptionHistory } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { ModalForm } from '@/components/common/ModalForm';
 import { cn, exportToCSV } from '@/lib/utils';
+import { useAuthStore } from '@/stores/authStore';
+
+
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if ((window as any).Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
 
 const MyPlans = () => {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
   const [activeSub, setActiveSub] = useState<any>(null);
   const [history, setHistory] = useState<SubscriptionHistory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,20 +121,64 @@ const MyPlans = () => {
       toast({ title: 'Please select a plan', variant: 'destructive' });
       return;
     }
-    setIsUpgrading(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
     const newPlan = availablePlans.find(p => p.id === selectedPlanId);
-    
-    if (newPlan) {
-      setActiveSub({
-        ...activeSub,
-        plan: newPlan,
+    if (!newPlan) return;
+
+    setIsUpgrading(true);
+
+    const loaded = await loadRazorpayScript();
+    if (!loaded) {
+      toast({
+        title: 'Payment Gateway Error',
+        description: 'Failed to load Razorpay SDK. Please check your internet connection.',
+        variant: 'destructive'
       });
-      toast({ title: 'Plan Upgraded', description: `Successfully upgraded to ${newPlan.name} plan.` });
+      setIsUpgrading(false);
+      return;
     }
-    setIsUpgrading(false);
-    setIsUpgradeModalOpen(false);
+
+    const options = {
+      key: 'rzp_test_mockKey12345', // Razorpay Test Mode Key
+      amount: Math.round(Number(newPlan.price) * 100), // amount in paise
+      currency: 'INR',
+      name: 'HotelMind Solutions',
+      description: `Upgrade to ${newPlan.name}`,
+      prefill: {
+        name: user?.name || '',
+        email: user?.email || '',
+        contact: user?.mobile || ''
+      },
+      theme: {
+        color: '#383f93',
+      },
+      handler: async function (response: any) {
+        try {
+          const updatedSub = await purchaseSubscription(newPlan);
+          setActiveSub(updatedSub);
+          
+          const hist = await getSubscriptionHistory();
+          setHistory(hist);
+
+          toast({
+            title: 'Payment Successful',
+            description: `Payment ID: ${response.razorpay_payment_id}. Upgraded to ${newPlan.name} plan.`,
+          });
+        } catch (error) {
+          toast({ title: 'Activation Failed', description: 'Failed to activate plan after payment.', variant: 'destructive' });
+        } finally {
+          setIsUpgrading(false);
+          setIsUpgradeModalOpen(false);
+        }
+      },
+      modal: {
+        ondismiss: function () {
+          setIsUpgrading(false);
+        }
+      }
+    };
+
+    const rzp = new (window as any).Razorpay(options);
+    rzp.open();
   };
 
   const handleExport = () => {
@@ -271,29 +333,41 @@ const MyPlans = () => {
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <div>
               <CardTitle className="text-2xl font-bold text-slate-800">
-                {activeSub?.plan?.name} Plan
+                {activeSub?.plan?.name !== 'N/A' ? `${activeSub?.plan?.name} Plan` : 'No Active Plan'}
               </CardTitle>
               <CardDescription>Enterprise Grade Hospitality Suite</CardDescription>
             </div>
-            <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 py-1 px-3">
-              <Zap className="w-3 h-3 mr-1 fill-emerald-500" /> ACTIVE
-            </Badge>
+            {activeSub?.status === 'active' ? (
+              <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 py-1 px-3">
+                <Zap className="w-3 h-3 mr-1 fill-emerald-500" /> ACTIVE
+              </Badge>
+            ) : (
+              <Badge variant="destructive" className="py-1 px-3 uppercase tracking-wider font-bold">
+                Inactive
+              </Badge>
+            )}
           </CardHeader>
           <CardContent className="space-y-6 pt-4">
             <div className="flex items-end gap-2">
-              <span className="text-4xl font-bold text-slate-900">₹{activeSub?.plan?.price}</span>
-              <span className="text-slate-500 mb-1">/ {activeSub?.plan?.billingCycle || 'monthly'}</span>
+              <span className="text-4xl font-bold text-slate-900">
+                {activeSub?.plan?.name !== 'N/A' ? `₹${activeSub?.plan?.price}` : 'Service Suspended'}
+              </span>
+              {activeSub?.plan?.name !== 'N/A' && (
+                <span className="text-slate-500 mb-1">/ {activeSub?.plan?.billingCycle || 'monthly'}</span>
+              )}
             </div>
 
             <div className="space-y-2">
               <div className="flex justify-between text-sm font-medium">
                 <span className="text-slate-600">Plan Validity</span>
-                <span className="text-blue-600">{activeSub?.daysRemaining} Days Left</span>
+                <span className={activeSub?.status === 'active' ? 'text-blue-600 font-bold' : 'text-rose-500 font-bold'}>
+                  {activeSub?.status === 'active' ? `${activeSub?.daysRemaining} Days Left` : 'Expired / Not Purchased'}
+                </span>
               </div>
-              <Progress value={((activeSub?.daysRemaining || 0) / 365) * 100} className="h-2 bg-slate-100" />
+              <Progress value={activeSub?.status === 'active' ? ((activeSub?.daysRemaining || 0) / 365) * 100 : 0} className="h-2 bg-slate-100" />
               <div className="flex justify-between text-xs text-slate-400">
-                <span>Started: {activeSub?.startDate}</span>
-                <span>Expires: {activeSub?.expiryDate}</span>
+                <span>Started: {activeSub?.startDate || 'N/A'}</span>
+                <span>Expires: {activeSub?.expiryDate || 'N/A'}</span>
               </div>
             </div>
 
@@ -326,26 +400,16 @@ const MyPlans = () => {
           </CardHeader>
           <CardContent>
             <ul className="space-y-3">
-              {activeSub?.plan?.features?.map((feature: string, idx: number) => (
+              {activeSub?.plan?.features?.map((feature: any, idx: number) => (
                 <li key={idx} className="flex items-start gap-3 text-sm text-slate-600">
                   <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                  {feature}
+                  {feature?.name || feature?.feature_code || feature}
                 </li>
               ))}
             </ul>
             <Button 
-              className="w-full mt-8 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg shadow-blue-200"
-              onClick={() => {
-                const planName = activeSub?.plan?.name || 'Current Plan';
-                const planPrice = activeSub?.plan?.price ? `₹${activeSub.plan.price}` : '';
-                navigate('/support-center', {
-                  state: {
-                    subject: 'Plan Upgrade Request',
-                    priority: 'high',
-                    message: `Hello,\n\nI would like to upgrade my current subscription plan.\n\nCurrent Plan: ${planName}${planPrice ? ` (${planPrice}/month)` : ''}\n\nPlease contact me to discuss the available upgrade options and pricing. I am interested in exploring higher-tier plans that better suit my hotel's growing needs.\n\nKindly reach out at the earliest convenience.\n\nThank you.`,
-                  }
-                });
-              }}
+              className="w-full mt-8 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg shadow-blue-200 font-bold"
+              onClick={() => setIsUpgradeModalOpen(true)}
             >
               Upgrade Plan
             </Button>
@@ -389,10 +453,10 @@ const MyPlans = () => {
                 <span className="font-black text-blue-600">₹{plan.price?.toLocaleString() || plan.price} / {plan.billingCycle || 'mo'}</span>
               </div>
               <ul className="grid grid-cols-2 gap-2 text-sm text-slate-600 mt-3">
-                {plan.features?.slice(0, 4).map((f: string, i: number) => (
+                {plan.features?.slice(0, 4).map((f: any, i: number) => (
                   <li key={i} className="flex items-center gap-1.5 text-xs">
                     <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                    {f}
+                    {f?.name || f?.feature_code || f}
                   </li>
                 ))}
               </ul>
