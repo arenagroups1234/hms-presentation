@@ -66,6 +66,8 @@ export default function StaffPage() {
   const [deptFilter, setDeptFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
   const [formData, setFormData] = useState<Partial<Staff>>({
     name: '',
     email: '',
@@ -122,6 +124,7 @@ export default function StaffPage() {
 
   const handleAdd = () => {
     setSelectedStaff(null);
+    setFormErrors({});
     setFormData({
       name: '',
       email: '',
@@ -139,6 +142,7 @@ export default function StaffPage() {
 
   const handleEdit = (s: Staff) => {
     setSelectedStaff(s);
+    setFormErrors({});
     setFormData(s);
     setIsModalOpen(true);
   };
@@ -281,6 +285,34 @@ export default function StaffPage() {
   };
 
   const handleSubmit = async () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formData.name || !formData.name.trim()) {
+      newErrors.name = 'Full Legal Name is required';
+    } else if (formData.name.trim().length < 2) {
+      newErrors.name = 'Name must be at least 2 characters';
+    }
+
+    if (!formData.email || !formData.email.trim()) {
+      newErrors.email = 'Secure Email is required';
+    } else if (!/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formData.email)) {
+      newErrors.email = 'Invalid email address';
+    }
+
+    if (!formData.phone || !formData.phone.trim()) {
+      newErrors.phone = 'Phone number is required';
+    } else if (!/^\d{10}$/.test(formData.phone)) {
+      newErrors.phone = 'Phone number must be exactly 10 digits';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFormErrors(newErrors);
+      const firstError = Object.values(newErrors)[0];
+      toast({ title: 'Validation Error', description: firstError, variant: 'destructive' });
+      return;
+    }
+
+    setFormErrors({});
     try {
       if (selectedStaff?.id) {
         await updateStaff(selectedStaff.id, formData);
@@ -541,7 +573,13 @@ export default function StaffPage() {
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Legal Name *</Label>
-                <Input value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="As per official documents" className="h-12 rounded-xl bg-muted/30 border-slate-100" />
+                <Input 
+                  value={formData.name} 
+                  onChange={e => setFormData({...formData, name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20)})} 
+                  maxLength={20}
+                  placeholder="As per official documents" 
+                  className={cn("h-12 rounded-xl bg-muted/30", formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")} 
+                />
               </div>
               <div className="space-y-2">
                 <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Avatar Vector URL</Label>
@@ -553,14 +591,25 @@ export default function StaffPage() {
                 <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Secure Email *</Label>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="h-12 pl-11 rounded-xl bg-muted/30 border-slate-100" />
+                  <Input 
+                    type="email" 
+                    value={formData.email} 
+                    onChange={e => setFormData({...formData, email: e.target.value})} 
+                    className={cn("h-12 pl-11 rounded-xl bg-muted/30", formErrors.email ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")} 
+                  />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-1">Communication Line</Label>
                 <div className="relative">
                   <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="h-12 pl-11 rounded-xl bg-muted/30 border-slate-100" />
+                  <Input 
+                    value={formData.phone} 
+                    onChange={e => setFormData({...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 10)})} 
+                    maxLength={10}
+                    placeholder="9876543210"
+                    className={cn("h-12 pl-11 rounded-xl bg-muted/30", formErrors.phone ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")} 
+                  />
                 </div>
               </div>
               <div className="space-y-2">

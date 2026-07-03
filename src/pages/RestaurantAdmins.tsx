@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { cn } from "@/lib/utils";
 import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable, Column } from '@/components/common/DataTable';
 import { ModalForm } from '@/components/common/ModalForm';
@@ -48,6 +49,8 @@ export default function RestaurantAdmins() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingStaff, setEditingStaff] = useState<any | null>(null);
   const { toast } = useToast();
+
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const [formState, setFormState] = useState({
     name: '',
@@ -176,6 +179,7 @@ export default function RestaurantAdmins() {
 
   const handleAdd = () => {
     setEditingStaff(null);
+    setFormErrors({});
     setFormState({ 
         name: '', email: '', mobile: '', password: '', 
         restaurantId: '', address: '', 
@@ -189,6 +193,7 @@ export default function RestaurantAdmins() {
     const assignment = assignments.find(a => a.staff === admin.id || (a.staff && a.staff.id === admin.id));
     const rId = assignment?.restaurant?.id || assignment?.restaurant || '';
     setEditingStaff(admin);
+    setFormErrors({});
     setFormState({
       name: admin.user?.name || admin.name || '',
       email: admin.user?.email || admin.email || '',
@@ -214,12 +219,39 @@ export default function RestaurantAdmins() {
   };
 
   const handleSubmit = async () => {
-    try {
-      if (!formState.email || !formState.name || (!editingStaff && !formState.restaurantId)) {
-        toast({ title: 'Missing Info', description: 'Please complete required fields (*)', variant: 'destructive' });
-        return;
-      }
+    const newErrors: Record<string, string> = {};
 
+    if (!formState.name) {
+      newErrors.name = 'Full Name is required';
+    } else if (formState.name.trim().length < 2) {
+      newErrors.name = 'Name must be at least 2 characters';
+    }
+
+    if (!formState.email) {
+      newErrors.email = 'Email is required';
+    } else if (!/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formState.email)) {
+      newErrors.email = 'Invalid email address';
+    }
+
+    if (!formState.mobile) {
+      newErrors.mobile = 'Mobile number is required';
+    } else if (!/^\d{10}$/.test(formState.mobile)) {
+      newErrors.mobile = 'Mobile number must be exactly 10 digits';
+    }
+
+    if (!editingStaff && !formState.restaurantId) {
+      newErrors.restaurantId = 'Restaurant assignment is required';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFormErrors(newErrors);
+      const firstError = Object.values(newErrors)[0];
+      toast({ title: 'Validation Error', description: firstError, variant: 'destructive' });
+      return;
+    }
+
+    setFormErrors({});
+    try {
       setIsSubmitting(true);
 
       if (editingStaff) {
@@ -296,20 +328,38 @@ export default function RestaurantAdmins() {
                   <span className="flex items-center justify-center h-8 w-8 rounded-xl bg-pink-50 text-pink-600 font-black text-xs">01</span>
                   <h3 className="font-black text-foreground dark:text-slate-100 text-sm uppercase tracking-tight">Account Credentials</h3>
                </div>
-               <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Full Name *</Label>
-                    <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-slate-200" placeholder="e.g. Rahul Dravid" />
+                    <Input 
+                      value={formState.name} 
+                      onChange={(e) => setFormState({...formState, name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20)})} 
+                      maxLength={20}
+                      className={cn("h-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-200", formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200")} 
+                      placeholder="e.g. Rahul Dravid" 
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Login Email *</Label>
-                    <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-slate-200" placeholder="rahul.resto@example.com" />
+                    <Input 
+                      type="email" 
+                      value={formState.email} 
+                      onChange={(e) => setFormState({...formState, email: e.target.value})} 
+                      className={cn("h-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-200", formErrors.email ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200")} 
+                      placeholder="rahul.resto@example.com" 
+                    />
                   </div>
                </div>
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Mobile Number *</Label>
-                    <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-200 dark:placeholder:text-slate-200" placeholder="9988776655" />
+                    <Input 
+                      value={formState.mobile} 
+                      onChange={(e) => setFormState({...formState, mobile: e.target.value.replace(/\D/g, '').slice(0, 10)})} 
+                      maxLength={10}
+                      className={cn("h-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-200", formErrors.mobile ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200")} 
+                      placeholder="9988776655" 
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
@@ -448,17 +498,35 @@ export default function RestaurantAdmins() {
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Full Name *</Label>
-                  <Input value={formState.name} onChange={(e) => setFormState({...formState, name: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="e.g. Rahul Dravid" />
+                  <Input 
+                    value={formState.name} 
+                    onChange={(e) => setFormState({...formState, name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20)})} 
+                    maxLength={20}
+                    className={cn("h-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-200", formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")} 
+                    placeholder="e.g. Rahul Dravid" 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Login Email *</Label>
-                  <Input type="email" value={formState.email} onChange={(e) => setFormState({...formState, email: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="rahul.resto@example.com" />
+                  <Input 
+                    type="email" 
+                    value={formState.email} 
+                    onChange={(e) => setFormState({...formState, email: e.target.value})} 
+                    className={cn("h-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-200", formErrors.email ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")} 
+                    placeholder="rahul.resto@example.com" 
+                  />
                 </div>
              </div>
              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Mobile Number *</Label>
-                  <Input value={formState.mobile} onChange={(e) => setFormState({...formState, mobile: e.target.value})} className="h-12 rounded-xl bg-muted/50 border-slate-100 dark:placeholder:text-slate-200" placeholder="9988776655" />
+                  <Input 
+                    value={formState.mobile} 
+                    onChange={(e) => setFormState({...formState, mobile: e.target.value.replace(/\D/g, '').slice(0, 10)})} 
+                    maxLength={10}
+                    className={cn("h-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-200", formErrors.mobile ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")} 
+                    placeholder="9988776655" 
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>

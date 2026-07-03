@@ -45,7 +45,8 @@ import {
   FileText,
   Shield,
   Gem,
-  X
+  X,
+  Check
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -552,14 +553,27 @@ export default function Hotels() {
   };
 
   const handleSuspend = async (id: string) => {
-    if (!window.confirm('Are you sure you want to suspend this property?')) return;
+    const hotel = hotels.find(h => h.id === id);
+    if (!hotel) return;
+    const isCurrentlyActive = hotel.status === 'active';
+    const newStatus = isCurrentlyActive ? 'inactive' : 'active';
+    const actionText = isCurrentlyActive ? 'suspend' : 'activate';
+
+    if (!window.confirm(`Are you sure you want to ${actionText} this property?`)) return;
     try {
-      await apiClient.patch(`/core/hotels/${id}/`, { status: 'inactive' });
-      toast({ title: "Property Suspended", description: "Hotel account suspended successfully." });
+      await apiClient.patch(`/core/hotels/${id}/`, { status: newStatus });
+      toast({
+        title: isCurrentlyActive ? "Property Suspended" : "Property Activated",
+        description: `Hotel account ${isCurrentlyActive ? 'suspended' : 'activated'} successfully.`
+      });
       await fetchHotelsData();
     } catch (err: any) {
       console.error(err);
-      toast({ title: "Failed to suspend property", description: err.response?.data?.detail || "An error occurred.", variant: "destructive" });
+      toast({
+        title: `Failed to ${actionText} property`,
+        description: err.response?.data?.detail || "An error occurred.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -612,6 +626,14 @@ export default function Hotels() {
         variant: "destructive"
       });
       return;
+    }
+
+    if (formState.name && formState.name.trim().length < 2) {
+      newErrors.name = "Hotel Name must be at least 2 characters.";
+    }
+
+    if (formState.adminName && formState.adminName.trim().length < 2) {
+      newErrors.adminName = "Owner Name must be at least 2 characters.";
     }
 
     if (formState.email && !/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formState.email)) {
@@ -998,25 +1020,7 @@ export default function Hotels() {
             {viewField('DRA Certificate', fileView(selectedHotel.draCertUrl, 'DRA Certificate'))}
             {viewField('UDYAM AADHAR', fileView(selectedHotel.udyamAadharUrl, 'UDYAM AADHAR'))}
 
-            {/* Associated details row */}
-            <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-6">
-              <div className="grid grid-cols-12 gap-4 items-start">
-                <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-350 text-sm text-left md:text-right md:pr-4 pt-1">
-                  Associated Banks List
-                </label>
-                <div className="col-span-12 md:col-span-9 text-xs font-semibold text-slate-400 py-6 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/40 dark:bg-slate-900 text-center">
-                  No bank associated
-                </div>
-              </div>
-              <div className="grid grid-cols-12 gap-4 items-start">
-                <label className="col-span-12 md:col-span-3 font-semibold text-slate-700 dark:text-slate-350 text-sm text-left md:text-right md:pr-4 pt-1">
-                  Associated Agencies List
-                </label>
-                <div className="col-span-12 md:col-span-9 text-xs font-semibold text-slate-400 py-6 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/40 dark:bg-slate-900 text-center">
-                  No agency associated
-                </div>
-              </div>
-            </div>
+
 
             {/* Bottom Actions Row matching form layout */}
             <div className="grid grid-cols-12 gap-4 pt-6 border-t border-slate-100 dark:border-slate-800">
@@ -1096,7 +1100,8 @@ export default function Hotels() {
             {field('Hotel Name',
               <Input 
                 value={formState.name} 
-                onChange={(e) => handleChange('name', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
+                onChange={(e) => handleChange('name', e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20))} 
+                maxLength={20}
                 className={inputCls}
               />, true, 'name'
             )}
@@ -1104,7 +1109,8 @@ export default function Hotels() {
             {field('Owner Name',
               <Input 
                 value={formState.adminName} 
-                onChange={(e) => handleChange('adminName', e.target.value.replace(/[^a-zA-Z\s]/g, ''))} 
+                onChange={(e) => handleChange('adminName', e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20))} 
+                maxLength={20}
                 className={inputCls}
               />, true, 'adminName'
             )}
@@ -1122,6 +1128,7 @@ export default function Hotels() {
               <Input 
                 value={formState.phone_number} 
                 onChange={(e) => handleChange('phone_number', e.target.value.replace(/\D/g, '').slice(0, 10))} 
+                maxLength={10}
                 className={inputCls}
               />, true, 'phone_number'
             )}
@@ -1472,7 +1479,7 @@ export default function Hotels() {
                           title={hotel.status === 'active' ? "Suspend Property" : "Activate Property"} 
                           onClick={() => handleSuspend(hotel.id)}
                         >
-                          <X className="h-3.5 w-3.5" />
+                          {hotel.status === 'active' ? <X className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
                         </Button>
                       </div>
                     </td>

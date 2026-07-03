@@ -1,16 +1,11 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ModalForm } from '@/components/common/ModalForm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+
 import {
   Select,
   SelectContent,
@@ -26,7 +21,7 @@ import {
   Plus,
   Eye,
   RefreshCw,
-  Search, Smartphone, X,
+  Search, Smartphone, X, Check,
   MapPin,
   Mail,
   Phone,
@@ -70,86 +65,42 @@ export default function HotelAdmins() {
     }
   }, [searchParams]);
 
-  const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false);
-  // ... rest of the component state ...
-  const [selectedAdminForPermission, setSelectedAdminForPermission] = useState<any | null>(null);
-  const [deviceRequests, setDeviceRequests] = useState<Record<string, any[]>>({
-    '129706': [
-      { id: 'dev-1', deviceName: 'Chrome - Windows 11', ipAddress: '192.168.1.52', status: 'Approved', timestamp: '2026-06-17 10:30 AM' },
-      { id: 'dev-2', deviceName: 'Safari - iPhone 15', ipAddress: '103.45.12.8', status: 'Pending', timestamp: '2026-06-17 08:45 PM' }
-    ],
-    '129705': [
-      { id: 'dev-3', deviceName: 'Firefox - Ubuntu', ipAddress: '192.168.1.77', status: 'Approved', timestamp: '2026-06-17 11:15 AM' },
-      { id: 'dev-4', deviceName: 'Chrome - Android', ipAddress: '103.45.12.19', status: 'Pending', timestamp: '2026-06-17 09:02 PM' }
-    ],
-    '129704': [
-      { id: 'dev-5', deviceName: 'Chrome - macOS', ipAddress: '192.168.1.91', status: 'Approved', timestamp: '2026-06-17 12:00 PM' }
-    ]
-  });
+  const [deviceRequests, setDeviceRequests] = useState<Record<string, boolean>>({});
+  const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
-  const handleOpenLoginPermission = (admin: any) => {
-    setSelectedAdminForPermission(admin);
-    setIsPermissionModalOpen(true);
-  };
+  // Fetch pending device requests from backend every 5 seconds
+  const fetchPendingDeviceRequests = useCallback(async () => {
+    try {
+      const res = await apiClient.get('/accounts/pending-device-requests/');
+      const pendingList: Array<{ user_id: string }> = res.data || [];
+      const pendingMap: Record<string, boolean> = {};
+      pendingList.forEach((item) => { pendingMap[item.user_id] = true; });
+      setDeviceRequests(pendingMap);
+    } catch {
+      // silently ignore
+    }
+  }, []);
 
-  const handleApproveDevice = (userId: string, requestId: string) => {
-    setDeviceRequests(prev => {
-      const userDevices = prev[userId] || [];
-      // Revoke any currently approved device to satisfy "one active login limit"
-      const updatedDevices = userDevices.map(d => {
-        if (d.status === 'Approved') {
-          return { ...d, status: 'Revoked' };
-        }
-        if (d.id === requestId) {
-          return { ...d, status: 'Approved' };
-        }
-        return d;
+  useEffect(() => {
+    fetchPendingDeviceRequests();
+    pollingRef.current = setInterval(fetchPendingDeviceRequests, 5000);
+    return () => { if (pollingRef.current) clearInterval(pollingRef.current); };
+  }, [fetchPendingDeviceRequests]);
+
+  const handleDirectApproveDevice = async (admin: any) => {
+    try {
+      await apiClient.post('/accounts/superadmin-approve-device/', { user_id: admin.id });
+      toast({
+        title: 'Device Login Authorized',
+        description: `Login approved for "${admin.name}". New device session is now active.`,
       });
-      return { ...prev, [userId]: updatedDevices };
-    });
-
-    // Also toggle the wifiStatus and hasDevice flags in user list for simulation
-    setStaff(prev => prev.map(s => s.id === userId ? { ...s, hasDevice: true, wifiStatus: 'green' } : s));
-
-    toast({
-      title: 'Device Approved',
-      description: 'Login request accepted. Simulataneous active login limit enforced by revoking other sessions.',
-    });
+      setDeviceRequests(prev => { const u = { ...prev }; delete u[admin.id]; return u; });
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.response?.data?.error || 'Failed to approve device', variant: 'destructive' });
+    }
   };
 
-  const handleRejectDevice = (userId: string, requestId: string) => {
-    setDeviceRequests(prev => {
-      const userDevices = prev[userId] || [];
-      const updatedDevices = userDevices.filter(d => d.id !== requestId);
-      return { ...prev, [userId]: updatedDevices };
-    });
-    toast({
-      title: 'Device Rejected',
-      description: 'The login request has been declined.',
-      variant: 'destructive',
-    });
-  };
-
-  const handleRevokeDevice = (userId: string, requestId: string) => {
-    setDeviceRequests(prev => {
-      const userDevices = prev[userId] || [];
-      const updatedDevices = userDevices.map(d => {
-        if (d.id === requestId) {
-          return { ...d, status: 'Revoked' };
-        }
-        return d;
-      });
-      return { ...prev, [userId]: updatedDevices };
-    });
-
-    // Toggle user flags
-    setStaff(prev => prev.map(s => s.id === userId ? { ...s, hasDevice: false, wifiStatus: 'red' } : s));
-
-    toast({
-      title: 'Device Access Revoked',
-      description: 'This device is no longer authorized to log in.',
-    });
-  };
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const [formState, setFormState] = useState({
     name: '',
@@ -183,7 +134,7 @@ export default function HotelAdmins() {
       }));
 
       const mappedAdmins = adminsData.map((a: any) => ({
-        id: a.id,
+        id: String(a.id).toLowerCase(),
         name: a.name,
         email: a.email,
         mobile: a.mobile || '',
@@ -349,6 +300,7 @@ export default function HotelAdmins() {
 
   const handleAdd = () => {
     setEditingStaff(null);
+    setFormErrors({});
     setFormState({
       name: '', email: '', mobile: '', password: '',
       hotelId: '', role: 'Admin', city: '', state: '',
@@ -360,6 +312,7 @@ export default function HotelAdmins() {
 
   const handleEdit = (admin: any) => {
     setEditingStaff(admin);
+    setFormErrors({});
     setFormState({
       name: admin.name || '',
       email: admin.email || '',
@@ -432,11 +385,34 @@ export default function HotelAdmins() {
   };
 
   const handleSubmit = async () => {
-    if (!formState.email || !formState.name) {
-      toast({ title: 'Missing Info', description: 'Please complete required fields.', variant: 'destructive' });
+    const newErrors: Record<string, string> = {};
+
+    if (!formState.name) {
+      newErrors.name = 'Full Name is required';
+    } else if (formState.name.trim().length < 2) {
+      newErrors.name = 'Name must be at least 2 characters';
+    }
+
+    if (!formState.email) {
+      newErrors.email = 'Email is required';
+    } else if (!/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formState.email)) {
+      newErrors.email = 'Invalid email address';
+    }
+
+    if (!formState.mobile) {
+      newErrors.mobile = 'Mobile number is required';
+    } else if (!/^\d{10}$/.test(formState.mobile)) {
+      newErrors.mobile = 'Mobile number must be exactly 10 digits';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFormErrors(newErrors);
+      const firstError = Object.values(newErrors)[0];
+      toast({ title: 'Validation Error', description: firstError, variant: 'destructive' });
       return;
     }
 
+    setFormErrors({});
     setIsSubmitting(true);
     try {
       const payload: any = {
@@ -503,17 +479,35 @@ export default function HotelAdmins() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name</Label>
-              <Input value={formState.name} onChange={(e) => setFormState({ ...formState, name: e.target.value })} placeholder="e.g. John Doe" className="bg-white border-slate-200 h-11 rounded-xl" />
+              <Input 
+                value={formState.name} 
+                onChange={(e) => setFormState({ ...formState, name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20) })} 
+                maxLength={20}
+                placeholder="e.g. John Doe" 
+                className={cn("bg-white h-11 rounded-xl", formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200")} 
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Email Address</Label>
-              <Input type="email" value={formState.email} onChange={(e) => setFormState({ ...formState, email: e.target.value })} placeholder="user@hotel.com" className="bg-white border-slate-200 h-11 rounded-xl" />
+              <Input 
+                type="email" 
+                value={formState.email} 
+                onChange={(e) => setFormState({ ...formState, email: e.target.value })} 
+                placeholder="user@hotel.com" 
+                className={cn("bg-white h-11 rounded-xl", formErrors.email ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200")} 
+              />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number</Label>
-              <Input value={formState.mobile} onChange={(e) => setFormState({ ...formState, mobile: e.target.value })} placeholder="9876543210" className="bg-white border-slate-200 h-11 rounded-xl" />
+              <Input 
+                value={formState.mobile} 
+                onChange={(e) => setFormState({ ...formState, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })} 
+                maxLength={10}
+                placeholder="9876543210" 
+                className={cn("bg-white h-11 rounded-xl", formErrors.mobile ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-200")} 
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
@@ -727,16 +721,18 @@ export default function HotelAdmins() {
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </Button>
-                            {/* Login Permissions icon button */}
-                            <Button
-                              variant="default"
-                              size="icon"
-                              className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm"
-                              onClick={() => handleOpenLoginPermission(admin)}
-                              title="Login Permissions"
-                            >
-                              <Smartphone className="h-3.5 w-3.5" />
-                            </Button>
+                            {/* Direct Device Authorization button - visible only when there is a pending login request */}
+                            {deviceRequests[admin.id] && (
+                              <Button
+                                variant="default"
+                                size="icon"
+                                className="h-7 w-7 rounded-sm bg-amber-500 hover:bg-amber-600 text-white shadow-sm animate-pulse"
+                                onClick={() => handleDirectApproveDevice(admin)}
+                                title="Approve Pending Device Login"
+                              >
+                                <Smartphone className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
                             {/* Edit Pencil icon button */}
                             <Button
                               variant="default"
@@ -747,15 +743,18 @@ export default function HotelAdmins() {
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
-                            {/* Delete User icon button */}
+                            {/* Suspend User icon button */}
                             <Button
                               variant="default"
                               size="icon"
-                              className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm"
-                              onClick={() => handleDelete(admin.id)}
-                              title="Delete User Permanently"
+                              className={cn(
+                                "h-7 w-7 rounded-sm text-white shadow-sm transition-all",
+                                admin.status === 'Active' ? "bg-rose-500 hover:bg-rose-600" : "bg-emerald-500 hover:bg-emerald-600"
+                              )}
+                              onClick={() => handleSuspend(admin.id)}
+                              title={admin.status === 'Active' ? "Suspend User" : "Activate User"}
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              {admin.status === 'Active' ? <X className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
                             </Button>
                           </div>
                         </td>
@@ -922,17 +921,35 @@ export default function HotelAdmins() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name</Label>
-              <Input value={formState.name} onChange={(e) => setFormState({ ...formState, name: e.target.value })} placeholder="e.g. John Doe" className="bg-white border-slate-100 h-11 rounded-xl" />
+              <Input 
+                value={formState.name} 
+                onChange={(e) => setFormState({ ...formState, name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20) })} 
+                maxLength={20}
+                placeholder="e.g. John Doe" 
+                className={cn("bg-white h-11 rounded-xl", formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")} 
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Email Address</Label>
-              <Input type="email" value={formState.email} onChange={(e) => setFormState({ ...formState, email: e.target.value })} placeholder="user@hotel.com" className="bg-white border-slate-100 h-11 rounded-xl" />
+              <Input 
+                type="email" 
+                value={formState.email} 
+                onChange={(e) => setFormState({ ...formState, email: e.target.value })} 
+                placeholder="user@hotel.com" 
+                className={cn("bg-white h-11 rounded-xl", formErrors.email ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")} 
+              />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number</Label>
-              <Input value={formState.mobile} onChange={(e) => setFormState({ ...formState, mobile: e.target.value })} placeholder="9876543210" className="bg-white border-slate-100 h-11 rounded-xl" />
+              <Input 
+                value={formState.mobile} 
+                onChange={(e) => setFormState({ ...formState, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })} 
+                maxLength={10}
+                placeholder="9876543210" 
+                className={cn("bg-white h-11 rounded-xl", formErrors.mobile ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")} 
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Password</Label>
@@ -988,160 +1005,7 @@ export default function HotelAdmins() {
         </div>
       </ModalForm>
 
-      {/* Device Login Authorization Dialog */}
-      <Dialog open={isPermissionModalOpen} onOpenChange={setIsPermissionModalOpen}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden bg-white rounded-lg border border-slate-200 shadow-2xl">
-          <DialogHeader className="p-6 pb-2 border-b bg-white flex flex-row items-center justify-between">
-            <DialogTitle className="flex items-center gap-2 text-lg font-black uppercase tracking-tight text-slate-800">
-              <Smartphone className="h-5 w-5 text-slate-700" />
-              <span>Device Login Authorization</span>
-            </DialogTitle>
-          </DialogHeader>
 
-          <div className="p-6 space-y-6 bg-white">
-            {selectedAdminForPermission && (
-              <>
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-white border border-slate-100">
-                  <div className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center font-black text-slate-700 text-sm">
-                    {selectedAdminForPermission.name.charAt(0)}
-                  </div>
-                  <div>
-                    <h4 className="font-black text-slate-800 text-sm uppercase tracking-tight">{selectedAdminForPermission.name}</h4>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{selectedAdminForPermission.email} • ID: {selectedAdminForPermission.id}</p>
-                  </div>
-                </div>
-
-                {/* Policy Banner */}
-                <div className="p-3.5 rounded-lg bg-white border border-amber-200 text-amber-800 text-[10px] font-bold uppercase tracking-widest flex items-start gap-2.5">
-                  <span className="text-base">⚠️</span>
-                  <div>
-                    <span className="font-black">Simultaneous Login Restriction:</span> Only one active device is permitted. Approving a new login request will automatically revoke access for any currently authorized device to prevent concurrent sessions.
-                  </div>
-                </div>
-
-                {/* 1. Active Approved Devices */}
-                <div className="space-y-3">
-                  <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Active Authorized Device</h5>
-                  {(() => {
-                    const devices = deviceRequests[selectedAdminForPermission.id] || [];
-                    const activeDevice = devices.find(d => d.status === 'Approved');
-                    if (!activeDevice) {
-                      return (
-                        <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
-                          No active authorized devices. User is currently logged out.
-                        </div>
-                      );
-                    }
-                    return (
-                      <div className="flex items-center justify-between p-4 rounded-xl border border-emerald-100 bg-white">
-                        <div className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
-                            <Smartphone className="h-4.5 w-4.5" />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-black text-slate-800 text-sm uppercase tracking-tight">{activeDevice.deviceName}</span>
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase tracking-wider">Active</span>
-                            </div>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">IP: {activeDevice.ipAddress} • Approved: {activeDevice.timestamp}</p>
-                          </div>
-                        </div>
-                        <Button
-                          onClick={() => handleRevokeDevice(selectedAdminForPermission.id, activeDevice.id)}
-                          variant="ghost"
-                          className="h-8 px-3 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-rose-100 font-black text-[10px] uppercase tracking-widest"
-                        >
-                          Revoke Access
-                        </Button>
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* 2. Pending Authentication Requests */}
-                <div className="space-y-3">
-                  <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Pending Login Requests</h5>
-                  {(() => {
-                    const devices = deviceRequests[selectedAdminForPermission.id] || [];
-                    const pendingDevices = devices.filter(d => d.status === 'Pending');
-                    if (pendingDevices.length === 0) {
-                      return (
-                        <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
-                          No pending authorization requests.
-                        </div>
-                      );
-                    }
-                    return (
-                      <div className="space-y-2">
-                        {pendingDevices.map(d => (
-                          <div key={d.id} className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-white shadow-xs">
-                            <div className="flex items-center gap-3">
-                              <div className="h-9 w-9 rounded-lg bg-slate-50 flex items-center justify-center text-slate-500">
-                                <Smartphone className="h-4.5 w-4.5" />
-                              </div>
-                              <div>
-                                <span className="font-black text-slate-800 text-sm uppercase tracking-tight">{d.deviceName}</span>
-                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">IP: {d.ipAddress} • Requested: {d.timestamp}</p>
-                              </div>
-                            </div>
-                            <div className="flex gap-2">
-                              <Button
-                                onClick={() => handleApproveDevice(selectedAdminForPermission.id, d.id)}
-                                className="h-8 px-4 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase tracking-widest border-none"
-                              >
-                                Accept
-                              </Button>
-                              <Button
-                                onClick={() => handleRejectDevice(selectedAdminForPermission.id, d.id)}
-                                variant="ghost"
-                                className="h-8 px-3 rounded text-slate-600 hover:text-slate-700 hover:bg-white border border-slate-200 font-black text-[10px] uppercase tracking-widest"
-                              >
-                                Reject
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* 3. History of Deauthorized Devices */}
-                <div className="space-y-3">
-                  <h5 className="text-[10px] font-black uppercase tracking-widest text-slate-300">Authorization History</h5>
-                  {(() => {
-                    const devices = deviceRequests[selectedAdminForPermission.id] || [];
-                    const historyDevices = devices.filter(d => d.status === 'Revoked');
-                    if (historyDevices.length === 0) {
-                      return null;
-                    }
-                    return (
-                      <div className="max-h-[120px] overflow-y-auto space-y-1.5 border rounded-lg p-2.5 bg-white">
-                        {historyDevices.map(d => (
-                          <div key={d.id} className="flex items-center justify-between text-[10px] text-slate-400 py-1 font-bold uppercase tracking-widest">
-                            <span className="font-black text-slate-500">{d.deviceName} ({d.ipAddress})</span>
-                            <span className="text-[9px] uppercase font-black text-slate-300">Revoked / Logged Out</span>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </>
-            )}
-
-            {/* Footer Buttons */}
-            <div className="flex justify-end pt-4 border-t border-slate-100 bg-white">
-              <Button
-                onClick={() => setIsPermissionModalOpen(false)}
-                className="bg-slate-900 hover:bg-black text-white font-black uppercase tracking-widest rounded-xl px-8 py-2 h-11 text-[10px] min-w-[120px] flex items-center justify-center border-none shadow-xl shadow-slate-200"
-              >
-                Close
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

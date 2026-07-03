@@ -42,6 +42,8 @@ export default function UsersManagement() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
 
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
   const [formState, setFormState] = useState<Partial<User>>({
     name: "",
     email: "",
@@ -83,6 +85,7 @@ export default function UsersManagement() {
   }, [filteredUsers, currentPage]);
 
   const handleOpenModal = (user?: User) => {
+    setFormErrors({});
     if (user) {
       setEditingUser(user);
       setFormState({ ...user });
@@ -94,6 +97,34 @@ export default function UsersManagement() {
   };
 
   const handleSubmit = async () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formState.name) {
+      newErrors.name = 'Full Name is required';
+    } else if (formState.name.trim().length < 2) {
+      newErrors.name = 'Name must be at least 2 characters';
+    }
+
+    if (!formState.email) {
+      newErrors.email = 'Email is required';
+    } else if (!/^[\w.+-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/.test(formState.email)) {
+      newErrors.email = 'Invalid email address';
+    }
+
+    if (!formState.mobile) {
+      newErrors.mobile = 'Mobile number is required';
+    } else if (!/^\d{10}$/.test(formState.mobile)) {
+      newErrors.mobile = 'Mobile number must be exactly 10 digits';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFormErrors(newErrors);
+      const firstError = Object.values(newErrors)[0];
+      toast({ title: 'Validation Error', description: firstError, variant: 'destructive' });
+      return;
+    }
+
+    setFormErrors({});
     try {
       setIsSubmitting(true);
       if (editingUser?.id) {
@@ -357,16 +388,18 @@ export default function UsersManagement() {
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Full Name</Label>
               <Input 
                 value={formState.name} 
-                onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                className="h-12 rounded-xl bg-white border-slate-100 font-bold"
+                onChange={(e) => setFormState({ ...formState, name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20) })}
+                maxLength={20}
+                className={cn("h-12 rounded-xl bg-white font-bold", formErrors.name ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")}
               />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Mobile Number</Label>
               <Input 
                 value={formState.mobile} 
-                onChange={(e) => setFormState({ ...formState, mobile: e.target.value })}
-                className="h-12 rounded-xl bg-white border-slate-100 font-bold"
+                onChange={(e) => setFormState({ ...formState, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                maxLength={10}
+                className={cn("h-12 rounded-xl bg-white font-bold", formErrors.mobile ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")}
               />
             </div>
           </div>
@@ -377,7 +410,7 @@ export default function UsersManagement() {
               type="email"
               value={formState.email} 
               onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-              className="h-12 rounded-xl bg-white border-slate-100 font-bold"
+              className={cn("h-12 rounded-xl bg-white font-bold", formErrors.email ? "border-red-500 ring-1 ring-red-500 focus-visible:ring-red-500" : "border-slate-100")}
             />
           </div>
 
