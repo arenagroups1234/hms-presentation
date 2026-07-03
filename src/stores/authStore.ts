@@ -114,8 +114,9 @@ export const useAuthStore = create<AuthState>()(
           const orgId = 'mock-org-1';
           const branchId = 'mock-hotel-1';
 
-          // Intercept device authorization check for hotel_admin
-          if (user.role === 'hotel_admin') {
+          // Super admin bypasses device authorization entirely
+          // Intercept device authorization check only for non-super-admin roles
+          if (user.role !== 'super_admin' && user.role === 'hotel_admin') {
             const reqsStr = localStorage.getItem('hms-device-requests-v2');
             let reqs: Record<string, any[]> = {};
             if (reqsStr) {
@@ -210,8 +211,10 @@ export const useAuthStore = create<AuthState>()(
           const data = await response.json();
           console.log('✅ LOGIN RESPONSE:', data);
 
-          // Check if waiting for approval
-          if (data.status === 'waiting_for_approval') {
+          // Check if waiting for approval — but skip this check for super_admin
+          const responseRole = (data.user?.role || data.role || '').toLowerCase();
+          const isSuperAdmin = responseRole.includes('super');
+          if (data.status === 'waiting_for_approval' && !isSuperAdmin) {
             set({
               pendingToken: data.pending_token,
               pendingEmail: email,
