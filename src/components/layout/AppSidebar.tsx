@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/use-mobile';
 import React, { useState } from 'react';
+import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -43,29 +44,40 @@ export function AppSidebar() {
 
   const navigation = navigationConfig[user.role] || navigationConfig.hotel_admin;
   
-  // Dynamic MID Feature toggle filtering
+  // Subscription & MID Feature filtering
   const isHotelRole = ['hotel_admin', 'manager', 'staff', 'receptionist'].includes(user.role);
-  let filteredNavigation = navigation;
-  if (isHotelRole) {
-    const activeHotelId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
-    let isMidActive = false;
-    if (activeHotelId) {
-      try {
-        const localMidActive = localStorage.getItem('hms-mid-active-hotels');
-        const midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
-        isMidActive = midActiveIds.includes(activeHotelId);
-      } catch (e) {
-        isMidActive = false;
-      }
+  const subStatus = useSubscriptionStatus(isHotelRole);
+  const hasPlan = subStatus === 'active';
+
+  const activeHotelId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
+  let isMidActive = false;
+  if (isHotelRole && activeHotelId) {
+    try {
+      const localMidActive = localStorage.getItem('hms-mid-active-hotels');
+      const midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
+      isMidActive = midActiveIds.includes(activeHotelId);
+    } catch (e) {
+      isMidActive = false;
     }
-    if (!isMidActive) {
+  }
+
+  let filteredNavigation = navigation;
+
+  if (isHotelRole) {
+    if (!hasPlan) {
+      // No subscription: only show My Plans and Support Center
+      const NO_PLAN_HREFS = ['/my-plans', '/support-center'];
       filteredNavigation = navigation.map(group => ({
         ...group,
-        items: group.items.filter(item => {
-          const blockedHrefs = ['/restaurant-orders', '/menu-management', '/table-reservations', '/bookings'];
-          return !blockedHrefs.includes(item.href || '');
-        })
-      })).filter(group => group.title !== 'RESTAURANT MANAGEMENT');
+        items: group.items.filter(item => NO_PLAN_HREFS.includes(item.href || ''))
+      })).filter(group => group.items.length > 0);
+    } else if (!isMidActive) {
+      // Has plan but MID feature OFF: hide restaurant pages
+      const MID_BLOCKED = ['/restaurant-orders', '/menu-management', '/table-reservations', '/bookings'];
+      filteredNavigation = navigation.map(group => ({
+        ...group,
+        items: group.items.filter(item => !MID_BLOCKED.includes(item.href || ''))
+      })).filter(group => group.title !== 'RESTAURANT MANAGEMENT' && group.items.length > 0);
     }
   }
 
