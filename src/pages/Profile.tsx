@@ -126,6 +126,10 @@ export default function Profile() {
       toast({ title: "Error", description: "All fields are required.", variant: "destructive" });
       return;
     }
+    if (!/^[A-Z]/.test(passData.new_password)) {
+      toast({ title: "Validation Error", description: "First letter of new password must be a capitalized alphabet (A-Z).", variant: "destructive" });
+      return;
+    }
     try {
       setLoading(true);
       const payload = {

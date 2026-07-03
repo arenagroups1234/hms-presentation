@@ -28,7 +28,113 @@ const NewGuestPage = () => {
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    
+    if (name === "fullName") {
+      // Only alphabets and spaces, max 25 characters
+      const sanitized = value.replace(/[^a-zA-Z\s]/g, "").slice(0, 25);
+      setFormData(prev => ({ ...prev, fullName: sanitized }));
+    } else if (name === "city") {
+      // Only alphabets and spaces, max 20 characters
+      const sanitized = value.replace(/[^a-zA-Z\s]/g, "").slice(0, 20);
+      setFormData(prev => ({ ...prev, city: sanitized }));
+    } else if (name === "phone") {
+      // Only digits 0-9, max 10 characters
+      const sanitized = value.replace(/[^0-9]/g, "").slice(0, 10);
+      setFormData(prev => ({ ...prev, phone: sanitized }));
+    } else if (name === "identityType") {
+      // Clear identity number when switching card types
+      setFormData(prev => ({ ...prev, identityType: value, identityNumber: "" }));
+    } else if (name === "identityNumber") {
+      const idType = formData.identityType;
+      
+      if (idType === "Passport") {
+        // 1 alphabet followed by 7 digits, max length 8
+        let sanitized = value;
+        if (sanitized.length > 0) {
+          const firstChar = sanitized.charAt(0);
+          if (/[a-zA-Z]/.test(firstChar)) {
+            sanitized = firstChar.toUpperCase() + sanitized.slice(1);
+          } else {
+            sanitized = "";
+          }
+        }
+        if (sanitized.length > 1) {
+          const rest = sanitized.slice(1).replace(/[^0-9]/g, "");
+          sanitized = sanitized.charAt(0) + rest;
+        }
+        sanitized = sanitized.slice(0, 8);
+        setFormData(prev => ({ ...prev, identityNumber: sanitized }));
+        
+      } else if (idType === "Aadhar Card") {
+        // Only 12 digits
+        const sanitized = value.replace(/[^0-9]/g, "").slice(0, 12);
+        setFormData(prev => ({ ...prev, identityNumber: sanitized }));
+        
+      } else if (idType === "Driving License") {
+        // XX-YY-ZZZZ-WWWWWWW (2 letters, 2 numbers, 4 numbers, 7 numbers, max 15 alphanumeric)
+        let raw = value.replace(/[^a-zA-Z0-9]/g, "");
+        let cleanRaw = "";
+        for (let i = 0; i < raw.length && i < 15; i++) {
+          const char = raw.charAt(i);
+          if (i < 2) {
+            if (/[a-zA-Z]/.test(char)) {
+              cleanRaw += char.toUpperCase();
+            } else {
+              break;
+            }
+          } else {
+            if (/[0-9]/.test(char)) {
+              cleanRaw += char;
+            } else {
+              break;
+            }
+          }
+        }
+        
+        let formatted = "";
+        if (cleanRaw.length > 0) {
+          formatted += cleanRaw.slice(0, 2);
+        }
+        if (cleanRaw.length > 2) {
+          formatted += "-" + cleanRaw.slice(2, 4);
+        }
+        if (cleanRaw.length > 4) {
+          formatted += "-" + cleanRaw.slice(4, 8);
+        }
+        if (cleanRaw.length > 8) {
+          formatted += "-" + cleanRaw.slice(8, 15);
+        }
+        setFormData(prev => ({ ...prev, identityNumber: formatted }));
+        
+      } else if (idType === "Voter ID") {
+        // 3 letters followed by 7 digits, max length 10
+        let raw = value.replace(/[^a-zA-Z0-9]/g, "");
+        let cleanRaw = "";
+        for (let i = 0; i < raw.length && i < 10; i++) {
+          const char = raw.charAt(i);
+          if (i < 3) {
+            if (/[a-zA-Z]/.test(char)) {
+              cleanRaw += char.toUpperCase();
+            } else {
+              break;
+            }
+          } else {
+            if (/[0-9]/.test(char)) {
+              cleanRaw += char;
+            } else {
+              break;
+            }
+          }
+        }
+        setFormData(prev => ({ ...prev, identityNumber: cleanRaw }));
+        
+      } else {
+        setFormData(prev => ({ ...prev, [name]: value }));
+      }
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleSave = async () => {
@@ -172,6 +278,7 @@ const NewGuestPage = () => {
                 placeholder="e.g. John Doe"
                 value={formData.fullName}
                 onChange={handleChange}
+                maxLength={25}
                 className={inputClass}
               />
             </div>
@@ -183,8 +290,10 @@ const NewGuestPage = () => {
 
               <input
                 name="city"
+                placeholder="e.g. Mumbai"
                 value={formData.city}
                 onChange={handleChange}
+                maxLength={20}
                 className={inputClass}
               />
             </div>
@@ -198,9 +307,10 @@ const NewGuestPage = () => {
 
               <input
                 name="phone"
-                placeholder="e.g. +1555-0101"
+                placeholder="10-digit phone number"
                 value={formData.phone}
                 onChange={handleChange}
+                maxLength={10}
                 className={inputClass}
               />
             </div>
