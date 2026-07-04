@@ -73,7 +73,7 @@ export function AppSidebar() {
       })).filter(group => group.items.length > 0);
     } else if (!isMidActive) {
       // Has plan but MID feature OFF: hide restaurant pages
-      const MID_BLOCKED = ['/restaurant-orders', '/menu-management', '/table-reservations', '/bookings'];
+      const MID_BLOCKED = ['/restaurant-orders', '/menu-management', '/table-reservations'];
       filteredNavigation = navigation.map(group => ({
         ...group,
         items: group.items.filter(item => !MID_BLOCKED.includes(item.href || ''))

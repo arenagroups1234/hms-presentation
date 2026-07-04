@@ -16,6 +16,7 @@ export interface User {
   organizations?: any;
   organizationId?: string | null;
   bussinessType?: string | null;
+  hotel_details?: any;
 }
 
 // Hotel Types

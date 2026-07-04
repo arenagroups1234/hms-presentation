@@ -23,7 +23,7 @@ interface ProtectedRouteProps {
 const NO_PLAN_ALLOWED = ['/my-plans', '/support-center'];
 
 // Pages that require MID feature to be ON
-const MID_BLOCKED_ROUTES = ['/restaurant-orders', '/menu-management', '/table-reservations', '/bookings'];
+const MID_BLOCKED_ROUTES = ['/restaurant-orders', '/menu-management', '/table-reservations'];
 
 function getMidFeatureActive(hotelId: string | null): boolean {
   if (!hotelId) return false;
@@ -95,7 +95,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   const subLoading = subStatus === 'loading';
 
   // ── MID Feature check ────────────────────────────────────────────────────
-  const isMidActive = isHotelRole ? getMidFeatureActive(activeHotelId) : false;
+  const isMidActive = isHotelRole ? (user?.hotel_details?.mid_feature ?? getMidFeatureActive(activeHotelId)) : false;
 
   // ── Popup modal state ────────────────────────────────────────────────────
   const [showNoPlanModal, setShowNoPlanModal] = useState(false);
