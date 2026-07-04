@@ -292,6 +292,7 @@ export const useAuthStore = create<AuthState>()(
             organizations: data.organization?.name || data.organization || [],
             organizationId: orgId,
             bussinessType: data.organization?.business_type || data.bussiness_type || null,
+            hotel_details: data.user?.hotel_details || data.hotel_details || null,
           };
 
           // Store device ID

@@ -512,7 +512,7 @@ export default function Hotels() {
           policeVerUrl: h.police_verification_url || '',
           draCertUrl: h.dra_cert_url || '',
           udyamAadharUrl: h.udyam_aadhar_url || '',
-          midFeature: midActiveIds.includes(h.id),
+          midFeature: !!h.mid_feature,
           subStatus: latestSub ? latestSub.status : 'Unpaid',
           createdAt: h.created_at || '',
         };
@@ -649,6 +649,11 @@ export default function Hotels() {
         organizations: hotel.name,
         organizationId: hotel.id,
         bussinessType: 'Hotel',
+        hotel_details: adminUser.hotel_details || {
+          id: hotel.id,
+          name: hotel.name,
+          mid_feature: hotel.midFeature,
+        },
       });
       
       toast({ title: "Success", description: "Impersonation session established. Redirecting..." });
@@ -1598,25 +1603,36 @@ export default function Hotels() {
                               ? "bg-emerald-500 hover:bg-emerald-600" 
                               : "bg-rose-500 hover:bg-rose-600"
                           )} 
-                          title={hotel.midFeature ? "Deactivate MID Feature" : "Activate MID Feature"} 
-                          onClick={() => {
+                          title={hotel.midFeature ? "Deactivate MID Feature" : "Activate MID Feature"}
+                          onClick={async () => {
                             const newStatus = !hotel.midFeature;
-                            const localMidActive = localStorage.getItem('hms-mid-active-hotels');
-                            let midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
-                            if (newStatus) {
-                              if (!midActiveIds.includes(hotel.id)) {
-                                midActiveIds.push(hotel.id);
+                            try {
+                              await apiClient.patch(`/core/hotels/${hotel.id}/`, { mid_feature: newStatus });
+                              
+                              const localMidActive = localStorage.getItem('hms-mid-active-hotels');
+                              let midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
+                              if (newStatus) {
+                                if (!midActiveIds.includes(hotel.id)) {
+                                  midActiveIds.push(hotel.id);
+                                }
+                              } else {
+                                midActiveIds = midActiveIds.filter((id: string) => id !== hotel.id);
                               }
-                            } else {
-                              midActiveIds = midActiveIds.filter((id: string) => id !== hotel.id);
-                            }
-                            localStorage.setItem('hms-mid-active-hotels', JSON.stringify(midActiveIds));
+                              localStorage.setItem('hms-mid-active-hotels', JSON.stringify(midActiveIds));
 
-                            setHotels(prev => prev.map(h => h.id === hotel.id ? { ...h, midFeature: newStatus } : h));
-                            toast({
-                              title: newStatus ? "MID Feature Activated" : "MID Feature Deactivated",
-                              description: `MID Feature has been ${newStatus ? 'enabled' : 'disabled'} for ${hotel.name}.`,
-                            });
+                              setHotels(prev => prev.map(h => h.id === hotel.id ? { ...h, midFeature: newStatus } : h));
+                              toast({
+                                title: newStatus ? "MID Feature Activated" : "MID Feature Deactivated",
+                                description: `MID Feature has been ${newStatus ? 'enabled' : 'disabled'} for ${hotel.name}.`,
+                              });
+                            } catch (err) {
+                              console.error(err);
+                              toast({
+                                title: "Update Failed",
+                                description: "Could not toggle MID Feature status on the backend.",
+                                variant: "destructive"
+                              });
+                            }
                           }}
                         >
                           <Gem className="h-3.5 w-3.5" />
