@@ -34,7 +34,7 @@ const NewGuestPage = () => {
     let isInvalid = false;
 
     if (name === "fullName") {
-      isInvalid = !value.trim() || !/^[a-zA-Z\s]{1,20}$/.test(value.trim());
+      isInvalid = !value.trim() || !/^[a-zA-Z\s]{1,25}$/.test(value.trim());
     } else if (name === "city") {
       isInvalid = value.trim() !== "" && !/^[a-zA-Z\s]{1,20}$/.test(value.trim());
     } else if (name === "phone") {
@@ -67,17 +67,107 @@ const NewGuestPage = () => {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    let val = e.target.value;
-    const name = e.target.name;
+    const { name, value } = e.target;
+    let val = value;
 
-    if (name === "fullName" || name === "city") {
-      val = val.replace(/[^a-zA-Z\s]/g, '').slice(0, 20);
+    if (name === "fullName") {
+      // Only alphabets and spaces, max 25 characters
+      val = value.replace(/[^a-zA-Z\s]/g, "").slice(0, 25);
+    } else if (name === "city") {
+      // Only alphabets and spaces, max 20 characters
+      val = value.replace(/[^a-zA-Z\s]/g, "").slice(0, 20);
     } else if (name === "phone") {
-      val = val.replace(/\D/g, '').slice(0, 10);
+      // Only digits 0-9, max 10 characters
+      val = value.replace(/[^0-9]/g, "").slice(0, 10);
+    } else if (name === "identityType") {
+      // Clear identity number when switching card types
+      // Handled inside setFormData below
+    } else if (name === "identityNumber") {
+      const idType = formData.identityType;
+      
+      if (idType === "Passport") {
+        // 1 alphabet followed by 7 digits, max length 8
+        let sanitized = value;
+        if (sanitized.length > 0) {
+          const firstChar = sanitized.charAt(0);
+          if (/[a-zA-Z]/.test(firstChar)) {
+            sanitized = firstChar.toUpperCase() + sanitized.slice(1);
+          } else {
+            sanitized = "";
+          }
+        }
+        if (sanitized.length > 1) {
+          const rest = sanitized.slice(1).replace(/[^0-9]/g, "");
+          sanitized = sanitized.charAt(0) + rest;
+        }
+        val = sanitized.slice(0, 8);
+        
+      } else if (idType === "Aadhar Card") {
+        // Only 12 digits
+        val = value.replace(/[^0-9]/g, "").slice(0, 12);
+        
+      } else if (idType === "Driving License") {
+        // XX-YY-ZZZZ-WWWWWWW (2 letters, 2 numbers, 4 numbers, 7 numbers, max 15 alphanumeric)
+        let raw = value.replace(/[^a-zA-Z0-9]/g, "");
+        let cleanRaw = "";
+        for (let i = 0; i < raw.length && i < 15; i++) {
+          const char = raw.charAt(i);
+          if (i < 2) {
+            if (/[a-zA-Z]/.test(char)) {
+              cleanRaw += char.toUpperCase();
+            } else {
+              break;
+            }
+          } else {
+            if (/[0-9]/.test(char)) {
+              cleanRaw += char;
+            } else {
+              break;
+            }
+          }
+        }
+        
+        let formatted = "";
+        if (cleanRaw.length > 0) {
+          formatted += cleanRaw.slice(0, 2);
+        }
+        if (cleanRaw.length > 2) {
+          formatted += "-" + cleanRaw.slice(2, 4);
+        }
+        if (cleanRaw.length > 4) {
+          formatted += "-" + cleanRaw.slice(4, 8);
+        }
+        if (cleanRaw.length > 8) {
+          formatted += "-" + cleanRaw.slice(8, 15);
+        }
+        val = formatted;
+        
+      } else if (idType === "Voter ID") {
+        // 3 letters followed by 7 digits, max length 10
+        let raw = value.replace(/[^a-zA-Z0-9]/g, "");
+        let cleanRaw = "";
+        for (let i = 0; i < raw.length && i < 10; i++) {
+          const char = raw.charAt(i);
+          if (i < 3) {
+            if (/[a-zA-Z]/.test(char)) {
+              cleanRaw += char.toUpperCase();
+            } else {
+              break;
+            }
+          } else {
+            if (/[0-9]/.test(char)) {
+              cleanRaw += char;
+            } else {
+              break;
+            }
+          }
+        }
+        val = cleanRaw;
+      }
     } else if (name === "stays") {
-      val = val.replace(/\D/g, '');
+      val = value.replace(/\D/g, '');
     } else if (name === "totalSpent") {
-      val = val.replace(/[^\d.]/g, '');
+      val = value.replace(/[^\d.]/g, '');
       const parts = val.split('.');
       if (parts.length > 2) {
         val = parts[0] + '.' + parts.slice(1).join('');
@@ -85,9 +175,18 @@ const NewGuestPage = () => {
     }
 
     setFormData(prev => {
-      const updated = { ...prev, [name]: val };
+      let updated;
+      if (name === "identityType") {
+        updated = { ...prev, identityType: val, identityNumber: "" };
+      } else {
+        updated = { ...prev, [name]: val };
+      }
+
       if (formErrors[name]) {
         validateField(name, val, updated);
+      }
+      if (name === "identityType" && formErrors.identityNumber) {
+        validateField("identityNumber", "", updated);
       }
       return updated;
     });
@@ -96,8 +195,8 @@ const NewGuestPage = () => {
   const handleSave = async () => {
     const errors: Record<string, boolean> = {};
 
-    // 1. Full Name (only letters/spaces, max 20, non-empty)
-    if (!formData.fullName.trim() || !/^[a-zA-Z\s]{1,20}$/.test(formData.fullName.trim())) {
+    // 1. Full Name (only letters/spaces, max 25, non-empty)
+    if (!formData.fullName.trim() || !/^[a-zA-Z\s]{1,25}$/.test(formData.fullName.trim())) {
       errors.fullName = true;
     }
 
@@ -236,6 +335,7 @@ const NewGuestPage = () => {
                 placeholder="e.g. John Doe"
                 value={formData.fullName}
                 onChange={handleChange}
+                maxLength={25}
                 onBlur={handleBlur}
                 className={getInputClass("fullName")}
               />
@@ -248,8 +348,10 @@ const NewGuestPage = () => {
 
               <input
                 name="city"
+                placeholder="e.g. Mumbai"
                 value={formData.city}
                 onChange={handleChange}
+                maxLength={20}
                 onBlur={handleBlur}
                 className={getInputClass("city")}
               />
@@ -262,9 +364,10 @@ const NewGuestPage = () => {
 
               <input
                 name="phone"
-                placeholder="e.g. 9876543210"
+                placeholder="10-digit phone number"
                 value={formData.phone}
                 onChange={handleChange}
+                maxLength={10}
                 onBlur={handleBlur}
                 className={getInputClass("phone")}
               />
