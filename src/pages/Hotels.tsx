@@ -105,6 +105,7 @@ interface Hotel {
   udyamAadharUrl?: string;
   midFeature?: boolean;
   subStatus?: string;
+  createdAt?: string;
 }
 
 type SubscriptionRecord = {
@@ -513,6 +514,7 @@ export default function Hotels() {
           udyamAadharUrl: h.udyam_aadhar_url || '',
           midFeature: midActiveIds.includes(h.id),
           subStatus: latestSub ? latestSub.status : 'Unpaid',
+          createdAt: h.created_at || '',
         };
       });
 
@@ -854,7 +856,22 @@ export default function Hotels() {
             return (words[0][0] || '') + (words[1][0] || '') + (words[2][0] || '');
           }
         };
-        const hotelCode = formState.code || ('NP' + Math.floor(1000 + Math.random() * 9000) + getSuffix(formState.name));
+
+        let hotelCode = formState.code || '';
+        if (!hotelCode) {
+          const suffix = getSuffix(formState.name);
+          const existingCodes = new Set(hotels.map(h => h.code.toUpperCase()));
+          let attempts = 0;
+          let randomNum = Math.floor(1000 + Math.random() * 9000);
+          let generated = `NP${randomNum}${suffix}`;
+          
+          while (existingCodes.has(generated.toUpperCase()) && attempts < 100) {
+            randomNum = Math.floor(1000 + Math.random() * 9000);
+            generated = `NP${randomNum}${suffix}`;
+            attempts++;
+          }
+          hotelCode = generated;
+        }
         formData.append('code', hotelCode);
         formData.append('status', 'active');
         
@@ -920,9 +937,9 @@ export default function Hotels() {
       return;
     }
 
-    const hotelRows = filteredHotels.map(h => `
+    const hotelRows = filteredHotels.map((h, idx) => `
       <tr>
-        <td style="font-mono; font-size: 10px; font-weight: 700; color: #94a3b8;">#${h.id}</td>
+        <td style="font-mono; font-size: 10px; font-weight: 700; color: #94a3b8;">${idx + 1}</td>
         <td>
           <div style="font-weight: 800; color: #0f172a; text-transform: uppercase; font-size: 11px;">${h.name}</div>
           <div style="font-size: 9px; color: #64748b; font-weight: 600;">Code: ${h.code}</div>
@@ -975,7 +992,7 @@ export default function Hotels() {
           <table>
             <thead>
               <tr>
-                <th>ID</th>
+                <th>S.No</th>
                 <th>Hotel Identity</th>
                 <th>Admin Contact</th>
                 <th style="text-align: center;">Network Assets</th>
@@ -1043,6 +1060,17 @@ export default function Hotels() {
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = Math.min(startIndex + rowsPerPage, filteredHotels.length);
   const paginatedHotels = filteredHotels.slice(startIndex, endIndex);
+
+  const sortedByCreation = [...hotels].sort((a, b) => {
+    const timeA = new Date(a.createdAt || a.joinedDate || 0).getTime();
+    const timeB = new Date(b.createdAt || b.joinedDate || 0).getTime();
+    return timeA - timeB;
+  });
+
+  const getCreationSeq = (hotelId: string) => {
+    const idx = sortedByCreation.findIndex(h => h.id === hotelId);
+    return idx !== -1 ? idx + 1 : 1;
+  };
 
   if (isDetailsModalOpen && selectedHotel) {
     const fileView = (url: string | undefined, name: string) => {
@@ -1476,7 +1504,7 @@ export default function Hotels() {
           <table className="w-full border-collapse">
             <thead>
                   <tr className="bg-white text-slate-400 text-[10px] font-black uppercase tracking-widest text-left border-b border-slate-100">
-                <th className="px-2 py-4 w-12 text-center">ID</th>
+                <th className="px-2 py-4 w-12 text-center">S.No</th>
                 <th className="px-3 py-4 min-w-[150px]">Name</th>
                 <th className="px-3 py-4">Owner</th>
                 <th className="px-2 py-4">City</th>
@@ -1502,10 +1530,10 @@ export default function Hotels() {
                   </td>
                 </tr>
               ) : (
-                paginatedHotels.map((hotel) => (
+                paginatedHotels.map((hotel, index) => (
                   <tr key={hotel.id} className="group hover:bg-white transition-colors">
                     <td className="px-2 py-3 text-center font-bold text-slate-700 text-sm">
-                      {hotel.code || hotel.id.substring(0, 8)}
+                      {startIndex + index + 1}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-1.5">
@@ -1513,7 +1541,9 @@ export default function Hotels() {
                         <span className="font-extrabold text-slate-800 hover:text-primary transition-colors cursor-pointer text-sm" onClick={() => handleViewDetails(hotel)}>
                           {hotel.name}
                         </span>
-                        <span className="text-emerald-500 font-black text-xs" title="Verified Property">✔</span>
+                        <span className="text-emerald-500 font-extrabold text-xs" title="Creation Order">
+                          {getCreationSeq(hotel.id)}
+                        </span>
                       </div>
                     </td>
                     <td className="px-3 py-3 font-bold text-slate-700 text-sm">

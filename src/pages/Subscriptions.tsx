@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -51,7 +51,9 @@ export default function Subscriptions() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [formState, setFormState] = useState(emptyForm);
   const [navigationHandled, setNavigationHandled] = useState(false);
+  const [cameFromHotels, setCameFromHotels] = useState(false);
   const { toast } = useToast();
+  const navigate = useNavigate();
   
   const location = useLocation();
   const navigationState = location.state as { targetHotelId?: string; targetHotelName?: string; subscriptionId?: string } | null;
@@ -73,6 +75,7 @@ export default function Subscriptions() {
 
   useEffect(() => {
     if (!isLoading && navigationState?.targetHotelId && !navigationHandled) {
+      setCameFromHotels(true);
       const existingSub = subscriptions.find(s => s.hotel === navigationState.targetHotelId);
       if (existingSub) {
         handleOpenForm(existingSub, true);
@@ -146,8 +149,7 @@ export default function Subscriptions() {
         await createSubscription(payload);
         toast({ title: 'Created', description: 'Subscription created successfully.' });
       }
-      setIsFormOpen(false);
-      fetchAll();
+      navigate('/hotels');
     } catch (error: any) {
       const msg = error?.response?.data ? JSON.stringify(error.response.data) : 'Failed to save.';
       toast({ title: 'Error', description: msg, variant: 'destructive' });
@@ -190,7 +192,13 @@ export default function Subscriptions() {
               {isViewing ? 'View Subscription' : (editingId ? 'Edit Subscription' : 'Add Subscription')}
             </h1>
           </div>
-          <Button variant="outline" onClick={() => setIsFormOpen(false)}
+          <Button variant="outline" onClick={() => {
+            if (cameFromHotels) {
+              navigate('/hotels');
+            } else {
+              setIsFormOpen(false);
+            }
+          }}
             className="h-10 px-6 rounded-full border border-slate-200 font-bold text-xs">
             Cancel & Go Back
           </Button>
@@ -200,7 +208,7 @@ export default function Subscriptions() {
           <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6 max-w-3xl mx-auto">
 
             {field('Hotel *',
-              <Select disabled={isReadOnly} value={formState.hotel} onValueChange={v => setFormState({ ...formState, hotel: v })}>
+              <Select disabled={isReadOnly || !!editingId} value={formState.hotel} onValueChange={v => setFormState({ ...formState, hotel: v })}>
                 <SelectTrigger className={selectCls}>
                   <SelectValue placeholder="Select Hotel" />
                 </SelectTrigger>
@@ -258,11 +266,17 @@ export default function Subscriptions() {
               <div className="col-span-12 md:col-span-9 flex gap-3">
                 {isViewing ? (
                   <>
-                    <Button type="button" onClick={() => setIsFormOpen(false)}
+                    <Button type="button" onClick={() => {
+                      if (cameFromHotels) {
+                        navigate('/hotels');
+                      } else {
+                        setIsFormOpen(false);
+                      }
+                    }}
                       className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
                       Close
                     </Button>
-                    <Button type="button" onClick={() => setIsViewing(false)}
+                    <Button type="button" onClick={() => { setIsViewing(false); setIsEditMode(true); }}
                       className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
                       Edit
                     </Button>
@@ -273,7 +287,13 @@ export default function Subscriptions() {
                       className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
                       Edit
                     </Button>
-                    <Button type="button" onClick={() => setIsFormOpen(false)}
+                    <Button type="button" onClick={() => {
+                      if (cameFromHotels) {
+                        navigate('/hotels');
+                      } else {
+                        setIsFormOpen(false);
+                      }
+                    }}
                       className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
                       Cancel
                     </Button>
@@ -284,7 +304,16 @@ export default function Subscriptions() {
                       className="bg-[#2d2d2d] hover:bg-[#3d3d3d] text-white font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
                       {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
                     </Button>
-                    <Button type="button" onClick={() => setIsFormOpen(false)} disabled={isSubmitting}
+                    <Button type="button" onClick={() => {
+                      if (cameFromHotels) {
+                        navigate('/hotels');
+                      } else if (editingId) {
+                        setIsViewing(true);
+                        setIsEditMode(false);
+                      } else {
+                        setIsFormOpen(false);
+                      }
+                    }} disabled={isSubmitting}
                       className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl px-8 h-11 text-sm min-w-[120px]">
                       Cancel
                     </Button>
