@@ -20,6 +20,7 @@ import {
   Pencil,
   Plus,
   Eye,
+  FileText,
   RefreshCw,
   Search, Smartphone, X, Check,
   MapPin,
@@ -127,11 +128,14 @@ export default function HotelAdmins() {
       const hotelsData = hotelsRes.data || [];
       const adminsData = adminsRes.data || [];
 
-      const mappedHotels = hotelsData.map((h: any) => ({
-        id: h.id,
-        name: h.name,
-        code: h.code
-      }));
+      // Sort admins so that the newest users (latest created_at) appear at the top
+      adminsData.sort((a: any, b: any) => {
+        const dateA = new Date(a.created_at || 0).getTime();
+        const dateB = new Date(b.created_at || 0).getTime();
+        return dateB - dateA;
+      });
+
+      const mappedHotels = hotelsData.map((h: any) => h);
 
       const mappedAdmins = adminsData.map((a: any) => ({
         id: String(a.id).toLowerCase(),
@@ -850,62 +854,114 @@ export default function HotelAdmins() {
         onSubmit={() => setIsViewModalOpen(false)}
         submitLabel="Close Overview"
       >
-        {viewingStaff && (
-          <div className="space-y-6 py-4 bg-white">
-            <div className="flex items-center gap-4 bg-white p-6 rounded-2xl border border-slate-100">
-              <div className="h-16 w-16 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground text-2xl font-black shadow-lg shadow-primary/20">
-                {viewingStaff.name.charAt(0)}
-              </div>
-              <div className="flex flex-col">
-                <h3 className="text-xl font-black text-foreground uppercase tracking-tight">{viewingStaff.name}</h3>
-                <Badge className="w-fit font-black mt-1 uppercase tracking-widest text-[9px] bg-indigo-50 text-indigo-600 border-indigo-100">{viewingStaff.role}</Badge>
-              </div>
-            </div>
+        {viewingStaff && (() => {
+          const hotel = hotels.find(h => String(h.id).toLowerCase() === String(viewingStaff.hotelId).toLowerCase());
+          
+          const fileView = (url: string | undefined, name: string) => {
+            if (!url) {
+              return (
+                <div className="h-10 px-3 bg-slate-50 border border-dashed border-slate-200 rounded-xl flex items-center text-xs text-slate-400 font-medium italic">
+                  Not Uploaded
+                </div>
+              );
+            }
+            const isPdf = url.toLowerCase().endsWith('.pdf') || url.toLowerCase().includes('.pdf') || url.toLowerCase().includes('/raw/upload');
+            if (isPdf) {
+              return (
+                <button 
+                  type="button" 
+                  onClick={() => window.open(url, '_blank')}
+                  className="flex items-center justify-center w-10 h-10 rounded-xl bg-rose-500 hover:bg-rose-600 text-white transition-all shadow-sm border-none cursor-pointer"
+                  title={`View PDF for ${name}`}
+                >
+                  <FileText className="h-5 w-5" />
+                </button>
+              );
+            } else {
+              return (
+                <div className="relative group w-24 h-12 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 cursor-pointer shadow-sm">
+                  <img 
+                    src={url} 
+                    alt={name} 
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    onClick={() => window.open(url, '_blank')}
+                  />
+                  <div 
+                    className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
+                    onClick={() => window.open(url, '_blank')}
+                  >
+                    <span className="text-white text-[8px] font-bold uppercase tracking-wider bg-black/60 px-1.5 py-0.5 rounded border border-white/20">View</span>
+                  </div>
+                </div>
+              );
+            }
+          };
 
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-blue-500/10 rounded-lg text-blue-500"><Mail className="h-4 w-4" /></div>
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Email Address</span>
-                    <span className="text-sm font-bold text-foreground">{viewingStaff.email}</span>
+          const viewField = (label: string, value: string | React.ReactNode) => (
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <label className="col-span-12 md:col-span-4 font-semibold text-slate-500 text-xs text-left md:text-right md:pr-4">
+                {label}
+              </label>
+              <div className="col-span-12 md:col-span-8">
+                {typeof value === 'string' ? (
+                  <div className="h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center text-xs font-semibold text-slate-700 w-full select-all">
+                    {value || 'N/A'}
                   </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-500"><Phone className="h-4 w-4" /></div>
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Mobile Connection</span>
-                    <span className="text-sm font-bold text-foreground">{viewingStaff.mobile}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-red-500/10 rounded-lg text-red-500"><MapPin className="h-4 w-4" /></div>
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Current Station</span>
-                    <span className="text-sm font-bold text-foreground">{viewingStaff.city}, {viewingStaff.state}</span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="p-2 bg-amber-500/10 rounded-lg text-amber-500"><Calendar className="h-4 w-4" /></div>
-                  <div className="flex flex-col">
-                    <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Registration Date</span>
-                    <span className="text-sm font-bold text-foreground">{viewingStaff.created_on}</span>
-                  </div>
-                </div>
+                ) : (
+                  value
+                )}
               </div>
             </div>
+          );
 
-            <div className="p-4 bg-white rounded-xl border border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-emerald-500" />
-                <span className="text-sm font-bold text-foreground">Security Clearance</span>
+          return (
+            <div className="space-y-4 py-4 bg-white max-h-[60vh] overflow-y-auto pr-2">
+              <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <div className="h-14 w-14 rounded-2xl bg-[#795548] flex items-center justify-center text-white text-xl font-black shadow-md">
+                  {viewingStaff.name.charAt(0).toUpperCase()}
+                </div>
+                <div className="flex flex-col">
+                  <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">{viewingStaff.name}</h3>
+                  <Badge className="w-fit font-black mt-1 uppercase tracking-widest text-[8px] bg-indigo-50 text-indigo-600 border-indigo-150">{viewingStaff.role}</Badge>
+                </div>
               </div>
-              <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-3 py-1 rounded-full">Authorized</span>
+
+              <div className="space-y-3 pt-2">
+                {viewField('Email Address', viewingStaff.email)}
+                {viewField('Mobile Connection', viewingStaff.mobile)}
+                {viewField('Registration Date', viewingStaff.created_on)}
+                
+                {hotel && (
+                  <>
+                    <div className="border-t border-dashed border-slate-200 my-4 pt-3">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-[#795548] mb-4 text-center">Hotel / Agency Profile</p>
+                    </div>
+                    {viewField('Hotel Name', hotel.name)}
+                    {viewField('Hotel Code', hotel.code)}
+                    {viewField('Address', hotel.address)}
+                    {viewField('City', hotel.city)}
+                    {viewField('State', hotel.state)}
+                    {viewField('Zip Code', hotel.pincode)}
+                    {viewField('GST Number', hotel.gst_number)}
+                    {viewField('Aadhar Number', hotel.aadhar_number)}
+                    {viewField('PAN Card No', hotel.pan_number)}
+                    
+                    <div className="border-t border-dashed border-slate-200 my-4 pt-3">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-[#795548] mb-4 text-center">Document Verifications</p>
+                    </div>
+                    {viewField('PAN Card', fileView(hotel.pan_card_url, 'PAN Card'))}
+                    {viewField('Aadhar Card Front', fileView(hotel.aadhar_front_url, 'Aadhar Card Front'))}
+                    {viewField('Aadhar Card Back', fileView(hotel.aadhar_back_url, 'Aadhar Card Back'))}
+                    {viewField('GST Certificate', fileView(hotel.gst_cert_url, 'GST Certificate'))}
+                    {viewField('Police Verification', fileView(hotel.police_verification_url, 'Police Verification'))}
+                    {viewField('DRDA Certificate', fileView(hotel.dra_cert_url, 'DRDA Certificate'))}
+                    {viewField('UDYAM AADHAR', fileView(hotel.udyam_aadhar_url, 'UDYAM AADHAR'))}
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </ModalForm>
 
       {/* Modal Form for Add/Edit */}

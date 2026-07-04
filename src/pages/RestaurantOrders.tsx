@@ -28,6 +28,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ModalForm } from '@/components/common/ModalForm';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -47,6 +48,7 @@ const RestaurantOrders = () => {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [customerNameError, setCustomerNameError] = useState(false);
 
   // Form State
   const [formState, setFormState] = useState({
@@ -101,7 +103,12 @@ const RestaurantOrders = () => {
   }, [searchParams]);
 
   const handleFormChange = (key: string, value: any) => {
-    setFormState(prev => ({ ...prev, [key]: value }));
+    let val = value;
+    if (key === 'customerName') {
+      val = val.replace(/[^a-zA-Z\s]/g, '').slice(0, 20);
+      setCustomerNameError(false);
+    }
+    setFormState(prev => ({ ...prev, [key]: val }));
   };
 
   const handleNewOrderClick = () => {
@@ -146,10 +153,12 @@ const RestaurantOrders = () => {
       toast({ title: 'Error', description: 'Please add at least one item.', variant: 'destructive' });
       return;
     }
-    if (formState.customerName.trim() && !/^[a-zA-Z\s]+$/.test(formState.customerName.trim())) {
-      toast({ title: 'Validation Error', description: 'Customer Name must contain only alphabets.', variant: 'destructive' });
+    if (formState.customerName.trim() && !/^[a-zA-Z\s]{1,20}$/.test(formState.customerName.trim())) {
+      setCustomerNameError(true);
+      toast({ title: 'Validation Error', description: 'Customer Name must contain only alphabets and be max 20 characters.', variant: 'destructive' });
       return;
     }
+    setCustomerNameError(false);
 
     setIsSubmitting(true);
     try {
@@ -1005,7 +1014,7 @@ const RestaurantOrders = () => {
                   value={formState.customerName}
                   onChange={(e) => handleFormChange('customerName', e.target.value)}
                   placeholder="e.g. John Wick"
-                  className="h-10 rounded-xl bg-white border-slate-200"
+                  className={cn("h-10 rounded-xl bg-white transition-all", customerNameError ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "border-slate-200")}
                 />
               </div>
 

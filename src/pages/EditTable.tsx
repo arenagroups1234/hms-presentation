@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams,useLocation } from "react-router-dom";
 import { ArrowLeft, Image as ImageIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,6 +25,7 @@ const EditTable = () => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, boolean>>({});
   const tableData = location.state?.table;
 
   const [formData, setFormData] = useState({
@@ -84,32 +86,26 @@ const EditTable = () => {
   }, [id, tableData]);
 
   const handleUpdate = async () => {
-    if (!formData.number || !formData.name) {
+    const newErrors: Record<string, boolean> = {};
+
+    if (!formData.number || !/^\d{1,5}$/.test(formData.number.trim())) {
+      newErrors.number = true;
+    }
+    if (!formData.name || !/^[a-zA-Z\s]{1,20}$/.test(formData.name.trim())) {
+      newErrors.name = true;
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
       toast({
         title: "Validation Error",
-        description: "Table Number and Table Name are required",
+        description: "Please correct the highlighted fields in red",
         variant: "destructive",
       });
       return;
     }
 
-    if (!/^\d+$/.test(formData.number.trim())) {
-      toast({
-        title: "Validation Error",
-        description: "Table Number must contain only numbers",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!/^[a-zA-Z\s]+$/.test(formData.name.trim())) {
-      toast({
-        title: "Validation Error",
-        description: "Table Name must contain only alphabets",
-        variant: "destructive",
-      });
-      return;
-    }
+    setErrors({});
 
     if (!id) return;
 
@@ -181,35 +177,37 @@ const EditTable = () => {
 
               <div>
                 <label className="text-sm font-semibold mb-2 block">
-                  Table Number
+                  Table Number *
                 </label>
 
                 <Input
                   value={formData.number}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setFormData({
                       ...formData,
-                      number: e.target.value,
-                    })
-                  }
-                  className="h-12 rounded-xl"
+                      number: e.target.value.replace(/\D/g, '').slice(0, 5),
+                    });
+                    setErrors(prev => ({ ...prev, number: false }));
+                  }}
+                  className={cn("h-12 rounded-xl transition-all", errors.number ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "")}
                 />
               </div>
 
               <div>
                 <label className="text-sm font-semibold mb-2 block">
-                  Table Name
+                  Table Name *
                 </label>
 
                 <Input
                   value={formData.name}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setFormData({
                       ...formData,
-                      name: e.target.value,
-                    })
-                  }
-                  className="h-12 rounded-xl"
+                      name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 20),
+                    });
+                    setErrors(prev => ({ ...prev, name: false }));
+                  }}
+                  className={cn("h-12 rounded-xl transition-all", errors.name ? "border-red-500 ring-2 ring-red-500/20 focus-visible:ring-red-500 bg-red-50/10" : "")}
                 />
               </div>
 

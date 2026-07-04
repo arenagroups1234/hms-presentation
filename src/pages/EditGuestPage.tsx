@@ -3,6 +3,7 @@ import { X, Loader2 } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { getGuestById, updateGuest } from "@/services/hotelAdminGuestService";
+import { cn } from "@/lib/utils";
 
 const EditGuestPage = () => {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ const EditGuestPage = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -32,7 +34,6 @@ const EditGuestPage = () => {
 
   useEffect(() => {
     const load = async () => {
-      // Prefer data passed via navigation state (faster)
       if (location.state?.guest) {
         const g = location.state.guest;
         setFormData({
@@ -55,7 +56,6 @@ const EditGuestPage = () => {
         setLoading(false);
         return;
       }
-      // Fallback — fetch from API using id from URL
       if (id) {
         try {
           const guest = await getGuestById(id);
@@ -85,24 +85,59 @@ const EditGuestPage = () => {
     load();
   }, [id, location]);
 
+  const validateField = (name: string, value: string, currentData?: any) => {
+    const data = currentData || formData;
+    let isInvalid = false;
+
+    if (name === "fullName") {
+      isInvalid = !value.trim() || !/^[a-zA-Z\s]{1,25}$/.test(value.trim());
+    } else if (name === "city") {
+      isInvalid = value.trim() !== "" && !/^[a-zA-Z\s]{1,20}$/.test(value.trim());
+    } else if (name === "phone") {
+      isInvalid = !/^\d{10}$/.test(value.trim());
+    } else if (name === "identityNumber") {
+      const idType = data.identityType;
+      const idNum = value.trim();
+      if (idType === "Passport") {
+        isInvalid = !/^[a-zA-Z]\d{7}$/.test(idNum);
+      } else if (idType === "Aadhar Card" || idType === "Aadhaar Card") {
+        isInvalid = !/^\d{12}$/.test(idNum);
+      } else if (idType === "Driving License") {
+        const sanitizedDL = idNum.replace(/-/g, "");
+        isInvalid = sanitizedDL.length !== 15 || !/^[a-zA-Z0-9]{15}$/.test(sanitizedDL);
+      } else if (idType === "Voter ID" || idType === "National ID") {
+        isInvalid = !/^[a-zA-Z]{3}\d{7}$/.test(idNum);
+      }
+    } else if (name === "stays") {
+      isInvalid = value !== "" && !/^\d+$/.test(value);
+    } else if (name === "totalSpent") {
+      isInvalid = value !== "" && isNaN(parseFloat(value));
+    }
+
+    setFormErrors(prev => ({ ...prev, [name]: isInvalid }));
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    validateField(name, value);
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    
+    let val = value;
+
     if (name === "fullName") {
       // Only alphabets and spaces, max 25 characters
-      const sanitized = value.replace(/[^a-zA-Z\s]/g, "").slice(0, 25);
-      setFormData(prev => ({ ...prev, fullName: sanitized }));
+      val = value.replace(/[^a-zA-Z\s]/g, "").slice(0, 25);
     } else if (name === "city") {
       // Only alphabets and spaces, max 20 characters
-      const sanitized = value.replace(/[^a-zA-Z\s]/g, "").slice(0, 20);
-      setFormData(prev => ({ ...prev, city: sanitized }));
+      val = value.replace(/[^a-zA-Z\s]/g, "").slice(0, 20);
     } else if (name === "phone") {
       // Only digits 0-9, max 10 characters
-      const sanitized = value.replace(/[^0-9]/g, "").slice(0, 10);
-      setFormData(prev => ({ ...prev, phone: sanitized }));
+      val = value.replace(/[^0-9]/g, "").slice(0, 10);
     } else if (name === "identityType") {
       // Clear identity number when switching card types
-      setFormData(prev => ({ ...prev, identityType: value, identityNumber: "" }));
+      // Handled inside setFormData below
     } else if (name === "identityNumber") {
       const idType = formData.identityType;
       
@@ -121,13 +156,11 @@ const EditGuestPage = () => {
           const rest = sanitized.slice(1).replace(/[^0-9]/g, "");
           sanitized = sanitized.charAt(0) + rest;
         }
-        sanitized = sanitized.slice(0, 8);
-        setFormData(prev => ({ ...prev, identityNumber: sanitized }));
+        val = sanitized.slice(0, 8);
         
       } else if (idType === "Aadhar Card") {
         // Only 12 digits
-        const sanitized = value.replace(/[^0-9]/g, "").slice(0, 12);
-        setFormData(prev => ({ ...prev, identityNumber: sanitized }));
+        val = value.replace(/[^0-9]/g, "").slice(0, 12);
         
       } else if (idType === "Driving License") {
         // XX-YY-ZZZZ-WWWWWWW (2 letters, 2 numbers, 4 numbers, 7 numbers, max 15 alphanumeric)
@@ -163,7 +196,7 @@ const EditGuestPage = () => {
         if (cleanRaw.length > 8) {
           formatted += "-" + cleanRaw.slice(8, 15);
         }
-        setFormData(prev => ({ ...prev, identityNumber: formatted }));
+        val = formatted;
         
       } else if (idType === "Voter ID") {
         // 3 letters followed by 7 digits, max length 10
@@ -185,84 +218,99 @@ const EditGuestPage = () => {
             }
           }
         }
-        setFormData(prev => ({ ...prev, identityNumber: cleanRaw }));
-        
-      } else {
-        setFormData(prev => ({ ...prev, [name]: value }));
+        val = cleanRaw;
       }
-    } else {
-      setFormData(prev => ({ ...prev, [name]: value }));
+    } else if (name === "stays") {
+      val = value.replace(/\D/g, '');
+    } else if (name === "totalSpent") {
+      val = value.replace(/[^\d.]/g, '');
+      const parts = val.split('.');
+      if (parts.length > 2) {
+        val = parts[0] + '.' + parts.slice(1).join('');
+      }
     }
+
+    setFormData(prev => {
+      let updated;
+      if (name === "identityType") {
+        updated = { ...prev, identityType: val, identityNumber: "" };
+      } else {
+        updated = { ...prev, [name]: val };
+      }
+
+      if (formErrors[name]) {
+        validateField(name, val, updated);
+      }
+      if (name === "identityType" && formErrors.identityNumber) {
+        validateField("identityNumber", "", updated);
+      }
+      return updated;
+    });
   };
 
   const handleUpdate = async () => {
-    if (!formData.fullName.trim() || !formData.phone.trim()) {
-      toast({ title: "Validation Error", description: "Name and Phone are required.", variant: "destructive" });
-      return;
+    const errors: Record<string, boolean> = {};
+
+    // 1. Full Name (only letters/spaces, max 25, non-empty)
+    if (!formData.fullName.trim() || !/^[a-zA-Z\s]{1,25}$/.test(formData.fullName.trim())) {
+      errors.fullName = true;
     }
 
-    // 1. Full Name validation (alphabets only)
-    if (!/^[a-zA-Z\s]+$/.test(formData.fullName.trim())) {
-      toast({ title: "Validation Error", description: "Full Name must contain only alphabets.", variant: "destructive" });
-      return;
+    // 2. City (only letters/spaces, max 20, if provided)
+    if (formData.city.trim() && !/^[a-zA-Z\s]{1,20}$/.test(formData.city.trim())) {
+      errors.city = true;
     }
 
-    // 2. City validation (alphabets only, if provided)
-    if (formData.city.trim() && !/^[a-zA-Z\s]+$/.test(formData.city.trim())) {
-      toast({ title: "Validation Error", description: "City must contain only alphabets.", variant: "destructive" });
-      return;
-    }
-
-    // 3. Phone Number validation (exactly 10 digits 0-9)
+    // 3. Phone Number (exactly 10 digits)
     if (!/^\d{10}$/.test(formData.phone.trim())) {
-      toast({ title: "Validation Error", description: "Phone Number must be exactly a 10-digit number (0-9).", variant: "destructive" });
-      return;
+      errors.phone = true;
     }
 
     // 4. Identity proof card validations
     const idType = formData.identityType;
     const idNum = formData.identityNumber.trim();
-
+    
     if (idType === "Passport") {
       if (!/^[a-zA-Z]\d{7}$/.test(idNum)) {
-        toast({
-          title: "Validation Error",
-          description: "Passport number must be 8 characters: 1 letter followed by 7 digits (e.g., A1234567).",
-          variant: "destructive"
-        });
-        return;
+        errors.identityNumber = true;
       }
     } else if (idType === "Aadhar Card") {
       if (!/^\d{12}$/.test(idNum)) {
-        toast({
-          title: "Validation Error",
-          description: "Aadhar card must be exactly a 12-digit number.",
-          variant: "destructive"
-        });
-        return;
+        errors.identityNumber = true;
       }
     } else if (idType === "Driving License") {
       const sanitizedDL = idNum.replace(/-/g, "");
       if (sanitizedDL.length !== 15 || !/^[a-zA-Z0-9]{15}$/.test(sanitizedDL)) {
-        toast({
-          title: "Validation Error",
-          description: "Driving License must be a 15-character alphanumeric format (e.g., RJ-14-2012-1234567).",
-          variant: "destructive"
-        });
-        return;
+        errors.identityNumber = true;
       }
     } else if (idType === "Voter ID") {
       if (!/^[a-zA-Z]{3}\d{7}$/.test(idNum)) {
-        toast({
-          title: "Validation Error",
-          description: "Voter ID must be 10 characters: First 3 letters followed by 7 digits (e.g., ABC1234567).",
-          variant: "destructive"
-        });
-        return;
+        errors.identityNumber = true;
       }
     }
 
+    // 5. Stays (must be digits)
+    if (formData.stays && !/^\d+$/.test(formData.stays)) {
+      errors.stays = true;
+    }
+
+    // 6. Total Spent (must be digits/decimal)
+    if (formData.totalSpent && isNaN(parseFloat(formData.totalSpent))) {
+      errors.totalSpent = true;
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      toast({ 
+        title: "Validation Error", 
+        description: "Please correct the highlighted fields in red.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
     if (!id) return;
+    setFormErrors({});
     setSubmitting(true);
     try {
       await updateGuest(id, {
@@ -295,23 +343,37 @@ const EditGuestPage = () => {
     }
   };
 
-  const inputClass =
-    "w-full h-12 rounded-xl border border-slate-200 bg-white px-4 text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-black/10";
+  const getInputClass = (fieldName: string) => {
+    const hasError = !!formErrors[fieldName];
+    return cn(
+      "w-full h-12 rounded-xl border bg-white px-4 text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-black/10 transition-all duration-200 text-sm font-semibold",
+      hasError 
+        ? "border-red-500 ring-2 ring-red-500/20 focus:ring-red-500 bg-red-50/20" 
+        : "border-slate-200 focus:border-slate-400"
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="p-12 flex justify-center items-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500" />
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6  bg-blue-100 dark:bg-slate-950/50 ">
-      <div className="max-w-7xl mx-auto  bg-blue-100 dark:bg-slate-950/50 rounded-xl border shadow-xl overflow-hidden">
+    <div className="p-6 bg-blue-100 dark:bg-slate-950/50 min-h-screen">
+      <div className="max-w-7xl mx-auto bg-white dark:bg-slate-900 rounded-xl border shadow-xl overflow-hidden">
 
         {/* Header */}
         <div className="p-4 border-b flex justify-between items-start">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
               Edit Profile - {formData.fullName}
             </h1>
 
-            <p className="text-slate-500 mt-2">
-              Update guest profile contact parameters,
-              nationality and VIP loyalty tier.
+            <p className="text-slate-500 mt-2 text-xs font-semibold">
+              Update guest profile contact parameters, nationality and VIP loyalty tier.
             </p>
           </div>
 
@@ -328,8 +390,8 @@ const EditGuestPage = () => {
 
           <div className="grid md:grid-cols-2 gap-6">
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Full Name
               </label>
 
@@ -339,12 +401,13 @@ const EditGuestPage = () => {
                 value={formData.fullName}
                 onChange={handleChange}
                 maxLength={25}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("fullName")}
               />
             </div>
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 City
               </label>
 
@@ -354,13 +417,13 @@ const EditGuestPage = () => {
                 value={formData.city}
                 onChange={handleChange}
                 maxLength={20}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("city")}
               />
             </div>
 
-             
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Phone Number
               </label>
 
@@ -370,12 +433,13 @@ const EditGuestPage = () => {
                 value={formData.phone}
                 onChange={handleChange}
                 maxLength={10}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("phone")}
               />
             </div>
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Identity Proof Card
               </label>
 
@@ -383,7 +447,7 @@ const EditGuestPage = () => {
                 name="identityType"
                 value={formData.identityType}
                 onChange={handleChange}
-                className={inputClass}
+                className={getInputClass("identityType")}
               >
                 <option>Passport</option>
                 <option>Aadhar Card</option>
@@ -392,8 +456,8 @@ const EditGuestPage = () => {
               </select>
             </div>
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Identity Number
               </label>
 
@@ -401,7 +465,8 @@ const EditGuestPage = () => {
                 name="identityNumber"
                 value={formData.identityNumber}
                 onChange={handleChange}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("identityNumber")}
               />
             </div>
 
@@ -409,8 +474,8 @@ const EditGuestPage = () => {
 
           <div className="grid md:grid-cols-3 gap-6 mt-6">
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Stays (Bookings)
               </label>
 
@@ -418,12 +483,13 @@ const EditGuestPage = () => {
                 name="stays"
                 value={formData.stays}
                 onChange={handleChange}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("stays")}
               />
             </div>
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Total Spent (₹)
               </label>
 
@@ -431,12 +497,13 @@ const EditGuestPage = () => {
                 name="totalSpent"
                 value={formData.totalSpent}
                 onChange={handleChange}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("totalSpent")}
               />
             </div>
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 VIP Loyalty Tier
               </label>
 
@@ -444,7 +511,7 @@ const EditGuestPage = () => {
                 name="vipTier"
                 value={formData.vipTier}
                 onChange={handleChange}
-                className={inputClass}
+                className={getInputClass("vipTier")}
               >
                 <option>Regular Member</option>
                 <option>Silver VIP</option>
@@ -457,8 +524,8 @@ const EditGuestPage = () => {
 
           <div className="grid md:grid-cols-4 gap-6 mt-6">
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Check-In Date
               </label>
 
@@ -467,12 +534,13 @@ const EditGuestPage = () => {
                 name="checkInDate"
                 value={formData.checkInDate}
                 onChange={handleChange}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("checkInDate")}
               />
             </div>
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Time
               </label>
 
@@ -481,12 +549,13 @@ const EditGuestPage = () => {
                 name="checkInTime"
                 value={formData.checkInTime}
                 onChange={handleChange}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("checkInTime")}
               />
             </div>
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Check-Out Date
               </label>
 
@@ -495,12 +564,13 @@ const EditGuestPage = () => {
                 name="checkOutDate"
                 value={formData.checkOutDate}
                 onChange={handleChange}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("checkOutDate")}
               />
             </div>
 
-            <div>
-              <label className="block mb-2 font-medium">
+            <div className="space-y-1">
+              <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
                 Time
               </label>
 
@@ -509,14 +579,15 @@ const EditGuestPage = () => {
                 name="checkOutTime"
                 value={formData.checkOutTime}
                 onChange={handleChange}
-                className={inputClass}
+                onBlur={handleBlur}
+                className={getInputClass("checkOutTime")}
               />
             </div>
 
           </div>
 
-          <div className="mt-6">
-            <label className="block mb-2 font-medium">
+          <div className="mt-6 space-y-1">
+            <label className="block mb-2 font-bold text-xs uppercase tracking-widest text-slate-400">
               Registered Home Address
             </label>
 
@@ -524,27 +595,29 @@ const EditGuestPage = () => {
               name="address"
               value={formData.address}
               onChange={handleChange}
-              className={inputClass}
+              onBlur={handleBlur}
+              className={getInputClass("address")}
             />
           </div>
 
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t bg-slate-50 flex justify-end gap-3">
+        <div className="p-6 border-t bg-slate-50 dark:bg-slate-900/50 flex justify-end gap-3">
 
           <button
             onClick={() => navigate("/guests")}
-            className="px-8 h-12 border rounded-xl font-medium"
+            className="px-8 h-12 border rounded-xl font-bold text-sm bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
           >
             Cancel
           </button>
 
           <button
             onClick={handleUpdate}
-            className="px-8 h-12 bg-black text-white rounded-xl font-medium hover:bg-slate-800"
+            disabled={submitting}
+            className="px-8 h-12 bg-black hover:bg-slate-800 text-white rounded-xl font-bold text-sm flex items-center justify-center min-w-[150px]"
           >
-            Update Profile
+            {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Update Profile"}
           </button>
 
         </div>
@@ -555,4 +628,3 @@ const EditGuestPage = () => {
 };
 
 export default EditGuestPage;
-
