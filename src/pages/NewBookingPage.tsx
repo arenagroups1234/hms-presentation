@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { ArrowLeft, Calendar, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-import { createBooking } from "@/services/bookingService";
+import { createBooking, getBookings } from "@/services/bookingService";
 import { getRooms, getRoomTypes } from "@/services/roomService";
 import apiClient from "@/api/client";
 
@@ -36,15 +36,22 @@ const NewBookingPage = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [guestsRes, roomsRes] = await Promise.all([
+        const [guestsRes, roomsRes, bookingsRes] = await Promise.all([
           apiClient.get("/pms/guests/"),
           getRooms(),
+          getBookings(),
         ]);
         const guestsData = Array.isArray(guestsRes.data) ? guestsRes.data : guestsRes.data?.results ?? [];
         setGuests(guestsData);
-        // Only available rooms
+        
+        // Find room IDs that are currently occupied (have 'checked_in' / 'in-house' status)
+        const occupiedRoomIds = (bookingsRes as any[])
+          .filter((b: any) => b.status === "checked_in")
+          .map((b: any) => b.roomId);
+
+        // Only available rooms that are not currently occupied
         const availableRooms = (roomsRes as any[]).filter((r: any) =>
-          r.status?.toLowerCase() === "available"
+          r.status?.toLowerCase() === "available" && !occupiedRoomIds.includes(r.id)
         );
         setRooms(availableRooms);
       } catch (err: any) {
