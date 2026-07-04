@@ -655,7 +655,7 @@ export default function HotelAdmins() {
                   <th className="px-2 py-3 text-center w-14">OTP</th>
                   <th className="px-3 py-3 w-24">Created On</th>
                   <th className="px-3 py-3 w-52 text-left">Actions</th>
-                  <th className="px-4 py-3 text-left"></th>
+                  <th className="px-4 py-3 text-left">Hotel</th>
                 </tr>
               </thead>
               <tbody className="bg-white">
@@ -763,7 +763,12 @@ export default function HotelAdmins() {
                           </div>
                         </td>
                         <td className="px-4 py-4 text-left font-normal text-slate-700 bg-white">
-                          {hotel ? (hotel.code || hotel.id.substring(0, 8)) : 'N/A'}
+                          {hotel ? (
+                            <div className="flex flex-col gap-0.5">
+                              <span className="font-semibold text-slate-800 text-sm">{hotel.name}</span>
+                              <span className="text-slate-500 text-[10px]">({hotel.code || hotel.id.substring(0, 8)})</span>
+                            </div>
+                          ) : 'N/A'}
                         </td>
                       </tr>
                     );
