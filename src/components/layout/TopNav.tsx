@@ -32,7 +32,7 @@ export function TopNav() {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 10000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchNotifications]);
 
   const formatDate = (isoString: string) => {
     if (!isoString) return '';

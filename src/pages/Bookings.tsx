@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import {
   Calendar, Plus, Search, Filter, Eye, Edit2, XCircle,
@@ -51,6 +51,19 @@ const BookingsPage = () => {
     minAmount: '',
     maxAmount: '',
   });
+
+  const getErrorMessage = (error: unknown) => {
+    if (typeof error === 'object' && error !== null && 'response' in error) {
+      const response = (error as { response?: { data?: { detail?: string } } }).response;
+      return response?.data?.detail || 'Server error';
+    }
+    return 'Server error';
+  };
+
+  const ensureList = <T,>(data: T[] | { results?: T[] } | undefined): T[] => {
+    if (Array.isArray(data)) return data;
+    return data?.results ?? [];
+  };
 
 
 
@@ -128,13 +141,13 @@ const BookingsPage = () => {
   };
 
 
-  const handleDeleteBooking = async (id: string) => {
+  const handleDeleteBooking = useCallback(async (id: string) => {
     await deleteBooking(id);
     setBookings(prev => prev.filter(b => b.id !== id));
     toast({ title: 'Booking Deleted', description: 'Booking removed successfully.' });
-  };
+  }, []);
 
-  const handlePrint = (booking: Booking) => {
+  const handlePrint = useCallback((booking: Booking) => {
     const roomObj = rooms.find(r => r.room_number === booking.roomNumber);
     const roomTypeName = roomTypes.find(t => t.id === roomObj?.room_type)?.name || 'Standard Room';
 
@@ -443,7 +456,7 @@ const BookingsPage = () => {
         }, 500);
       }, 500);
     }
-  };
+  }, [roomTypes, rooms]);
 
   const handleExport = () => {
     if (filteredBookings.length === 0) {
@@ -492,7 +505,7 @@ const BookingsPage = () => {
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  }, []);
+  }, [toast]);
 
   const todayCheckInsCount = useMemo(() => {
     return bookings.filter(b => b.status === 'checked_in' || b.checkIn === todayStr).length;
@@ -520,22 +533,22 @@ const BookingsPage = () => {
           getRoomTypes(),
           getRooms()
         ]);
-        const bData = Array.isArray(bookingsData) ? bookingsData : (bookingsData as any)?.results ?? [];
-        const tData = Array.isArray(typesData) ? typesData : (typesData as any)?.results ?? [];
-        const rData = Array.isArray(roomsData) ? roomsData : (roomsData as any)?.results ?? [];
+        const bData = ensureList(bookingsData);
+        const tData = ensureList(typesData);
+        const rData = ensureList(roomsData);
         setBookings(bData);
         setRoomTypes(tData);
         setRooms(rData);
-      } catch (err: any) {
-        toast({ title: 'Failed to load bookings', description: err?.response?.data?.detail || 'Server error', variant: 'destructive' });
+      } catch (err: unknown) {
+        toast({ title: 'Failed to load bookings', description: getErrorMessage(err), variant: 'destructive' });
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, []);
+  }, [toast]);
 
-  const handleUpdateStatus = async (id: string, status: Booking['status']) => {
+  const handleUpdateStatus = useCallback(async (id: string, status: Booking['status']) => {
     try {
       const statusMap: Record<string, string> = {
         confirmed: 'Confirmed',
@@ -552,10 +565,10 @@ const BookingsPage = () => {
         title: "Booking Updated",
         description: `Status changed to ${status.toUpperCase().replace('_', '-')}`
       });
-    } catch (err: any) {
-      toast({ title: 'Update Failed', description: err?.response?.data?.detail || 'Server error', variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: 'Update Failed', description: getErrorMessage(err), variant: 'destructive' });
     }
-  };
+  }, [toast]);
 
   const filteredBookings = useMemo(() => {
     return bookings.filter(b => {
@@ -703,7 +716,7 @@ const BookingsPage = () => {
         </div>
       )
     }
-  ], [bookings]);
+  ], [handleDeleteBooking, handlePrint, handleUpdateStatus, navigate, roomTypes, rooms]);
 
   if (loading) return <div className="p-12 flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600" /></div>;
 

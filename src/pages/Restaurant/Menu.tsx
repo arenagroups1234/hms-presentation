@@ -129,7 +129,24 @@ const MenuManagement = () => {
         </div>
       )
     },
-    { key: 'category', header: 'Category', cell: (item: MenuItem) => <span className="capitalize text-slate-500 font-medium">{item.category.replace('_', ' ')}</span> },
+    { 
+      key: 'category', 
+      header: 'Category', 
+      cell: (item: MenuItem) => {
+        const getLabel = (cat: string) => {
+          switch (cat) {
+            case 'starter': return 'Starter';
+            case 'main_course': return 'Premium Main Course';
+            case 'fast_food': return 'Fast Food';
+            case 'dessert': return 'Dessert';
+            case 'beverage': return 'Beverage';
+            case 'combo_meal': return 'Combo Meal';
+            default: return cat.replace('_', ' ');
+          }
+        };
+        return <span className="capitalize text-slate-500 font-medium whitespace-nowrap">{getLabel(item.category)}</span>;
+      }
+    },
     { 
       key: 'price', 
       header: 'Price', 
@@ -260,7 +277,7 @@ const MenuManagement = () => {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="starter">Starter</SelectItem>
-                      <SelectItem value="main_course">Main Course</SelectItem>
+                      <SelectItem value="main_course">Premium Main Course</SelectItem>
                       <SelectItem value="fast_food">Fast Food</SelectItem>
                       <SelectItem value="dessert">Dessert</SelectItem>
                       <SelectItem value="beverage">Beverage</SelectItem>
@@ -383,10 +400,11 @@ const MenuManagement = () => {
             <div className="flex items-center justify-between mb-4 overflow-x-auto pb-2 scrollbar-hide">
               <TabsList className="bg-white/50 backdrop-blur-md border p-1 rounded-xl h-12 min-w-max">
                 <TabsTrigger value="all" className="rounded-lg px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">All Items</TabsTrigger>
-                <TabsTrigger value="main_course" className="rounded-lg px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Main Course</TabsTrigger>
-                <TabsTrigger value="starter" className="rounded-lg px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Starters</TabsTrigger>
+                <TabsTrigger value="starter" className="rounded-lg px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Starter</TabsTrigger>
+                <TabsTrigger value="main_course" className="rounded-lg px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Premium Main Course</TabsTrigger>
                 <TabsTrigger value="fast_food" className="rounded-lg px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Fast Food</TabsTrigger>
-                <TabsTrigger value="dessert" className="rounded-lg px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Desserts</TabsTrigger>
+                <TabsTrigger value="dessert" className="rounded-lg px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Dessert</TabsTrigger>
+                <TabsTrigger value="beverage" className="rounded-lg px-6 data-[state=active]:bg-white data-[state=active]:shadow-sm">Beverage</TabsTrigger>
               </TabsList>
 
               <div className="flex gap-2 ml-4">
@@ -411,7 +429,7 @@ const MenuManagement = () => {
             </TabsContent>
             
             {/* Other tabs can be implemented with filtered data */}
-            {['main_course', 'starter', 'fast_food', 'dessert'].map(cat => (
+            {['starter', 'main_course', 'fast_food', 'dessert', 'beverage'].map(cat => (
               <TabsContent key={cat} value={cat} className="mt-0">
                 <Card className="border-none shadow-2xl bg-white/70 backdrop-blur-md overflow-hidden">
                   <CardContent className="p-0">

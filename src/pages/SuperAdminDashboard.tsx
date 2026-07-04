@@ -217,7 +217,20 @@ export default function SuperAdminDashboard() {
       try {
         const notifsResponse = await apiClient.get('/communication/notifications/');
         if (notifsResponse.data && Array.isArray(notifsResponse.data)) {
-          const mappedAlerts = notifsResponse.data.map((n: any) => ({
+          const authData = localStorage.getItem('hotel-auth-storage');
+          let currentUser = null;
+          if (authData) {
+            try {
+              currentUser = JSON.parse(authData)?.state?.user;
+            } catch (err) {
+              console.error('Error parsing auth data', err);
+            }
+          }
+          const filteredData = currentUser
+            ? notifsResponse.data.filter((n: any) => String(n.created_by) !== String(currentUser.id) && n.created_by_name !== currentUser.name)
+            : notifsResponse.data;
+
+          const mappedAlerts = filteredData.map((n: any) => ({
             id: String(n.id),
             type: 'subscription' as const,
             message: n.title + ': ' + n.message,

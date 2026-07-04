@@ -39,15 +39,15 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
-
-  if (!user || !user.role) return null;
-
-  const navigation = navigationConfig[user.role] || navigationConfig.hotel_admin;
+  const userRole = user?.role;
+  const navigation = userRole ? (navigationConfig[userRole] || navigationConfig.hotel_admin) : navigationConfig.hotel_admin;
   
   // Subscription & MID Feature filtering
-  const isHotelRole = ['hotel_admin', 'manager', 'staff', 'receptionist'].includes(user.role);
+  const isHotelRole = !!userRole && ['hotel_admin', 'manager', 'staff', 'receptionist'].includes(userRole);
   const subStatus = useSubscriptionStatus(isHotelRole);
   const hasPlan = subStatus === 'active';
+
+  if (!userRole) return null;
 
   const activeHotelId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
   let isMidActive = false;
@@ -81,7 +81,7 @@ export function AppSidebar() {
     }
   }
 
-  const roleLabel = getRoleLabel(user.role || 'hotel_admin');
+  const roleLabel = getRoleLabel(userRole || 'hotel_admin');
 
   const toggleExpand = (title: string) => {
     setExpandedItems(prev => 

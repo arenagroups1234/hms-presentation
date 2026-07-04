@@ -1,6 +1,32 @@
 import axios from 'axios';
 import * as mockData from '@/data/mockData';
 
+type MockNotification = {
+  id: string;
+  title: string;
+  message: string;
+  level: string;
+  is_read: boolean;
+  created_at: string;
+  hotelId?: string;
+  type: string;
+};
+
+type StoredAuthUser = {
+  role?: string;
+  hotelId?: string;
+} | null;
+
+const parseJson = <T,>(value: string | null, fallback: T): T => {
+  if (!value) return fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch (error) {
+    console.warn('Failed to parse stored JSON:', error);
+    return fallback;
+  }
+};
+
 // ✅ Base URL
 const BASE_URL =
   (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '') + '/api';
@@ -23,7 +49,7 @@ if (USE_MOCK) {
     await new Promise(resolve => setTimeout(resolve, 500));
 
     const url = config.url || '';
-    let data: any = null;
+    let data: unknown = null;
 
     // SuperAdmin Mock Endpoints
     if (url.includes('/support/inquiries/')) {
@@ -37,17 +63,15 @@ if (USE_MOCK) {
           message: payload.message || '',
           created_at: new Date().toISOString()
         };
-        const localInquiries = localStorage.getItem('hms-landing-inquiries');
-        const inquiries = localInquiries ? JSON.parse(localInquiries) : [];
+        const inquiries = parseJson<Array<Record<string, unknown>>>(localStorage.getItem('hms-landing-inquiries'), []);
         inquiries.unshift(newInquiry);
         localStorage.setItem('hms-landing-inquiries', JSON.stringify(inquiries));
         data = newInquiry;
       } else {
-        const localInquiries = localStorage.getItem('hms-landing-inquiries');
-        data = localInquiries ? JSON.parse(localInquiries) : [
+        data = parseJson<Array<Record<string, unknown>>>(localStorage.getItem('hms-landing-inquiries'), [
           { id: 'inq-1', fullName: 'Ramesh Patel', hotelName: 'Royal Palace', email: 'ramesh@royalpalace.com', message: 'I want a quote for 25 rooms POS plan.', created_at: new Date().toISOString() },
           { id: 'inq-2', fullName: 'Sophia Loren', hotelName: 'Paradise Suites', email: 'sophia@paradise.com', message: 'Do you support multi-currency invoices?', created_at: new Date().toISOString() }
-        ];
+        ]);
       }
     } else if (url.includes('/superadmin/subscription-plans/')) {
       data = mockData.mockSubscriptionPlans;
@@ -93,9 +117,9 @@ if (USE_MOCK) {
       data = mockData.mockDashboardStats;
     } else if (url.includes('/notifications/') || url.includes('/superadmin/notifications/')) {
       const localNotifs = localStorage.getItem('hms-notifications');
-      let notifs = [];
+      let notifs: MockNotification[] = [];
       if (localNotifs) {
-        notifs = JSON.parse(localNotifs);
+        notifs = parseJson<MockNotification[]>(localNotifs, []);
       } else {
         notifs = [
           { id: '1', title: 'System Update', message: 'The HMS grid has been updated to version 2.4.', level: 'info', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'info' },
@@ -105,17 +129,12 @@ if (USE_MOCK) {
         localStorage.setItem('hms-notifications', JSON.stringify(notifs));
       }
 
-      const authData = localStorage.getItem('hotel-auth-storage');
-      let currentUser = null;
-      if (authData) {
-        try {
-          currentUser = JSON.parse(authData)?.state?.user;
-        } catch (e) {}
-      }
+      const authState = parseJson<{ state?: { user?: StoredAuthUser } } | null>(localStorage.getItem('hotel-auth-storage'), null);
+      const currentUser = authState?.state?.user ?? null;
 
       if (currentUser && currentUser.role !== 'super_admin') {
         const userHotelId = currentUser.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
-        data = notifs.filter((n: any) => !n.hotelId || n.hotelId === userHotelId);
+        data = notifs.filter((n) => !n.hotelId || n.hotelId === userHotelId);
       } else {
         data = notifs;
       }
