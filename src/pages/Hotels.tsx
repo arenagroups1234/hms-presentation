@@ -107,6 +107,88 @@ interface Hotel {
   subStatus?: string;
 }
 
+type SubscriptionRecord = {
+  id: string;
+  hotel: string;
+  amount?: string;
+  package_name?: string;
+  description?: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  due_date?: string | null;
+  status?: string;
+  created_at?: string;
+};
+
+type SubscriptionHistoryItem = {
+  id: string;
+  planName: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+  amount: number;
+};
+
+type LoginLogItem = Record<string, unknown>;
+
+type BackendHotel = {
+  id: string;
+  name: string;
+  code: string;
+  city: string;
+  state: string;
+  country?: string;
+  status?: string;
+  mobile?: string;
+  email?: string;
+  address?: string;
+  pincode?: string;
+  joined_date?: string;
+  created_at?: string;
+  gst_number?: string;
+  aadhar_number?: string;
+  pan_number?: string;
+  pan_card_url?: string;
+  aadhar_front_url?: string;
+  aadhar_back_url?: string;
+  gst_cert_url?: string;
+  police_verification_url?: string;
+  dra_cert_url?: string;
+  udyam_aadhar_url?: string;
+};
+
+type BackendAdmin = {
+  id: string;
+  hotel: string;
+  name: string;
+  email: string;
+  mobile?: string;
+};
+
+const getSubscriptionSortTime = (sub: SubscriptionRecord) => {
+  const source = sub.created_at || sub.end_date || sub.start_date || sub.due_date;
+  const parsed = source ? new Date(source).getTime() : 0;
+  return Number.isNaN(parsed) ? 0 : parsed;
+};
+
+const getApiErrorMessage = (error: unknown, fallback = 'An error occurred.') => {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const response = (error as { response?: { data?: { detail?: string } } }).response;
+    return response?.data?.detail || fallback;
+  }
+  return fallback;
+};
+
+const parseStoredIds = (value: string | null): string[] => {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
 
 export default function Hotels() {
   const { toast } = useToast();
@@ -183,8 +265,8 @@ export default function Hotels() {
 
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [hotelSubs, setHotelSubs] = useState<any[]>([]);
-  const [hotelLogins, setHotelLogins] = useState<any[]>([]);
+  const [hotelSubs, setHotelSubs] = useState<SubscriptionHistoryItem[]>([]);
+  const [hotelLogins, setHotelLogins] = useState<LoginLogItem[]>([]);
 
   // Search States
   const [searchName, setSearchName] = useState('');
@@ -291,28 +373,28 @@ export default function Hotels() {
       
       await fetchHotelsData();
       setIsAssignPlanModalOpen(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      toast({ title: "Failed to update subscription", description: err.response?.data?.detail || "An error occurred.", variant: "destructive" });
+      toast({ title: "Failed to update subscription", description: getApiErrorMessage(err), variant: "destructive" });
     }
   };
 
   const handleSubscription = async (hotel: Hotel) => {
     setEditingHotel(hotel);
     try {
-      const response = await apiClient.get('/subscriptions/');
-      const hotelSubsData = (response.data || []).filter((s: any) => s.hotel === hotel.id);
+      const response = await apiClient.get<SubscriptionRecord[]>('/subscriptions/');
+      const hotelSubsData = (response.data || []).filter((s) => s.hotel === hotel.id);
       
-      setHotelSubs(hotelSubsData.map((s: any) => ({
+      setHotelSubs(hotelSubsData.map((s) => ({
         id: s.id,
         planName: `${s.package_name} Plan`,
-        startDate: s.start_date,
-        endDate: s.end_date,
+        startDate: s.start_date || '',
+        endDate: s.end_date || '',
         status: s.status?.toLowerCase(),
         amount: parseFloat(s.amount) || 0,
       })));
       setIsSubModalOpen(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
       toast({ title: "Failed to fetch subscription history", variant: "destructive" });
     }
@@ -347,7 +429,7 @@ export default function Hotels() {
       const response = await apiClient.get(`/core/hotels/${hotel.id}/login-logs/`);
       setHotelLogins(response.data || []);
       setIsLoginModalOpen(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
       toast({ title: "Failed to fetch login logs", variant: "destructive" });
     }
@@ -365,7 +447,7 @@ export default function Hotels() {
 
       const hotelsData = hotelsRes.data || [];
       const adminsData = adminsRes.data || [];
-      const subsData = subsRes.data || [];
+      const subsData: SubscriptionRecord[] = subsRes.data || [];
 
       // Sort hotels so that the newest hotels (latest created_at) appear at the top
       hotelsData.sort((a: any, b: any) => {
@@ -383,8 +465,9 @@ export default function Hotels() {
         const admin = adminsData.find((a: any) => a.hotel === h.id);
         
         // Find subscriptions for this hotel
-        const hotelSubs = subsData.filter((s: any) => s.hotel === h.id);
-        const latestSub = hotelSubs.length > 0 ? hotelSubs[0] : null;
+        const latestSub = subsData
+          .filter((s) => s.hotel === h.id)
+          .sort((a, b) => getSubscriptionSortTime(b) - getSubscriptionSortTime(a))[0] ?? null;
 
         return {
           id: h.id,

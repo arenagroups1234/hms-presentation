@@ -51,8 +51,12 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     try {
       const res = await apiClient.get(apiUrl);
       const data = res.data;
-      const notifications = Array.isArray(data) ? data : data?.data || data?.results || [];
+      let notifications = Array.isArray(data) ? data : data?.data || data?.results || [];
       
+      if (user && (user.role === 'super_admin' || user.is_superuser)) {
+        notifications = notifications.filter((n: any) => String(n.created_by) !== String(user.id) && n.created_by_name !== user.name);
+      }
+
       const unreadCount = notifications.filter((n: any) => !n.is_read).length;
       set({ notifications, unreadCount });
     } catch (err) {

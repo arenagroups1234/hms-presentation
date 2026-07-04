@@ -328,7 +328,24 @@ const GlobalMenuManagement = () => {
         </div>
       )
     },
-    { key: 'category', header: 'Category', cell: (item: MenuItem) => <span className="capitalize text-slate-500 font-bold text-xs whitespace-nowrap">{item.category.replace('_', ' ')}</span> },
+    { 
+      key: 'category', 
+      header: 'Category', 
+      cell: (item: MenuItem) => {
+        const getLabel = (cat: string) => {
+          switch (cat) {
+            case 'starter': return 'Starter';
+            case 'main_course': return 'Premium Main Course';
+            case 'fast_food': return 'Fast Food';
+            case 'dessert': return 'Dessert';
+            case 'beverage': return 'Beverage';
+            case 'combo_meal': return 'Combo Meal';
+            default: return cat.replace('_', ' ');
+          }
+        };
+        return <span className="capitalize text-slate-500 font-bold text-xs whitespace-nowrap">{getLabel(item.category)}</span>;
+      }
+    },
     { 
       key: 'price', 
       header: 'Pricing', 
@@ -478,18 +495,18 @@ const GlobalMenuManagement = () => {
                 All Master Items
               </Button>
               <Button 
-                variant={activeCategory === 'main_course' ? 'default' : 'ghost'} 
-                onClick={() => setActiveCategory('main_course')}
-                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${activeCategory === 'main_course' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
-              >
-                Mains
-              </Button>
-              <Button 
                 variant={activeCategory === 'starter' ? 'default' : 'ghost'} 
                 onClick={() => setActiveCategory('starter')}
                 className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${activeCategory === 'starter' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
               >
-                Appetizers
+                Starter
+              </Button>
+              <Button 
+                variant={activeCategory === 'main_course' ? 'default' : 'ghost'} 
+                onClick={() => setActiveCategory('main_course')}
+                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${activeCategory === 'main_course' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
+              >
+                Premium Main Course
               </Button>
               <Button 
                 variant={activeCategory === 'fast_food' ? 'default' : 'ghost'} 
@@ -503,7 +520,14 @@ const GlobalMenuManagement = () => {
                 onClick={() => setActiveCategory('dessert')}
                 className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${activeCategory === 'dessert' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
               >
-                Desserts
+                Dessert
+              </Button>
+              <Button 
+                variant={activeCategory === 'beverage' ? 'default' : 'ghost'} 
+                onClick={() => setActiveCategory('beverage')}
+                className={`rounded-xl px-6 font-black text-[10px] uppercase tracking-widest h-10 ${activeCategory === 'beverage' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-500'}`}
+              >
+                Beverage
               </Button>
             </div>
 
@@ -636,12 +660,12 @@ const GlobalMenuManagement = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
-                  <SelectItem value="starter">Appetizers / Starters</SelectItem>
+                  <SelectItem value="starter">Starter</SelectItem>
                   <SelectItem value="main_course">Premium Main Course</SelectItem>
-                  <SelectItem value="fast_food">Gourmet Fast Food</SelectItem>
-                  <SelectItem value="dessert">Signature Desserts</SelectItem>
-                  <SelectItem value="beverage">Mixology & Beverages</SelectItem>
-                  <SelectItem value="combo_meal">Executive Combos</SelectItem>
+                  <SelectItem value="fast_food">Fast Food</SelectItem>
+                  <SelectItem value="dessert">Dessert</SelectItem>
+                  <SelectItem value="beverage">Beverage</SelectItem>
+                  <SelectItem value="combo_meal">Combo Meal</SelectItem>
                 </SelectContent>
               </Select>
             </div>

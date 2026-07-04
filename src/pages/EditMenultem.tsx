@@ -202,6 +202,9 @@ const EditMenuItem = () => {
                     <SelectItem value="main_course">
                       Premium Main Course
                     </SelectItem>
+                    <SelectItem value="fast_food">
+                      Fast Food
+                    </SelectItem>
                     <SelectItem value="dessert">
                       Dessert
                     </SelectItem>
