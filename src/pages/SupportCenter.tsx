@@ -265,8 +265,8 @@ const SupportCenter = () => {
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2">
-                <div className="flex items-center gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+                <div className="flex flex-wrap items-center gap-3">
                   <Input 
                     type="file" 
                     ref={fileInputRef} 
@@ -276,14 +276,14 @@ const SupportCenter = () => {
                   <Button 
                     type="button" 
                     variant="outline" 
-                    className="border-dashed border-slate-300"
+                    className="border-dashed border-slate-300 w-full sm:w-auto"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Paperclip className="w-4 h-4 mr-2" /> Attach Files
                   </Button>
                   {attachedFile && (
-                    <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg text-sm">
-                      <span className="truncate max-w-[150px]">{attachedFile.name}</span>
+                    <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg text-sm w-full sm:w-auto justify-between">
+                      <span className="truncate max-w-[150px] sm:max-w-[200px]">{attachedFile.name}</span>
                       <button type="button" onClick={removeFile} className="text-slate-500 hover:text-red-500 transition-colors">
                         <X size={14} />
                       </button>
@@ -293,7 +293,7 @@ const SupportCenter = () => {
                 <Button 
                   type="submit" 
                   disabled={isSubmitting}
-                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-200"
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-200 w-full sm:w-auto"
                 >
                   {isSubmitting ? 'Sending...' : 'Send Request'}
                 </Button>
@@ -311,70 +311,90 @@ const SupportCenter = () => {
               <CardTitle className="text-xl">Super Admin Contact</CardTitle>
               <CardDescription className="text-blue-100">Direct channels for urgent assistance</CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center gap-3 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10">
-                <Phone className="w-5 h-5 text-blue-200" />
-                <div>
-                  <p className="text-[10px] uppercase text-blue-200 font-bold tracking-wider">Call Us</p>
-                  <p className="text-sm font-medium">{contactInfo?.phone}</p>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-center gap-3 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10 overflow-hidden">
+                  <Phone className="w-5 h-5 text-blue-200 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] uppercase text-blue-200 font-bold tracking-wider">Call Us</p>
+                    <p className="text-sm font-medium break-all">{contactInfo?.phone}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10 overflow-hidden">
+                  <Mail className="w-5 h-5 text-blue-200 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] uppercase text-blue-200 font-bold tracking-wider">Email Support</p>
+                    <p className="text-sm font-medium break-all">{contactInfo?.email}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10 overflow-hidden">
+                  <MessageCircle className="w-5 h-5 text-blue-200 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] uppercase text-blue-200 font-bold tracking-wider">WhatsApp</p>
+                    <p className="text-sm font-medium break-all">{contactInfo?.whatsapp}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10 overflow-hidden">
+                  <Telegram className="w-5 h-5 text-blue-200 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] uppercase text-blue-200 font-bold tracking-wider">Telegram</p>
+                    <p className="text-sm font-medium break-all">{contactInfo?.telegram}</p>
+                  </div>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10">
-                <Mail className="w-5 h-5 text-blue-200" />
-                <div>
-                  <p className="text-[10px] uppercase text-blue-200 font-bold tracking-wider">Email Support</p>
-                  <p className="text-sm font-medium">{contactInfo?.email}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10">
-                <MessageCircle className="w-5 h-5 text-blue-200" />
-                <div>
-                  <p className="text-[10px] uppercase text-blue-200 font-bold tracking-wider">WhatsApp</p>
-                  <p className="text-sm font-medium">{contactInfo?.whatsapp}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 p-3 bg-white/10 rounded-xl backdrop-blur-sm border border-white/10">
-                <Telegram className="w-5 h-5 text-blue-200" />
-                <div>
-                  <p className="text-[10px] uppercase text-blue-200 font-bold tracking-wider">Telegram</p>
-                  <p className="text-sm font-medium">{contactInfo?.telegram}</p>
-                </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                <a 
+                  href={`tel:${contactInfo?.phone}`}
+                  className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-white text-blue-600 hover:bg-blue-50 font-bold text-sm rounded-xl shadow-md transition-all active:scale-[0.98] text-center"
+                >
+                  <Phone className="w-4 h-4 shrink-0" /> Call Now
+                </a>
+                <a 
+                  href={`https://wa.me/${contactInfo?.whatsapp?.replace(/\D/g, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-[#25D366] text-white hover:bg-[#20ba59] font-bold text-sm rounded-xl shadow-md transition-all active:scale-[0.98] text-center"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" /> WhatsApp Chat
+                </a>
               </div>
             </CardContent>
-            <div className="px-6 pb-6 flex items-center gap-2 text-xs text-blue-100">
+            <div className="px-6 pb-6 flex items-center gap-2 text-xs text-blue-100 min-w-0">
               <MapPin className="w-3 h-3 shrink-0" />
-              {contactInfo?.address}
+              <span className="break-words">{contactInfo?.address}</span>
             </div>
           </Card>
 
-          <div className="grid grid-cols-3 gap-4">
-            <Card className="border-none shadow-lg bg-white/80 backdrop-blur-md p-4 text-center">
-              <p className="text-2xl font-bold text-amber-500">{tickets.filter(t => t.status === 'pending' || t.status === 'accepted').length}</p>
-              <p className="text-xs text-slate-500 font-medium">Open Tickets</p>
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <Card className="border-none shadow-lg bg-white/80 backdrop-blur-md p-2 sm:p-4 text-center">
+              <p className="text-xl sm:text-2xl font-bold text-amber-500">{tickets.filter(t => t.status === 'pending' || t.status === 'accepted').length}</p>
+              <p className="text-[10px] sm:text-xs text-slate-500 font-medium truncate">Open Tickets</p>
             </Card>
-            <Card className="border-none shadow-lg bg-white/80 backdrop-blur-md p-4 text-center">
-              <p className="text-2xl font-bold text-orange-500">{tickets.filter(t => t.status === 'in_progress').length}</p>
-              <p className="text-xs text-slate-500 font-medium">In Progress</p>
+            <Card className="border-none shadow-lg bg-white/80 backdrop-blur-md p-2 sm:p-4 text-center">
+              <p className="text-xl sm:text-2xl font-bold text-orange-500">{tickets.filter(t => t.status === 'in_progress').length}</p>
+              <p className="text-[10px] sm:text-xs text-slate-500 font-medium truncate">In Progress</p>
             </Card>
-            <Card className="border-none shadow-lg bg-white/80 backdrop-blur-md p-4 text-center">
-              <p className="text-2xl font-bold text-emerald-500">{tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length}</p>
-              <p className="text-xs text-slate-500 font-medium">Resolved</p>
+            <Card className="border-none shadow-lg bg-white/80 backdrop-blur-md p-2 sm:p-4 text-center">
+              <p className="text-xl sm:text-2xl font-bold text-emerald-500">{tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length}</p>
+              <p className="text-[10px] sm:text-xs text-slate-500 font-medium truncate">Resolved</p>
             </Card>
           </div>
         </div>
       </div>
 
       <Card className="border-none shadow-xl bg-white/70 backdrop-blur-md">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <CardTitle className="flex items-center gap-2">
-              <History className="w-5 h-5 text-slate-600" /> Recent Support History
+            <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+              <History className="w-5 h-5 text-slate-600 shrink-0" /> Recent Support History
             </CardTitle>
             <CardDescription>Review the status and replies of your previous requests</CardDescription>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-36 bg-white/50 h-9">
+              <SelectTrigger className="w-full sm:w-36 bg-white/50 h-9">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -387,7 +407,7 @@ const SupportCenter = () => {
                 <SelectItem value="closed">Closed</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" size="sm" onClick={handleExport} className="bg-white/50 gap-2">
+            <Button variant="outline" size="sm" onClick={handleExport} className="bg-white/50 gap-2 w-full sm:w-auto justify-center">
               <Download className="w-4 h-4" /> Export
             </Button>
           </div>
