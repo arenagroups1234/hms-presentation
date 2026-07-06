@@ -44,10 +44,13 @@ import apiClient from '@/api/client';
 import logo from '@/assets/logo.jpeg';
 import dashboard1 from '@/assets/dashboard-1.png';
 import dashboard2 from '@/assets/dashboard-2.png';
-import posDashboard from '@/assets/pos-dashboard-new.jpeg';
-import inventoryDashboard from '@/assets/inventory-dashboard-new.jpeg';
+import posDashboard from '@/assets/pos-dashboard-new.png';
+import inventoryDashboard from '@/assets/guest-dashboard.png';
 import eventsDashboard from '@/assets/events-dashboard.png';
 import supportDashboard from '@/assets/support-dashboard.png';
+import ownerJaipur from '@/assets/owner-jaipur.png';
+import ownerUdaipur from '@/assets/owner-udaipur.png';
+import ownerJodhpur from '@/assets/owner-jodhpur.png';
 
 const Landing = () => {
   const { toast } = useToast();
@@ -147,9 +150,9 @@ const Landing = () => {
       features: ["Table Management", "Kitchen Order Tickets", "Split Billing"]
     },
     inventory: {
-      title: "Inventory Control",
+      title: "Guest Management",
       image: inventoryDashboard,
-      features: ["Stock Alerts", "Vendor Portal", "Cost Analytics"]
+      features: ["CRM & Guest History", "VIP Guest Tiers", "Guest Search"]
     },
     analytics: {
       title: "Insights Hub",
@@ -392,14 +395,13 @@ const Landing = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 1.05 }}
                   transition={{ duration: 0.5 }}
-                  className="rounded-[1.5rem] sm:rounded-[2.5rem] overflow-hidden border-4 sm:border-[12px] border-white/5 shadow-2xl relative group min-h-[200px] sm:min-h-[400px]"
+                  className="rounded-[1.5rem] sm:rounded-[2.5rem] overflow-hidden border-4 sm:border-[12px] border-white/5 shadow-2xl relative group"
                 >
                   <img 
                     src={dashboards[activeDashboard as keyof typeof dashboards].image} 
                     alt="Dashboard" 
-                    className="w-full aspect-video object-cover"
+                    className="w-full h-auto block"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent opacity-60" />
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -638,28 +640,28 @@ const Landing = () => {
           <div className="grid md:grid-cols-3 gap-12 lg:gap-16">
             {[
               { 
-                name: "Vikram Malhotra", 
-                role: "Proprietor, Blue Waves Resort", 
-                text: "Managing my resort across 2 locations was a nightmare. This HMS simplified everything. The staff attendance and POS integration is flawless.", 
-                img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200",
+                name: "Rajendra Prasad", 
+                role: "Proprietor, Jaipur Heritage Haveli", 
+                text: "Managing our heritage property in Jaipur was highly demanding. HotelMind simplified room check-ins, guest billing, and staff tracking in one clean interface. The local support is outstanding!", 
+                img: ownerJaipur,
                 hotelLogo: Hotel,
-                brand: "BLUE WAVES"
+                brand: "HERITAGE HAVELI"
               },
               { 
-                name: "Anjali Kulkarni", 
-                role: "Owner, Heritage Comfort Stay", 
-                text: "The restaurant POS integration with room billing changed our operations. No more manual errors at check-out. My staff learned it in 1 hour!", 
-                img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=200",
+                name: "Sunita Rathore", 
+                role: "Owner, Mewar Retreat Udaipur", 
+                text: "The restaurant POS integration with room billing changed the way we handle group tours in Udaipur. No more billing errors at check-out. It is incredibly user-friendly.", 
+                img: ownerUdaipur,
                 hotelLogo: Utensils,
-                brand: "HERITAGE INN"
+                brand: "MEWAR RETREAT"
               },
               { 
-                name: "Suresh Pillai", 
-                role: "Manager, Highway Greens Inn", 
-                text: "Finally, a SaaS that handles multiple properties without making it complicated. The live occupancy tracking on mobile is a game changer.", 
-                img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200",
+                name: "Devendra Singh", 
+                role: "MD, Thar Desert Dunes Jodhpur", 
+                text: "Running a luxury tent resort in Jodhpur requires seamless offline-to-online sync and quick check-ins. The mobile-first dashboard is a game changer for our staff in the field.", 
+                img: ownerJodhpur,
                 hotelLogo: Globe,
-                brand: "HIGHWAY GREENS"
+                brand: "THAR DUNES RESORT"
               }
             ].map((review, i) => (
               <motion.div 
