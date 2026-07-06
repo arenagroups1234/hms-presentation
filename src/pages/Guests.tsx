@@ -885,7 +885,6 @@ const GuestsPage = () => {
       cell: (item: Guest) => (
         <div className="flex items-center gap-3">
           <Avatar className="w-12 h-12 border-2 border-white dark:border-slate-800 shadow-md">
-            <AvatarImage src={`https://i.pravatar.cc/150?u=${item.id}`} />
             <AvatarFallback className="bg-blue-100 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400 font-bold">
               {item.name.charAt(0)}
             </AvatarFallback>
@@ -1439,7 +1438,6 @@ const GuestsPage = () => {
           <DialogHeader className="p-6 pb-4 border-b dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50">
             <div className="flex items-center gap-4">
               <Avatar className="w-16 h-16 border-2 border-white dark:border-slate-800 shadow-xl">
-                <AvatarImage src={`https://i.pravatar.cc/150?u=${selectedGuest?.id}`} />
                 <AvatarFallback className="bg-blue-100 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400 font-extrabold text-xl">
                   {selectedGuest?.name.charAt(0)}
                 </AvatarFallback>

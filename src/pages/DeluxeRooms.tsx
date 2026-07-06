@@ -625,34 +625,34 @@ const navigate = useNavigate();
       </Dialog>
       {/* QR Code Modal */}
       <Dialog open={isQRModalOpen} onOpenChange={setIsQRModalOpen}>
-        <DialogContent className="w-full max-w-md rounded-[2.5rem] border-none shadow-2xl overflow-hidden p-0 bg-white dark:bg-slate-900">
-          <DialogHeader className="p-8 pb-4 text-center">
-            <DialogTitle className="text-2xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Room QR Code</DialogTitle>
-            <DialogDescription className="font-bold text-slate-500 dark:text-slate-400">Scan to initialize restaurant orders for Room {qrRoomNumber}</DialogDescription>
+        <DialogContent className="w-full max-w-sm rounded-[2rem] border-none shadow-2xl overflow-hidden p-0 bg-white dark:bg-slate-900">
+          <DialogHeader className="p-5 pb-2 text-center">
+            <DialogTitle className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Room QR Code</DialogTitle>
+            <DialogDescription className="text-[11px] font-bold text-slate-500 dark:text-slate-400">Scan to initialize restaurant orders for Room {qrRoomNumber}</DialogDescription>
           </DialogHeader>
 
-          <div className="p-10 flex flex-col items-center justify-center space-y-8">
-            <div className="p-6 bg-white rounded-[2rem] shadow-2xl border-4 border-slate-50 relative group">
+          <div className="p-6 flex flex-col items-center justify-center space-y-4">
+            <div className="p-3 bg-white rounded-2xl shadow-lg border-2 border-slate-50 relative group">
               <QRCodeSVG 
                 value={`https://hms.npdigitalsolution.com/restaurant/new-order-public?room_number=${qrRoomNumber}&hotel_id=${qrHotelId}`}
-                size={200}
+                size={140}
                 level="H"
                 includeMargin={true}
               />
-              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 rounded-[2rem]">
-                 <QrCode className="w-12 h-12 text-blue-600 animate-pulse" />
+              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 rounded-2xl">
+                 <QrCode className="w-8 h-8 text-blue-600 animate-pulse" />
               </div>
             </div>
 
-            <div className="w-full space-y-4">
-              <div className="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-2xl border-2 border-blue-100 dark:border-blue-800 text-center">
-                <p className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1">Target URL</p>
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 break-all">https://hms.npdigitalsolution.com/restaurant/new-order-public?room_number={qrRoomNumber}&hotel_id={qrHotelId}</p>
+            <div className="w-full space-y-3">
+              <div className="p-2.5 bg-blue-50 dark:bg-blue-900/30 rounded-xl border border-blue-100 dark:border-blue-800 text-center">
+                <p className="text-[9px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-0.5">Target URL</p>
+                <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 break-all">https://hms.npdigitalsolution.com/restaurant/new-order-public?room_number={qrRoomNumber}&hotel_id={qrHotelId}</p>
               </div>
               
               <Button 
                 onClick={() => {
-                  const svg = document.querySelector('.p-10 svg');
+                  const svg = document.querySelector('.p-6 svg');
                   if (svg) {
                     const svgData = new XMLSerializer().serializeToString(svg);
                     const canvas = document.createElement('canvas');
@@ -671,15 +671,15 @@ const navigate = useNavigate();
                     img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
                   }
                 }}
-                className="w-full h-14 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-black rounded-2xl hover:scale-[1.02] transition-transform"
+                className="w-full h-11 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-black rounded-xl hover:scale-[1.02] transition-transform text-xs"
               >
                 Download QR Code
               </Button>
             </div>
           </div>
 
-          <DialogFooter className="p-6 bg-slate-50/50 dark:bg-slate-900/50">
-            <Button variant="ghost" onClick={() => setIsQRModalOpen(false)} className="w-full font-bold text-slate-500 uppercase tracking-widest text-[10px]">Close</Button>
+          <DialogFooter className="p-4 bg-slate-50/50 dark:bg-slate-900/50">
+            <Button variant="ghost" onClick={() => setIsQRModalOpen(false)} className="w-full font-bold text-slate-500 uppercase tracking-widest text-[9px] h-9">Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
