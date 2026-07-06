@@ -127,8 +127,8 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
         // { title: 'Rooms', href: '/rooms', icon: BedDouble },
         // { title: 'Room Types', href: '/room-types', icon: Layers },
         // { title: 'Amenities', href: '/amenities', icon: Sparkles },
-        { title: 'Bookings', href: '/bookings', icon: Calendar },
         { title: 'Guests', href: '/guests', icon: UserCheck },
+        { title: 'Bookings', href: '/bookings', icon: Calendar },
       ],
     },
     // {
@@ -179,16 +179,16 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
+      title: 'Customer Management',
+      items: [
+        { title: 'Customer List', href: '/guests', icon: UserCheck },
+      ],
+    },
+    {
       title: 'Booking Management',
       items: [
         { title: 'All Bookings', href: '/bookings', icon: Calendar },
         { title: 'Booking Reports', href: '/reports', icon: FileText },
-      ],
-    },
-    {
-      title: 'Customer Management',
-      items: [
-        { title: 'Customer List', href: '/guests', icon: UserCheck },
       ],
     },
     {
@@ -229,17 +229,17 @@ export const navigationConfig: Record<UserRole, NavGroup[]> = {
       ],
     },
     {
+      title: 'Guest Management',
+      items: [
+        { title: 'Customer List', href: '/guests', icon: UserCheck },
+      ],
+    },
+    {
       title: 'Front Desk',
       items: [
         { title: 'New Booking', href: '/bookings/new', icon: Calendar },
         { title: 'Check-in', href: '/check-in', icon: LogIn },
         { title: 'Check-out', href: '/check-out', icon: LogOut },
-      ],
-    },
-    {
-      title: 'Guest Management',
-      items: [
-        { title: 'Customer List', href: '/guests', icon: UserCheck },
       ],
     },
     {
