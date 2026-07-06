@@ -199,10 +199,13 @@ const Landing = () => {
           </div>
 
           <div className="flex items-center gap-3 sm:gap-6">
+            {/* Mobile-only orange button */}
+            <Link to="/login" className="sm:hidden bg-orange-600 text-white px-3 py-1.5 rounded-full text-xs font-bold hover:bg-orange-700 transition-all shadow-lg shadow-orange-200 whitespace-nowrap">Log in</Link>
+            {/* Desktop-only text link */}
             <Link to="/login" className="hidden sm:block text-sm font-bold text-slate-700 hover:text-orange-600 transition-colors">Log in</Link>
             <a 
               href="#contact" 
-              className="bg-orange-600 text-white px-5 sm:px-8 py-2.5 sm:py-3 rounded-full text-sm font-bold hover:bg-orange-700 transition-all shadow-lg shadow-orange-200"
+              className="bg-orange-600 text-white px-3 sm:px-8 py-1.5 sm:py-3 rounded-full text-xs sm:text-sm font-bold hover:bg-orange-700 transition-all shadow-lg shadow-orange-200 whitespace-nowrap"
             >
               Let's Talk
             </a>
@@ -233,10 +236,17 @@ const Landing = () => {
                   {item}
                 </a>
               ))}
+              <Link 
+                to="/login" 
+                onClick={() => setIsMenuOpen(false)}
+                className="mt-6 border-2 border-slate-200 text-slate-900 hover:border-slate-400 w-full py-4 rounded-2xl text-center font-black uppercase text-sm block"
+              >
+                Log in
+              </Link>
               <a 
                 href="#contact" 
                 onClick={() => setIsMenuOpen(false)}
-                className="mt-6 bg-orange-600 text-white w-full py-4 rounded-2xl text-center font-black uppercase text-sm block"
+                className="mt-3 bg-orange-600 text-white w-full py-4 rounded-2xl text-center font-black uppercase text-sm block"
               >
                 Let's Talk
               </a>

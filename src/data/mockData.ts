@@ -532,10 +532,10 @@ export const roomTypeDistribution = [
 
 // Super Admin Contact Info
 export const superAdminContact = {
-  phone: '+1 800 555 0199',
-  email: 'support@hms-pro.com',
+  phone: '9119169822',
+  email: 'support@npdigitalsolution.com',
   address: 'SaaS Tower, Floor 42, Tech City, 10101',
-  whatsapp: '+1 800 555 0199',
+  whatsapp: '9119169822',
   telegram: '@HMS_Support_Bot'
 };
 
