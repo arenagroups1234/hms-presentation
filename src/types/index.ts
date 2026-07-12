@@ -123,6 +123,7 @@ export interface Booking {
   createdAt: string;
   checkInTime?: string;
   checkOutTime?: string;
+  roomTypeName?: string;
 }
 
 // Guest Types
@@ -145,6 +146,7 @@ export interface Guest {
   checkOut?: string;
   checkInTime?: string;
   checkOutTime?: string;
+  idProofPhotoUrl?: string;
 }
 
 // Inventory Types

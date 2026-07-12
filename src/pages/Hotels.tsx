@@ -194,7 +194,7 @@ const parseStoredIds = (value: string | null): string[] => {
 export default function Hotels() {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { login: forceLogin, setUser } = useAuthStore();
+  const { login: forceLogin, setUser, user } = useAuthStore();
 
   const getStatusBadge = (subStatus?: string) => {
     const status = subStatus || 'Unpaid';
@@ -605,64 +605,35 @@ export default function Hotels() {
   };
 
   const handleImpersonateLogin = async (hotel: Hotel) => {
-    if (!hotel.adminId) {
-      toast({ title: "No Admin Identified", description: "This hotel does not have an admin user associated.", variant: "destructive" });
-      return;
-    }
-    
     try {
-      toast({ title: "Authorizing Session", description: `Requesting impersonation token for ${hotel.name}...` });
+      toast({ title: "Switching Context", description: `Loading data for ${hotel.name}...` });
       
-      const response = await apiClient.post(`/accounts/manage-admins/${hotel.adminId}/impersonate/`);
-      const { token, user: adminUser } = response.data;
-      
-      // Clear previous keys
-      localStorage.removeItem('auth-token');
-      localStorage.removeItem('token');
-      localStorage.removeItem('organization_id');
-      localStorage.removeItem('active-org-id');
-      localStorage.removeItem('orgId');
-      localStorage.removeItem('organization_Id');
-      localStorage.removeItem('active-branch-id');
-      localStorage.removeItem('hotelId');
-      localStorage.removeItem('restaurantId');
-      
-      // Set target hotel admin keys
-      localStorage.setItem('auth-token', token);
-      localStorage.setItem('token', token);
+      // Set target hotel context keys in localStorage
       localStorage.setItem('organization_id', hotel.id);
       localStorage.setItem('active-org-id', hotel.id);
       localStorage.setItem('orgId', hotel.id);
       localStorage.setItem('organization_Id', hotel.id);
       localStorage.setItem('active-branch-id', hotel.id);
       localStorage.setItem('hotelId', hotel.id);
+      localStorage.setItem('restaurantId', hotel.id);
       
-      setUser({
-        id: adminUser.id,
-        email: adminUser.email,
-        name: adminUser.name,
-        role: 'hotel_admin',
-        hotelId: hotel.id,
-        organization_id: hotel.id,
-        createdAt: adminUser.created_at,
-        mobile: adminUser.mobile || '',
-        organizations: hotel.name,
-        organizationId: hotel.id,
-        bussinessType: 'Hotel',
-        hotel_details: adminUser.hotel_details || {
-          id: hotel.id,
-          name: hotel.name,
-          mid_feature: hotel.midFeature,
-        },
-      });
+      if (user) {
+        setUser({
+          ...user,
+          hotelId: hotel.id,
+          hotel_details: {
+            id: hotel.id,
+            name: hotel.name,
+            mid_feature: hotel.midFeature,
+          },
+        });
+      }
       
-      toast({ title: "Success", description: "Impersonation session established. Redirecting..." });
-      setTimeout(() => {
-        window.location.href = '/dashboard';
-      }, 800);
+      toast({ title: "Success", description: `Switched to ${hotel.name} context.` });
+      window.location.href = '/dashboard';
     } catch (err: any) {
       console.error(err);
-      toast({ title: "Impersonation Failed", description: err.response?.data?.detail || "Could not authorize session.", variant: "destructive" });
+      toast({ title: "Context Switch Failed", description: err.message || "Could not switch context.", variant: "destructive" });
     }
   };
 

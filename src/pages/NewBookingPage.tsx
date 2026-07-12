@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { ArrowLeft, Calendar, Loader2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { createBooking, getBookings } from "@/services/bookingService";
 import { getRooms, getRoomTypes } from "@/services/roomService";
@@ -11,6 +11,7 @@ interface RoomOption { id: string; room_number: string; room_type_details?: { na
 
 const NewBookingPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
 
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -32,6 +33,12 @@ const NewBookingPage = () => {
     paid_amount: "0",
     special_requests: "",
   });
+
+  useEffect(() => {
+    if (location.state?.guestId) {
+      setFormData(prev => ({ ...prev, guest: location.state.guestId }));
+    }
+  }, [location.state]);
 
   useEffect(() => {
     const fetchData = async () => {
