@@ -32,6 +32,20 @@ export const usePendingLoginCheck = (enabled: boolean = false) => {
         return;
       }
 
+      // Check if mid_feature has changed
+      if (typeof response.data.mid_feature === 'boolean') {
+        const { user, setUser } = useAuthStore.getState();
+        if (user && user.hotel_details && user.hotel_details.mid_feature !== response.data.mid_feature) {
+          setUser({
+            ...user,
+            hotel_details: {
+              ...user.hotel_details,
+              mid_feature: response.data.mid_feature,
+            }
+          });
+        }
+      }
+
       if (response.data.has_pending) {
         setPendingLogin({
           hasPending: true,

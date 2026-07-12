@@ -40,6 +40,11 @@ const GuestsPage = () => {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [selectedGuest, setSelectedGuest] = useState<Guest | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Real-time booking prompt state after registration
+  const [newlyCreatedGuest, setNewlyCreatedGuest] = useState<Guest | null>(null);
+  const [isPromptOpen, setIsPromptOpen] = useState(false);
+  const [idProofFile, setIdProofFile] = useState<File | null>(null);
 
   const guestBookings = useMemo(() => {
     if (!selectedGuest) return [];
@@ -174,6 +179,7 @@ const GuestsPage = () => {
       checkOutTime: '11:00',
     });
     setFormErrors({});
+    setIdProofFile(null);
     setIsAddEditModalOpen(true);
   };
 
@@ -211,6 +217,7 @@ const GuestsPage = () => {
       checkOutTime: convertTo24Hour(guest.checkOutTime),
     });
     setFormErrors({});
+    setIdProofFile(null);
     setIsAddEditModalOpen(true);
   };
 
@@ -320,7 +327,7 @@ const GuestsPage = () => {
       };
 
       // Only send valid backend fields — service handles the mapping
-      const payload: Partial<Guest> = {
+      const payload: Partial<Guest & { idProofPhotoFile?: File }> = {
         name: formState.name.trim(),
         phone: formState.phone.trim(),
         email: formState.email?.trim() || undefined,
@@ -330,6 +337,10 @@ const GuestsPage = () => {
         address: formState.address.trim(),
         vipStatus: formState.vipStatus,
       };
+
+      if (idProofFile) {
+        payload.idProofPhotoFile = idProofFile;
+      }
 
       if (selectedGuest) {
         // Edit Mode
@@ -341,6 +352,8 @@ const GuestsPage = () => {
         const created = await createGuest(payload);
         setGuests(prev => [created, ...prev]);
         toast({ title: 'Guest Profile Created', description: `Profile for ${payload.name} has been registered.` });
+        setNewlyCreatedGuest(created);
+        setIsPromptOpen(true);
       }
       setIsAddEditModalOpen(false);
     } catch (error: any) {
@@ -1335,6 +1348,25 @@ const GuestsPage = () => {
             </div>
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="idProofPhoto" className="dark:text-slate-300">Identity Proof Photo</Label>
+            <Input
+              id="idProofPhoto"
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                setIdProofFile(file);
+              }}
+              className="rounded-xl border-slate-200 dark:border-slate-800 dark:bg-slate-950/50 dark:text-white"
+            />
+            {selectedGuest?.idProofPhotoUrl && (
+              <p className="text-[10px] text-slate-500 font-semibold mt-1">
+                Current Photo: <a href={selectedGuest.idProofPhotoUrl} target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">View Uploaded ID Proof</a>
+              </p>
+            )}
+          </div>
+
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2 col-span-1">
               <Label htmlFor="totalBookings" className="dark:text-slate-300">Stays (Bookings)</Label>
@@ -1521,6 +1553,12 @@ const GuestsPage = () => {
                   <ShieldCheck className="w-4 h-4 text-slate-400" />
                   <span>ID Proof Number: {selectedGuest?.idNumber || 'N/A'}</span>
                 </div>
+                {selectedGuest?.idProofPhotoUrl && (
+                  <div className="flex items-center gap-2 col-span-2">
+                    <Eye className="w-4 h-4 text-blue-500" />
+                    <span>ID Proof Photo: <a href={selectedGuest.idProofPhotoUrl} target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline font-extrabold">View Document</a></span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1598,6 +1636,39 @@ const GuestsPage = () => {
               className="rounded-xl px-6 w-full md:w-auto"
             >
               Close Portfolio
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Booking Prompt Modal */}
+      <Dialog open={isPromptOpen} onOpenChange={setIsPromptOpen}>
+        <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-white dark:bg-slate-900 border-none shadow-2xl">
+          <DialogHeader className="space-y-3">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center">
+              <UserCheck className="w-6 h-6 text-emerald-500" />
+            </div>
+            <DialogTitle className="text-center text-xl font-bold text-slate-900 dark:text-white">Guest Registered Successfully!</DialogTitle>
+            <DialogDescription className="text-center text-slate-500 font-medium">
+              Profile for <span className="font-bold text-slate-800 dark:text-slate-200">{newlyCreatedGuest?.name}</span> is registered. Would you like to book a room for them now?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex sm:flex-row gap-3 mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setIsPromptOpen(false)}
+              className="flex-1 h-12 rounded-2xl border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              Skip
+            </Button>
+            <Button
+              onClick={() => {
+                setIsPromptOpen(false);
+                navigate('/new-booking', { state: { guestId: newlyCreatedGuest?.id } });
+              }}
+              className="flex-1 h-12 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all active:scale-[0.98]"
+            >
+              Book Room Now
             </Button>
           </DialogFooter>
         </DialogContent>

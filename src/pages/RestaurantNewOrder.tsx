@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getMenuItems } from "@/services/restaurantAdminMenuService";
 import { createOrder } from "@/services/restaurantAdminOrderService";
 import { MenuItem } from "@/types";
+import { playNotificationSound } from "@/stores/notificationStore";
 
 
 export default function RestaurantNewOrder() {
@@ -130,6 +131,7 @@ export default function RestaurantNewOrder() {
       orderData.hotel = hotelId;
     }
     await createOrder(orderData);
+    playNotificationSound();
     toast({ title: "Order Placed!", description: "Order has been sent to the kitchen." });
     setCart([]);
     

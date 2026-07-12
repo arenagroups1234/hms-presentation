@@ -549,6 +549,18 @@ const BookingsPage = () => {
   }, [toast]);
 
   const handleUpdateStatus = useCallback(async (id: string, status: Booking['status']) => {
+    if (status === 'checked_out') {
+      const booking = bookings.find(b => b.id === id);
+      if (booking && booking.paymentStatus !== 'paid') {
+        toast({
+          title: "Checkout Blocked",
+          description: "Cannot check out guest with outstanding payment due.",
+          variant: "destructive"
+        });
+        return;
+      }
+    }
+
     try {
       const statusMap: Record<string, string> = {
         confirmed: 'Confirmed',
@@ -568,7 +580,7 @@ const BookingsPage = () => {
     } catch (err: unknown) {
       toast({ title: 'Update Failed', description: getErrorMessage(err), variant: 'destructive' });
     }
-  }, [toast]);
+  }, [toast, bookings]);
 
   const filteredBookings = useMemo(() => {
     return bookings.filter(b => {
@@ -644,6 +656,7 @@ const BookingsPage = () => {
         );
 
         const roomType =
+          item.roomTypeName ||
           roomTypes.find(
             t => t.id === roomObj?.room_type
           )?.name || "Standard Room";

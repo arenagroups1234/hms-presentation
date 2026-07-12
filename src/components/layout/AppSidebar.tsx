@@ -18,6 +18,7 @@ import {
   X,
   User as UserIcon,
   Settings as SettingsIcon,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -33,14 +34,17 @@ import logo from '@/assets/HotelLogo.png';
  
 
 export function AppSidebar() {
-  const { user, logout } = useAuthStore();
+  const { user, logout, setUser } = useAuthStore();
   const { sidebarCollapsed, toggleSidebar, theme, toggleTheme } = useUIStore();
   const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const userRole = user?.role;
-  const navigation = userRole ? (navigationConfig[userRole] || navigationConfig.hotel_admin) : navigationConfig.hotel_admin;
+  const isSuperAdminViewingHotel = userRole === 'super_admin' && !!user?.hotelId;
+  const navigation = isSuperAdminViewingHotel 
+    ? navigationConfig.hotel_admin 
+    : (userRole ? (navigationConfig[userRole] || navigationConfig.hotel_admin) : navigationConfig.hotel_admin);
   
   // Subscription & MID Feature filtering
   const isHotelRole = !!userRole && ['hotel_admin', 'manager', 'staff', 'receptionist'].includes(userRole);
@@ -51,13 +55,17 @@ export function AppSidebar() {
 
   const activeHotelId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
   let isMidActive = false;
-  if (isHotelRole && activeHotelId) {
-    try {
-      const localMidActive = localStorage.getItem('hms-mid-active-hotels');
-      const midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
-      isMidActive = midActiveIds.includes(activeHotelId);
-    } catch (e) {
-      isMidActive = false;
+  if (isHotelRole) {
+    if (user?.hotel_details && typeof user.hotel_details.mid_feature === 'boolean') {
+      isMidActive = user.hotel_details.mid_feature;
+    } else if (activeHotelId) {
+      try {
+        const localMidActive = localStorage.getItem('hms-mid-active-hotels');
+        const midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
+        isMidActive = midActiveIds.includes(activeHotelId);
+      } catch (e) {
+        isMidActive = false;
+      }
     }
   }
 
@@ -184,6 +192,39 @@ export function AppSidebar() {
         {/* Navigation */}
         <ScrollArea className="flex-1 px-3 py-4">
           <nav className=" space-y-1">
+            {isSuperAdminViewingHotel && (
+              <div className="mb-4">
+                <Button 
+                  onClick={() => {
+                    // Reset target hotel context keys in localStorage
+                    localStorage.removeItem('active-branch-id');
+                    localStorage.removeItem('hotelId');
+                    localStorage.removeItem('restaurantId');
+                    localStorage.removeItem('organization_id');
+                    localStorage.removeItem('active-org-id');
+                    localStorage.removeItem('orgId');
+                    localStorage.removeItem('organization_Id');
+
+                    if (user) {
+                      setUser({
+                        ...user,
+                        hotelId: undefined,
+                        hotel_details: null,
+                      });
+                    }
+                    navigate('/superadmin');
+                  }}
+                  className={cn(
+                    "w-full justify-start gap-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg py-2.5 px-3 text-sm shadow-md flex items-center",
+                    sidebarCollapsed && !isMobile && "justify-center px-0"
+                  )}
+                  title="Exit Hotel View"
+                >
+                  <ArrowLeft className="h-5 w-5 flex-shrink-0" />
+                  {(!sidebarCollapsed || isMobile) && <span>Exit Hotel View</span>}
+                </Button>
+              </div>
+            )}
             {filteredNavigation.map((group, index) => (
               <div key={`${group.title}-${index}`}>
                 <ul className="space-y-1">

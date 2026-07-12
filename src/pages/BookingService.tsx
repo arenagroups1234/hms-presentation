@@ -8,6 +8,7 @@ const mapBooking = (b: any): Booking => ({
   guestName: b.guest_details?.name ?? 'Unknown',
   roomId: b.room,
   roomNumber: b.room_details?.room_number ?? '—',
+  roomTypeName: b.room_details?.room_type_details?.name ?? 'Standard Room',
   checkIn: b.check_in_date,
   checkOut: b.check_out_date,
   checkInTime: b.check_in_time,

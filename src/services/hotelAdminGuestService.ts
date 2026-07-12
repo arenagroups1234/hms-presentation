@@ -21,6 +21,7 @@ export const mapGuest = (g: any): Guest => ({
   checkOut: g.checkOut ?? '',
   checkInTime: g.checkInTime ?? '',
   checkOutTime: g.checkOutTime ?? '',
+  idProofPhotoUrl: g.id_proof_photo_url ?? '',
 });
 
 // Frontend → Backend mapping (only valid fields)
@@ -42,7 +43,32 @@ export const toBackendPayload = (data: Partial<Guest>) => ({
   checkOut: data.checkOut || null,
   checkInTime: data.checkInTime || null,
   checkOutTime: data.checkOutTime || null,
+  id_proof_photo_url: data.idProofPhotoUrl || undefined,
 });
+
+export const toBackendFormData = (data: Partial<Guest & { idProofPhotoFile?: File }>) => {
+  const formData = new FormData();
+  formData.append('name', data.name || '');
+  if (data.email) formData.append('email', data.email);
+  formData.append('phone', data.phone || '');
+  if (data.idType) formData.append('id_type', data.idType);
+  if (data.idNumber) formData.append('id_number', data.idNumber);
+  formData.append('nationality', data.nationality || 'Indian');
+  if (data.address) formData.append('address', data.address);
+  formData.append('vip_status', String(data.vipStatus ?? false));
+  formData.append('vip_tier', data.vipTier || 'Regular Member');
+  if (data.city) formData.append('city', data.city);
+  if (data.totalBookings) formData.append('total_bookings', String(data.totalBookings));
+  if (data.totalSpent) formData.append('total_spent', String(data.totalSpent));
+  if (data.checkIn) formData.append('check_in', data.checkIn);
+  if (data.checkOut) formData.append('check_out', data.checkOut);
+  if (data.checkInTime) formData.append('check_in_time', data.checkInTime);
+  if (data.checkOutTime) formData.append('check_out_time', data.checkOutTime);
+  if (data.idProofPhotoFile) {
+    formData.append('id_proof_photo', data.idProofPhotoFile);
+  }
+  return formData;
+};
 
 export const getGuests = async (params?: any): Promise<Guest[]> => {
   const response = await apiClient.get('/pms/guests/', { params });
@@ -55,13 +81,19 @@ export const getGuestById = async (id: string): Promise<Guest> => {
   return mapGuest(response.data);
 };
 
-export const createGuest = async (data: Partial<Guest>): Promise<Guest> => {
-  const response = await apiClient.post('/pms/guests/', toBackendPayload(data));
+export const createGuest = async (data: Partial<Guest & { idProofPhotoFile?: File }>): Promise<Guest> => {
+  const isMultipart = !!data.idProofPhotoFile;
+  const payload = isMultipart ? toBackendFormData(data) : toBackendPayload(data);
+  const headers = isMultipart ? { 'Content-Type': 'multipart/form-data' } : {};
+  const response = await apiClient.post('/pms/guests/', payload, { headers });
   return mapGuest(response.data);
 };
 
-export const updateGuest = async (id: string, data: Partial<Guest>): Promise<Guest> => {
-  const response = await apiClient.patch(`/pms/guests/${id}/`, toBackendPayload(data));
+export const updateGuest = async (id: string, data: Partial<Guest & { idProofPhotoFile?: File }>): Promise<Guest> => {
+  const isMultipart = !!data.idProofPhotoFile;
+  const payload = isMultipart ? toBackendFormData(data) : toBackendPayload(data);
+  const headers = isMultipart ? { 'Content-Type': 'multipart/form-data' } : {};
+  const response = await apiClient.patch(`/pms/guests/${id}/`, payload, { headers });
   return mapGuest(response.data);
 };
 

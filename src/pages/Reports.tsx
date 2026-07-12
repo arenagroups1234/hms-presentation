@@ -121,7 +121,7 @@ const QuickCard = ({ title, icon: Icon, color, onClick }: { title: string; icon:
 export default function Reports() {
   const { toast } = useToast();
   const user = useAuthStore(s => s.user);
-  const isSuperAdmin = user?.role === 'super_admin' || (user as any)?.is_superuser;
+  const isSuperAdmin = (user?.role === 'super_admin' || (user as any)?.is_superuser) && !user?.hotelId;
 
   const [activeModule, setActiveModule]   = useState<ModuleKey>('revenue');
   const [pendingModule, setPendingModule] = useState<ModuleKey>('revenue');
