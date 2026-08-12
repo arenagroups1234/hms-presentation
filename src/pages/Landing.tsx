@@ -25,9 +25,9 @@ const Landing = () => {
       {/* Navbar */}
       <nav className="absolute top-0 w-full z-[100] bg-white py-5 px-4 sm:px-10 flex items-center justify-between shadow-sm">
         {/* Logo */}
-        <div className="flex items-center flex-shrink-0 cursor-pointer">
+        <a href="#home" className="flex items-center flex-shrink-0 cursor-pointer">
           <img src={logo} alt="HotelMind Logo" className="h-10 object-contain" />
-        </div>
+        </a>
 
         {/* Links - Perfectly Centered */}
         <div className="hidden lg:flex items-center gap-10 absolute left-1/2 -translate-x-1/2">
@@ -44,14 +44,39 @@ const Landing = () => {
 
         {/* Action Buttons */}
         <div className="hidden lg:flex items-center gap-5 flex-shrink-0">
-          <button className="flex items-center gap-2 text-[15px] font-bold text-slate-700 border border-slate-200 px-5 py-2.5 rounded-full hover:bg-slate-50 transition-all shadow-sm">
+          <Link to="/login" className="flex items-center gap-2 text-[15px] font-bold text-slate-700 border border-slate-200 px-5 py-2.5 rounded-full hover:bg-slate-50 transition-all shadow-sm">
             <User size={18} /> Log in
-          </button>
-          <button className="bg-gradient-to-r from-purple-600 to-orange-400 text-white pl-6 pr-2 py-2.5 rounded-full text-[15px] font-bold flex items-center gap-3 shadow-[0_8px_20px_rgba(147,51,234,0.3)] hover:shadow-[0_10px_25px_rgba(147,51,234,0.4)] transition-all">
+          </Link>
+          <a href="#contact" className="bg-gradient-to-r from-purple-600 to-orange-400 text-white pl-6 pr-2 py-2.5 rounded-full text-[15px] font-bold flex items-center gap-3 shadow-[0_8px_20px_rgba(147,51,234,0.3)] hover:shadow-[0_10px_25px_rgba(147,51,234,0.4)] transition-all">
             Let's Talk <div className="bg-white text-orange-500 rounded-full p-1.5"><ArrowRight size={16} strokeWidth={3} /></div>
-          </button>
+          </a>
         </div>
+
+        {/* Mobile Menu Toggle */}
+        <button 
+          className="lg:hidden p-2 text-slate-600 hover:text-purple-600"
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+        >
+          {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
       </nav>
+
+      {/* Mobile Menu Dropdown */}
+      {isMenuOpen && (
+        <div className="lg:hidden fixed top-[80px] left-0 w-full bg-white shadow-xl z-[90] flex flex-col items-center py-6 gap-5 border-t border-slate-100 animate-in slide-in-from-top-2">
+          <a href="#home" onClick={() => setIsMenuOpen(false)} className="text-[16px] font-bold text-slate-700 hover:text-purple-600">Home</a>
+          <a href="#modules" onClick={() => setIsMenuOpen(false)} className="text-[16px] font-bold text-slate-700 hover:text-purple-600">Modules</a>
+          <a href="#pricing" onClick={() => setIsMenuOpen(false)} className="text-[16px] font-bold text-slate-700 hover:text-purple-600">Pricing</a>
+          <a href="#about" onClick={() => setIsMenuOpen(false)} className="text-[16px] font-bold text-slate-700 hover:text-purple-600">About Us</a>
+          <a href="#contact" onClick={() => setIsMenuOpen(false)} className="text-[16px] font-bold text-slate-700 hover:text-purple-600">Contact</a>
+          <Link to="/login" onClick={() => setIsMenuOpen(false)} className="mt-4 text-[16px] font-bold text-slate-700 border border-slate-200 px-10 py-3 rounded-full hover:bg-slate-50 flex items-center gap-2 shadow-sm">
+            <User size={18} /> Log in
+          </Link>
+          <a href="#contact" onClick={() => setIsMenuOpen(false)} className="bg-gradient-to-r from-purple-600 to-orange-400 text-white pl-8 pr-4 py-3 rounded-full text-[16px] font-bold flex items-center gap-3 shadow-[0_8px_20px_rgba(147,51,234,0.3)]">
+            Let's Talk <div className="bg-white text-orange-500 rounded-full p-1.5"><ArrowRight size={16} strokeWidth={3} /></div>
+          </a>
+        </div>
+      )}
 
       {/* Hero Section Container (Full Bleed Edge-to-Edge Background) */}
       <section id="home" className="relative pt-[104px] pb-6 w-full bg-[#fdfdfd]">
@@ -84,12 +109,12 @@ const Landing = () => {
             
             {/* Action Buttons - forced flex-nowrap so they never go "up and down" */}
             <div className="flex flex-row flex-nowrap items-center gap-5 mb-14">
-              <button className="bg-gradient-to-r from-purple-600 to-orange-400 text-white pl-7 pr-2.5 py-3 rounded-full font-bold flex flex-row flex-nowrap items-center gap-4 shadow-[0_10px_30px_rgba(147,51,234,0.3)] hover:shadow-[0_15px_40px_rgba(147,51,234,0.4)] transition-all text-[15px] whitespace-nowrap">
+              <a href="#contact" className="bg-gradient-to-r from-purple-600 to-orange-400 text-white pl-7 pr-2.5 py-3 rounded-full font-bold flex flex-row flex-nowrap items-center gap-4 shadow-[0_10px_30px_rgba(147,51,234,0.3)] hover:shadow-[0_15px_40px_rgba(147,51,234,0.4)] transition-all text-[15px] whitespace-nowrap">
                 Book a Demo <div className="bg-white text-orange-500 rounded-full p-2 flex-shrink-0"><ArrowRight size={18} strokeWidth={3} /></div>
-              </button>
-              <button className="bg-white text-slate-800 pl-4 pr-7 py-3 rounded-full font-bold flex flex-row flex-nowrap items-center gap-3 shadow-[0_5px_15px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)] transition-all text-[15px] whitespace-nowrap">
+              </a>
+              <a href="#modules" className="bg-white text-slate-800 pl-4 pr-7 py-3 rounded-full font-bold flex flex-row flex-nowrap items-center gap-3 shadow-[0_5px_15px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.12)] transition-all text-[15px] whitespace-nowrap cursor-pointer">
                 <div className="bg-slate-900 text-white rounded-full p-2.5 flex-shrink-0"><Play size={16} fill="currentColor" /></div> Watch Video
-              </button>
+              </a>
             </div>
             
             {/* Features Badges - forced flex-nowrap */}
@@ -118,8 +143,10 @@ const Landing = () => {
       {/* Floating Action Buttons */}
       <div className="fixed bottom-12 right-8 z-[99] flex flex-col gap-4">
         <a
-          href="#"
-          className="w-14 h-14 bg-purple-600 text-white rounded-full shadow-[0_10px_20px_rgba(0,0,0,0.15)] flex items-center justify-center hover:scale-110 transition-transform"
+          href="https://wa.me/919119169822"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-14 h-14 bg-green-500 text-white rounded-full shadow-[0_10px_20px_rgba(0,0,0,0.15)] flex items-center justify-center hover:scale-110 transition-transform"
         >
           <MessageCircle size={24} fill="currentColor" className="text-white" />
         </a>
@@ -273,19 +300,115 @@ const Landing = () => {
               </div>
             </div>
             <div className="flex items-center gap-4 shrink-0">
-              <button className="bg-gradient-to-r from-purple-600 to-orange-500 text-white px-6 py-2.5 rounded-full text-sm font-semibold flex items-center gap-2 shadow-md hover:shadow-lg transition-all">
+              <a href="#contact" className="bg-gradient-to-r from-purple-600 to-orange-500 text-white px-6 py-2.5 rounded-full text-sm font-semibold flex items-center gap-2 shadow-md hover:shadow-lg transition-all">
                 Book a Demo <ArrowRight size={16} />
-              </button>
-              <button className="text-slate-700 font-semibold text-sm flex items-center gap-2 hover:text-purple-600 transition-colors">
+              </a>
+              <a href="#modules" className="text-slate-700 font-semibold text-sm flex items-center gap-2 hover:text-purple-600 transition-colors">
                 <div className="w-8 h-8 rounded-full border border-slate-300 flex items-center justify-center text-purple-600 bg-white"><Play size={10} fill="currentColor" className="ml-0.5" /></div> See How It Works
-              </button>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Section */}
+      <section id="pricing" className="py-24 bg-slate-50 relative">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl sm:text-5xl font-black text-slate-900 mb-4 tracking-tight">
+              Simple, Transparent <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-orange-500">Pricing</span>
+            </h2>
+            <p className="text-slate-500 text-lg max-w-2xl mx-auto font-medium">
+              Choose the perfect plan for your business size. No hidden fees.
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            {/* Basic Plan */}
+            <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:shadow-xl transition-all flex flex-col">
+              <h3 className="text-xl font-bold text-slate-900 mb-2">Starter</h3>
+              <p className="text-slate-500 text-sm mb-6">Perfect for small hotels & cafes.</p>
+              <div className="mb-6"><span className="text-4xl font-black text-slate-900">₹999</span><span className="text-slate-500 font-medium">/mo</span></div>
+              <ul className="space-y-4 mb-8 flex-1">
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Basic POS & Billing</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Up to 10 Rooms</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Standard Support</li>
+              </ul>
+              <Link to="/login" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-50 transition-colors text-center block">Get Started</Link>
+            </div>
+            
+            {/* Pro Plan */}
+            <div className="bg-purple-600 rounded-[2rem] p-8 shadow-xl relative transform md:-translate-y-4 flex flex-col text-white">
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-orange-400 to-orange-500 text-white text-[10px] font-black tracking-widest uppercase px-4 py-1.5 rounded-full shadow-lg">Most Popular</div>
+              <h3 className="text-xl font-bold mb-2">Professional</h3>
+              <p className="text-purple-200 text-sm mb-6">For growing hospitality businesses.</p>
+              <div className="mb-6"><span className="text-4xl font-black">₹2,499</span><span className="text-purple-200 font-medium">/mo</span></div>
+              <ul className="space-y-4 mb-8 flex-1">
+                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Advanced POS & KOT</li>
+                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Unlimited Rooms</li>
+                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Inventory Management</li>
+                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Priority 24/7 Support</li>
+              </ul>
+              <Link to="/login" className="w-full py-3 rounded-full bg-white text-purple-600 font-bold hover:bg-slate-50 transition-colors shadow-lg text-center block">Get Started</Link>
+            </div>
+            
+            {/* Enterprise Plan */}
+            <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:shadow-xl transition-all flex flex-col">
+              <h3 className="text-xl font-bold text-slate-900 mb-2">Enterprise</h3>
+              <p className="text-slate-500 text-sm mb-6">For hotel chains and large resorts.</p>
+              <div className="mb-6"><span className="text-4xl font-black text-slate-900">Custom</span></div>
+              <ul className="space-y-4 mb-8 flex-1">
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Multi-property Management</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Custom API Integrations</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Dedicated Account Manager</li>
+              </ul>
+              <a href="#contact" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-50 transition-colors text-center block">Contact Sales</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* About Us Section */}
+      <section id="about" className="py-24 bg-white relative">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col lg:flex-row items-center gap-16">
+          <div className="flex-1 relative w-full">
+            <div className="aspect-square max-w-[500px] mx-auto bg-gradient-to-tr from-purple-100 to-orange-50 rounded-[3rem] overflow-hidden p-12 relative flex items-center justify-center">
+              <img src={logo} alt="HotelMind About" className="w-full h-auto object-contain filter drop-shadow-2xl" />
+            </div>
+          </div>
+          <div className="flex-1">
+            <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-white border border-purple-200 text-purple-600 text-[10px] font-bold uppercase tracking-widest mb-4 shadow-sm">
+              OUR STORY
+            </div>
+            <h2 className="text-4xl sm:text-5xl font-black text-slate-900 mb-6 tracking-tight">
+              Revolutionizing <br/> <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-orange-500">Hospitality Tech</span>
+            </h2>
+            <p className="text-slate-600 text-lg mb-6 leading-relaxed font-medium">
+              We started HotelMind with a simple mission: to empower hotels and restaurants with technology that is as powerful as it is easy to use.
+            </p>
+            <p className="text-slate-600 text-lg mb-8 leading-relaxed font-medium">
+              Today, thousands of properties worldwide rely on our all-in-one platform to streamline operations, delight their guests, and grow their revenue.
+            </p>
+            <div className="flex flex-wrap gap-8">
+              <div>
+                <div className="text-3xl font-black text-slate-900 mb-1">5000+</div>
+                <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Properties</div>
+              </div>
+              <div>
+                <div className="text-3xl font-black text-slate-900 mb-1">1M+</div>
+                <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Bookings</div>
+              </div>
+              <div>
+                <div className="text-3xl font-black text-slate-900 mb-1">24/7</div>
+                <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Support</div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-[#111827] text-slate-300 pt-16 pb-8 px-4 sm:px-6">
+      <footer id="contact" className="bg-[#111827] text-slate-300 pt-16 pb-8 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-8 border-b border-slate-800 pb-12 mb-8">
           <div className="col-span-2 md:col-span-4 lg:col-span-2">
             <div className="bg-white inline-block px-3 py-1.5 rounded-lg mb-6 shadow-sm">
@@ -349,7 +472,7 @@ const Landing = () => {
             <p className="text-xs text-slate-400 mb-4 font-medium leading-relaxed">Subscribe to our newsletter for latest updates and offers.</p>
             <div className="flex bg-[#1f2937] rounded-lg p-1 w-full">
               <input type="email" placeholder="Enter your email" className="bg-transparent border-none text-xs text-white px-3 w-full outline-none flex-1 placeholder:text-slate-500" />
-              <button className="bg-gradient-to-r from-purple-600 to-orange-500 text-white text-xs font-bold px-5 py-2.5 rounded-md whitespace-nowrap shadow-md">Subscribe</button>
+              <button onClick={() => alert('Subscribed successfully!')} className="bg-gradient-to-r from-purple-600 to-orange-500 text-white text-xs font-bold px-5 py-2.5 rounded-md whitespace-nowrap shadow-md hover:opacity-90 transition-opacity">Subscribe</button>
             </div>
           </div>
         </div>
