@@ -80,22 +80,25 @@ function NoPlanModal({ open, onGoToPlans }: { open: boolean; onGoToPlans: () => 
   );
 }
 
+import { isMidFeatureActiveForHotel } from '@/lib/utils';
+
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   const { isAuthenticated, user, isLoading } = useAuthStore();
   const location = useLocation();
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  const isHotelRole = !!(user && ['hotel_admin', 'manager', 'staff', 'receptionist'].includes(user.role));
-  const activeHotelId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId') || null;
+  const isSuperAdminViewingHotel = user?.role === 'super_admin' && !!user?.hotelId;
+  const isHotelRole = !!(user && (['hotel_admin', 'manager', 'staff', 'receptionist'].includes(user.role) || isSuperAdminViewingHotel));
+  const activeHotelId = user?.hotelId || user?.hotel || user?.hotel_details?.id || localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId') || null;
 
   // ── Real API subscription check ──────────────────────────────────────────
-  const subStatus = useSubscriptionStatus(isHotelRole);
-  const hasPlan = subStatus === 'active';
-  const subLoading = subStatus === 'loading';
+  const subStatus = useSubscriptionStatus(isHotelRole && !isSuperAdminViewingHotel);
+  const hasPlan = isSuperAdminViewingHotel ? true : (subStatus === 'active');
+  const subLoading = isSuperAdminViewingHotel ? false : (subStatus === 'loading');
 
   // ── MID Feature check ────────────────────────────────────────────────────
-  const isMidActive = isHotelRole ? (user?.hotel_details?.mid_feature ?? getMidFeatureActive(activeHotelId)) : false;
+  const isMidActive = isMidFeatureActiveForHotel(activeHotelId, user?.hotel_details);
 
   // ── Popup modal state ────────────────────────────────────────────────────
   const [showNoPlanModal, setShowNoPlanModal] = useState(false);
@@ -118,7 +121,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
     if (isHotelRole && hasPlan && !isMidActive && MID_BLOCKED_ROUTES.includes(location.pathname)) {
       toast({
         title: 'Access Restricted',
-        description: 'This feature is not enabled on your account. Contact your administrator.',
+        description: 'MID Feature is disabled for this property. Contact SuperAdmin to activate it.',
         variant: 'destructive',
       });
       navigate('/dashboard', { replace: true });

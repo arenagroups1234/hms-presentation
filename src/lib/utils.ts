@@ -27,3 +27,25 @@ export function exportToCSV(data: any[], fileName: string) {
   link.click();
   document.body.removeChild(link);
 }
+
+export function isMidFeatureActiveForHotel(hotelId: string | null | undefined, hotelDetails?: any): boolean {
+  const targetId = hotelId || hotelDetails?.id;
+  
+  if (targetId) {
+    try {
+      const raw = localStorage.getItem('hms-mid-active-hotels');
+      if (raw !== null) {
+        const activeIds: string[] = JSON.parse(raw);
+        return activeIds.includes(targetId);
+      }
+    } catch (e) {
+      console.warn("Error reading hms-mid-active-hotels from localStorage", e);
+    }
+  }
+
+  if (hotelDetails && typeof hotelDetails.mid_feature === 'boolean') {
+    return hotelDetails.mid_feature;
+  }
+
+  return false;
+}
