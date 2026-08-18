@@ -5,15 +5,18 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Landmark, Loader2, Eye, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 import {
   getHotels,
   getSubscriptions,
   createSubscription,
   updateSubscription,
   deleteSubscription,
+  getMembershipPlans,
   type Hotel,
   type Subscription,
   type SubscriptionPayload,
+  type MembershipPlan,
 } from '@/services/subscriptionService';
 
 const PACKAGE_OPTIONS = ['Monthly', 'Quarterly', 'Half Yearly', 'Yearly', 'Starter', 'Professional'];
@@ -40,9 +43,27 @@ const formatDate = (dateStr: string) => {
   return d.toLocaleDateString('en-GB', { month: 'short', day: '2-digit', year: 'numeric' });
 };
 
+const calculateEndDate = (startDateStr: string, days: number = 30): string => {
+  if (!startDateStr) return '';
+  const d = new Date(startDateStr);
+  if (isNaN(d.getTime())) return '';
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split('T')[0];
+};
+
+const calculateDueDate = (endDateStr: string, daysBefore: number = 5): string => {
+  if (!endDateStr) return '';
+  const d = new Date(endDateStr);
+  if (isNaN(d.getTime())) return '';
+  d.setDate(d.getDate() - daysBefore);
+  return d.toISOString().split('T')[0];
+};
+
 export default function Subscriptions() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [membershipPlans, setMembershipPlans] = useState<MembershipPlan[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,9 +82,14 @@ export default function Subscriptions() {
   const fetchAll = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [subs, hotelList] = await Promise.all([getSubscriptions(), getHotels()]);
+      const [subs, hotelList, plansList] = await Promise.all([
+        getSubscriptions(),
+        getHotels(),
+        getMembershipPlans(),
+      ]);
       setSubscriptions(subs);
       setHotels(hotelList);
+      setMembershipPlans(plansList);
     } catch (error: any) {
       toast({ title: 'Failed to load data', description: error?.response?.data?.detail || 'Server error', variant: 'destructive' });
     } finally {
@@ -100,6 +126,14 @@ export default function Subscriptions() {
     if (sub) {
       setIsEditMode(false);
       setEditingId(sub.id);
+      
+      const matchingPlan = membershipPlans.find(p => p.name.toLowerCase() === sub.package_name?.toLowerCase());
+      if (matchingPlan) {
+        setSelectedPlanId(matchingPlan.id);
+      } else {
+        setSelectedPlanId('');
+      }
+
       setFormState({
         hotel: sub.hotel,
         package_name: sub.package_name,
@@ -116,6 +150,7 @@ export default function Subscriptions() {
     } else {
       setIsEditMode(true);
       setEditingId(null);
+      setSelectedPlanId('');
       setFormState(emptyForm);
     }
     setIsFormOpen(true);
@@ -220,35 +255,114 @@ export default function Subscriptions() {
               </Select>, true
             )}
 
-            {field('Package Name *',
-              <Select disabled={isReadOnly} value={formState.package_name} onValueChange={v => setFormState({ ...formState, package_name: v, description: `${v} Package` })}>
-                <SelectTrigger className={selectCls}><SelectValue /></SelectTrigger>
+            {field('Select Plan *',
+              <Select 
+                disabled={isReadOnly} 
+                value={selectedPlanId} 
+                onValueChange={(planId) => {
+                  setSelectedPlanId(planId);
+                  const selectedPlan = membershipPlans.find(p => p.id === planId);
+                  if (selectedPlan) {
+                    const days = selectedPlan.duration_days || 30;
+                    const calculatedEnd = formState.start_date 
+                      ? calculateEndDate(formState.start_date, days) 
+                      : formState.end_date;
+                    const calculatedDue = calculatedEnd 
+                      ? calculateDueDate(calculatedEnd, 5) 
+                      : formState.due_date;
+
+                    setFormState(prev => ({
+                      ...prev,
+                      package_name: selectedPlan.name,
+                      description: selectedPlan.description || `${selectedPlan.name} Package`,
+                      amount: String(selectedPlan.price),
+                      end_date: calculatedEnd || prev.end_date,
+                      due_date: calculatedDue || prev.due_date,
+                    }));
+                  }
+                }}
+              >
+                <SelectTrigger className={selectCls}>
+                  <SelectValue placeholder="Select Membership Plan" />
+                </SelectTrigger>
                 <SelectContent className="rounded-xl border-slate-200 bg-white dark:bg-slate-900">
-                  {PACKAGE_OPTIONS.map(p => <SelectItem key={p} value={p} className="text-sm font-semibold">{p}</SelectItem>)}
+                  {membershipPlans.map(plan => (
+                    <SelectItem key={plan.id} value={plan.id} className="text-sm font-semibold">
+                      {plan.name} — ₹{Number(plan.price).toLocaleString('en-IN')} ({plan.duration_days || 30} Days)
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>, true
             )}
 
-            {field('Description',
-              <Input disabled={isReadOnly} value={formState.description} onChange={e => setFormState({ ...formState, description: e.target.value })}
-                className={inputCls} placeholder="e.g. Monthly Package" />
+            {field('Package Name *',
+              <Input 
+                disabled={isReadOnly} 
+                value={formState.package_name} 
+                onChange={e => setFormState({ ...formState, package_name: e.target.value })}
+                className={inputCls} 
+                placeholder="Package Name" 
+              />, true
             )}
 
             {field('Start Date',
-              <Input disabled={isReadOnly} type="date" value={formState.start_date} onChange={e => setFormState({ ...formState, start_date: e.target.value })} className={inputCls} />
+              <Input 
+                disabled={isReadOnly} 
+                type="date" 
+                value={formState.start_date} 
+                onChange={e => {
+                  const startDateVal = e.target.value;
+                  const selectedPlan = membershipPlans.find(p => p.id === selectedPlanId || p.name.toLowerCase() === formState.package_name.toLowerCase());
+                  const days = selectedPlan?.duration_days || 30;
+                  const calculatedEnd = calculateEndDate(startDateVal, days);
+                  const calculatedDue = calculatedEnd ? calculateDueDate(calculatedEnd, 5) : '';
+                  
+                  setFormState(prev => ({
+                    ...prev,
+                    start_date: startDateVal,
+                    end_date: calculatedEnd,
+                    due_date: calculatedDue,
+                    amount: selectedPlan ? String(selectedPlan.price) : (prev.amount || '4999')
+                  }));
+                }} 
+                className={inputCls} 
+              />
             )}
 
             {field('End Date',
-              <Input disabled={isReadOnly} type="date" value={formState.end_date} onChange={e => setFormState({ ...formState, end_date: e.target.value })} className={inputCls} />
+              <Input 
+                disabled={isReadOnly} 
+                type="date" 
+                value={formState.end_date} 
+                onChange={e => {
+                  const endDateVal = e.target.value;
+                  const calculatedDue = endDateVal ? calculateDueDate(endDateVal, 5) : formState.due_date;
+                  setFormState({ ...formState, end_date: endDateVal, due_date: calculatedDue });
+                }} 
+                className={inputCls} 
+              />
             )}
 
             {field('Due Date',
-              <Input disabled={isReadOnly} type="date" value={formState.due_date} onChange={e => setFormState({ ...formState, due_date: e.target.value })} className={inputCls} />
+              <Input 
+                disabled={isReadOnly} 
+                type="date" 
+                value={formState.due_date} 
+                onChange={e => setFormState({ ...formState, due_date: e.target.value })} 
+                className={inputCls} 
+              />
             )}
 
             {field('Amount (INR) *',
-              <Input disabled={isReadOnly} type="number" value={formState.amount} onChange={e => setFormState({ ...formState, amount: e.target.value })}
-                className={inputCls} placeholder="6000" required />, true
+              <Input 
+                disabled={true} 
+                type="number" 
+                value={formState.amount} 
+                readOnly
+                className={cn(inputCls, "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold cursor-not-allowed border-slate-200")} 
+                placeholder="4999.00" 
+                required 
+              />, true
             )}
 
 

@@ -91,9 +91,11 @@ const Notifications = () => {
 
   const filteredHotels = React.useMemo(() => {
     if (!hotelSearchQuery) return hotelsList;
+    const query = hotelSearchQuery.toLowerCase();
     return hotelsList.filter(h => 
-      h.name.toLowerCase().includes(hotelSearchQuery.toLowerCase()) ||
-      (h.id && h.id.toLowerCase().includes(hotelSearchQuery.toLowerCase()))
+      h.name.toLowerCase().includes(query) ||
+      (h.code && h.code.toLowerCase().includes(query)) ||
+      (h.id && h.id.toLowerCase().includes(query))
     );
   }, [hotelsList, hotelSearchQuery]);
 
@@ -262,7 +264,7 @@ const Notifications = () => {
                               selectedHotel?.id === h.id ? 'bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 font-semibold' : 'text-slate-700 dark:text-slate-300'
                             }`}
                           >
-                            {h.name} {h.id ? `(${h.id})` : ''}
+                            {h.name}{h.code && h.code !== h.id ? ` (${h.code})` : ''}
                           </div>
                         ))
                       ) : (

@@ -301,15 +301,15 @@ export default function SubscriptionPlans() {
               </Select>
             )}
 
-            {field('Deployment Status',
+            {field('MID Feature Status',
               <div className="flex items-center gap-3">
                 <Switch 
                   disabled={isViewing}
                   checked={formState.is_active} 
                   onCheckedChange={(checked) => setFormState({ ...formState, is_active: checked })} 
                 />
-                <span className={cn("text-xs font-bold uppercase tracking-wider", formState.is_active ? "text-emerald-500" : "text-slate-400")}>
-                  {formState.is_active ? 'ENABLED' : 'DISABLED'}
+                <span className={cn("text-xs font-bold uppercase tracking-wider", formState.is_active ? "text-emerald-500" : "text-rose-500")}>
+                  {formState.is_active ? 'MID FEATURE ON' : 'MID FEATURE OFF'}
                 </span>
               </div>
             )}
@@ -392,7 +392,7 @@ export default function SubscriptionPlans() {
                   <th className="px-6 py-5">Protocol Code</th>
                   <th className="px-6 py-5">Price (INR)</th>
                   <th className="px-6 py-5">Billing Cycle</th>
-                  <th className="px-6 py-5 text-center">Status</th>
+                  <th className="px-6 py-5 text-center">MID Feature Status</th>
                   <th className="px-6 py-5 text-center w-36">Actions</th>
                 </tr>
               </thead>
@@ -414,8 +414,8 @@ export default function SubscriptionPlans() {
                       </td>
                       <td className="px-6 py-4 text-slate-600 font-bold text-xs">{getDurationLabel(plan.duration_days)}</td>
                       <td className="px-6 py-4 text-center">
-                        <Badge className={plan.is_active ? 'bg-emerald-500 text-white' : 'bg-slate-400 text-white'}>
-                          {plan.is_active ? 'ACTIVE' : 'INACTIVE'}
+                        <Badge className={plan.is_active ? 'bg-emerald-500 text-white font-bold' : 'bg-rose-500 text-white font-bold'}>
+                          {plan.is_active ? 'MID FEATURE ON' : 'MID FEATURE OFF'}
                         </Badge>
                       </td>
                       <td className="px-6 py-4">

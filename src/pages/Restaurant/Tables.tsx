@@ -384,7 +384,7 @@ export default function TablesManagement() {
               <Label>Customer Name</Label>
               <Input 
                 value={resFormData.customer_name} 
-                onChange={(e) => setResFormData({ ...resFormData, customer_name: e.target.value })} 
+                onChange={(e) => setResFormData({ ...resFormData, customer_name: e.target.value.replace(/[^a-zA-Z\s]/g, '').slice(0, 50) })} 
                 placeholder="Guest Name" 
               />
             </div>
@@ -392,8 +392,9 @@ export default function TablesManagement() {
               <Label>Phone</Label>
               <Input 
                 value={resFormData.customer_phone} 
-                onChange={(e) => setResFormData({ ...resFormData, customer_phone: e.target.value })} 
-                placeholder="Mobile number" 
+                maxLength={10}
+                onChange={(e) => setResFormData({ ...resFormData, customer_phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} 
+                placeholder="10 digit mobile number" 
               />
             </div>
           </div>
