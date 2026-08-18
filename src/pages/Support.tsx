@@ -73,14 +73,36 @@ const Support = () => {
       });
 
     // 2. Fetch inquiries
-    apiClient.get('/support/inquiries/')
-      .then(res => {
-        const data = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
-        setInquiries(data);
-      })
-      .catch(err => {
+    const fetchInquiries = async () => {
+      let apiData: any[] = [];
+      try {
+        const res = await apiClient.get('/support/inquiries/');
+        apiData = Array.isArray(res.data) ? res.data : res.data?.results ?? [];
+      } catch (err) {
         console.warn("Could not fetch landing inquiries from API.", err);
-      });
+      }
+
+      // Merge with localStorage inquiries
+      const localInquiriesRaw = localStorage.getItem('hms-landing-inquiries');
+      let combined = [...apiData];
+      if (localInquiriesRaw) {
+        try {
+          const localParsed = JSON.parse(localInquiriesRaw);
+          if (Array.isArray(localParsed)) {
+            localParsed.forEach((localInq: any) => {
+              if (!combined.some(item => item.id === localInq.id || (item.email === localInq.email && item.phone === localInq.phone))) {
+                combined.unshift(localInq);
+              }
+            });
+          }
+        } catch (e) {
+          console.warn("Error parsing local inquiries", e);
+        }
+      }
+      setInquiries(combined);
+    };
+
+    fetchInquiries();
   }, []);
 
   const handleViewInquiry = (inquiry: any) => {

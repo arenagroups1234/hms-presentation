@@ -33,6 +33,8 @@ import { UserRole } from '@/types';
 import logo from '@/assets/HotelLogo.png';
  
 
+import { isMidFeatureActiveForHotel } from '@/lib/utils';
+
 export function AppSidebar() {
   const { user, logout, setUser } = useAuthStore();
   const { sidebarCollapsed, toggleSidebar, theme, toggleTheme } = useUIStore();
@@ -47,31 +49,18 @@ export function AppSidebar() {
     : (userRole ? (navigationConfig[userRole] || navigationConfig.hotel_admin) : navigationConfig.hotel_admin);
   
   // Subscription & MID Feature filtering
-  const isHotelRole = !!userRole && ['hotel_admin', 'manager', 'staff', 'receptionist'].includes(userRole);
-  const subStatus = useSubscriptionStatus(isHotelRole);
-  const hasPlan = subStatus === 'active';
+  const isHotelRoleOrViewing = !!userRole && (['hotel_admin', 'manager', 'staff', 'receptionist'].includes(userRole) || isSuperAdminViewingHotel);
+  const subStatus = useSubscriptionStatus(isHotelRoleOrViewing && !isSuperAdminViewingHotel);
+  const hasPlan = isSuperAdminViewingHotel ? true : (subStatus === 'active');
 
   if (!userRole) return null;
 
-  const activeHotelId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
-  let isMidActive = false;
-  if (isHotelRole) {
-    if (user?.hotel_details && typeof user.hotel_details.mid_feature === 'boolean') {
-      isMidActive = user.hotel_details.mid_feature;
-    } else if (activeHotelId) {
-      try {
-        const localMidActive = localStorage.getItem('hms-mid-active-hotels');
-        const midActiveIds = localMidActive ? JSON.parse(localMidActive) : [];
-        isMidActive = midActiveIds.includes(activeHotelId);
-      } catch (e) {
-        isMidActive = false;
-      }
-    }
-  }
+  const activeHotelId = user?.hotelId || user?.hotel || user?.hotel_details?.id || localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
+  const isMidActive = isMidFeatureActiveForHotel(activeHotelId, user?.hotel_details);
 
   let filteredNavigation = navigation;
 
-  if (isHotelRole) {
+  if (isHotelRoleOrViewing) {
     if (!hasPlan) {
       // No subscription: only show My Plans and Support Center
       const NO_PLAN_HREFS = ['/my-plans', '/support-center'];
@@ -80,7 +69,7 @@ export function AppSidebar() {
         items: group.items.filter(item => NO_PLAN_HREFS.includes(item.href || ''))
       })).filter(group => group.items.length > 0);
     } else if (!isMidActive) {
-      // Has plan but MID feature OFF: hide restaurant pages
+      // Has plan but MID feature OFF: hide restaurant pages completely
       const MID_BLOCKED = ['/restaurant-orders', '/menu-management', '/table-reservations'];
       filteredNavigation = navigation.map(group => ({
         ...group,
