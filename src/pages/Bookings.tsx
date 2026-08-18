@@ -19,6 +19,12 @@ import { getBookings, partialUpdateBooking, updateBooking, deleteBooking } from 
 import { getRoomTypes, getRooms } from '@/services/roomService';
 import { Booking, RoomTypeDetail, Room } from '@/types';
 import { useToast } from '@/hooks/use-toast';
+import { 
+  validateCheckInDate, 
+  validateRoomInHouseConflict, 
+  validate30MinCleaningBuffer, 
+  parseDateTime 
+} from '@/utils/bookingRules';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { useNavigate } from "react-router-dom";
@@ -536,7 +542,24 @@ const BookingsPage = () => {
         const bData = ensureList(bookingsData);
         const tData = ensureList(typesData);
         const rData = ensureList(roomsData);
-        setBookings(bData);
+
+        // Auto Check-Out expired stays whose checkout date/time has passed
+        const now = new Date();
+        const updatedBookings = [...bData];
+        for (let i = 0; i < updatedBookings.length; i++) {
+          const b = updatedBookings[i];
+          if (b.status === 'checked_in') {
+            const checkOutEnd = parseDateTime(b.checkOut, b.checkOutTime, 12);
+            if (now > checkOutEnd) {
+              try {
+                await partialUpdateBooking(b.id, { status: 'CheckedOut' });
+                updatedBookings[i] = { ...b, status: 'checked_out' };
+              } catch (e) {}
+            }
+          }
+        }
+
+        setBookings(updatedBookings);
         setRoomTypes(tData);
         setRooms(rData);
       } catch (err: unknown) {
@@ -549,9 +572,53 @@ const BookingsPage = () => {
   }, [toast]);
 
   const handleUpdateStatus = useCallback(async (id: string, status: Booking['status']) => {
+    const targetBooking = bookings.find(b => b.id === id);
+
+    if (status === 'checked_in' && targetBooking) {
+      // Rule 1: Prevent Early Check-In before scheduled date
+      const dateCheck = validateCheckInDate(targetBooking);
+      if (!dateCheck.valid) {
+        toast({
+          title: "Early Check-In Blocked",
+          description: dateCheck.reason,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Rule 2: Prevent Multiple IN-HOUSE Guests in the Same Room
+      const conflictCheck = validateRoomInHouseConflict(targetBooking, bookings);
+      if (!conflictCheck.valid) {
+        toast({
+          title: "Room Already Occupied",
+          description: conflictCheck.reason,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Rule 3: 30-Minute Cleaning Buffer Validation
+      const bufferCheck = validate30MinCleaningBuffer(
+        targetBooking.roomId || targetBooking.roomNumber,
+        targetBooking.checkIn,
+        targetBooking.checkOut,
+        targetBooking.checkInTime,
+        targetBooking.checkOutTime,
+        bookings,
+        targetBooking.id
+      );
+      if (!bufferCheck.valid) {
+        toast({
+          title: "30-Min Housekeeping Buffer Required",
+          description: bufferCheck.reason,
+          variant: "destructive"
+        });
+        return;
+      }
+    }
+
     if (status === 'checked_out') {
-      const booking = bookings.find(b => b.id === id);
-      if (booking && booking.paymentStatus !== 'paid') {
+      if (targetBooking && targetBooking.paymentStatus !== 'paid') {
         toast({
           title: "Checkout Blocked",
           description: "Cannot check out guest with outstanding payment due.",
@@ -571,8 +638,13 @@ const BookingsPage = () => {
       };
       
       const backendStatus = statusMap[status] || status;
-      await partialUpdateBooking(id, { status: backendStatus });
-      setBookings(prev => prev.map(b => b.id === id ? { ...b, status } : b));
+      const nowISO = new Date().toISOString();
+      const patchPayload: any = { status: backendStatus };
+      if (status === 'checked_out') {
+        patchPayload.actual_check_out = nowISO;
+      }
+      await partialUpdateBooking(id, patchPayload);
+      setBookings(prev => prev.map(b => b.id === id ? { ...b, status, checkedOutAt: status === 'checked_out' ? nowISO : b.checkedOutAt } : b));
       toast({
         title: "Booking Updated",
         description: `Status changed to ${status.toUpperCase().replace('_', '-')}`

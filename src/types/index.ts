@@ -123,6 +123,7 @@ export interface Booking {
   createdAt: string;
   checkInTime?: string;
   checkOutTime?: string;
+  checkedOutAt?: string;
   roomTypeName?: string;
 }
 

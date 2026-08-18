@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ShoppingBag, AlertTriangle } from 'lucide-react';
+import { isMidFeatureActiveForHotel } from '@/lib/utils';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -20,21 +21,10 @@ interface ProtectedRouteProps {
 }
 
 // Pages accessible even without a subscription
-const NO_PLAN_ALLOWED = ['/my-plans', '/support-center'];
+const NO_PLAN_ALLOWED = ['/my-plans', '/support-center', '/superadmin'];
 
 // Pages that require MID feature to be ON
 const MID_BLOCKED_ROUTES = ['/restaurant-orders', '/menu-management', '/table-reservations'];
-
-function getMidFeatureActive(hotelId: string | null): boolean {
-  if (!hotelId) return false;
-  try {
-    const raw = localStorage.getItem('hms-mid-active-hotels');
-    const ids: string[] = raw ? JSON.parse(raw) : [];
-    return ids.includes(hotelId);
-  } catch {
-    return false;
-  }
-}
 
 /** Modal shown immediately on login if no plan is purchased */
 function NoPlanModal({ open, onGoToPlans }: { open: boolean; onGoToPlans: () => void }) {
@@ -54,7 +44,7 @@ function NoPlanModal({ open, onGoToPlans }: { open: boolean; onGoToPlans: () => 
               No Active Subscription
             </DialogTitle>
             <DialogDescription className="text-slate-500 mt-1">
-              Your account doesn't have an active plan. Please purchase a subscription to access all features of HotelMind HMS.
+              Your property doesn't have an active plan. Please purchase a subscription to access all features of HotelMind HMS.
             </DialogDescription>
           </DialogHeader>
 
@@ -80,8 +70,6 @@ function NoPlanModal({ open, onGoToPlans }: { open: boolean; onGoToPlans: () => 
   );
 }
 
-import { isMidFeatureActiveForHotel } from '@/lib/utils';
-
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   const { isAuthenticated, user, isLoading } = useAuthStore();
   const location = useLocation();
@@ -93,9 +81,9 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   const activeHotelId = user?.hotelId || user?.hotel || user?.hotel_details?.id || localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId') || null;
 
   // ── Real API subscription check ──────────────────────────────────────────
-  const subStatus = useSubscriptionStatus(isHotelRole && !isSuperAdminViewingHotel);
-  const hasPlan = isSuperAdminViewingHotel ? true : (subStatus === 'active');
-  const subLoading = isSuperAdminViewingHotel ? false : (subStatus === 'loading');
+  const subStatus = useSubscriptionStatus(isHotelRole);
+  const hasPlan = (user?.role === 'super_admin' && !user?.hotelId) ? true : (subStatus === 'active');
+  const subLoading = (user?.role === 'super_admin' && !user?.hotelId) ? false : (subStatus === 'loading');
 
   // ── MID Feature check ────────────────────────────────────────────────────
   const isMidActive = isMidFeatureActiveForHotel(activeHotelId, user?.hotel_details);
@@ -107,11 +95,16 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   useEffect(() => {
     if (isLoading || subLoading || !isAuthenticated || !user) return;
 
-    // Show popup + redirect only for hotel roles with no plan, on first protected page hit
+    // Show popup + redirect for hotel roles or SuperAdmin in hotel view with no plan, on first protected page hit
     if (isHotelRole && !hasPlan && !NO_PLAN_ALLOWED.includes(location.pathname)) {
       if (!modalShownRef.current) {
         modalShownRef.current = true;
         setShowNoPlanModal(true);
+        toast({
+          title: 'No Active Subscription Plan',
+          description: 'This property does not have an active plan. Please purchase a plan to access features.',
+          variant: 'destructive',
+        });
       }
       navigate('/my-plans', { replace: true });
       return;

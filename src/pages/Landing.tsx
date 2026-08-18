@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '@/api/client';
 import { cn } from '@/lib/utils';
 import { 
@@ -9,9 +9,205 @@ import {
   Menu, X, ChevronRight, ShieldCheck, BarChart3,
   Sparkles, Play, Cloud, Headphones, Users, ChevronDown, Crown, MessageCircle, User, Send
 } from 'lucide-react';
+import { ModalForm } from '@/components/common/ModalForm';
 import logo from '@/assets/HotelMindLogo.png';
 import dashboard1 from '@/assets/dashboard-1.png';
 import heroBg from '@/assets/hero-bg.jpg';
+
+const FOOTER_MODAL_DATA: Record<string, { title: string; category: string; subtitle: string; sections: { title: string; text: string }[] }> = {
+  integrations: {
+    category: 'Product Integration',
+    title: 'Integrations & Open API Ecosystem',
+    subtitle: 'Connect HotelMind with your favorite payment gateways, accounting software, and OTAs.',
+    sections: [
+      { title: 'Payment Gateways', text: 'Razorpay, Stripe, PayU, and PhonePe POS integration for instant automatic payment reconciliation.' },
+      { title: 'Accounting ERPs', text: 'Auto-sync daily sales, room folios, and GST invoices directly to Tally Prime, Zoho Books, & Quickbooks.' },
+      { title: 'OTA Channel Managers', text: '2-Way live inventory and rate sync with Booking.com, Agoda, MakeMyTrip, Goibibo, and Expedia.' },
+      { title: 'Guest Messaging', text: 'Automated WhatsApp Business notifications, SMS booking confirmations, and digital invoice links.' }
+    ]
+  },
+  updates: {
+    category: 'Product Changelog',
+    title: 'HotelMind v2.4 Product Release Notes',
+    subtitle: 'Explore the latest features, MID POS enhancements, and system performance upgrades.',
+    sections: [
+      { title: 'v2.4 Unified MID POS Engine', text: 'Auto-activation rules for restaurant management, table reservations, and digital menu ordering.' },
+      { title: 'Instant Invoice Export', text: 'Export monthly disbursement reports and fiscal invoices in CSV & high-res PDF format.' },
+      { title: 'Mobile Responsiveness', text: 'Ultra-fast mobile UI for front desk check-in and room status audit on Android & iOS devices.' }
+    ]
+  },
+  forHotels: {
+    category: 'Industry Solution',
+    title: 'Solutions for Hotels & Luxury Resorts',
+    subtitle: 'Complete Property Management System tailored for boutique hotels, resorts, and lodges.',
+    sections: [
+      { title: 'Smart Room Reservation', text: 'Real-time room availability calendar, rate plan management, and seasonal package builder.' },
+      { title: 'Contactless Guest Check-in', text: 'Digital ID scanning, fast folio generation, and instant checkout billing.' },
+      { title: 'Housekeeping Audit', text: 'Track clean/dirty room status live, assign tasks to staff, and monitor completion times.' }
+    ]
+  },
+  forRestaurants: {
+    category: 'Industry Solution',
+    title: 'Solutions for Restaurants, Cafes & Bars',
+    subtitle: 'High-speed POS, KOT kitchen displays, table management, and menu engineering.',
+    sections: [
+      { title: 'Kitchen Order Tickets (KOT)', text: 'Send orders instantly to Kitchen Display Systems (KDS) or bluetooth thermal receipt printers.' },
+      { title: 'Table Floorplan & Booking', text: 'Interactive table reservation layout with live vacant, occupied, and billing indicators.' },
+      { title: 'Menu Modifiers & Add-ons', text: 'Custom toppings, spice levels, combo pricing, and seasonal menu category controls.' }
+    ]
+  },
+  forChains: {
+    category: 'Enterprise Solution',
+    title: 'Solutions for Multi-Property Chains',
+    subtitle: 'Centralized control and group-wide analytics for hotel and restaurant groups.',
+    sections: [
+      { title: 'Group-Wide Dashboard', text: 'Cross-property revenue comparison, group occupancy audit, and master financial reporting.' },
+      { title: 'Granular Role Control', text: 'Manage staff access rights across multiple branches with centralized audit logs.' }
+    ]
+  },
+  forBanquets: {
+    category: 'Specialized Solution',
+    title: 'Solutions for Banquets & Event Venues',
+    subtitle: 'Manage hall reservations, catering menus, event contracts, and advance payments.',
+    sections: [
+      { title: 'Event Booking Calendar', text: 'Visual banquet booking schedule with hall availability and conflict prevention.' },
+      { title: 'Catering & Per-Plate Pricing', text: 'Customize banquet food packages, manage advance deposits, and issue event invoices.' }
+    ]
+  },
+  forCloudKitchens: {
+    category: 'Delivery Solution',
+    title: 'Solutions for Cloud Kitchens & Delivery Brands',
+    subtitle: 'Multi-brand order aggregation, raw material inventory, and recipe costing.',
+    sections: [
+      { title: 'Order Aggregation', text: 'Consolidate orders from Swiggy, Zomato, and direct web orders onto a single kitchen screen.' },
+      { title: 'Ingredient Recipe Costing', text: 'Automatic stock deduction of raw materials per dish prepared with low-stock alerts.' }
+    ]
+  },
+  careers: {
+    category: 'Company',
+    title: 'Careers at HotelMind Solutions',
+    subtitle: 'Join our passionate team building the future of global hospitality technology.',
+    sections: [
+      { title: 'Engineering & Product', text: 'Senior React/TypeScript Engineers, Python Backend Developers, and UI/UX Product Designers.' },
+      { title: 'Sales & Customer Success', text: 'Account Executives, Partner Managers, and 24/7 Technical Support Specialists.' },
+      { title: 'Why Join Us', text: 'Competitive compensation, remote-first flexibility, health coverage, and annual team summits.' }
+    ]
+  },
+  blog: {
+    category: 'Hospitality Insights',
+    title: 'HotelMind Blog & Industry News',
+    subtitle: 'Actionable strategies to boost RevPAR, occupancy, and guest satisfaction.',
+    sections: [
+      { title: 'Featured: Dynamic Pricing Guide', text: 'How dynamic rate management increases hotel RevPAR by up to 28% during peak season.' },
+      { title: 'Featured: KOT Efficiency Playbook', text: '5 ways digital Kitchen Display Systems eliminate order delays and reduce food waste by 35%.' }
+    ]
+  },
+  partners: {
+    category: 'Ecosystem',
+    title: 'HotelMind Partner & Reseller Program',
+    subtitle: 'Earn recurring revenue by empowering hotels and restaurants in your region.',
+    sections: [
+      { title: 'Certified Resellers', text: 'Earn up to 30% recurring monthly commission on every active subscription referred.' },
+      { title: 'Solution Partners', text: 'Build custom plugins, PMS hardware integrations, and white-label hospitality add-ons.' }
+    ]
+  },
+  helpCenter: {
+    category: 'Customer Support',
+    title: 'Help Center & Knowledge Base',
+    subtitle: 'Step-by-step setup guides, video walk-throughs, and instant troubleshooting.',
+    sections: [
+      { title: 'Quick-Start Guide', text: 'Learn how to configure your hotel rooms, rate cards, and staff logins in under 10 minutes.' },
+      { title: '24/7 Priority Support', text: 'Connect with our dedicated support team via live chat, email, or priority hotline.' }
+    ]
+  },
+  documentation: {
+    category: 'Developer Center',
+    title: 'API & Developer Documentation',
+    subtitle: 'Complete REST API endpoints, Webhook triggers, and authentication guides.',
+    sections: [
+      { title: 'REST API v2', text: 'Query room status, guest folios, bookings, and POS orders securely using Bearer Tokens.' },
+      { title: 'Real-Time Webhooks', text: 'Receive HTTP POST events for new bookings, cancellations, and guest check-ins instantly.' }
+    ]
+  },
+  guides: {
+    category: 'Resources',
+    title: 'Hospitality Operational Guides',
+    subtitle: 'Free downloadable SOPs, night audit checklists, and staff onboarding playbooks.',
+    sections: [
+      { title: 'Front-Desk SOP Manual', text: 'Standard operating procedures for guest greeting, ID verification, and swift checkout.' },
+      { title: 'Night Audit Checklist', text: 'Daily end-of-day revenue balancing, ledger verification, and room revenue posting.' }
+    ]
+  },
+  caseStudies: {
+    category: 'Success Stories',
+    title: 'Customer Case Studies & Testimonials',
+    subtitle: 'Real stories from 5,000+ properties scaling operations with HotelMind.',
+    sections: [
+      { title: 'Taj Heritage Resort (Udaipur)', text: 'Increased direct website bookings by 38% while cutting front-desk check-in time to under 1 minute.' },
+      { title: 'Urban Spice Bistro (Delhi)', text: 'Processed over 12,000 KOTs monthly with zero billing discrepancies using HotelMind POS.' }
+    ]
+  },
+  webinars: {
+    category: 'Learning',
+    title: 'Live Product Masterclasses & Webinars',
+    subtitle: 'Interactive weekly sessions led by hospitality technology experts.',
+    sections: [
+      { title: 'Weekly Masterclass (Every Thursday at 4 PM)', text: 'Mastering MID POS & Restaurant Inventory Controls for Maximum Margin Protection.' }
+    ]
+  },
+  privacy: {
+    category: 'Legal & Security',
+    title: 'Privacy Policy & Data Rights',
+    subtitle: 'Our commitment to protecting your hotel property data and guest privacy.',
+    sections: [
+      { title: 'Data Security & Ownership', text: 'Your property data belongs 100% to you. We enforce strict end-to-end 256-bit SSL encryption.' },
+      { title: 'Zero Data Sharing', text: 'We never sell, rent, or trade guest or financial records to third-party advertisers.' }
+    ]
+  },
+  terms: {
+    category: 'Legal & Security',
+    title: 'Terms of Service & SLA',
+    subtitle: 'Platform usage agreement and 99.9% service uptime guarantee.',
+    sections: [
+      { title: '99.9% Uptime Guarantee', text: 'Enterprise infrastructure backed by redundant cloud backups and 24/7 monitoring.' },
+      { title: 'Flexible Terms', text: 'Cancel or adjust your subscription tier anytime with zero lock-in penalty fees.' }
+    ]
+  },
+  refund: {
+    category: 'Billing Policy',
+    title: 'Refund & Cancellation Policy',
+    subtitle: 'Hassle-free 14-day money-back guarantee for all new subscription plans.',
+    sections: [
+      { title: '14-Day Money-Back Guarantee', text: 'If you are not satisfied with HotelMind within 14 days, receive a 100% full refund.' }
+    ]
+  },
+  security: {
+    category: 'Compliance',
+    title: 'Security Standards & Audits',
+    subtitle: 'Enterprise-grade cloud infrastructure and PCI-DSS compliance.',
+    sections: [
+      { title: 'PCI-DSS & SOC-2 Compliance', text: 'Rigorous annual security audits, automated threat detection, and encrypted backups.' }
+    ]
+  }
+};
+
+const TRUSTED_HOTELS = [
+  { name: 'TAJ HOTELS', subtitle: 'PALACES RESORTS SAFARIS', style: 'font-serif tracking-widest text-lg font-black' },
+  { name: 'THE LEELA', subtitle: 'PALACES HOTELS RESORTS', style: 'font-serif tracking-widest text-base font-bold italic' },
+  { name: 'Radisson', subtitle: 'HOTELS & RESORTS', style: 'font-serif tracking-tight text-xl font-bold italic' },
+  { name: 'HYATT', subtitle: 'REGENCY', style: 'font-sans font-light tracking-[0.25em] text-lg' },
+  { name: 'ITC HOTELS', subtitle: 'RESPONSIBLE LUXURY', style: 'font-serif tracking-widest text-base font-black' },
+  { name: 'RAMADA', subtitle: 'BY WYNDHAM', style: 'font-serif tracking-wider text-base font-bold' },
+  { name: 'MARRIOTT', subtitle: 'INTERNATIONAL', style: 'font-sans font-black tracking-widest text-base' },
+  { name: 'THE OBEROI', subtitle: 'HOTELS & RESORTS', style: 'font-serif tracking-widest text-base font-bold' },
+  { name: 'HILTON', subtitle: 'HOTELS & RESORTS', style: 'font-sans font-bold tracking-[0.2em] text-base' },
+  { name: 'NOVOTEL', subtitle: 'HOTELS & SUITES', style: 'font-sans font-extrabold tracking-wider text-base' },
+  { name: 'SHERATON', subtitle: 'HOTELS & RESORTS', style: 'font-serif tracking-widest text-base font-bold' },
+  { name: 'HOLIDAY INN', subtitle: 'HOTELS & RESORTS', style: 'font-sans font-bold tracking-wider text-base' },
+  { name: 'FAIRMONT', subtitle: 'HOTELS & RESORTS', style: 'font-serif tracking-widest text-base font-bold' },
+  { name: 'WESTIN', subtitle: 'HOTELS & RESORTS', style: 'font-sans font-semibold tracking-[0.25em] text-base' },
+  { name: 'JW MARRIOTT', subtitle: 'LUXURY HOTELS', style: 'font-serif tracking-widest text-base font-bold' },
+];
 
 const Landing = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -34,6 +230,26 @@ const Landing = () => {
   }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
+
+  const navigate = useNavigate();
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+
+  const selectExploreTopic = (key: string) => {
+    navigate(`/explore?topic=${key}`);
+  };
+
+  const handleSubscribeNewsletter = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail || !newsletterEmail.trim()) return;
+    try {
+      const raw = localStorage.getItem('hms-newsletter-subscribers');
+      const list = raw ? JSON.parse(raw) : [];
+      list.push({ email: newsletterEmail.trim(), date: new Date().toISOString() });
+      localStorage.setItem('hms-newsletter-subscribers', JSON.stringify(list));
+    } catch (err) {}
+    alert('Thank you for subscribing to HotelMind newsletter!');
+    setNewsletterEmail('');
+  };
 
   // Smooth scroll handler with offset for navbar
   const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
@@ -409,28 +625,36 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Brands Row */}
-      <section className="py-8 bg-transparent relative z-20 reveal-on-scroll">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col items-center justify-center gap-6">
-            <span className="text-sm font-semibold text-slate-700">Trusted by <span className="text-purple-600 font-bold">5000+</span> Hotels & Restaurants Worldwide</span>
-            <div className="flex items-center justify-center flex-wrap gap-8 sm:gap-14 opacity-70 hover:opacity-100 grayscale hover:grayscale-0 transition-all duration-500">
-              <span className="font-serif text-3xl tracking-widest text-slate-700 uppercase">TAJ</span>
-              <div className="flex flex-col items-center leading-none">
-                <span className="font-serif text-2xl tracking-widest text-slate-700 italic">THE LEELA</span>
-                <span className="text-[8px] tracking-[0.3em]">PALACES HOTELS RESORTS</span>
+      {/* Brands Row - Animated Infinite Marquee */}
+      <section className="py-10 bg-gradient-to-r from-purple-50/40 via-slate-50 to-orange-50/30 relative z-20 overflow-hidden border-y border-slate-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-5 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-purple-100 shadow-xs text-xs font-bold text-slate-700">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Trusted by <span className="text-purple-600 font-extrabold">5,000+</span> Premium Hotels & Restaurants Worldwide
+          </div>
+        </div>
+
+        {/* Marquee Wrapper with Side Gradient Fades */}
+        <div className="relative w-full overflow-hidden">
+          <div className="absolute left-0 top-0 bottom-0 w-24 sm:w-40 bg-gradient-to-r from-slate-50 via-slate-50/80 to-transparent z-10 pointer-events-none" />
+          <div className="absolute right-0 top-0 bottom-0 w-24 sm:w-40 bg-gradient-to-l from-slate-50 via-slate-50/80 to-transparent z-10 pointer-events-none" />
+
+          <div className="flex animate-marquee-infinite gap-6 sm:gap-10 items-center py-2">
+            {[...TRUSTED_HOTELS, ...TRUSTED_HOTELS].map((hotel, idx) => (
+              <div
+                key={idx}
+                className="flex flex-col items-center justify-center px-6 py-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:shadow-md hover:border-purple-300 hover:scale-105 transition-all duration-300 shrink-0 cursor-pointer group"
+              >
+                <span className={cn("text-slate-800 group-hover:text-purple-700 transition-colors", hotel.style)}>
+                  {hotel.name}
+                </span>
+                {hotel.subtitle && (
+                  <span className="text-[9px] tracking-[0.2em] font-semibold text-slate-400 uppercase mt-0.5 group-hover:text-slate-600">
+                    {hotel.subtitle}
+                  </span>
+                )}
               </div>
-              <span className="font-serif text-3xl tracking-tight text-slate-700 italic">Radisson</span>
-              <span className="font-sans font-light text-3xl tracking-[0.2em] text-slate-700 uppercase">HYATT</span>
-              <div className="flex flex-col items-center leading-none">
-                <span className="font-serif text-2xl tracking-widest text-slate-700">ITC HOTELS</span>
-                <span className="text-[9px] tracking-[0.3em]">RESPONSIBLE LUXURY</span>
-              </div>
-              <div className="flex flex-col items-center leading-none">
-                <span className="font-serif text-2xl tracking-widest text-slate-700">RAMADA</span>
-                <span className="text-[9px] tracking-[0.2em]">BY WYNDHAM</span>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
@@ -1001,78 +1225,81 @@ const Landing = () => {
             <div className="bg-white inline-block px-3 py-1.5 rounded-lg mb-6 shadow-sm">
               <img src={logo} alt="HotelMind" className="h-8 object-contain" />
             </div>
-            <p className="text-xs text-slate-400 mb-6 leading-relaxed font-medium">Empowering hotels and restaurants with intelligent technology to simplify operations, delight guests, and maximize revenue.</p>
-            <div className="flex gap-3">
-              <a href="#" className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center hover:bg-purple-600 hover:text-white transition-colors text-slate-400"><Facebook size={14} /></a>
-              <a href="#" className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center hover:bg-purple-600 hover:text-white transition-colors text-slate-400"><Instagram size={14} /></a>
-              <a href="#" className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center hover:bg-purple-600 hover:text-white transition-colors text-slate-400"><Linkedin size={14} /></a>
-              <a href="#" className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center hover:bg-purple-600 hover:text-white transition-colors text-slate-400"><Play size={14} /></a>
-            </div>
+            <p className="text-xs text-slate-400 mb-6 leading-relaxed font-medium">
+              Empowering hotels and restaurants with intelligent technology to simplify operations, delight guests, and maximize revenue.
+            </p>
           </div>
           
           <div className="col-span-1">
             <h4 className="font-bold text-white mb-4 text-sm">Product</h4>
             <ul className="space-y-3 text-xs font-medium text-slate-400">
-              <li><a href="#" className="hover:text-white transition-colors">Features</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Modules</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Pricing</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Integrations</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Updates</a></li>
+              <li><a href="#modules" onClick={(e) => scrollToSection(e, 'modules')} className="hover:text-white transition-colors cursor-pointer">Features</a></li>
+              <li><a href="#modules" onClick={(e) => scrollToSection(e, 'modules')} className="hover:text-white transition-colors cursor-pointer">Modules</a></li>
+              <li><a href="#pricing" onClick={(e) => scrollToSection(e, 'pricing')} className="hover:text-white transition-colors cursor-pointer">Pricing</a></li>
+              <li><button onClick={() => selectExploreTopic('integrations')} className="hover:text-white transition-colors text-left cursor-pointer">Integrations</button></li>
+              <li><button onClick={() => selectExploreTopic('updates')} className="hover:text-white transition-colors text-left cursor-pointer">Updates</button></li>
             </ul>
           </div>
           
           <div className="col-span-1">
             <h4 className="font-bold text-white mb-4 text-sm">Solutions</h4>
             <ul className="space-y-3 text-xs font-medium text-slate-400">
-              <li><a href="#" className="hover:text-white transition-colors">For Hotels</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">For Restaurants</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">For Chains</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">For Banquets</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">For Cloud Kitchens</a></li>
+              <li><button onClick={() => selectExploreTopic('forHotels')} className="hover:text-white transition-colors text-left cursor-pointer">For Hotels</button></li>
+              <li><button onClick={() => selectExploreTopic('forRestaurants')} className="hover:text-white transition-colors text-left cursor-pointer">For Restaurants</button></li>
+              <li><button onClick={() => selectExploreTopic('forChains')} className="hover:text-white transition-colors text-left cursor-pointer">For Chains</button></li>
+              <li><button onClick={() => selectExploreTopic('forBanquets')} className="hover:text-white transition-colors text-left cursor-pointer">For Banquets</button></li>
+              <li><button onClick={() => selectExploreTopic('forCloudKitchens')} className="hover:text-white transition-colors text-left cursor-pointer">For Cloud Kitchens</button></li>
             </ul>
           </div>
 
           <div className="col-span-1">
             <h4 className="font-bold text-white mb-4 text-sm">Company</h4>
             <ul className="space-y-3 text-xs font-medium text-slate-400">
-              <li><a href="#" className="hover:text-white transition-colors">About Us</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Careers</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Blog</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Partners</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Contact Us</a></li>
+              <li><a href="#about" onClick={(e) => scrollToSection(e, 'about')} className="hover:text-white transition-colors cursor-pointer">About Us</a></li>
+              <li><button onClick={() => selectExploreTopic('careers')} className="hover:text-white transition-colors text-left cursor-pointer">Careers</button></li>
+              <li><button onClick={() => selectExploreTopic('blog')} className="hover:text-white transition-colors text-left cursor-pointer">Blog</button></li>
+              <li><button onClick={() => selectExploreTopic('partners')} className="hover:text-white transition-colors text-left cursor-pointer">Partners</button></li>
+              <li><a href="#contact" onClick={(e) => scrollToSection(e, 'contact')} className="hover:text-white transition-colors cursor-pointer">Contact Us</a></li>
             </ul>
           </div>
           
           <div className="col-span-1">
             <h4 className="font-bold text-white mb-4 text-sm">Resources</h4>
             <ul className="space-y-3 text-xs font-medium text-slate-400">
-              <li><a href="#" className="hover:text-white transition-colors">Help Center</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Documentation</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Guides</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Case Studies</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Webinars</a></li>
+              <li><button onClick={() => selectExploreTopic('helpCenter')} className="hover:text-white transition-colors text-left cursor-pointer">Help Center</button></li>
+              <li><button onClick={() => selectExploreTopic('documentation')} className="hover:text-white transition-colors text-left cursor-pointer">Documentation</button></li>
+              <li><button onClick={() => selectExploreTopic('guides')} className="hover:text-white transition-colors text-left cursor-pointer">Guides</button></li>
+              <li><button onClick={() => selectExploreTopic('caseStudies')} className="hover:text-white transition-colors text-left cursor-pointer">Case Studies</button></li>
+              <li><button onClick={() => selectExploreTopic('webinars')} className="hover:text-white transition-colors text-left cursor-pointer">Webinars</button></li>
             </ul>
           </div>
 
           <div className="col-span-2 mt-4 md:mt-0">
             <h4 className="font-bold text-white mb-4 text-sm">Stay Updated</h4>
             <p className="text-xs text-slate-400 mb-4 font-medium leading-relaxed">Subscribe to our newsletter for latest updates and offers.</p>
-            <div className="flex bg-[#1f2937] rounded-lg p-1 w-full">
-              <input type="email" placeholder="Enter your email" className="bg-transparent border-none text-xs text-white px-3 w-full outline-none flex-1 placeholder:text-slate-500" />
-              <button onClick={() => alert('Subscribed successfully!')} className="bg-gradient-to-r from-purple-600 to-orange-500 text-white text-xs font-bold px-5 py-2.5 rounded-md whitespace-nowrap shadow-md hover:opacity-90 transition-opacity">Subscribe</button>
-            </div>
+            <form onSubmit={handleSubscribeNewsletter} className="flex bg-[#1f2937] rounded-lg p-1 w-full">
+              <input 
+                type="email" 
+                required
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                placeholder="Enter your email" 
+                className="bg-transparent border-none text-xs text-white px-3 w-full outline-none flex-1 placeholder:text-slate-500" 
+              />
+              <button type="submit" className="bg-gradient-to-r from-purple-600 to-orange-500 text-white text-xs font-bold px-5 py-2.5 rounded-md whitespace-nowrap shadow-md hover:opacity-90 transition-opacity">Subscribe</button>
+            </form>
           </div>
         </div>
         
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 max-w-7xl mx-auto text-[10px] text-slate-500 font-medium">
           <p>&copy; 2024 HotelMind. All rights reserved.</p>
-          <div className="flex gap-4">
-            <a href="#" className="hover:text-white">Privacy Policy</a>
-            <a href="#" className="hover:text-white">Terms of Service</a>
-            <a href="#" className="hover:text-white">Refund Policy</a>
-            <a href="#" className="hover:text-white">Security</a>
+          <div className="flex flex-wrap gap-4">
+            <button onClick={() => selectExploreTopic('privacy')} className="hover:text-white transition-colors cursor-pointer">Privacy Policy</button>
+            <button onClick={() => selectExploreTopic('terms')} className="hover:text-white transition-colors cursor-pointer">Terms of Service</button>
+            <button onClick={() => selectExploreTopic('refund')} className="hover:text-white transition-colors cursor-pointer">Refund Policy</button>
+            <button onClick={() => selectExploreTopic('security')} className="hover:text-white transition-colors cursor-pointer">Security</button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 text-slate-400">
             <Globe size={12} /> English (IN)
           </div>
         </div>

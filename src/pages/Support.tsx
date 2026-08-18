@@ -20,7 +20,11 @@ import {
   X,
   Play,
   Lock,
-  CheckSquare
+  CheckSquare,
+  Phone,
+  Mail,
+  Calendar,
+  Building2
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
@@ -499,6 +503,7 @@ const Support = () => {
                   <tr className="bg-muted/30 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
                     <th className="px-6 py-4">Name</th>
                     <th className="px-6 py-4">Hotel Name</th>
+                    <th className="px-6 py-4">Phone</th>
                     <th className="px-6 py-4">Email</th>
                     <th className="px-6 py-4">Message</th>
                     <th className="px-6 py-4">Date</th>
@@ -506,50 +511,59 @@ const Support = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {filteredInquiries.length > 0 ? filteredInquiries.map((inquiry) => (
-                    <tr key={inquiry.id} className="hover:bg-muted/20 transition-colors group">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-orange-500/10 flex items-center justify-center text-xs font-black text-orange-600 uppercase">
-                            {inquiry.fullName ? inquiry.fullName[0] : 'U'}
+                  {filteredInquiries.length > 0 ? filteredInquiries.map((inquiry) => {
+                    const phoneVal = inquiry.phone || inquiry.phone_number || inquiry.mobile || 'N/A';
+                    const nameVal = inquiry.fullName || inquiry.full_name || inquiry.name || 'Anonymous';
+                    const hotelVal = inquiry.hotelName || inquiry.hotel_name || 'N/A';
+
+                    return (
+                      <tr key={inquiry.id} className="hover:bg-muted/20 transition-colors group">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-full bg-orange-500/10 flex items-center justify-center text-xs font-black text-orange-600 uppercase">
+                              {nameVal ? nameVal[0] : 'U'}
+                            </div>
+                            <span className="text-sm font-bold text-slate-800 dark:text-slate-100">{nameVal}</span>
                           </div>
-                          <span className="text-sm font-bold">{inquiry.fullName}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm font-semibold text-foreground/80">{inquiry.hotelName}</span>
-                      </td>
-                      <td className="px-6 py-4 text-sm font-medium">{inquiry.email}</td>
-                      <td className="px-6 py-4 text-sm max-w-xs truncate">{inquiry.message}</td>
-                      <td className="px-6 py-4 text-xs font-bold text-muted-foreground">
-                        {inquiry.created_at ? new Date(inquiry.created_at).toLocaleDateString() : 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => handleViewInquiry(inquiry)} 
-                            className="h-8 w-8 rounded text-slate-600 hover:text-slate-100 p-0"
-                            title="View Message"
-                          >
-                            <Eye size={16} />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => handleDeleteInquiry(inquiry.id)} 
-                            className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-0"
-                            title="Delete Inquiry"
-                          >
-                            <X size={16} />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  )) : (
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">{hotelVal}</span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="text-sm font-bold font-mono text-blue-600 dark:text-blue-400">{phoneVal}</span>
+                        </td>
+                        <td className="px-6 py-4 text-sm font-medium text-slate-600 dark:text-slate-300">{inquiry.email || 'N/A'}</td>
+                        <td className="px-6 py-4 text-sm max-w-xs truncate text-slate-500 dark:text-slate-400">{inquiry.message}</td>
+                        <td className="px-6 py-4 text-xs font-bold text-slate-400">
+                          {inquiry.created_at ? new Date(inquiry.created_at).toLocaleDateString() : 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleViewInquiry(inquiry)} 
+                              className="h-8 w-8 rounded text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 p-0"
+                              title="View Message"
+                            >
+                              <Eye size={16} />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => handleDeleteInquiry(inquiry.id)} 
+                              className="h-8 w-8 rounded text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-900/30 p-0"
+                              title="Delete Inquiry"
+                            >
+                              <X size={16} />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  }) : (
                     <tr>
-                      <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground font-bold text-sm">
+                      <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground font-bold text-sm">
                         No inquiries found.
                       </td>
                     </tr>
@@ -716,38 +730,92 @@ const Support = () => {
       <ModalForm
         open={isInquiryModalOpen}
         onOpenChange={setIsInquiryModalOpen}
-        title="Landing Page Inquiry"
-        description="Guest inquiry details from landing page"
+        title="Landing Page Inquiry Details"
+        description="Comprehensive guest lead details submitted from website contact form"
         onSubmit={() => setIsInquiryModalOpen(false)}
-        submitLabel="Done"
+        submitLabel="Close"
+        size="lg"
       >
         {selectedInquiry && (
-          <div className="space-y-6 pt-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Full Name</Label>
-                <div className="font-bold">{selectedInquiry.fullName}</div>
+          <div className="space-y-6 pt-2">
+            {/* Header Summary Banner */}
+            <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-white dark:from-slate-900 dark:to-slate-800 p-5 rounded-2xl border border-blue-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-lg flex items-center justify-center shadow-md">
+                  {(selectedInquiry.fullName || selectedInquiry.full_name || 'G')[0].toUpperCase()}
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    {selectedInquiry.fullName || selectedInquiry.full_name || 'Guest Lead'}
+                  </h3>
+                  <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
+                    {selectedInquiry.hotelName || selectedInquiry.hotel_name || 'Hotel / Resort Inquiry'}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Hotel Name</Label>
-                <div className="font-bold text-primary">{selectedInquiry.hotelName}</div>
+              <Badge className="bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold px-3 py-1 text-xs">
+                Website Inquiry
+              </Badge>
+            </div>
+
+            {/* Details Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-1">
+                <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-extrabold text-slate-400">
+                  <Phone className="w-3.5 h-3.5 text-emerald-600" /> Phone Number
+                </div>
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  {(selectedInquiry.phone || selectedInquiry.phone_number || selectedInquiry.mobile) ? (
+                    <a href={`tel:${selectedInquiry.phone || selectedInquiry.phone_number || selectedInquiry.mobile}`} className="text-blue-600 dark:text-blue-400 hover:underline font-mono text-base">
+                      {selectedInquiry.phone || selectedInquiry.phone_number || selectedInquiry.mobile}
+                    </a>
+                  ) : (
+                    <span className="text-slate-400 font-normal">Not Provided</span>
+                  )}
+                </div>
               </div>
-              <div className="space-y-2 col-span-2">
-                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Email Address</Label>
-                <div className="font-bold text-sm">{selectedInquiry.email}</div>
+
+              <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-1">
+                <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-extrabold text-slate-400">
+                  <Mail className="w-3.5 h-3.5 text-indigo-600" /> Email Address
+                </div>
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  {selectedInquiry.email ? (
+                    <a href={`mailto:${selectedInquiry.email}`} className="text-blue-600 dark:text-blue-400 hover:underline font-medium">
+                      {selectedInquiry.email}
+                    </a>
+                  ) : (
+                    <span className="text-slate-400 font-normal">N/A</span>
+                  )}
+                </div>
               </div>
-              <div className="space-y-2 col-span-2">
-                <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Date Submitted</Label>
-                <div className="font-bold text-xs">
-                  {selectedInquiry.created_at ? new Date(selectedInquiry.created_at).toLocaleString() : 'N/A'}
+
+              <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-1">
+                <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-extrabold text-slate-400">
+                  <Building2 className="w-3.5 h-3.5 text-slate-500" /> Business Type / Hotel
+                </div>
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  {selectedInquiry.hotelName || selectedInquiry.hotel_name || 'Hotel / Resort'}
+                </div>
+              </div>
+
+              <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-1">
+                <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-extrabold text-slate-400">
+                  <Calendar className="w-3.5 h-3.5 text-slate-500" /> Date Submitted
+                </div>
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  {selectedInquiry.created_at ? new Date(selectedInquiry.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'N/A'}
                 </div>
               </div>
             </div>
 
+            {/* Message Box */}
             <div className="space-y-2">
-              <Label className="text-muted-foreground text-xs uppercase tracking-widest font-black">Message</Label>
-              <div className="p-4 bg-muted/30 rounded-lg text-sm leading-relaxed border border-slate-100 whitespace-pre-wrap font-medium">
-                {selectedInquiry.message}
+              <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-extrabold text-slate-500">
+                <MessageSquare className="w-3.5 h-3.5 text-blue-600" /> Inquiry Message / Requirement
+              </div>
+              <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl text-sm leading-relaxed border border-slate-200 dark:border-slate-800 shadow-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap font-medium">
+                {selectedInquiry.message || 'No message content provided.'}
               </div>
             </div>
           </div>

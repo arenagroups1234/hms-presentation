@@ -56,6 +56,7 @@ import MonthlyReports from "./pages/MonthlyReports";
 import Profile from "./pages/Profile";
 import Unauthorized from "./pages/Unauthorized";
 import Landing from "./pages/Landing";
+import Explore from "./pages/Explore";
 import Notifications from "./pages/Notifications";
 import Support from "./pages/Support";
 import Terms from "./pages/Terms";
@@ -103,6 +104,7 @@ const App = () => {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Landing />} />
+            <Route path="/explore" element={<Explore />} />
           <Route path="/login" element={<Login />} />
           <Route path="/restaurant/new-order-public" element={<RestaurantNewOrder />} />
           

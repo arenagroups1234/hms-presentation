@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from "react";
-import { ArrowLeft, Calendar, Loader2 } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import { ArrowLeft, Calendar, Loader2, CheckCircle2, Clock } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { createBooking, getBookings } from "@/services/bookingService";
-import { getRooms, getRoomTypes } from "@/services/roomService";
+import { getRooms } from "@/services/roomService";
+import { validate30MinCleaningBuffer } from "@/utils/bookingRules";
+import { Booking } from "@/types";
 import apiClient from "@/api/client";
 
 interface Guest { id: string; name: string; email?: string; phone?: string; }
@@ -15,17 +17,42 @@ const NewBookingPage = () => {
   const { toast } = useToast();
 
   const [guests, setGuests] = useState<Guest[]>([]);
-  const [rooms, setRooms] = useState<RoomOption[]>([]);
+  const [allRooms, setAllRooms] = useState<RoomOption[]>([]);
+  const [allBookings, setAllBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  const getTodayStr = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const getTomorrowStr = () => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const getCurrentTimeStr = () => {
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    return `${hours}:${minutes}`;
+  };
 
   const [formData, setFormData] = useState({
     guest: "",
     room: "",
-    check_in_date: "",
-    check_out_date: "",
-    check_in_time: "",
-    check_out_time: "",
+    check_in_date: getTodayStr(),
+    check_out_date: getTomorrowStr(),
+    check_in_time: getCurrentTimeStr(),
+    check_out_time: getCurrentTimeStr(),
     adults: "1",
     children: "0",
     payment_status: "Unpaid",
@@ -50,17 +77,8 @@ const NewBookingPage = () => {
         ]);
         const guestsData = Array.isArray(guestsRes.data) ? guestsRes.data : guestsRes.data?.results ?? [];
         setGuests(guestsData);
-        
-        // Find room IDs that are currently occupied (have 'checked_in' / 'in-house' status)
-        const occupiedRoomIds = (bookingsRes as any[])
-          .filter((b: any) => b.status === "checked_in")
-          .map((b: any) => b.roomId);
-
-        // Only available rooms that are not currently occupied
-        const availableRooms = (roomsRes as any[]).filter((r: any) =>
-          r.status?.toLowerCase() === "available" && !occupiedRoomIds.includes(r.id)
-        );
-        setRooms(availableRooms);
+        setAllRooms(Array.isArray(roomsRes) ? roomsRes : []);
+        setAllBookings(Array.isArray(bookingsRes) ? bookingsRes : []);
       } catch (err: any) {
         toast({ title: "Failed to load form data", description: err?.response?.data?.detail || "Server error", variant: "destructive" });
       } finally {
@@ -70,13 +88,37 @@ const NewBookingPage = () => {
     fetchData();
   }, []);
 
-  // Auto-fill total_amount when room changes
+  // Dynamically calculate available rooms based on requested dates & times
+  const availableRoomsForDates = useMemo(() => {
+    if (!formData.check_in_date || !formData.check_out_date) {
+      return [];
+    }
+
+    return allRooms.filter((r) => {
+      // Exclude structural maintenance rooms
+      if (r.status?.toLowerCase() === 'maintenance') return false;
+
+      // Validate 30-min cleaning buffer & booking overlaps for requested dates
+      const bufferCheck = validate30MinCleaningBuffer(
+        r.id || r.room_number,
+        formData.check_in_date,
+        formData.check_out_date,
+        formData.check_in_time,
+        formData.check_out_time,
+        allBookings
+      );
+
+      return bufferCheck.valid;
+    });
+  }, [allRooms, allBookings, formData.check_in_date, formData.check_out_date, formData.check_in_time, formData.check_out_time]);
+
+  // Auto-fill price when selected room changes
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => {
       const updated = { ...prev, [name]: value };
       if (name === "room") {
-        const selected = rooms.find(r => r.id === value);
+        const selected = allRooms.find(r => r.id === value || r.room_number === value);
         if (selected?.room_type_details?.base_price) {
           updated.total_amount = String(selected.room_type_details.base_price);
         }
@@ -94,8 +136,30 @@ const NewBookingPage = () => {
       toast({ title: "Invalid Dates", description: "Check-out must be after check-in.", variant: "destructive" });
       return;
     }
+
     setSubmitting(true);
     try {
+      // Rule: Final validation check against 30-Minute Housekeeping Cleaning Buffer
+      const existingBookings = await getBookings();
+      const bufferCheck = validate30MinCleaningBuffer(
+        formData.room,
+        formData.check_in_date,
+        formData.check_out_date,
+        formData.check_in_time,
+        formData.check_out_time,
+        existingBookings
+      );
+
+      if (!bufferCheck.valid) {
+        toast({
+          title: "30-Minute Cleaning Buffer Required",
+          description: bufferCheck.reason,
+          variant: "destructive"
+        });
+        setSubmitting(false);
+        return;
+      }
+
       await createBooking({
         guest: formData.guest,
         room: formData.room,
@@ -124,8 +188,8 @@ const NewBookingPage = () => {
   };
 
   const labelCls = "block mb-2 text-xs font-bold uppercase tracking-wider text-slate-500";
-  const inputCls = "w-full h-14 rounded-2xl border border-slate-300 px-4 text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500";
-  const selectCls = "w-full h-14 rounded-2xl border border-slate-300 px-4 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500";
+  const inputCls = "w-full h-14 rounded-2xl border border-slate-300 px-4 text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium";
+  const selectCls = "w-full h-14 rounded-2xl border border-slate-300 px-4 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium";
 
   if (loading) {
     return (
@@ -136,31 +200,31 @@ const NewBookingPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-blue-100 dark:bg-slate-950/50 p-4">
-      <div className="max-w-5xl mx-auto">
-        <button onClick={() => navigate("/bookings")} className="flex items-center gap-2 text-slate-800 hover:text-black mb-6">
+    <div className="min-h-screen bg-blue-50 dark:bg-slate-950/50 p-4 sm:p-6">
+      <div className="max-w-4xl mx-auto">
+        <button onClick={() => navigate("/bookings")} className="flex items-center gap-2 text-slate-700 hover:text-black mb-6 font-bold text-sm">
           <ArrowLeft size={18} /> Back To Bookings
         </button>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl border overflow-hidden">
-          <div className="px-6 py-4 border-b">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-blue-600" />
+        <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
+          <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md">
+                <Calendar className="w-6 h-6" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">New Reservation</h1>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mt-0.5">Provide guest details and room allocation</p>
+                <h1 className="text-2xl font-black text-slate-900">New Reservation</h1>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mt-0.5">Select stay dates first to view dynamically available rooms</p>
               </div>
             </div>
           </div>
 
-          <div className="p-8 space-y-6">
-            {/* Guest */}
+          <div className="p-8 space-y-8">
+            {/* STEP 1: Select Guest */}
             <div>
-              <label className={labelCls}>Guest *</label>
+              <label className={labelCls}>1. Select Guest *</label>
               <select name="guest" value={formData.guest} onChange={handleChange} className={selectCls}>
-                <option value="">Select Guest</option>
+                <option value="">-- Choose Guest Profile --</option>
                 {guests.map(g => (
                   <option key={g.id} value={g.id}>{g.name} {g.email ? `(${g.email})` : ''}</option>
                 ))}
@@ -172,47 +236,65 @@ const NewBookingPage = () => {
               )}
             </div>
 
-            {/* Room */}
+            {/* STEP 2: Select Dates & Times FIRST */}
+            <div className="p-6 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-4">
+              <span className="text-xs font-black uppercase tracking-widest text-blue-700 block">
+                2. Select Stay Dates & Times
+              </span>
+
+              <div className="grid md:grid-cols-2 gap-5">
+                <div>
+                  <label className={labelCls}>Check-In Date *</label>
+                  <input type="date" name="check_in_date" value={formData.check_in_date} onChange={handleChange} className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}>Check-Out Date *</label>
+                  <input type="date" name="check_out_date" value={formData.check_out_date} onChange={handleChange} className={inputCls} />
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-5">
+                <div>
+                  <label className={labelCls}>Check-In Time</label>
+                  <input type="time" name="check_in_time" value={formData.check_in_time} onChange={handleChange} className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}>Check-Out Time</label>
+                  <input type="time" name="check_out_time" value={formData.check_out_time} onChange={handleChange} className={inputCls} />
+                </div>
+              </div>
+            </div>
+
+            {/* STEP 3: Available Rooms calculated for those dates */}
             <div>
-              <label className={labelCls}>Available Room *</label>
+              <div className="flex items-center justify-between mb-2">
+                <label className={labelCls}>3. Select Available Room *</label>
+                <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  {availableRoomsForDates.length} Room(s) Free for Selected Dates
+                </span>
+              </div>
+
               <select name="room" value={formData.room} onChange={handleChange} className={selectCls}>
-                <option value="">Select Room</option>
-                {rooms.map(r => (
+                <option value="">-- Choose Available Room --</option>
+                {availableRoomsForDates.map(r => (
                   <option key={r.id} value={r.id}>
                     Room {r.room_number} — {r.room_type_details?.name ?? 'Standard'} (₹{r.room_type_details?.base_price ?? '—'}/night)
                   </option>
                 ))}
               </select>
-              {rooms.length === 0 && (
-                <p className="text-xs text-amber-600 mt-1 font-semibold">No available rooms found.</p>
+
+              {availableRoomsForDates.length === 0 ? (
+                <p className="text-xs text-amber-600 mt-2 font-semibold flex items-center gap-1">
+                  ⚠️ No rooms available for the selected dates/times. Please adjust stay dates.
+                </p>
+              ) : (
+                <p className="text-xs text-emerald-600 mt-2 font-semibold flex items-center gap-1">
+                  <CheckCircle2 size={14} /> Showing rooms verified free from booking conflicts and 30-min cleaning buffer.
+                </p>
               )}
             </div>
 
-            {/* Dates */}
-            <div className="grid md:grid-cols-2 gap-5">
-              <div>
-                <label className={labelCls}>Check-In Date *</label>
-                <input type="date" name="check_in_date" value={formData.check_in_date} onChange={handleChange} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Check-Out Date *</label>
-                <input type="date" name="check_out_date" value={formData.check_out_date} onChange={handleChange} className={inputCls} />
-              </div>
-            </div>
-
-            {/* Times */}
-            <div className="grid md:grid-cols-2 gap-5">
-              <div>
-                <label className={labelCls}>Check-In Time</label>
-                <input type="time" name="check_in_time" value={formData.check_in_time} onChange={handleChange} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Check-Out Time</label>
-                <input type="time" name="check_out_time" value={formData.check_out_time} onChange={handleChange} className={inputCls} />
-              </div>
-            </div>
-
-            {/* Adults / Children */}
+            {/* STEP 4: Occupancy & Pricing */}
             <div className="grid md:grid-cols-2 gap-5">
               <div>
                 <label className={labelCls}>Adults</label>
@@ -224,7 +306,6 @@ const NewBookingPage = () => {
               </div>
             </div>
 
-            {/* Amounts */}
             <div className="grid md:grid-cols-2 gap-5">
               <div>
                 <label className={labelCls}>Total Amount (₹) *</label>
@@ -236,7 +317,6 @@ const NewBookingPage = () => {
               </div>
             </div>
 
-            {/* Payment Status */}
             <div>
               <label className={labelCls}>Payment Status</label>
               <select name="payment_status" value={formData.payment_status} onChange={handleChange} className={selectCls}>
@@ -246,24 +326,23 @@ const NewBookingPage = () => {
               </select>
             </div>
 
-            {/* Special Requests */}
             <div>
               <label className={labelCls}>Special Requests</label>
               <textarea name="special_requests" value={formData.special_requests} onChange={handleChange}
                 placeholder="Any special requirements..." rows={3}
-                className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" />
+                className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none font-medium" />
             </div>
 
-            {/* Submit */}
-            <div className="flex gap-4 pt-2">
-              <button onClick={handleSubmit} disabled={submitting}
-                className="flex-1 h-14 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg flex items-center justify-center gap-2 disabled:opacity-60">
+            {/* Submit Button */}
+            <div className="pt-4 border-t">
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={submitting}
+                className="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-base shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              >
                 {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Calendar className="w-5 h-5" />}
-                {submitting ? "Creating..." : "Confirm Reservation"}
-              </button>
-              <button onClick={() => navigate("/bookings")} disabled={submitting}
-                className="px-8 h-14 rounded-2xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50">
-                Cancel
+                Confirm Reservation
               </button>
             </div>
           </div>

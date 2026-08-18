@@ -50,8 +50,8 @@ export function AppSidebar() {
   
   // Subscription & MID Feature filtering
   const isHotelRoleOrViewing = !!userRole && (['hotel_admin', 'manager', 'staff', 'receptionist'].includes(userRole) || isSuperAdminViewingHotel);
-  const subStatus = useSubscriptionStatus(isHotelRoleOrViewing && !isSuperAdminViewingHotel);
-  const hasPlan = isSuperAdminViewingHotel ? true : (subStatus === 'active');
+  const subStatus = useSubscriptionStatus(isHotelRoleOrViewing);
+  const hasPlan = (userRole === 'super_admin' && !user?.hotelId) ? true : (subStatus === 'active');
 
   if (!userRole) return null;
 

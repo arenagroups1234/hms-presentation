@@ -11,6 +11,24 @@
     animation: marquee2 30s linear infinite;
   }
 
+  .animate-marquee-infinite {
+    display: flex;
+    width: max-content;
+    animation: marqueeInfinite 35s linear infinite;
+  }
+  .animate-marquee-infinite:hover {
+    animation-play-state: paused;
+  }
+
+  @keyframes marqueeInfinite {
+    0% {
+      transform: translateX(0%);
+    }
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+
   @keyframes marquee {
     0% {
       transform: translateX(0%);

@@ -32,6 +32,7 @@ const mapBooking = (b: any): Booking => ({
   specialRequests: b.special_requests ?? '',
   hotelId: b.hotel,
   createdAt: b.created_at ?? '',
+  checkedOutAt: b.updated_at || b.actual_check_out || undefined,
 });
 
 export const getBookings = async (params?: any): Promise<Booking[]> => {

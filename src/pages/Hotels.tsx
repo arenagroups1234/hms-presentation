@@ -367,9 +367,23 @@ export default function Hotels() {
         await apiClient.post('/subscriptions/', payload);
       }
 
+      if (['Paid', 'Succeeded'].includes(subFormState.status)) {
+        try {
+          const raw = localStorage.getItem('hms-mid-active-hotels');
+          let activeIds: string[] = raw ? JSON.parse(raw) : [];
+          if (!activeIds.includes(selectedHotel.id)) {
+            activeIds.push(selectedHotel.id);
+          }
+          localStorage.setItem('hms-mid-active-hotels', JSON.stringify(activeIds));
+          await apiClient.patch(`/core/hotels/${selectedHotel.id}/`, { mid_feature: true });
+        } catch (e) {
+          console.warn("Could not auto activate mid feature for hotel", e);
+        }
+      }
+
       toast({
         title: "Subscription Updated",
-        description: `Subscription details for ${subFormState.agency} have been successfully updated.`,
+        description: `Subscription details for ${subFormState.agency || selectedHotel.name} have been successfully updated.`,
       });
       
       await fetchHotelsData();

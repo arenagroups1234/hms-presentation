@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
-import { CreditCard, CheckCircle2, Clock, Calendar, Download, Zap, AlertTriangle, ShoppingBag } from 'lucide-react';
+import { CreditCard, CheckCircle2, Clock, Calendar, Download, Zap, AlertTriangle, ShoppingBag, Gem, Crown, Sparkles, Building2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
-import { getActiveSubscription, getSubscriptionHistory, getSubscriptionPlans, purchaseSubscription } from '@/services/subscriptionService';
+import { getActiveSubscription, getSubscriptionHistory, getSubscriptionPlans, purchaseSubscription, checkIfPlanHasMidFeature } from '@/services/subscriptionService';
 import { SubscriptionHistory } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { ModalForm } from '@/components/common/ModalForm';
@@ -67,6 +67,22 @@ const MyPlans = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (isUpgradeModalOpen && availablePlans.length > 0) {
+      if (activeSub?.plan?.name || activeSub?.package_name) {
+        const activeName = (activeSub.plan?.name || activeSub.package_name || '').toLowerCase();
+        const matchedPlan = availablePlans.find(p => p.name?.toLowerCase() === activeName || p.id === activeSub.plan?.id);
+        if (matchedPlan) {
+          setSelectedPlanId(matchedPlan.id);
+        } else if (availablePlans[0]) {
+          setSelectedPlanId(availablePlans[0].id);
+        }
+      } else if (availablePlans[0]) {
+        setSelectedPlanId(availablePlans[0].id);
+      }
+    }
+  }, [isUpgradeModalOpen, activeSub, availablePlans]);
 
   const handleDownloadPDF = (invoice: SubscriptionHistory) => {
     const receiptHtml = `
@@ -258,6 +274,23 @@ const MyPlans = () => {
         </div>
       </div>
 
+      {hasNoPlan && (
+        <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm animate-fade-in">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-rose-500/20 text-rose-600 flex items-center justify-center flex-shrink-0">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">No Active Subscription Plan</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-300">You do not have an active plan for this property. Feature pages are restricted. Please purchase a plan below to unlock all HMS features.</p>
+            </div>
+          </div>
+          <Button onClick={() => setIsUpgradeModalOpen(true)} className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold rounded-xl shadow-md flex-shrink-0">
+            <ShoppingBag className="w-4 h-4 mr-2" /> Purchase a Plan Now
+          </Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Active Plan Card */}
         <Card className={cn(
@@ -422,30 +455,139 @@ const MyPlans = () => {
         open={isUpgradeModalOpen}
         onOpenChange={setIsUpgradeModalOpen}
         title={hasNoPlan ? 'Purchase Subscription Plan' : 'Upgrade Subscription Plan'}
-        description="Select a plan to activate your subscription."
+        description="Select a premium plan that fits your property needs to activate all features."
         onSubmit={handleUpgradeConfirm}
-        submitLabel={hasNoPlan ? 'Confirm Purchase' : 'Confirm Upgrade'}
+        submitLabel={hasNoPlan ? 'Confirm & Purchase Plan' : 'Confirm & Upgrade Plan'}
         isLoading={isUpgrading}
+        size="lg"
       >
-        <div className="space-y-4 pt-4">
+        <div className="space-y-4 pt-2">
           {availablePlans.length === 0 ? (
             <div className="py-8 text-center text-slate-400">
               <p className="text-sm font-semibold">No plans available. Please contact your administrator.</p>
             </div>
           ) : (
-            availablePlans.filter(p => p.is_active !== false).map((plan) => (
-              <div 
-                key={plan.id}
-                onClick={() => setSelectedPlanId(plan.id)}
-                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${selectedPlanId === plan.id ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-blue-300'}`}
-              >
-                <div className="flex justify-between items-center mb-2">
-                  <h4 className="font-bold text-lg text-slate-800">{plan.name}</h4>
-                  <span className="font-black text-blue-600">₹{Number(plan.price).toLocaleString('en-IN')} / {plan.duration_days === 30 ? 'mo' : plan.duration_days === 365 ? 'yr' : `${plan.duration_days}d`}</span>
+            availablePlans.map((plan) => {
+              const isSelected = selectedPlanId === plan.id;
+              const durationDays = plan.duration_days || 30;
+              const durationLabel = durationDays === 30 ? '30 Days (Monthly)' : durationDays === 180 ? '180 Days (6 Months)' : durationDays === 365 ? '365 Days (1 Year)' : `${durationDays} Days`;
+              
+              const hasMidFeature = checkIfPlanHasMidFeature(plan);
+              const isCurrentPlan = !!(activeSub && (
+                (activeSub.plan?.id && activeSub.plan.id === plan.id) ||
+                (activeSub.plan?.name && activeSub.plan.name.toLowerCase() === plan.name.toLowerCase()) ||
+                (activeSub.package_name && activeSub.package_name.toLowerCase() === plan.name.toLowerCase())
+              ));
+
+              return (
+                <div 
+                  key={plan.id}
+                  onClick={() => setSelectedPlanId(plan.id)}
+                  className={cn(
+                    "relative p-5 rounded-2xl border-2 cursor-pointer transition-all duration-200 shadow-sm",
+                    isSelected 
+                      ? "border-blue-600 bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-white shadow-md ring-2 ring-blue-500/20" 
+                      : "border-slate-200 bg-white hover:border-blue-300 hover:shadow-md"
+                  )}
+                >
+                  {/* Top Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2 pr-6">
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-extrabold text-lg text-slate-900">
+                        {plan.name}
+                      </h4>
+                      {isCurrentPlan && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3 text-white" /> Active Plan
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Price Tag */}
+                    <div className="text-right">
+                      <span className="text-xl font-black text-blue-700">₹{Number(plan.price).toLocaleString('en-IN')}</span>
+                      <span className="text-xs font-semibold text-slate-500 ml-1">/ {durationDays === 30 ? 'mo' : durationDays === 365 ? 'yr' : `${durationDays}d`}</span>
+                    </div>
+                  </div>
+
+                  {/* Plan Description */}
+                  {plan.description && (
+                    <p className="text-xs text-slate-600 mb-3 leading-relaxed">
+                      {plan.description}
+                    </p>
+                  )}
+
+                  {/* Duration & MID Feature Indicator Badges */}
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+                      <Clock className="w-3.5 h-3.5 text-slate-500" />
+                      Validity: {durationLabel}
+                    </span>
+
+                    {hasMidFeature ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 text-xs font-extrabold shadow-xs">
+                        <Gem className="w-3.5 h-3.5 text-emerald-600" />
+                        💎 MID Feature Included (POS & Restaurant)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold">
+                        ⚡ Standard Hotel PMS Only
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Feature Checklist - Clean 2 Types (MID ON vs MID OFF) */}
+                  {hasMidFeature ? (
+                    <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>Room Booking & Reservation PMS</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>Guest Check-in & Invoicing</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>Reports & Revenue Analytics</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>Restaurant POS & Menu Management</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>Room Booking & Reservation PMS</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>Guest Check-in & Invoicing</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>Reports & Revenue Analytics</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-400 font-medium">
+                        <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-[10px]">✕</span>
+                        <span>No Restaurant POS (MID Feature OFF)</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Selection Checkmark */}
+                  <div className="absolute top-4 right-4">
+                    {isSelected ? (
+                      <CheckCircle2 className="w-6 h-6 text-blue-600 fill-blue-100" />
+                    ) : (
+                      <div className="w-5 h-5 rounded-full border-2 border-slate-300" />
+                    )}
+                  </div>
                 </div>
-                {plan.description && <p className="text-xs text-slate-500 mb-2">{plan.description}</p>}
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </ModalForm>

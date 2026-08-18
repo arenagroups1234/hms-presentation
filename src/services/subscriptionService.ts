@@ -158,13 +158,80 @@ export const getSubscriptions = async (): Promise<Subscription[]> => {
   return response.data?.results ?? response.data ?? [];
 };
 
+export function checkIfPlanHasMidFeature(planNameOrObj: any): boolean {
+  if (!planNameOrObj) return false;
+  
+  if (typeof planNameOrObj === 'string') {
+    const lower = planNameOrObj.toLowerCase();
+    return lower.includes('pro') || lower.includes('enterprise') || lower.includes('restaurant') || lower.includes('quantum') || lower.includes('both');
+  }
+
+  const p = planNameOrObj;
+
+  // 1. Direct field set by SuperAdmin on MembershipPlan (is_active / mid_feature)
+  if (typeof p.is_active === 'boolean') {
+    return p.is_active;
+  }
+  if (typeof p.mid_feature === 'boolean') {
+    return p.mid_feature;
+  }
+
+  const nameLower = (p.name || p.package_name || '').toLowerCase();
+  if (nameLower.includes('pro') || nameLower.includes('enterprise') || nameLower.includes('restaurant') || nameLower.includes('quantum') || nameLower.includes('both')) {
+    return true;
+  }
+
+  if (p.plan_type === 'both' || (p.duration_days && p.duration_days >= 180)) {
+    return true;
+  }
+
+  if (Array.isArray(p.features)) {
+    return p.features.some((f: any) => {
+      const code = (typeof f === 'string' ? f : f?.code || f?.name || '').toUpperCase();
+      return ['RESTAURANT', 'TABLE_RES', 'MENU_MGMT', 'POS'].includes(code);
+    });
+  }
+
+  return false;
+}
+
+export const activateHotelMidFeatureIfPlanIncludesIt = async (hotelId: string, planNameOrObj: any) => {
+  if (!hotelId) return;
+  const hasMid = checkIfPlanHasMidFeature(planNameOrObj);
+
+  if (hasMid) {
+    try {
+      const raw = localStorage.getItem('hms-mid-active-hotels');
+      let activeIds: string[] = raw ? JSON.parse(raw) : [];
+      if (!activeIds.includes(hotelId)) {
+        activeIds.push(hotelId);
+      }
+      localStorage.setItem('hms-mid-active-hotels', JSON.stringify(activeIds));
+    } catch (e) {
+      console.warn("Could not update local mid feature active hotels", e);
+    }
+
+    try {
+      await apiClient.patch(`/core/hotels/${hotelId}/`, { mid_feature: true });
+    } catch (err) {
+      console.warn("Could not patch backend core hotel mid_feature status", err);
+    }
+  }
+};
+
 export const createSubscription = async (payload: SubscriptionPayload): Promise<Subscription> => {
   const response = await apiClient.post('/subscriptions/', payload);
+  if (['Paid', 'Succeeded'].includes(payload.status || 'Paid')) {
+    await activateHotelMidFeatureIfPlanIncludesIt(payload.hotel, payload.package_name);
+  }
   return response.data;
 };
 
 export const updateSubscription = async (id: string, payload: SubscriptionPayload): Promise<Subscription> => {
   const response = await apiClient.put(`/subscriptions/${id}/`, payload);
+  if (['Paid', 'Succeeded'].includes(payload.status || 'Paid')) {
+    await activateHotelMidFeatureIfPlanIncludesIt(payload.hotel, payload.package_name);
+  }
   return response.data;
 };
 
@@ -200,6 +267,7 @@ export const purchaseSubscription = async (plan: MembershipPlan) => {
 
   try {
     const response = await apiClient.post('/subscriptions/', payload);
+    await activateHotelMidFeatureIfPlanIncludesIt(activeHotelId, plan);
     return normaliseActiveSub({ ...response.data, days_remaining: plan.duration_days || 30 });
   } catch (err: any) {
     console.error('purchaseSubscription API error:', err?.message);
