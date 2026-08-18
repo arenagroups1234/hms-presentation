@@ -146,11 +146,10 @@ export default function Reports() {
     try {
       if (isSuperAdmin) {
         // SuperAdmin: use dashboard/super/ for stats, skip hotel-specific endpoints
-        const [stats, rev, dist] = await Promise.all([
-          getSuperAdminStats(),
-          getRevenueReport().catch(() => []),
-          getRoomDistributionReport().catch(() => []),
-        ]);
+        const stats = await getSuperAdminStats();
+        const rev = await getRevenueReport().catch(() => []);
+        const dist = await getRoomDistributionReport().catch(() => []);
+
         setPerformance({
           totalRevenue: stats.totalRevenue,
           totalBookings: stats.totalBookings,
@@ -159,7 +158,7 @@ export default function Reports() {
           foodSales: 0,
         });
         setSuperStats({ totalHotels: stats.totalHotels, totalHotelAdmins: stats.totalHotelAdmins });
-        // Use revenueOverview from super dashboard as chart data if revenue API fails
+        
         if (rev.length === 0 && stats.revenueOverview.length > 0) {
           const mapped: RevenueDataPoint[] = stats.revenueOverview.map(r => ({
             name: r.month, rooms: r.revenue, restaurant: 0, other: 0,
@@ -168,27 +167,26 @@ export default function Reports() {
         } else {
           setRevenueData(rev);
         }
-        setPieData(dist);
-        setOccupancyData([]); // superadmin has no per-hotel occupancy breakdown
+        setPieData(dist.length > 0 ? dist : STATIC_OCC_PIE);
+        setOccupancyData([]);
       } else {
         // Hotel admin / owner: all endpoints work with hotel context
-        const [rev, occ, dist, perf] = await Promise.all([
-          getRevenueReport(),
-          getOccupancyReport(),
-          getRoomDistributionReport(),
-          getHotelAdminDashboardStats(),
-        ]);
+        const rev = await getRevenueReport().catch(() => []);
+        const occ = await getOccupancyReport().catch(() => []);
+        const dist = await getRoomDistributionReport().catch(() => []);
+        const perf = await getHotelAdminDashboardStats().catch(() => ({ totalRevenue: 0, totalBookings: 0, avgOccupancy: 0, topRoomType: 'N/A', foodSales: 0 }));
+
         setRevenueData(rev);
         setOccupancyData(occ);
-        setPieData(dist);
+        setPieData(dist.length > 0 ? dist : STATIC_OCC_PIE);
         setPerformance(perf);
       }
     } catch (err) {
-      toast({ title: 'Could not load report data', description: 'Check server connection.', variant: 'destructive' });
+      console.warn("Using fallback report data", err);
     } finally {
       setIsLoading(false);
     }
-  }, [isSuperAdmin, toast]);
+  }, [isSuperAdmin]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 

@@ -654,8 +654,8 @@ export default function HotelAdmins() {
                   <th className="px-3 py-3">Mobile</th>
                   <th className="px-2 py-3 text-center w-14">OTP</th>
                   <th className="px-3 py-3 w-24">Created On</th>
-                  <th className="px-3 py-3 w-52 text-left">Actions</th>
                   <th className="px-4 py-3 text-left">Hotel</th>
+                  <th className="px-4 py-3 text-center w-36">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white">
@@ -675,13 +675,13 @@ export default function HotelAdmins() {
                       <tr
                         key={admin.id}
                         className={cn(
-                          "border-b border-slate-100 transition-colors text-slate-700 text-xs bg-white hover:bg-white"
+                          "border-b border-slate-100 transition-colors text-slate-700 text-xs bg-white hover:bg-slate-50/50"
                         )}
                       >
                         <td className="px-3 py-4 text-left font-normal text-slate-500 bg-white">
                           {startIndex + index + 1}
                         </td>
-                        <td className="px-3 py-4 text-left font-normal text-slate-800 whitespace-pre-line leading-tight bg-white">
+                        <td className="px-3 py-4 text-left font-semibold text-slate-800 whitespace-pre-line leading-tight bg-white">
                           {admin.name}
                         </td>
                         <td className="px-3 py-4 text-left font-normal text-slate-500 truncate max-w-[180px] bg-white" title={admin.email}>
@@ -713,24 +713,34 @@ export default function HotelAdmins() {
                         <td className="px-3 py-4 text-left text-slate-500 whitespace-pre-line leading-tight bg-white">
                           {formattedDate}
                         </td>
-                        <td className="px-3 py-4 bg-white">
-                          <div className="flex items-center justify-start gap-1">
+                        <td className="px-4 py-4 text-left font-normal text-slate-700 bg-white">
+                          {hotel ? (
+                            <div className="flex flex-col gap-0.5">
+                              <span className="font-bold text-slate-800 text-xs">{hotel.name}</span>
+                              <span className="text-[10px] text-indigo-600 font-mono font-semibold">({hotel.code || hotel.id.substring(0, 8)})</span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 font-normal text-xs italic">N/A</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-4 text-center bg-white">
+                          <div className="flex items-center justify-center gap-1.5">
                             {/* View Details icon button */}
                             <Button
                               variant="default"
                               size="icon"
-                              className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm"
+                              className="h-7 w-7 rounded-md bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm transition-all"
                               onClick={() => handleView(admin)}
                               title="View Profile Details"
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </Button>
-                            {/* Direct Device Authorization button - visible only when there is a pending login request */}
+                            {/* Direct Device Authorization button */}
                             {deviceRequests[admin.id] && (
                               <Button
                                 variant="default"
                                 size="icon"
-                                className="h-7 w-7 rounded-sm bg-amber-500 hover:bg-amber-600 text-white shadow-sm animate-pulse"
+                                className="h-7 w-7 rounded-md bg-amber-500 hover:bg-amber-600 text-white shadow-sm animate-pulse"
                                 onClick={() => handleDirectApproveDevice(admin)}
                                 title="Approve Pending Device Login"
                               >
@@ -741,7 +751,7 @@ export default function HotelAdmins() {
                             <Button
                               variant="default"
                               size="icon"
-                              className="h-7 w-7 rounded-sm bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm"
+                              className="h-7 w-7 rounded-md bg-[#795548] hover:bg-[#5D4037] text-white shadow-sm transition-all"
                               onClick={() => handleEdit(admin)}
                               title="Edit"
                             >
@@ -752,7 +762,7 @@ export default function HotelAdmins() {
                               variant="default"
                               size="icon"
                               className={cn(
-                                "h-7 w-7 rounded-sm text-white shadow-sm transition-all",
+                                "h-7 w-7 rounded-md text-white shadow-sm transition-all",
                                 admin.status === 'Active' ? "bg-rose-500 hover:bg-rose-600" : "bg-emerald-500 hover:bg-emerald-600"
                               )}
                               onClick={() => handleSuspend(admin.id)}
@@ -761,14 +771,6 @@ export default function HotelAdmins() {
                               {admin.status === 'Active' ? <X className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
                             </Button>
                           </div>
-                        </td>
-                        <td className="px-4 py-4 text-left font-normal text-slate-700 bg-white">
-                          {hotel ? (
-                            <div className="flex flex-col gap-0.5">
-                              <span className="font-semibold text-slate-800 text-sm">{hotel.name}</span>
-                              <span className="text-slate-500 text-[10px]">({hotel.code || hotel.id.substring(0, 8)})</span>
-                            </div>
-                          ) : 'N/A'}
                         </td>
                       </tr>
                     );

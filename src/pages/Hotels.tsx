@@ -518,6 +518,9 @@ export default function Hotels() {
         };
       });
 
+      const activeMidIds = hotelsData.filter((h: any) => !!h.mid_feature).map((h: any) => h.id);
+      localStorage.setItem('hms-mid-active-hotels', JSON.stringify(activeMidIds));
+
       setHotels(mappedHotels);
     } catch (err: any) {
       console.error(err);
