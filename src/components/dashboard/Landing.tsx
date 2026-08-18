@@ -92,9 +92,6 @@ const Landing = () => {
 
                     {/* Left Column */}
                     <div className="flex flex-col items-start pt-6 lg:pr-4">
-                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-50 text-purple-600 text-[13px] font-bold mb-8 shadow-sm">
-                            <Crown size={16} className="text-purple-600" /> Next-Gen Operating System for Hospitality
-                        </div>
 
                         {/* Forced whitespace-nowrap with manual breaks to exactly match typography */}
                         <h1 className="text-[3.2rem] sm:text-[4.2rem] lg:text-[4.7rem] font-bold text-[#1e293b] leading-[1.08] mb-6 font-serif tracking-tight whitespace-nowrap">
@@ -325,44 +322,44 @@ const Landing = () => {
 
                     <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
                         {/* Basic Plan */}
-                        <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:shadow-xl transition-all flex flex-col">
-                            <h3 className="text-xl font-bold text-slate-900 mb-2">Starter</h3>
+                        <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 transform flex flex-col reveal-pop-img hover:border-purple-200 group">
+                            <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-purple-600 transition-colors">Starter</h3>
                             <p className="text-slate-500 text-sm mb-6">Perfect for small hotels & cafes.</p>
                             <div className="mb-6"><span className="text-4xl font-black text-slate-900">₹999</span><span className="text-slate-500 font-medium">/mo</span></div>
                             <ul className="space-y-4 mb-8 flex-1">
-                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Basic POS & Billing</li>
-                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Up to 10 Rooms</li>
-                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Standard Support</li>
+                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Basic POS & Billing</li>
+                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Up to 10 Rooms</li>
+                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Standard Support</li>
                             </ul>
-                            <Link to="/login" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-50 transition-colors text-center block">Get Started</Link>
+                            <Link to="/login" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-600 hover:text-white transition-all duration-300 text-center block shadow-sm hover:shadow-md">Get Started</Link>
                         </div>
 
                         {/* Pro Plan */}
-                        <div className="bg-purple-600 rounded-[2rem] p-8 shadow-xl relative transform md:-translate-y-4 flex flex-col text-white">
-                            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-orange-400 to-orange-500 text-white text-[10px] font-black tracking-widest uppercase px-4 py-1.5 rounded-full shadow-lg">Most Popular</div>
+                        <div className="bg-purple-600 rounded-[2rem] p-8 shadow-xl relative transform md:-translate-y-4 hover:-translate-y-6 hover:shadow-2xl hover:scale-[1.03] transition-all duration-300 flex flex-col text-white reveal-pop-img group">
+                            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-orange-400 to-orange-500 text-white text-[10px] font-black tracking-widest uppercase px-4 py-1.5 rounded-full shadow-lg animate-pulse">Most Popular</div>
                             <h3 className="text-xl font-bold mb-2">Professional</h3>
                             <p className="text-purple-200 text-sm mb-6">For growing hospitality businesses.</p>
                             <div className="mb-6"><span className="text-4xl font-black">₹2,499</span><span className="text-purple-200 font-medium">/mo</span></div>
                             <ul className="space-y-4 mb-8 flex-1">
-                                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Advanced POS & KOT</li>
-                                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Unlimited Rooms</li>
-                                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Inventory Management</li>
-                                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Priority 24/7 Support</li>
+                                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400 shrink-0" /> Advanced POS & KOT</li>
+                                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400 shrink-0" /> Unlimited Rooms</li>
+                                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400 shrink-0" /> Inventory Management</li>
+                                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400 shrink-0" /> Priority 24/7 Support</li>
                             </ul>
-                            <Link to="/login" className="w-full py-3 rounded-full bg-white text-purple-600 font-bold hover:bg-slate-50 transition-colors shadow-lg text-center block">Get Started</Link>
+                            <Link to="/login" className="w-full py-3 rounded-full bg-white text-purple-600 font-bold hover:bg-orange-400 hover:text-white transition-all duration-300 shadow-lg text-center block">Get Started</Link>
                         </div>
 
                         {/* Enterprise Plan */}
-                        <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:shadow-xl transition-all flex flex-col">
-                            <h3 className="text-xl font-bold text-slate-900 mb-2">Enterprise</h3>
+                        <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 transform flex flex-col reveal-pop-img hover:border-purple-200 group">
+                            <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-purple-600 transition-colors">Enterprise</h3>
                             <p className="text-slate-500 text-sm mb-6">For hotel chains and large resorts.</p>
                             <div className="mb-6"><span className="text-4xl font-black text-slate-900">Custom</span></div>
                             <ul className="space-y-4 mb-8 flex-1">
-                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Multi-property Management</li>
-                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Custom API Integrations</li>
-                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Dedicated Account Manager</li>
+                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Multi-property Management</li>
+                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Custom API Integrations</li>
+                                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Dedicated Account Manager</li>
                             </ul>
-                            <a href="#contact" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-50 transition-colors text-center block">Contact Sales</a>
+                            <a href="#contact" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-600 hover:text-white transition-all duration-300 text-center block shadow-sm hover:shadow-md">Contact Sales</a>
                         </div>
                     </div>
                 </div>
@@ -377,9 +374,6 @@ const Landing = () => {
                         </div>
                     </div>
                     <div className="flex-1">
-                        <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-white border border-purple-200 text-purple-600 text-[10px] font-bold uppercase tracking-widest mb-4 shadow-sm">
-                            OUR STORY
-                        </div>
                         <h2 className="text-4xl sm:text-5xl font-black text-slate-900 mb-6 tracking-tight">
                             Revolutionizing <br /> <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-orange-500">Hospitality Tech</span>
                         </h2>

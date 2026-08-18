@@ -211,7 +211,72 @@ export const purchaseSubscription = async (plan: MembershipPlan) => {
 
 const PLANS_LOCAL_STORAGE_KEY = 'hms-subscription-plans';
 
-const DEFAULT_PLANS: MembershipPlan[] = [];
+const DEFAULT_PLANS: MembershipPlan[] = [
+  {
+    id: 'plan-starter',
+    name: 'Starter Grid',
+    code: 'STARTER',
+    plan_type: 'hotel',
+    price: 4999,
+    duration_days: 30,
+    description: 'Essential hotel management package for boutique properties with room booking & billing features.',
+    is_active: true,
+    features: [
+      { code: 'ROOM_MGMT', name: 'Room Management', is_enabled: true },
+      { code: 'BILLING', name: 'Billing & Invoicing', is_enabled: true },
+      { code: 'REPORTS', name: 'Reports & Analytics', is_enabled: false },
+    ],
+    limits: [
+      { code: 'MAX_ROOMS', name: 'Max Rooms', limit_value: 20 },
+      { code: 'MAX_STAFF', name: 'Max Staff', limit_value: 5 },
+    ]
+  },
+  {
+    id: 'plan-pro',
+    name: 'Professional Pro',
+    code: 'PRO-PRO',
+    plan_type: 'both',
+    price: 14999,
+    duration_days: 180,
+    description: 'Comprehensive suite for mid-size hotels & restaurants with POS, Inventory, and Analytics.',
+    is_active: true,
+    features: [
+      { code: 'ROOM_MGMT', name: 'Room Management', is_enabled: true },
+      { code: 'RESTAURANT', name: 'Restaurant POS', is_enabled: true },
+      { code: 'INVENTORY', name: 'Inventory Control', is_enabled: true },
+      { code: 'REPORTS', name: 'Reports & Analytics', is_enabled: true },
+      { code: 'TABLE_RES', name: 'Table Reservations', is_enabled: true },
+    ],
+    limits: [
+      { code: 'MAX_ROOMS', name: 'Max Rooms', limit_value: 60 },
+      { code: 'MAX_STAFF', name: 'Max Staff', limit_value: 25 },
+    ]
+  },
+  {
+    id: 'plan-enterprise',
+    name: 'Enterprise Quantum',
+    code: 'EQ-001',
+    plan_type: 'both',
+    price: 29999,
+    duration_days: 365,
+    description: 'Full multi-property enterprise suite with unlimited staff, advanced HRMS & 24/7 priority support.',
+    is_active: true,
+    features: [
+      { code: 'ROOM_MGMT', name: 'Room Management', is_enabled: true },
+      { code: 'RESTAURANT', name: 'Restaurant POS', is_enabled: true },
+      { code: 'INVENTORY', name: 'Inventory Control', is_enabled: true },
+      { code: 'HRMS', name: 'Staff & HRMS', is_enabled: true },
+      { code: 'REPORTS', name: 'Reports & Analytics', is_enabled: true },
+      { code: 'BILLING', name: 'Billing & Invoicing', is_enabled: true },
+      { code: 'TABLE_RES', name: 'Table Reservations', is_enabled: true },
+      { code: 'MENU_MGMT', name: 'Menu Management', is_enabled: true },
+    ],
+    limits: [
+      { code: 'MAX_ROOMS', name: 'Max Rooms', limit_value: 200 },
+      { code: 'MAX_STAFF', name: 'Max Staff', limit_value: 100 },
+    ]
+  }
+];
 
 const getStoredPlans = (): MembershipPlan[] => {
   const data = localStorage.getItem(PLANS_LOCAL_STORAGE_KEY);
@@ -220,8 +285,14 @@ const getStoredPlans = (): MembershipPlan[] => {
     return DEFAULT_PLANS;
   }
   try {
-    return JSON.parse(data);
+    const parsed = JSON.parse(data);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.setItem(PLANS_LOCAL_STORAGE_KEY, JSON.stringify(DEFAULT_PLANS));
+      return DEFAULT_PLANS;
+    }
+    return parsed;
   } catch (e) {
+    localStorage.setItem(PLANS_LOCAL_STORAGE_KEY, JSON.stringify(DEFAULT_PLANS));
     return DEFAULT_PLANS;
   }
 };

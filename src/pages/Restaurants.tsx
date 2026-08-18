@@ -315,7 +315,7 @@ export default function Restaurants() {
                     <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Phone Number</Label>
                     <div className="relative">
                       <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
-                      <Input value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-100 border-slate-200" placeholder="+91 00000 00000" />
+                      <Input maxLength={10} value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value.replace(/\D/g, '').slice(0, 10))} className="h-12 pl-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-100 border-slate-200" placeholder="9876543210" />
                     </div>
                   </div>
                </div>
@@ -463,7 +463,7 @@ export default function Restaurants() {
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white ml-1">Phone Number</Label>
                   <div className="relative">
                     <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-white" />
-                    <Input value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value)} className="h-12 pl-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="+91 00000 00000" />
+                    <Input maxLength={10} value={formState.phone_number} onChange={(e) => handleChange('phone_number', e.target.value.replace(/\D/g, '').slice(0, 10))} className="h-12 pl-12 rounded-xl bg-muted/50 dark:placeholder:text-slate-100 border-slate-100" placeholder="9876543210" />
                   </div>
                 </div>
              </div>

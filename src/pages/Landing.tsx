@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import apiClient from '@/api/client';
+import { cn } from '@/lib/utils';
 import { 
   ArrowRight, Hotel, Utensils, CheckCircle2, Calendar, 
   Activity, CreditCard, ClipboardList, UserCheck, Package, 
@@ -25,6 +26,12 @@ const Landing = () => {
     businessType: 'hotel',
     message: ''
   });
+  const [formErrors, setFormErrors] = useState<{
+    name?: string;
+    phone?: string;
+    email?: string;
+    message?: string;
+  }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
 
@@ -45,8 +52,43 @@ const Landing = () => {
     }
   };
 
+  const validateContactForm = () => {
+    const errors: { name?: string; phone?: string; email?: string; message?: string } = {};
+
+    const trimmedName = contactForm.name.trim();
+    if (!trimmedName) {
+      errors.name = "Your name is required";
+    } else if (!/^[a-zA-Z\s]+$/.test(trimmedName)) {
+      errors.name = "Name can only contain letters and spaces (no numbers/special characters)";
+    } else if (trimmedName.length < 2) {
+      errors.name = "Name must be at least 2 characters";
+    }
+
+    const trimmedPhone = contactForm.phone.trim();
+    if (!trimmedPhone) {
+      errors.phone = "Phone number is required";
+    } else if (!/^\d{10}$/.test(trimmedPhone)) {
+      errors.phone = "Phone number must be exactly 10 digits";
+    }
+
+    const trimmedEmail = contactForm.email.trim();
+    if (!trimmedEmail) {
+      errors.email = "Email address is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errors.email = "Please enter a valid email address";
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!validateContactForm()) {
+      return;
+    }
+
     setIsSubmitting(true);
 
     const businessLabels: Record<string, string> = {
@@ -59,22 +101,22 @@ const Landing = () => {
     const hotelNameLabel = businessLabels[contactForm.businessType] || 'Hotel / Resort';
 
     const payload = {
-      fullName: contactForm.name,
+      fullName: contactForm.name.trim(),
       hotelName: hotelNameLabel,
-      email: contactForm.email,
-      phone: contactForm.phone,
-      message: contactForm.message || 'Interested in HotelMind demo'
+      email: contactForm.email.trim(),
+      phone: contactForm.phone.trim(),
+      message: contactForm.message.trim() || 'Interested in HotelMind demo'
     };
 
     const newInquiry = {
       id: 'INQ-' + Math.floor(1000 + Math.random() * 9000),
-      full_name: contactForm.name,
-      fullName: contactForm.name,
+      full_name: contactForm.name.trim(),
+      fullName: contactForm.name.trim(),
       hotel_name: hotelNameLabel,
       hotelName: hotelNameLabel,
-      email: contactForm.email,
-      phone: contactForm.phone,
-      message: contactForm.message || 'Interested in HotelMind demo',
+      email: contactForm.email.trim(),
+      phone: contactForm.phone.trim(),
+      message: contactForm.message.trim() || 'Interested in HotelMind demo',
       created_at: new Date().toISOString()
     };
 
@@ -97,6 +139,7 @@ const Landing = () => {
 
     setIsSubmitting(false);
     setFormSubmitted(true);
+    setFormErrors({});
     setContactForm({ name: '', phone: '', email: '', businessType: 'hotel', message: '' });
   };
 
@@ -250,9 +293,6 @@ const Landing = () => {
           
           {/* Left Column */}
           <div className="flex flex-col items-start pt-6 lg:pr-4">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-50 text-purple-600 text-[13px] font-bold mb-8 shadow-sm">
-              <Crown size={16} className="text-purple-600" /> Next-Gen Operating System for Hospitality
-            </div>
             
             {/* Forced whitespace-nowrap with manual breaks to exactly match typography */}
             <h1 className="text-[3.2rem] sm:text-[4.2rem] lg:text-[4.7rem] font-bold text-[#1e293b] leading-[1.08] mb-6 font-serif tracking-tight whitespace-nowrap">
@@ -487,44 +527,44 @@ const Landing = () => {
           
           <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
             {/* Basic Plan */}
-            <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:shadow-xl transition-all flex flex-col reveal-pop-img">
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Starter</h3>
+            <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 transform flex flex-col reveal-pop-img hover:border-purple-200 group">
+              <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-purple-600 transition-colors">Starter</h3>
               <p className="text-slate-500 text-sm mb-6">Perfect for small hotels & cafes.</p>
               <div className="mb-6"><span className="text-4xl font-black text-slate-900">₹999</span><span className="text-slate-500 font-medium">/mo</span></div>
               <ul className="space-y-4 mb-8 flex-1">
-                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Basic POS & Billing</li>
-                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Up to 10 Rooms</li>
-                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Standard Support</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Basic POS & Billing</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Up to 10 Rooms</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Standard Support</li>
               </ul>
-              <Link to="/login" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-50 transition-colors text-center block">Get Started</Link>
+              <Link to="/login" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-600 hover:text-white transition-all duration-300 text-center block shadow-sm hover:shadow-md">Get Started</Link>
             </div>
             
             {/* Pro Plan */}
-            <div className="bg-purple-600 rounded-[2rem] p-8 shadow-xl relative transform md:-translate-y-4 flex flex-col text-white">
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-orange-400 to-orange-500 text-white text-[10px] font-black tracking-widest uppercase px-4 py-1.5 rounded-full shadow-lg">Most Popular</div>
+            <div className="bg-purple-600 rounded-[2rem] p-8 shadow-xl relative transform md:-translate-y-4 hover:-translate-y-6 hover:shadow-2xl hover:scale-[1.03] transition-all duration-300 flex flex-col text-white reveal-pop-img group">
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-orange-400 to-orange-500 text-white text-[10px] font-black tracking-widest uppercase px-4 py-1.5 rounded-full shadow-lg animate-pulse">Most Popular</div>
               <h3 className="text-xl font-bold mb-2">Professional</h3>
               <p className="text-purple-200 text-sm mb-6">For growing hospitality businesses.</p>
               <div className="mb-6"><span className="text-4xl font-black">₹2,499</span><span className="text-purple-200 font-medium">/mo</span></div>
               <ul className="space-y-4 mb-8 flex-1">
-                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Advanced POS & KOT</li>
-                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Unlimited Rooms</li>
-                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Inventory Management</li>
-                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400" /> Priority 24/7 Support</li>
+                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400 shrink-0" /> Advanced POS & KOT</li>
+                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400 shrink-0" /> Unlimited Rooms</li>
+                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400 shrink-0" /> Inventory Management</li>
+                <li className="flex items-center gap-3 text-sm font-medium"><CheckCircle2 size={18} className="text-orange-400 shrink-0" /> Priority 24/7 Support</li>
               </ul>
-              <Link to="/login" className="w-full py-3 rounded-full bg-white text-purple-600 font-bold hover:bg-slate-50 transition-colors shadow-lg text-center block">Get Started</Link>
+              <Link to="/login" className="w-full py-3 rounded-full bg-white text-purple-600 font-bold hover:bg-orange-400 hover:text-white transition-all duration-300 shadow-lg text-center block">Get Started</Link>
             </div>
             
             {/* Enterprise Plan */}
-            <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:shadow-xl transition-all flex flex-col">
-              <h3 className="text-xl font-bold text-slate-900 mb-2">Enterprise</h3>
+            <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100 hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 transform flex flex-col reveal-pop-img hover:border-purple-200 group">
+              <h3 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-purple-600 transition-colors">Enterprise</h3>
               <p className="text-slate-500 text-sm mb-6">For hotel chains and large resorts.</p>
               <div className="mb-6"><span className="text-4xl font-black text-slate-900">Custom</span></div>
               <ul className="space-y-4 mb-8 flex-1">
-                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Multi-property Management</li>
-                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Custom API Integrations</li>
-                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500" /> Dedicated Account Manager</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Multi-property Management</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Custom API Integrations</li>
+                <li className="flex items-center gap-3 text-sm text-slate-700 font-medium"><CheckCircle2 size={18} className="text-green-500 shrink-0" /> Dedicated Account Manager</li>
               </ul>
-              <a href="#contact" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-50 transition-colors text-center block">Contact Sales</a>
+              <a href="#contact" className="w-full py-3 rounded-full border-2 border-purple-100 text-purple-600 font-bold hover:bg-purple-600 hover:text-white transition-all duration-300 text-center block shadow-sm hover:shadow-md">Contact Sales</a>
             </div>
           </div>
         </div>
@@ -536,9 +576,6 @@ const Landing = () => {
           
           {/* Section Header */}
           <div className="text-center mb-16 reveal-on-scroll">
-            <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-purple-50 border border-purple-200 text-purple-600 text-[10px] font-bold uppercase tracking-widest mb-4 shadow-sm">
-              ABOUT HOTELMIND
-            </div>
             <h2 className="text-4xl sm:text-5xl font-black text-slate-900 mb-4 tracking-tight">
               Revolutionizing <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-orange-500">Hospitality Tech</span> worldwide
             </h2>
@@ -587,9 +624,6 @@ const Landing = () => {
 
             {/* Right Story Text */}
             <div className="lg:col-span-7 space-y-6 reveal-on-scroll">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50 text-orange-600 text-xs font-bold">
-                <Crown size={14} /> Built for Hoteliers, by Hospitality Experts
-              </div>
               <h3 className="text-3xl sm:text-4xl font-bold text-slate-900 leading-tight">
                 One Platform to Replace 5 Disjointed Tools
               </h3>
@@ -719,9 +753,6 @@ const Landing = () => {
       <section id="contact" className="py-24 bg-gradient-to-b from-slate-50/50 via-purple-50/20 to-white relative scroll-mt-24 reveal-on-scroll">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-16">
-            <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-purple-100/80 border border-purple-200 text-purple-700 text-[10px] font-bold uppercase tracking-widest mb-4 shadow-sm">
-              GET IN TOUCH
-            </div>
             <h2 className="text-4xl sm:text-5xl font-black text-slate-900 mb-4 tracking-tight">
               Ready to Transform Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-orange-500">Hospitality Business?</span>
             </h2>
@@ -819,29 +850,70 @@ const Landing = () => {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleContactSubmit} className="space-y-5">
+                <form onSubmit={handleContactSubmit} className="space-y-5" noValidate>
                   <div className="grid sm:grid-cols-2 gap-5">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Your Name *</label>
                       <input 
                         type="text" 
-                        required
                         value={contactForm.name}
-                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                        onChange={(e) => {
+                          const cleanName = e.target.value.replace(/[^a-zA-Z\s]/g, "").slice(0, 50);
+                          setContactForm({ ...contactForm, name: cleanName });
+                          if (formErrors.name) setFormErrors({ ...formErrors, name: undefined });
+                        }}
+                        onBlur={() => {
+                          const trimmed = contactForm.name.trim();
+                          if (!trimmed) {
+                            setFormErrors(prev => ({ ...prev, name: "Your name is required" }));
+                          } else if (!/^[a-zA-Z\s]+$/.test(trimmed)) {
+                            setFormErrors(prev => ({ ...prev, name: "Name cannot contain numbers or special characters" }));
+                          } else if (trimmed.length < 2) {
+                            setFormErrors(prev => ({ ...prev, name: "Name must be at least 2 characters" }));
+                          }
+                        }}
                         placeholder="John Doe"
-                        className="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-purple-600 focus:ring-2 focus:ring-purple-100 outline-none text-sm text-slate-900 placeholder:text-slate-400 font-medium transition-all"
+                        className={cn(
+                          "w-full px-4 py-3.5 rounded-xl border outline-none text-sm text-slate-900 placeholder:text-slate-400 font-medium transition-all",
+                          formErrors.name 
+                            ? "border-red-500 ring-2 ring-red-100 bg-red-50/20" 
+                            : "border-slate-200 focus:border-purple-600 focus:ring-2 focus:ring-purple-100"
+                        )}
                       />
+                      {formErrors.name && (
+                        <p className="text-xs text-red-500 font-semibold mt-1.5 animate-in fade-in">{formErrors.name}</p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Phone Number *</label>
                       <input 
                         type="tel" 
-                        required
+                        maxLength={10}
                         value={contactForm.phone}
-                        onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                        placeholder="+91 98765 43210"
-                        className="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-purple-600 focus:ring-2 focus:ring-purple-100 outline-none text-sm text-slate-900 placeholder:text-slate-400 font-medium transition-all"
+                        onChange={(e) => {
+                          const cleanPhone = e.target.value.replace(/\D/g, "").slice(0, 10);
+                          setContactForm({ ...contactForm, phone: cleanPhone });
+                          if (formErrors.phone) setFormErrors({ ...formErrors, phone: undefined });
+                        }}
+                        onBlur={() => {
+                          const trimmed = contactForm.phone.trim();
+                          if (!trimmed) {
+                            setFormErrors(prev => ({ ...prev, phone: "Phone number is required" }));
+                          } else if (!/^\d{10}$/.test(trimmed)) {
+                            setFormErrors(prev => ({ ...prev, phone: "Phone number must be exactly 10 digits" }));
+                          }
+                        }}
+                        placeholder="9876543210"
+                        className={cn(
+                          "w-full px-4 py-3.5 rounded-xl border outline-none text-sm text-slate-900 placeholder:text-slate-400 font-medium transition-all",
+                          formErrors.phone 
+                            ? "border-red-500 ring-2 ring-red-100 bg-red-50/20" 
+                            : "border-slate-200 focus:border-purple-600 focus:ring-2 focus:ring-purple-100"
+                        )}
                       />
+                      {formErrors.phone && (
+                        <p className="text-xs text-red-500 font-semibold mt-1.5 animate-in fade-in">{formErrors.phone}</p>
+                      )}
                     </div>
                   </div>
 
@@ -850,12 +922,30 @@ const Landing = () => {
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Email Address *</label>
                       <input 
                         type="email" 
-                        required
                         value={contactForm.email}
-                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                        onChange={(e) => {
+                          setContactForm({ ...contactForm, email: e.target.value });
+                          if (formErrors.email) setFormErrors({ ...formErrors, email: undefined });
+                        }}
+                        onBlur={() => {
+                          const trimmed = contactForm.email.trim();
+                          if (!trimmed) {
+                            setFormErrors(prev => ({ ...prev, email: "Email address is required" }));
+                          } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+                            setFormErrors(prev => ({ ...prev, email: "Please enter a valid email address" }));
+                          }
+                        }}
                         placeholder="john@example.com"
-                        className="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-purple-600 focus:ring-2 focus:ring-purple-100 outline-none text-sm text-slate-900 placeholder:text-slate-400 font-medium transition-all"
+                        className={cn(
+                          "w-full px-4 py-3.5 rounded-xl border outline-none text-sm text-slate-900 placeholder:text-slate-400 font-medium transition-all",
+                          formErrors.email 
+                            ? "border-red-500 ring-2 ring-red-100 bg-red-50/20" 
+                            : "border-slate-200 focus:border-purple-600 focus:ring-2 focus:ring-purple-100"
+                        )}
                       />
+                      {formErrors.email && (
+                        <p className="text-xs text-red-500 font-semibold mt-1.5 animate-in fade-in">{formErrors.email}</p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Business Type</label>
