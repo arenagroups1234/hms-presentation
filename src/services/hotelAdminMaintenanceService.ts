@@ -1,70 +1,46 @@
 import { HousekeepingTask } from '@/types';
-
-export const mockHousekeepingTasks: HousekeepingTask[] = [
-  {
-    id: '1',
-    roomId: 'room-1',
-    roomNumber: '101',
-    floor: '1st Floor',
-    staffId: 'EMP-002',
-    staffName: 'Sarah Smith',
-    taskType: 'routine',
-    description: 'Daily routine cleaning',
-    status: 'completed',
-    priority: 'medium',
-    scheduledTime: '10:00 AM',
-    completedAt: '2024-06-15 10:45 AM',
-    lastCleaned: '2024-06-14',
-    nextSchedule: '2024-06-16',
-    hotelId: 'hotel-1'
-  },
-  {
-    id: '2',
-    roomId: 'room-2',
-    roomNumber: '102',
-    floor: '1st Floor',
-    staffId: 'EMP-002',
-    staffName: 'Sarah Smith',
-    taskType: 'deep',
-    description: 'Post-checkout deep clean',
-    status: 'in_progress',
-    priority: 'high',
-    scheduledTime: '11:00 AM',
-    startTime: '2024-06-15 11:15 AM',
-    lastCleaned: '2024-06-10',
-    hotelId: 'hotel-1'
-  },
-  {
-    id: '3',
-    roomId: 'room-3',
-    roomNumber: '201',
-    floor: '2nd Floor',
-    taskType: 'maintenance',
-    description: 'AC filter replacement',
-    status: 'pending',
-    priority: 'urgent',
-    scheduledTime: '02:00 PM',
-    lastCleaned: '2024-06-12',
-    hotelId: 'hotel-1'
-  }
-];
+import { getMockDb, saveMockDb, uid } from '@/data/mockDb';
 
 export const getMaintenanceTasks = async (): Promise<HousekeepingTask[]> => {
-  return mockHousekeepingTasks;
+  const db = getMockDb();
+  return [...db.housekeepingTasks];
 };
 
 export const createMaintenanceTask = async (data: Partial<HousekeepingTask>): Promise<HousekeepingTask> => {
-  return {
+  const db = getMockDb();
+  const created: HousekeepingTask = {
+    roomId: data.roomId || `room-${data.roomNumber || '101'}`,
+    roomNumber: data.roomNumber || '101',
+    floor: data.floor || '1st Floor',
+    staffId: data.staffId,
+    staffName: data.staffName || 'Unassigned',
+    taskType: data.taskType || 'routine',
+    description: data.description || '',
+    priority: data.priority || 'medium',
+    scheduledTime: data.scheduledTime || '10:00 AM',
+    hotelId: data.hotelId || 'hotel-1',
     ...data,
-    id: Math.random().toString(36).substr(2, 9),
-    status: 'pending'
-  } as HousekeepingTask;
+    id: uid('hk'),
+    status: data.status || 'pending',
+  };
+  db.housekeepingTasks.unshift(created);
+  saveMockDb(db);
+  return created;
 };
 
 export const updateMaintenanceTask = async (id: string, data: Partial<HousekeepingTask>): Promise<HousekeepingTask> => {
+  const db = getMockDb();
+  const idx = db.housekeepingTasks.findIndex((t) => t.id === id);
+  if (idx !== -1) {
+    db.housekeepingTasks[idx] = { ...db.housekeepingTasks[idx], ...data, id };
+    saveMockDb(db);
+    return db.housekeepingTasks[idx];
+  }
   return { ...data, id } as HousekeepingTask;
 };
 
 export const deleteMaintenanceTask = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  const db = getMockDb();
+  db.housekeepingTasks = db.housekeepingTasks.filter((t) => t.id !== id);
+  saveMockDb(db);
 };

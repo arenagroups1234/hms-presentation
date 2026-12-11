@@ -1,77 +1,78 @@
 import { Payroll } from '@/types';
-
-export const mockPayroll: Payroll[] = [
-  {
-    id: '1',
-    staffId: 'EMP-001',
-    staffName: 'John Doe',
-    month: 'June',
-    year: 2024,
-    basicSalary: 2500,
-    allowances: 300,
-    bonus: 200,
-    overtimePay: 150,
-    deductions: 100,
-    tax: 250,
-    netSalary: 2800,
-    status: 'paid',
-    paymentDate: '2024-06-01',
-    paymentMethod: 'Bank Transfer',
-    department: 'Front Office',
-    hotelId: 'hotel-1'
-  },
-  {
-    id: '2',
-    staffId: 'EMP-002',
-    staffName: 'Sarah Smith',
-    month: 'June',
-    year: 2024,
-    basicSalary: 2000,
-    allowances: 200,
-    bonus: 0,
-    overtimePay: 0,
-    deductions: 50,
-    tax: 150,
-    netSalary: 2000,
-    status: 'pending',
-    department: 'Housekeeping',
-    hotelId: 'hotel-1'
-  },
-  {
-    id: '3',
-    staffId: 'EMP-003',
-    staffName: 'Mike Johnson',
-    month: 'June',
-    year: 2024,
-    basicSalary: 4500,
-    allowances: 500,
-    bonus: 500,
-    overtimePay: 300,
-    deductions: 200,
-    tax: 600,
-    netSalary: 5000,
-    status: 'processing',
-    department: 'Kitchen',
-    hotelId: 'hotel-1'
-  }
-];
+import { getMockDb, saveMockDb, uid } from '@/data/mockDb';
 
 export const getPayroll = async (): Promise<Payroll[]> => {
-  return mockPayroll;
+  const db = getMockDb();
+  return [...db.payroll];
 };
 
 export const generatePayroll = async (data: any): Promise<void> => {
-  return Promise.resolve();
+  const db = getMockDb();
+  const created: Payroll = {
+    id: uid('pay'),
+    staffId: data?.staffId || `EMP-00${db.payroll.length + 1}`,
+    staffName: data?.staffName || 'Hotel Staff',
+    month: data?.month || 'July',
+    year: Number(data?.year) || 2025,
+    basicSalary: Number(data?.basicSalary) || 22000,
+    allowances: Number(data?.allowances) || 2000,
+    bonus: Number(data?.bonus) || 0,
+    overtimePay: 0,
+    deductions: Number(data?.deductions) || 500,
+    tax: 1500,
+    netSalary: Number(data?.netSalary) || 22000,
+    status: 'pending',
+    department: data?.department || 'Operations',
+    hotelId: 'hotel-1',
+  };
+  db.payroll.unshift(created);
+  saveMockDb(db);
 };
 
 export const paySalary = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  const db = getMockDb();
+  const idx = db.payroll.findIndex((p) => p.id === id);
+  if (idx !== -1) {
+    db.payroll[idx].status = 'paid';
+    db.payroll[idx].paymentDate = new Date().toISOString().split('T')[0];
+    db.payroll[idx].paymentMethod = db.payroll[idx].paymentMethod || 'Bank Transfer';
+    saveMockDb(db);
+  }
 };
 
 export const calculatePayroll = async (id: string): Promise<Payroll> => {
-  return mockPayroll[0];
+  const db = getMockDb();
+  return db.payroll.find((p) => p.id === id) || db.payroll[0];
 };
 
 export const bulkGeneratePayroll = async (data: any): Promise<void> => {
-  return Promise.resolve();
+  const db = getMockDb();
+  const month = data?.month || new Date().toLocaleString('en-US', { month: 'long' });
+  const year = Number(data?.year) || new Date().getFullYear();
+  db.staff.forEach((s: any, i: number) => {
+    const exists = db.payroll.some(
+      (p) => (p.staffId === s.employeeId || p.staffId === s.id) && p.month === month && p.year === year
+    );
+    if (!exists) {
+      const basic = Number(s.salary || 20000);
+      db.payroll.unshift({
+        id: uid(`pay-${i}`),
+        staffId: s.employeeId || s.id,
+        staffName: s.name,
+        month,
+        year,
+        basicSalary: basic,
+        allowances: Math.round(basic * 0.1),
+        bonus: 0,
+        overtimePay: 0,
+        deductions: 500,
+        tax: Math.round(basic * 0.05),
+        netSalary: Math.round(basic * 1.05 - 500),
+        status: 'pending',
+        department: s.department || 'General',
+        hotelId: 'hotel-1',
+      });
+    }
+  });
+  saveMockDb(db);
 };

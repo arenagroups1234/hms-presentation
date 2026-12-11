@@ -1,9 +1,9 @@
-import { mockStaff } from '@/data/mockData';
+import { getMockDb, saveMockDb, uid } from '@/data/mockDb';
 
 export interface Staff {
   id?: string;
-  user: any; // Can be UUID or User object
-  role: any; // Can be UUID or Role object
+  user: any;
+  role: any;
   joining_date: string;
 }
 
@@ -14,46 +14,70 @@ export interface StaffAssignment {
   is_primary: boolean;
 }
 
-// Map mockStaff to Staff interface for compatibility
-const mappedMockStaff: Staff[] = mockStaff.map(s => ({
+const mapToStaff = (s: any): Staff => ({
   id: s.id,
   user: { id: s.id, name: s.name, email: s.email },
-  role: { name: s.role },
-  joining_date: s.joinDate
-}));
+  role: { name: s.role || s.designation || 'Staff' },
+  joining_date: s.joinDate || s.joining_date || new Date().toISOString().split('T')[0],
+});
 
 export const getStaff = async (): Promise<Staff[]> => {
-  return Promise.resolve(mappedMockStaff);
+  const db = getMockDb();
+  return db.staff.map(mapToStaff);
 };
 
 export const createStaff = async (data: Partial<Staff>): Promise<Staff> => {
-  const newStaff = { ...mappedMockStaff[0], ...data, id: `staff-${Math.random().toString(36).substr(2, 9)}` };
-  return Promise.resolve(newStaff);
+  const db = getMockDb();
+  const record = {
+    id: uid('staff'),
+    name: data.user?.name || 'New Staff',
+    email: data.user?.email || `staff${Date.now()}@hms.com`,
+    phone: data.user?.phone || '9876543210',
+    role: typeof data.role === 'string' ? data.role : data.role?.name || 'Staff',
+    department: 'Operations',
+    shift: 'Day',
+    salary: 25000,
+    joinDate: data.joining_date || new Date().toISOString().split('T')[0],
+    status: 'active',
+    hotelId: 'hotel-1',
+  };
+  db.staff.unshift(record);
+  saveMockDb(db);
+  return mapToStaff(record);
 };
 
 export const updateStaff = async (id: string, data: Partial<Staff>): Promise<Staff> => {
-  const staff = mappedMockStaff.find(s => s.id === id) || mappedMockStaff[0];
-  return Promise.resolve({ ...staff, ...data });
+  const db = getMockDb();
+  const idx = db.staff.findIndex((s) => s.id === id);
+  if (idx !== -1) {
+    db.staff[idx] = { ...db.staff[idx], ...data, id };
+    saveMockDb(db);
+    return mapToStaff(db.staff[idx]);
+  }
+  return mapToStaff({ ...db.staff[0], ...data, id });
 };
 
 export const deleteStaff = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  const db = getMockDb();
+  db.staff = db.staff.filter((s) => s.id !== id);
+  saveMockDb(db);
 };
 
 export const getStaffAssignments = async (): Promise<StaffAssignment[]> => {
-  const mockAssignments: StaffAssignment[] = [
-    { staff: 'staff-1', hotel: 'hotel-1', is_primary: true },
-    { staff: 'staff-2', hotel: 'hotel-1', is_primary: true }
-  ];
-  return Promise.resolve(mockAssignments);
+  const db = getMockDb();
+  return db.staff.slice(0, 5).map((s) => ({
+    staff: s.id,
+    hotel: s.hotelId || 'hotel-1',
+    is_primary: true,
+  }));
 };
 
 export const createStaffAssignment = async (data: StaffAssignment): Promise<StaffAssignment> => {
-  return Promise.resolve(data);
+  return data;
 };
 
-export const deleteStaffAssignment = async (id: string): Promise<void> => {
-  return Promise.resolve();
+export const deleteStaffAssignment = async (): Promise<void> => {
+  return;
 };
 
 export const onboardAdmin = async (data: {
@@ -66,5 +90,19 @@ export const onboardAdmin = async (data: {
   joining_date: string;
   address?: string;
 }) => {
-  return Promise.resolve({ success: true, ...data });
+  const db = getMockDb();
+  const created = {
+    id: uid('admin'),
+    name: data.name,
+    email: data.email,
+    mobile: data.mobile,
+    password: data.password || 'Hotel@123',
+    role: data.role_code || 'hotel_admin',
+    hotel: data.branch_id || 'hotel-1',
+    status: 'active' as const,
+    created_at: new Date().toISOString(),
+  };
+  db.admins.unshift(created);
+  saveMockDb(db);
+  return { success: true, ...created };
 };

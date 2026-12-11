@@ -1,21 +1,27 @@
 import { HotelEvent } from '@/types';
-import { mockEvents } from '@/data/mockData';
+import { getMockDb, saveMockDb } from '@/data/mockDb';
 
 export const getEvents = async (): Promise<HotelEvent[]> => {
-  return Promise.resolve(mockEvents);
+  const db = getMockDb();
+  return [...db.events];
 };
 
 export const createEvent = async (data: Partial<HotelEvent>): Promise<HotelEvent> => {
-  const newEvent = { 
-    ...mockEvents[0], 
-    ...data, 
+  const db = getMockDb();
+  const newEvent: HotelEvent = {
+    ...db.events[0],
+    ...data,
     id: `EVT-${Math.floor(100 + Math.random() * 900)}`,
     status: 'upcoming',
-    createdAt: new Date().toISOString().split('T')[0]
+    createdAt: new Date().toISOString().split('T')[0],
   };
-  return Promise.resolve(newEvent as HotelEvent);
+  db.events.unshift(newEvent);
+  saveMockDb(db);
+  return newEvent;
 };
 
 export const deleteEvent = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  const db = getMockDb();
+  db.events = db.events.filter((e) => e.id !== id);
+  saveMockDb(db);
 };

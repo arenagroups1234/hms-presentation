@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { createRoom, getRoomTypes } from "@/services/roomService";
+import { useToast } from "@/hooks/use-toast";
 
 const AddDeluxeRoomPage = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     roomNumber: "",
@@ -26,11 +29,24 @@ const AddDeluxeRoomPage = () => {
     });
   };
 
-  const handleSubmit = () => {
-    console.log("Deluxe Room:", formData);
-
-    // API Call Here
-
+  const handleSubmit = async () => {
+    if (!formData.roomNumber.trim()) {
+      toast({ title: "Room number is required", variant: "destructive" });
+      return;
+    }
+    const types = await getRoomTypes();
+    const dlxType = types.find((t) => t.name.toLowerCase().includes("deluxe")) || types[1] || types[0];
+    await createRoom({
+      room_number: formData.roomNumber.trim(),
+      floor: Number(formData.floor) || 3,
+      room_type: dlxType?.id || "rt-dlx",
+      price_per_night: Number(formData.price) || 7500,
+      status: formData.liveStatus,
+      is_smoking: formData.smokingAllowed === "Yes",
+      is_active: formData.operationalStatus === "Active",
+      remarks: formData.remarks,
+    });
+    toast({ title: "Deluxe Room Created", description: `Room ${formData.roomNumber} added successfully.` });
     navigate("/deluxe-rooms");
   };
 

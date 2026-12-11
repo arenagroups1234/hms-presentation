@@ -1,32 +1,81 @@
-import { RestaurantOffer as Offer } from '@/types';
-import { mockRestaurantOffers } from '@/data/mockData';
+import { RestaurantOffer as BaseOffer } from '@/types';
+import { getMockDb, saveMockDb, uid } from '@/data/mockDb';
 
-export type RestaurantOffer = Offer;
+export interface RestaurantOffer extends Partial<BaseOffer> {
+  id: string;
+  title: string;
+  description: string;
+  code?: string;
+  type: any;
+  discount_type: 'PERCENTAGE' | 'FIXED' | string;
+  discount_value: number;
+  start_date: string;
+  end_date: string;
+  is_active: boolean;
+}
 
-export const getOffers = async (): Promise<Offer[]> => {
-  return Promise.resolve(mockRestaurantOffers);
+const normaliseOffer = (o: any): RestaurantOffer => ({
+  ...o,
+  discountType: (o.discount_type || o.discountType || 'percentage').toLowerCase(),
+  discountValue: Number(o.discount_value ?? o.discountValue ?? 0),
+  startDate: o.start_date || o.startDate || '',
+  endDate: o.end_date || o.endDate || '',
+  isActive: o.is_active ?? o.isActive ?? true,
+  discount_type: o.discount_type || (o.discountType === 'fixed' ? 'FIXED' : 'PERCENTAGE'),
+  discount_value: Number(o.discount_value ?? o.discountValue ?? 0),
+  start_date: o.start_date || o.startDate || '',
+  end_date: o.end_date || o.endDate || '',
+  is_active: o.is_active ?? o.isActive ?? true,
+});
+
+export const getOffers = async (): Promise<RestaurantOffer[]> => {
+  const db = getMockDb();
+  return db.restaurantOffers.map(normaliseOffer);
 };
 
-export const createOffer = async (data: Partial<Offer>): Promise<Offer> => {
-  const newOffer = { ...mockRestaurantOffers[0], ...data, id: `off-${Math.random().toString(36).substr(2, 9)}` };
-  return Promise.resolve(newOffer as Offer);
+export const createOffer = async (data: Partial<RestaurantOffer>): Promise<RestaurantOffer> => {
+  const db = getMockDb();
+  const created = normaliseOffer({
+    ...data,
+    id: uid('off'),
+    hotelId: 'hotel-1',
+  });
+  db.restaurantOffers.unshift(created);
+  saveMockDb(db);
+  return created;
 };
 
-export const updateOffer = async (id: string, data: Partial<Offer>): Promise<Offer> => {
-  const offer = mockRestaurantOffers.find(o => o.id === id) || mockRestaurantOffers[0];
-  return Promise.resolve({ ...offer, ...data });
+export const updateOffer = async (id: string, data: Partial<RestaurantOffer>): Promise<RestaurantOffer> => {
+  const db = getMockDb();
+  const idx = db.restaurantOffers.findIndex((o) => o.id === id);
+  if (idx !== -1) {
+    db.restaurantOffers[idx] = normaliseOffer({ ...db.restaurantOffers[idx], ...data, id });
+    saveMockDb(db);
+    return db.restaurantOffers[idx];
+  }
+  return normaliseOffer({ ...data, id });
 };
 
-export const partialUpdateOffer = async (id: string, data: Partial<Offer>): Promise<Offer> => {
-  const offer = mockRestaurantOffers.find(o => o.id === id) || mockRestaurantOffers[0];
-  return Promise.resolve({ ...offer, ...data });
-};
+export const partialUpdateOffer = updateOffer;
 
 export const deleteOffer = async (id: string): Promise<void> => {
-  return Promise.resolve();
+  const db = getMockDb();
+  db.restaurantOffers = db.restaurantOffers.filter((o) => o.id !== id);
+  saveMockDb(db);
 };
 
-export const toggleOfferStatus = async (id: string): Promise<Offer> => {
-  const offer = mockRestaurantOffers.find(o => o.id === id) || mockRestaurantOffers[0];
-  return Promise.resolve({ ...offer, isActive: !offer.isActive });
+export const toggleOfferStatus = async (id: string): Promise<RestaurantOffer> => {
+  const db = getMockDb();
+  const idx = db.restaurantOffers.findIndex((o) => o.id === id);
+  if (idx !== -1) {
+    const nextActive = !(db.restaurantOffers[idx].is_active ?? db.restaurantOffers[idx].isActive ?? true);
+    db.restaurantOffers[idx] = normaliseOffer({
+      ...db.restaurantOffers[idx],
+      is_active: nextActive,
+      isActive: nextActive,
+    });
+    saveMockDb(db);
+    return db.restaurantOffers[idx];
+  }
+  return normaliseOffer({ id });
 };

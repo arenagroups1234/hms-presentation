@@ -7,6 +7,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { getHotels, Hotel } from '@/services/hotelService';
 import { Search, ChevronLeft } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
+import apiClient from '@/api/client';
 
 const Notifications = () => {
   const { toast } = useToast();
@@ -38,22 +39,11 @@ const Notifications = () => {
   const [hotelSearchQuery, setHotelSearchQuery] = useState(navigationState?.targetHotelName || '');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  // API Config
-  const token = localStorage.getItem("auth-token");
-  const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-  const apiUrl = `${BASE_URL}/api/communication/notifications/`;
-    
-  const headers = {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
-  };
-
   const fetchNotifications = async () => {
     setLoading(true);
     try {
-      const res = await fetch(apiUrl, { method: "GET", headers });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
+      const res = await apiClient.get('/communication/notifications/');
+      const data = res.data;
       if (Array.isArray(data)) {
         setNotifications(data);
       } else if (Array.isArray(data?.data)) {
@@ -65,12 +55,7 @@ const Notifications = () => {
       }
     } catch (err) {
       console.error("Error fetching notifications", err);
-      // Fallback mock history if backend is offline
-      const mockHistory = [
-        { id: 1, title: 'Maintenance Notice', message: 'Water supply will be offline tomorrow from 2 PM to 4 PM.', created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
-        { id: 2, title: 'New Feature Launch', message: 'Super admin dashboard widgets are now clickable.', created_at: new Date(Date.now() - 3600000 * 24).toISOString() },
-      ];
-      setNotifications(prev => prev.length > 0 ? prev : mockHistory);
+      setNotifications([]);
     } finally {
       setLoading(false);
     }
@@ -136,18 +121,8 @@ const Notifications = () => {
     }
 
     try {
-      const res = await fetch(apiUrl, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData?.detail || `Error ${res.status}`);
-      }
-
-      const created = await res.json();
+      const res = await apiClient.post('/communication/notifications/', payload);
+      const created = res.data;
       setNotifications(prev => [created, ...prev]);
 
       toast({ title: "Message Sent", description: "Notification stored and sent successfully." });
@@ -156,7 +131,7 @@ const Notifications = () => {
       setActiveView('history');
 
     } catch (err: any) {
-      toast({ title: "Failed to send", description: err.message || "Server error.", variant: "destructive" });
+      toast({ title: "Failed to send", description: err.message || "Error storing notification.", variant: "destructive" });
     }
   };
 

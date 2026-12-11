@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import apiClient from "@/api/client";
 
 export default function RestaurantNotifications() {
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -32,16 +33,6 @@ export default function RestaurantNotifications() {
   }
   const isSuperAdmin = user?.role === "super_admin";
 
-  const token = localStorage.getItem("auth-token");
-  const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-
-  const apiUrl = `${BASE_URL}/api/communication/notifications/`;
-
-  const headers = {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
-  };
-
   const formatDate = (isoString: string) => {
     if (!isoString) return '';
     const date = new Date(isoString);
@@ -56,57 +47,22 @@ export default function RestaurantNotifications() {
   const fetchNotifications = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${apiUrl}`, {
-        method: "GET",
-        headers,
-      });
-      const data = await res.ok ? await res.json() : null;
-      if (data) {
-        let list = [];
-        if (Array.isArray(data)) {
-          list = data;
-        } else if (Array.isArray(data?.data)) {
-          list = data.data;
-        } else if (Array.isArray(data?.results)) {
-          list = data.results;
-        } else {
-          list = [];
-        }
-        if (isSuperAdmin && user) {
-          list = list.filter((n: any) => String(n.created_by) !== String(user.id) && n.created_by_name !== user.name);
-        }
-        setNotifications(list);
-      } else {
-        throw new Error();
+      const res = await apiClient.get('/communication/notifications/');
+      const data = res.data;
+      let list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.data)
+        ? data.data
+        : Array.isArray(data?.results)
+        ? data.results
+        : [];
+      if (isSuperAdmin && user) {
+        list = list.filter((n: any) => String(n.created_by) !== String(user.id) && n.created_by_name !== user.name);
       }
+      setNotifications(list);
     } catch (err) {
-      console.error("Error fetching notifications, loading from local storage:", err);
-      const localNotifs = localStorage.getItem('hms-notifications');
-      if (localNotifs) {
-        let notifs = JSON.parse(localNotifs);
-        const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
-        if (isSuperAdmin) {
-          if (user) {
-            notifs = notifs.filter((n: any) => String(n.created_by) !== String(user.id) && n.created_by_name !== user.name);
-          }
-          setNotifications(notifs);
-        } else {
-          setNotifications(notifs.filter((n: any) => !n.hotelId || n.hotelId === userHotelId));
-        }
-      } else {
-        const defaultNotifs = [
-          { id: '1', title: 'System Update', message: 'The HMS grid has been updated to version 2.4.', level: 'info', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'info' },
-          { id: '2', title: 'New Booking', message: 'A new reservation has been confirmed for Grand Palace.', level: 'success', is_read: false, created_at: new Date().toISOString(), hotelId: 'hotel-1', type: 'order' },
-          { id: '3', title: 'Security Alert', message: 'Multiple failed login attempts detected in Sector 7.', level: 'warning', is_read: true, created_at: new Date().toISOString(), hotelId: 'hotel-2', type: 'inventory' }
-        ];
-        localStorage.setItem('hms-notifications', JSON.stringify(defaultNotifs));
-        const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
-        if (isSuperAdmin) {
-          setNotifications(defaultNotifs);
-        } else {
-          setNotifications(defaultNotifs.filter((n: any) => !n.hotelId || n.hotelId === userHotelId));
-        }
-      }
+      console.error("Error fetching notifications:", err);
+      setNotifications([]);
     } finally {
       setLoading(false);
     }
@@ -117,30 +73,12 @@ export default function RestaurantNotifications() {
   }, []);
 
   const markAsRead = async (id: string) => {
-    // Optimistic update
     setNotifications(prev => prev.map(n => String(n.id) === String(id) ? { ...n, is_read: true } : n));
     try {
-      const url = `${BASE_URL}/api/communication/notifications/${id}/read/`;
-
-      const res = await fetch(url, {
-        method: "POST",
-        headers,
-      });
-      if (res.ok) {
-        fetchNotifications();
-      } else {
-        throw new Error();
-      }
+      await apiClient.post(`/communication/notifications/${id}/read/`);
+      fetchNotifications();
     } catch (err) {
-      console.error("Error marking notification as read offline:", err);
-      const localNotifs = localStorage.getItem('hms-notifications');
-      if (localNotifs) {
-        const notifs = JSON.parse(localNotifs).map((n: any) => 
-          String(n.id) === String(id) ? { ...n, is_read: true } : n
-        );
-        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
-        fetchNotifications();
-      }
+      console.error("Error marking notification as read:", err);
     }
   };
 
@@ -155,31 +93,12 @@ export default function RestaurantNotifications() {
   const markAllRead = async () => {
     if (notifications.length === 0) return;
     setLoading(true);
-    // Optimistic update for instant UI feedback
     setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
     try {
-      // Mark all as read
-      const markRes = await fetch(`${apiUrl}mark_all_as_read/`, {
-        method: "POST",
-        headers,
-      });
-      if (!markRes.ok) throw new Error();
+      await apiClient.post('/communication/notifications/mark_all_as_read/');
       fetchNotifications();
     } catch (err) {
-      console.error("Error in markAllRead offline:", err);
-      const localNotifs = localStorage.getItem('hms-notifications');
-      if (localNotifs) {
-        const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
-        // Mark as read in local storage
-        const notifs = JSON.parse(localNotifs).map((n: any) => {
-          if (isSuperAdmin || !n.hotelId || n.hotelId === userHotelId) {
-            return { ...n, is_read: true };
-          }
-          return n;
-        });
-        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
-        fetchNotifications();
-      }
+      console.error("Error in markAllRead:", err);
     } finally {
       setLoading(false);
     }
@@ -189,50 +108,23 @@ export default function RestaurantNotifications() {
     if (notifications.length === 0) return;
     setLoading(true);
     try {
-      // Delete all notifications
       await Promise.all(
-        notifications.map(async (n) => {
-          const res = await fetch(`${apiUrl}${n.id}/`, {
-            method: "DELETE",
-            headers,
-          });
-          if (!res.ok) throw new Error("Failed to delete");
-        })
+        notifications.map((n) => apiClient.delete(`/communication/notifications/${n.id}/`))
       );
       fetchNotifications();
     } catch (err) {
-      console.error("Error clearing notifications offline:", err);
-      const localNotifs = localStorage.getItem('hms-notifications');
-      if (localNotifs) {
-        const userHotelId = user?.hotelId || localStorage.getItem('active-branch-id') || 'hotel-1';
-        const notifs = JSON.parse(localNotifs).filter((n: any) => {
-          if (isSuperAdmin) return false;
-          return n.hotelId && n.hotelId !== userHotelId;
-        });
-        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
-        fetchNotifications();
-      }
+      console.error("Error clearing notifications:", err);
     } finally {
       setLoading(false);
     }
   };
 
-  const deleteNotificationAPI = async (id: number) => {
+  const deleteNotificationAPI = async (id: number | string) => {
     try {
-      const res = await fetch(`${apiUrl}${id}/`, {
-        method: "DELETE",
-        headers,
-      });
-      if (!res.ok) throw new Error();
+      await apiClient.delete(`/communication/notifications/${id}/`);
       fetchNotifications();
     } catch (err) {
-      console.error("Error deleting notification offline:", err);
-      const localNotifs = localStorage.getItem('hms-notifications');
-      if (localNotifs) {
-        const notifs = JSON.parse(localNotifs).filter((n: any) => String(n.id) !== String(id));
-        localStorage.setItem('hms-notifications', JSON.stringify(notifs));
-        fetchNotifications();
-      }
+      console.error("Error deleting notification:", err);
     }
   };
 

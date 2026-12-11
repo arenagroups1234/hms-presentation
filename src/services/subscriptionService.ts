@@ -138,8 +138,15 @@ const normaliseHistoryItem = (d: Subscription): SubscriptionHistory => ({
 export const getSubscriptionHistory = async (): Promise<SubscriptionHistory[]> => {
   try {
     const response = await apiClient.get('/subscriptions/');
-    const list: Subscription[] = response.data?.results ?? response.data ?? [];
-    return list.map(normaliseHistoryItem);
+    const allList: Subscription[] = response.data?.results ?? response.data ?? [];
+    const activeHotelId = localStorage.getItem('active-branch-id') || localStorage.getItem('hotelId');
+    const authRaw = localStorage.getItem('hotel-auth-storage');
+    const role = authRaw ? JSON.parse(authRaw)?.state?.user?.role : undefined;
+    const filtered =
+      role && role !== 'super_admin' && activeHotelId
+        ? allList.filter((s) => s.hotel === activeHotelId)
+        : allList;
+    return filtered.map(normaliseHistoryItem);
   } catch (err: any) {
     console.warn('getSubscriptionHistory:', err?.message);
     return [];

@@ -1,12 +1,15 @@
- import React, { useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { createRoom, getRoomTypes } from "@/services/roomService";
+import { useToast } from "@/hooks/use-toast";
 
 const AddStandardRoomPage = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     roomNumber: "",
-    floor: "",
+    floor: "1",
     roomType: "Standard Room",
     price: "4500",
     liveStatus: "Available",
@@ -26,11 +29,24 @@ const AddStandardRoomPage = () => {
     });
   };
 
-  const handleSubmit = () => {
-    console.log(formData);
-
-    // API Call Here
-
+  const handleSubmit = async () => {
+    if (!formData.roomNumber.trim()) {
+      toast({ title: "Room number is required", variant: "destructive" });
+      return;
+    }
+    const types = await getRoomTypes();
+    const stdType = types.find((t) => t.name.toLowerCase().includes("standard")) || types[0];
+    await createRoom({
+      room_number: formData.roomNumber.trim(),
+      floor: Number(formData.floor) || 1,
+      room_type: stdType?.id || "rt-std",
+      price_per_night: Number(formData.price) || 4500,
+      status: formData.liveStatus,
+      is_smoking: formData.smokingAllowed === "Yes",
+      is_active: formData.operationalStatus === "Active",
+      remarks: formData.remarks,
+    });
+    toast({ title: "Standard Room Created", description: `Room ${formData.roomNumber} added successfully.` });
     navigate("/standard-rooms");
   };
 

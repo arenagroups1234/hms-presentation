@@ -205,6 +205,36 @@ export default function Login() {
                 </Button>
               </div>
             </form>
+
+            {/* Quick Demo Credentials */}
+            <div className="mt-5 pt-4 border-t border-border/60">
+              <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground text-center mb-2.5">
+                Quick Demo Access (Password: password)
+              </p>
+              <div className="flex flex-wrap gap-1.5 justify-center">
+                {[
+                  { label: 'Super Admin', email: 'superadmin@hms.com' },
+                  { label: 'Hotel Admin', email: 'hoteladmin@hms.com' },
+                  { label: 'Restaurant', email: 'restaurantadmin@hms.com' },
+                  { label: 'Manager', email: 'manager@hms.com' },
+                  { label: 'Receptionist', email: 'receptionist@hms.com' },
+                  { label: 'HR', email: 'hr@hms.com' },
+                  { label: 'Staff', email: 'staff@hms.com' },
+                ].map((demo) => (
+                  <button
+                    key={demo.email}
+                    type="button"
+                    onClick={() => {
+                      setEmail(demo.email);
+                      setPassword('password');
+                    }}
+                    className="px-2.5 py-1 text-[10px] font-bold rounded border border-border bg-secondary/60 hover:bg-black hover:text-white transition-colors"
+                  >
+                    {demo.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </CardContent>
         </Card>
 

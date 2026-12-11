@@ -15,20 +15,7 @@ import { cn, exportToCSV } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 
 
-const loadRazorpayScript = () => {
-  return new Promise((resolve) => {
-    if ((window as any).Razorpay) {
-      resolve(true);
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-};
+const loadRazorpayScript = () => Promise.resolve(true);
 
 const MyPlans = () => {
   const navigate = useNavigate();
@@ -151,51 +138,22 @@ const MyPlans = () => {
 
     setIsUpgrading(true);
 
-    const loaded = await loadRazorpayScript();
-    if (!loaded) {
+    try {
+      const mockPaymentId = `pay_demo_${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+      const updatedSub = await purchaseSubscription(newPlan);
+      setActiveSub(updatedSub);
+      const hist = await getSubscriptionHistory();
+      setHistory(hist);
       toast({
-        title: 'Payment Gateway Error',
-        description: 'Failed to load Razorpay SDK. Please check your internet connection.',
-        variant: 'destructive'
+        title: 'Payment Successful',
+        description: `Payment ID: ${mockPaymentId}. Subscribed to ${newPlan.name}.`,
       });
+    } catch (error) {
+      toast({ title: 'Activation Failed', description: 'Failed to activate plan after payment.', variant: 'destructive' });
+    } finally {
       setIsUpgrading(false);
-      return;
+      setIsUpgradeModalOpen(false);
     }
-
-    const options = {
-      key: 'rzp_test_mockKey12345',
-      amount: Math.round(Number(newPlan.price) * 100),
-      currency: 'INR',
-      name: 'HotelMind Solutions',
-      description: `Subscribe to ${newPlan.name}`,
-      prefill: {
-        name: user?.name || '',
-        email: user?.email || '',
-        contact: user?.mobile || ''
-      },
-      theme: { color: '#383f93' },
-      handler: async function (response: any) {
-        try {
-          const updatedSub = await purchaseSubscription(newPlan);
-          setActiveSub(updatedSub);
-          const hist = await getSubscriptionHistory();
-          setHistory(hist);
-          toast({
-            title: 'Payment Successful',
-            description: `Payment ID: ${response.razorpay_payment_id}. Subscribed to ${newPlan.name}.`,
-          });
-        } catch (error) {
-          toast({ title: 'Activation Failed', description: 'Failed to activate plan after payment.', variant: 'destructive' });
-        } finally {
-          setIsUpgrading(false);
-          setIsUpgradeModalOpen(false);
-        }
-      },
-      modal: { ondismiss: function () { setIsUpgrading(false); } }
-    };
-
-    const rzp = new (window as any).Razorpay(options);
-    rzp.open();
   };
 
   const handleExport = () => {
